@@ -9,7 +9,8 @@ let record;
 function display(result) {
   fields.disabled = true;
   byId("agreement").textContent = result.agreement;
-  byId("invoice").href = result.invoiceUrl;
+  byId("invoice").hidden = !result.invoiceUrl;
+  if (result.invoiceUrl) byId("invoice").href = result.invoiceUrl;
   byId("result").hidden = false;
   status.textContent = "Invoice " + result.number + " is ready. Save the agreement and invoice link for your records.";
 }
@@ -20,8 +21,9 @@ try {
     mode === "live" ? "Live orders · Accepting creates a payable invoice." : "Online orders are closed. Contact founder@noshashi.app.";
   record = JSON.parse(sessionStorage.getItem(storageKey) || "null");
   if (record?.mode !== mode) record = null;
-  if (record?.result) display(record.result);
+  if (record?.result?.invoiceUrl) display(record.result);
   else if (mode) {
+    if (record?.result?.agreement) display(record.result);
     fields.disabled = false;
     if (record?.payload) {
       for (const name of ["company", "signer", "email"]) form.elements[name].value = record.payload[name];
@@ -43,15 +45,23 @@ form.addEventListener("submit", async event => {
     status.textContent = "Preparing order " + payload.order + "…";
     const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payload) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Invoice unavailable.");
+    if (!response.ok) {
+      if (result.agreement) {
+        record.result = result;
+        display(result);
+        sessionStorage.setItem(storageKey, JSON.stringify(record));
+      }
+      throw new Error(result.error || "Invoice unavailable.");
+    }
     record.result = result;
     display(result);
     sessionStorage.setItem(storageKey, JSON.stringify(record));
   } catch (error) {
-    if (!record.result) fields.disabled = false;
+    if (!record.result?.invoiceUrl) fields.disabled = false;
     status.textContent = error.message + " Order reference: " + payload.order;
   }
 });
+byId("print").addEventListener("click", () => window.print());
 byId("save").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([byId("agreement").textContent], {type:"text/plain;charset=utf-8"}));
   const link = document.createElement("a");

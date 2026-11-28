@@ -20,27 +20,35 @@ export async function issuePilot(body, res, env = process.env, request = fetch) 
       !Number.isSafeInteger(started) || started > Date.now()+60000 || Date.now()-started > 23*3600000 ||
       version !== PILOT.version || accepted !== true) return res.status(400).json({ error: "Review the current agreement and enter your company, name and billing email. For an order older than 23 hours, contact founder@noshashi.app before restarting." });
 
+  let agreement;
+  let stage = "customer";
   async function post(path, fields, step) {
+    stage = step;
     const response = await request("https://api.stripe.com/v1/" + path, {
       method: "POST", headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
         "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": "pilot-" + started + "-" + order + "-" + step },
       body: new URLSearchParams(fields), signal: AbortSignal.timeout(6500),
     });
-    if (!response.ok) throw new Error("Stripe order step unavailable");
+    if (!response.ok) {
+      const problem = await response.json?.().catch(() => ({}));
+      console.error("[pilot-order]", step, response.status, problem?.error?.code, problem?.error?.param);
+      throw new Error("Stripe order step unavailable");
+    }
     return response.json();
   }
   try {
-    const customer = await post("customers", { name: company, email, "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
-    const agreement = [PILOT.title, "Order " + order, "Seller: NOSHASHI LABS", "Buyer: " + company, "Billing email: " + email,
+    const customer = await post("customers", { name: company, email, description: PILOT.terms, "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
+    agreement = [PILOT.title, "Order " + order, "Seller: NOSHASHI LABS", "Buyer: " + company, "Billing email: " + email,
       PILOT.terms, "Accepted electronically by " + signer + " for " + company, "Recorded: " + new Date(customer.created*1000).toISOString(), "Terms version: " + version].join("\n");
     const draft = await post("invoices", { customer: customer.id, collection_method: "send_invoice", days_until_due: "30",
       auto_advance: "false", pending_invoice_items_behavior: "exclude", description: agreement,
       "metadata[product]": "reconciliation_pilot", "metadata[order]": order, "metadata[version]": version }, "invoice");
     await post("invoiceitems", { invoice: draft.id, customer: customer.id, currency: "usd", amount: String(PILOT.amount), description: PILOT.title }, "line");
     const invoice = await post("invoices/" + draft.id + "/finalize", { auto_advance: "false" }, "finalize");
+    stage = "validate";
     if (invoice.total !== PILOT.amount || invoice.currency !== "usd" || !invoice.hosted_invoice_url) throw new Error("Unexpected invoice");
     return res.status(200).json({ agreement, number: invoice.number, invoiceUrl: invoice.hosted_invoice_url, mode });
   } catch {
-    return res.status(502).json({ error: "The invoice could not be confirmed. Retry this order with the same details. If it persists, contact founder@noshashi.app with your order reference." });
+    return res.status(502).json({ agreement, stage, error: "The invoice could not be confirmed. Retry this order with the same details. If it persists, contact founder@noshashi.app with your order reference." });
   }
 }

@@ -39,7 +39,7 @@ export async function buildMarketplace(write) {
       <label><input name="accept" type="checkbox" required style="width:auto"> I am authorized to accept this pilot agreement for the company named above and agree to its terms.</label>
       <button class="btn" type="submit">Accept agreement and create invoice</button></fieldset></form>
       <p id="pilot-status" role="status"></p><div id="pilot-result" hidden><h2>Accepted agreement</h2><pre id="pilot-agreement"></pre>
-      <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></div>
+      <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-print">Print or save PDF</button> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></div>
       <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section>`,
   }));
   const body = `<div class="page-head">

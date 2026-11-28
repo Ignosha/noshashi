@@ -56,3 +56,11 @@
 
 .mp-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .6rem 0; }
 .mp-filter select { width: auto; }
+
+@media print {
+  body:has(#pilot-result) * { visibility: hidden; }
+  #pilot-result, #pilot-result * { visibility: visible; }
+  #pilot-result { position: absolute; inset: 0; padding: 1cm; color: black; background: white; }
+  #pilot-result pre { max-height: none; overflow: visible; white-space: pre-wrap; }
+  #pilot-result button, #pilot-result a { display: none; }
+}
