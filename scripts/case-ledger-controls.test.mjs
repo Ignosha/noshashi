@@ -1,4 +1,5 @@
 import {test} from "node:test";
+import { TRUSTLINE_CORROBORATED_SCHEMA } from "./xrpl-trustline-evidence.mjs";
 import assert from "node:assert/strict";
 import {lookupPinnedPaymentControls} from "./xrpl-payment-controls.mjs";
 import {reviewCaseWithLedgerControls} from "./case-ledger-controls.mjs";
@@ -76,7 +77,7 @@ test("complete pinned payment controls combine AccountRoot and trustline",async(
  const withCurrency={...control,currency:"USD"};
  const r=await lookupPinnedPaymentControls(withCurrency,{
   lookup,
-  trustLineLookup:async request=>({status:"CORROBORATED",
+  trustLineLookup:async request=>({schema:TRUSTLINE_CORROBORATED_SCHEMA,status:"CORROBORATED",
    issuer:request.issuer,holder:request.holder,currency:request.currency,
    ledgerHash:request.ledgerHash,ledgerIndex:100,trustLineFrozen:true,trustLineAuthorized:false})});
  assert.equal(r.status,"CORROBORATED");
@@ -96,7 +97,7 @@ test("missing pinned trustline response retains partial evidence and unknown fla
 test("missing issuer RequireAuth cannot produce complete control evidence",async()=>{
  const r=await lookupPinnedPaymentControls({...control,currency:"USD"},{
   lookup:async q=>({...await lookup(q),requireAuth:undefined}),
-  trustLineLookup:async q=>({status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
+  trustLineLookup:async q=>({schema:TRUSTLINE_CORROBORATED_SCHEMA,status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
    currency:q.currency,ledgerHash:q.ledgerHash,trustLineFrozen:false,trustLineAuthorized:true})});
  assert.equal(r.status,"PARTIAL_CORROBORATED");
  assert.equal(r.issuerRequireAuth,null);
@@ -106,7 +107,7 @@ test("missing issuer RequireAuth cannot produce complete control evidence",async
 test("RequireAuth enabled and unauthorised trustline fails issuer authorization condition",async()=>{
  const r=await lookupPinnedPaymentControls({...control,currency:"USD"},{
   lookup:async q=>({...await lookup(q),requireAuth:q.account===issuer}),
-  trustLineLookup:async q=>({status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
+  trustLineLookup:async q=>({schema:TRUSTLINE_CORROBORATED_SCHEMA,status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
    currency:q.currency,ledgerHash:q.ledgerHash,trustLineFrozen:false,trustLineAuthorized:false})});
  assert.equal(r.status,"CORROBORATED");
  assert.equal(r.issuerRequireAuth,true);
@@ -195,7 +196,7 @@ test("synchronous account provider failure returns UNKNOWN",async()=>{
 });
 test("malformed trustline currency evidence retains partial controls",async()=>{
  const r=await lookupPinnedPaymentControls({...control,currency:"USD"},{
-  lookup,trustLineLookup:async q=>({status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
+  lookup,trustLineLookup:async q=>({schema:TRUSTLINE_CORROBORATED_SCHEMA,status:"CORROBORATED",ledgerIndex:100,issuer:q.issuer,holder:q.holder,
    currency:123,ledgerHash:q.ledgerHash,trustLineFrozen:false,trustLineAuthorized:true})});
  assert.equal(r.status,"PARTIAL_CORROBORATED");
  assert.deepEqual(r.reasonCodes,["TRUST_LINE_EVIDENCE_UNAVAILABLE"]);
@@ -230,7 +231,7 @@ test("surfaces deep freezes on each side as pinned observations and keeps the ca
    controls: request => lookupPinnedPaymentControls(request, {
     lookup,
     trustLineLookup:async q=>({
-     ...q, status:"CORROBORATED", ledgerIndex:100, trustLineFrozen:issuerDeepFrozen, trustLineAuthorized:true,
+     ...q, schema:TRUSTLINE_CORROBORATED_SCHEMA, status:"CORROBORATED", ledgerIndex:100, trustLineFrozen:issuerDeepFrozen, trustLineAuthorized:true,
      issuerDeepFrozen, holderDeepFrozen:!issuerDeepFrozen,
     }),
    }),
@@ -248,7 +249,7 @@ test("retains separate source evidence and fails closed when control ledger indi
  const r = await lookupPinnedPaymentControls({...control, currency:"USD"}, {
   lookup,
   trustLineLookup:async q=>({
-   ...q, status:"CORROBORATED", ledgerIndex:101, trustLineFrozen:true, trustLineAuthorized:true,
+   ...q, schema:TRUSTLINE_CORROBORATED_SCHEMA, status:"CORROBORATED", ledgerIndex:101, trustLineFrozen:true, trustLineAuthorized:true,
    evidenceSources:["source-a", "source-b"],
   }),
  });
@@ -267,4 +268,20 @@ test("requires control and transaction ledger indices to agree", async () => {
  });
  assert.deepEqual(r.reasonCodes, ["CONTROL_LEDGER_INDEX_CONFLICT"]);
  assert.equal(r.verdict, "HOLD");
+});
+
+
+test("legacy or missing trustline schema cannot corroborate payment controls", async () => {
+ for (const schema of [undefined, null, "noshashi.xrpl.trustline.corroborated.v0", "unexpected"]) {
+  const result = await lookupPinnedPaymentControls({...control, currency:"USD"}, {
+   lookup,
+   trustLineLookup:async q=>({...q, schema, status:"CORROBORATED", ledgerIndex:100,
+    trustLineFrozen:false, trustLineAuthorized:true, issuerDeepFrozen:false, holderDeepFrozen:false}),
+  });
+  assert.equal(result.status, "PARTIAL_CORROBORATED");
+  assert.equal(result.trustLineAuthorized, null);
+  assert.equal(result.issuerAuthorizationConditionMet, null);
+  assert.deepEqual(result.reasonCodes, ["TRUST_LINE_EVIDENCE_UNAVAILABLE"]);
+  assert.equal(result.authorizationGranted, false);
+ }
 });

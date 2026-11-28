@@ -50,3 +50,14 @@ production release gates still require verification.
 The control adapter requires a positive ledger index from both AccountRoot providers. It cross-checks the agreed index across destination AccountRoot, issuer AccountRoot, and the RippleState when present. The case reviewer also compares it with the corroborated transaction index. A shared requested hash with inconsistent observed indices cannot yield corroborated controls.
 
 The adapter retains the three normalized observations under `evidence.destination`, `evidence.issuer`, and `evidence.trustLine`, including provider diagnostics when available. Observations explain the source of each control. A separate optional control attestation binds these observations to the transaction receipt when the issuer, destination, asset, ledger hash and ledger index agree. See [attestation verification](evidence-receipt-research.md).
+
+## Trust-line schema boundary
+
+`lookupPinnedPaymentControls` accepts complete trust-line observations only
+with the current `TRUSTLINE_CORROBORATED_SCHEMA` identifier. Legacy v0,
+missing, null or unknown identifiers retain partial AccountRoot evidence and
+return `TRUST_LINE_EVIDENCE_UNAVAILABLE` with null trust-line authorization and
+authorization-condition fields. This applies the corrected RippleState
+interpretation boundary before case composition, as well as during receipt
+verification. Regression tests cover each rejected version and retain the
+current-schema authorization, deep-freeze and ledger-conflict cases.

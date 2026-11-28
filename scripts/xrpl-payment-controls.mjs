@@ -6,7 +6,7 @@
  */
 import { lookupPinnedAccountRoot } from "./xrpl-account-root-lookup.mjs";
 import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
-import { normalizeIssuedCurrency } from "./xrpl-trustline-evidence.mjs";
+import { normalizeIssuedCurrency, TRUSTLINE_CORROBORATED_SCHEMA } from "./xrpl-trustline-evidence.mjs";
 export async function lookupPinnedPaymentControls(request,
   {lookup=lookupPinnedAccountRoot,trustLineLookup=lookupPinnedTrustLine}={}){
   const {destination,issuer,ledgerHash,currency}=request??{};
@@ -50,7 +50,8 @@ export async function lookupPinnedPaymentControls(request,
   try{trustLine=await trustLineLookup({issuer,holder:destination,currency:currencyIdentity,ledgerHash});}
   catch{return {...observed,reasonCodes:["TRUST_LINE_EVIDENCE_UNAVAILABLE"]};}
   observed.evidence={...observed.evidence,trustLine:trustLine??null};
-  if(trustLine?.status!=="CORROBORATED"||
+  if(trustLine?.schema!==TRUSTLINE_CORROBORATED_SCHEMA||
+     trustLine?.status!=="CORROBORATED"||
      trustLine.issuer!==issuer||trustLine.holder!==destination||
      normalizeIssuedCurrency(trustLine.currency)!==currencyIdentity||
      trustLine.ledgerHash!==ledgerHash.toUpperCase()||
