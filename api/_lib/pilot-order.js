@@ -11,9 +11,43 @@ export function pilotMode(env) {
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Provision the live value through deployment secrets after checking the beneficiary
+// and supported transfer rails with the receiving bank. Never accept bank details from the form.
+export function pilotBankInstructions(env) {
+  const mode = pilotMode(env);
+  if (mode === "test") return "Practice invoice only. No funds should be transferred.";
+  const instructions = env.PILOT_VERIFIED_BANK_INSTRUCTIONS?.trim();
+  return mode === "live" && instructions && instructions.length <= 450 ? instructions : null;
+}
+
+export async function pilotBalance(body, res, env = process.env, request = fetch) {
+  if (!pilotMode(env) || !/^in_[a-zA-Z0-9]{5,100}$/.test(body.invoiceId) || !uuid.test(body.order)) {
+    return res.status(404).json({ error: "Invoice unavailable." });
+  }
+  try {
+    const response = await request("https://api.stripe.com/v1/invoices/" + body.invoiceId, {
+      headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY }, signal: AbortSignal.timeout(6500),
+    });
+    if (response.status === 404) return res.status(404).json({ error: "Invoice unavailable." });
+    if (!response.ok) throw new Error();
+    const invoice = await response.json();
+    if (invoice.metadata?.order !== body.order || invoice.metadata?.product !== "reconciliation_pilot") {
+      return res.status(404).json({ error: "Invoice unavailable." });
+    }
+    if (invoice.currency !== "usd" || !Number.isSafeInteger(invoice.amount_remaining) || invoice.amount_remaining < 0 ||
+        !["open", "paid", "void", "uncollectible"].includes(invoice.status)) throw new Error();
+    return res.status(200).json({ status: invoice.status, remaining: invoice.amount_remaining });
+  } catch {
+    return res.status(503).json({ error: "Payment status could not be verified. Check again before paying." });
+  }
+}
+
 export async function issuePilot(body, res, env = process.env, request = fetch) {
   const mode = pilotMode(env);
   if (!mode || body.mode !== mode) return res.status(503).json({ error: "Pilot invoicing is unavailable in this billing mode." });
+  const method = body.paymentMethod ?? "online";
+  const instructions = method === "bank" && pilotBankInstructions(env);
+  if (!["online", "bank"].includes(method) || (method === "bank" && !instructions)) return res.status(400).json({ error: "This payment method is unavailable." });
   const { company, signer, email, order, started, version, accepted } = body;
   if (![company, signer, email].every(x => typeof x === "string" && x.trim() === x && x && x.length <= 150 && !/[\x00-\x1f\x7f]/.test(x)) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !uuid.test(order) ||
@@ -40,15 +74,17 @@ export async function issuePilot(body, res, env = process.env, request = fetch) 
     const customer = await post("customers", { name: company, email, "metadata[terms_1]": PILOT.terms.slice(0,400), "metadata[terms_2]": PILOT.terms.slice(400), "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
     agreement = [PILOT.title, "Order " + order, "Seller: NOSHASHI LABS", "Buyer: " + company, "Billing email: " + email,
       PILOT.terms, "Accepted electronically by " + signer + " for " + company, "Recorded: " + new Date(customer.created*1000).toISOString(), "Terms version: " + version].join("\n");
-    const draft = await post("invoices", { customer: customer.id, collection_method: "send_invoice", days_until_due: "30",
+    const draft = await post("invoices", { customer: customer.id, collection_method: "send_invoice",
+      ...(method === "bank" ? { footer: instructions, "metadata[payment_method]": "bank" } : {}), days_until_due: "30",
       auto_advance: "false", pending_invoice_items_behavior: "exclude", description: PILOT.title + " · Order " + order,
       ...Object.fromEntries(agreement.match(/[\s\S]{1,400}/g).map((chunk, i) => [`metadata[agreement_${i + 1}]`, chunk])),
       "metadata[product]": "reconciliation_pilot", "metadata[order]": order, "metadata[version]": version }, "invoice");
     await post("invoiceitems", { invoice: draft.id, customer: customer.id, currency: "usd", amount: String(PILOT.amount), description: PILOT.title }, "line");
     const invoice = await post("invoices/" + draft.id + "/finalize", { auto_advance: "false" }, "finalize");
     stage = "validate";
-    if (invoice.total !== PILOT.amount || invoice.currency !== "usd" || !invoice.hosted_invoice_url) throw new Error("Unexpected invoice");
-    return res.status(200).json({ agreement, number: invoice.number, invoiceUrl: invoice.hosted_invoice_url, mode });
+    if (invoice.total !== PILOT.amount || invoice.currency !== "usd" || (method === "online" && !invoice.hosted_invoice_url) || (method === "bank" && (!invoice.footer || !invoice.due_date))) throw new Error("Unexpected invoice");
+    return res.status(200).json({ agreement, number: invoice.number, invoiceId: invoice.id, invoiceUrl: method === "online" ? invoice.hosted_invoice_url : null,
+      paymentMethod: method, bankInstructions: method === "bank" ? invoice.footer : null, dueDate: invoice.due_date, mode });
   } catch {
     return res.status(502).json({ agreement, stage, error: "The invoice could not be confirmed. Retry this order with the same details. If it persists, contact founder@noshashi.app with your order reference." });
   }

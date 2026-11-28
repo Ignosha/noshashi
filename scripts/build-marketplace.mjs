@@ -33,6 +33,7 @@ export async function buildMarketplace(write) {
       <p role="status" id="pilot-mode">Checking billing availability…</p>
       <form class="panel mp-form" id="pilot-form" data-version="${PILOT.version}">
       <fieldset disabled><legend>Buyer details</legend>
+      <label>Payment method <select name="paymentMethod"><option value="online">Pay online</option><option value="bank" hidden disabled>Direct bank transfer</option></select></label>
       <label>Company legal name <input name="company" autocomplete="organization" required maxlength="150"></label>
       <label>Authorized representative’s full name <input name="signer" autocomplete="name" required maxlength="150"></label>
       <label>Billing email <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
@@ -40,6 +41,7 @@ export async function buildMarketplace(write) {
       <button class="btn" type="submit">Accept agreement and create invoice</button></fieldset></form>
       <p id="pilot-status" role="status"></p><article class="pilot-paper" id="pilot-result" hidden><header><p class="eyebrow">NOSHASHI LABS · Ledger Desk</p><h2>Accepted pilot agreement</h2></header>
       <dl><dt>Buyer</dt><dd id="pilot-company"></dd><dt>Authorized representative</dt><dd id="pilot-signer"></dd><dt>Billing email</dt><dd id="pilot-email"></dd><dt>Order reference</dt><dd id="pilot-ref"></dd></dl><h3>Scope and acceptance record</h3><pre id="pilot-agreement"></pre>
+      <section id="pilot-billing" hidden><h3>Invoice</h3><p id="pilot-invoice-summary"></p><p role="status" id="pilot-balance"></p><pre id="pilot-bank" hidden></pre><button id="pilot-refresh" type="button" class="btn ghost">Check payment status</button></section>
       <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-print">Print or save PDF</button> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></article>
       <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section></div>`,
   }));

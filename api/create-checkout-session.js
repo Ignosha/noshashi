@@ -46,7 +46,7 @@
  * the key.
  */
 
-import { issuePilot, pilotMode } from "./_lib/pilot-order.js";
+import { issuePilot, pilotMode, pilotBankInstructions, pilotBalance } from "./_lib/pilot-order.js";
 import { claimRipplingKey, ripplingBillingMode } from "./_lib/rippling-subscriptions.js";
 import { RIPPLING_PLANS } from "./_lib/rippling-keys.js";
 import { clientKey, take } from "./_lib/rate-limit.js";
@@ -319,7 +319,7 @@ function ripplingForm(planId, origin) {
 export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.product === "pilot-order") {
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json({ mode: pilotMode(process.env) });
+    return res.status(200).json({ mode: pilotMode(process.env), bankAvailable: Boolean(pilotBankInstructions(process.env)) });
   }
   if (req.method === "GET" && req.query?.product === "rippling-api") {
     res.setHeader("Cache-Control", "no-store");
@@ -353,9 +353,9 @@ export default async function handler(req, res) {
   }
 
   const body = readBody(req);
-  if (body?.product === "pilot-order") {
+  if (["pilot-order", "pilot-balance"].includes(body?.product)) {
     if (req.headers.origin !== `https://${req.headers.host}`) return fail(403, "Open the marketplace to place a pilot order.");
-    return issuePilot(body, res);
+    return body.product === "pilot-balance" ? pilotBalance(body, res) : issuePilot(body, res);
   }
   const isRippling = body?.product === "rippling-api";
   const isClaim = body?.product === "rippling-key-claim";
