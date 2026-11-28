@@ -30,19 +30,6 @@ export async function buildMarketplace(write) {
     <a class="btn ghost" href="/docs/api/">API reference</a>
   </nav>
 </div>
-<figure class="mp-exhibit">
-  <figcaption><strong>Custody &amp; payment operations</strong><span>Illustrative ledger snapshot</span></figcaption>
-  <div class="mp-exhibit-grid">
-    <div><h2>Signing weight</h2>
-      <div class="mp-weights" aria-hidden="true"><b>A · 3</b><b>B · 2</b><b>C · 1</b></div>
-      <p>Signer weights of 3, 2 and 1. A quorum of 4 requires at least two signers, including A.</p>
-      <a href="#lab" data-mp-tool="signer-quorum">Check a signer list →</a></div>
-    <div><h2>Batch capacity</h2>
-      <div class="mp-tickets" aria-hidden="true">${Array.from({length: 12}, (_, i) => i < 9 ? "<b></b>" : "<i></i>").join("")}</div>
-      <p>9 Tickets available for 12 transactions. The payment desk needs 3 more for this batch.</p>
-      <a href="#lab" data-mp-tool="ticket-capacity">Check a payment batch →</a></div>
-  </div>
-</figure>
 <section id="api-catalog" class="mp-section mp-catalog" aria-labelledby="shelf-title">
   <div class="mp-shelf-heading">
     <h2 id="shelf-title">API catalog</h2>
