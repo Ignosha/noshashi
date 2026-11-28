@@ -37,11 +37,12 @@ export async function issuePilot(body, res, env = process.env, request = fetch) 
     return response.json();
   }
   try {
-    const customer = await post("customers", { name: company, email, description: PILOT.terms, "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
+    const customer = await post("customers", { name: company, email, "metadata[terms_1]": PILOT.terms.slice(0,400), "metadata[terms_2]": PILOT.terms.slice(400), "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
     agreement = [PILOT.title, "Order " + order, "Seller: NOSHASHI LABS", "Buyer: " + company, "Billing email: " + email,
       PILOT.terms, "Accepted electronically by " + signer + " for " + company, "Recorded: " + new Date(customer.created*1000).toISOString(), "Terms version: " + version].join("\n");
     const draft = await post("invoices", { customer: customer.id, collection_method: "send_invoice", days_until_due: "30",
-      auto_advance: "false", pending_invoice_items_behavior: "exclude", description: agreement,
+      auto_advance: "false", pending_invoice_items_behavior: "exclude", description: PILOT.title + " · Order " + order,
+      ...Object.fromEntries(agreement.match(/[\s\S]{1,400}/g).map((chunk, i) => [`metadata[agreement_${i + 1}]`, chunk])),
       "metadata[product]": "reconciliation_pilot", "metadata[order]": order, "metadata[version]": version }, "invoice");
     await post("invoiceitems", { invoice: draft.id, customer: customer.id, currency: "usd", amount: String(PILOT.amount), description: PILOT.title }, "line");
     const invoice = await post("invoices/" + draft.id + "/finalize", { auto_advance: "false" }, "finalize");

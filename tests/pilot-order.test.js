@@ -34,7 +34,8 @@ it("retries the same Stripe steps and binds accepted terms to a single payable i
   expect(first.code).toBe(502);
   expect(second.code).toBe(200);
   expect(calls.slice(0,3)).toEqual(calls.slice(3,6));
-  expect(calls[1][2].description).toBe(second.body.agreement);
+  expect(Object.entries(calls[1][2]).filter(([key]) => key.startsWith("metadata[agreement_")).map(([, chunk]) => chunk).join("")).toBe(second.body.agreement);
+  expect(first.body.agreement).toBe(second.body.agreement);
   expect(calls[2][2]).toMatchObject({ invoice:"in_example", amount:"125000" });
   expect(calls[6][0]).toBe("invoices/in_example/finalize");
 });

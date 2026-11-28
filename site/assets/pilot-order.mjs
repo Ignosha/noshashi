@@ -8,6 +8,8 @@ let mode;
 let record;
 function display(result) {
   fields.disabled = true;
+  for (const key of ["company", "signer", "email"]) byId(key).textContent = record.payload[key];
+  byId("ref").textContent = record.payload.order;
   byId("agreement").textContent = result.agreement;
   byId("invoice").hidden = !result.invoiceUrl;
   if (result.invoiceUrl) byId("invoice").href = result.invoiceUrl;

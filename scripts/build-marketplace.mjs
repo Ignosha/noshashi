@@ -26,7 +26,7 @@ export async function buildMarketplace(write) {
     description: "Review the agreement and create an invoice for an XRPL payment reconciliation pilot.",
     head: '<link rel="stylesheet" href="/assets/marketplace.css">',
     scripts: '<script type="module" src="/assets/pilot-order.mjs"></script>',
-    body: `<div class="page-head"><p class="eyebrow">NOSHASHI LABS · Pilot order</p><h1>${PILOT.title}</h1>
+    body: `<div class="pilot-desk"><div class="page-head"><p class="eyebrow">NOSHASHI LABS · Pilot order</p><h1>${PILOT.title}</h1>
       <p>$1,250 USD · One-time fee · Invoice due in 30 days</p></div>
       <section class="mp-section"><h2>Pilot agreement</h2><p>${PILOT.terms}</p>
       <p>Order terms ${PILOT.version}. After acceptance, save the agreement and open the invoice to pay or share it with your billing team.</p>
@@ -38,9 +38,10 @@ export async function buildMarketplace(write) {
       <label>Billing email <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
       <label><input name="accept" type="checkbox" required style="width:auto"> I am authorized to accept this pilot agreement for the company named above and agree to its terms.</label>
       <button class="btn" type="submit">Accept agreement and create invoice</button></fieldset></form>
-      <p id="pilot-status" role="status"></p><div id="pilot-result" hidden><h2>Accepted agreement</h2><pre id="pilot-agreement"></pre>
-      <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-print">Print or save PDF</button> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></div>
-      <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section>`,
+      <p id="pilot-status" role="status"></p><article class="pilot-paper" id="pilot-result" hidden><header><p class="eyebrow">NOSHASHI LABS · Ledger Desk</p><h2>Accepted pilot agreement</h2></header>
+      <dl><dt>Buyer</dt><dd id="pilot-company"></dd><dt>Authorized representative</dt><dd id="pilot-signer"></dd><dt>Billing email</dt><dd id="pilot-email"></dd><dt>Order reference</dt><dd id="pilot-ref"></dd></dl><h3>Scope and acceptance record</h3><pre id="pilot-agreement"></pre>
+      <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-print">Print or save PDF</button> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></article>
+      <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section></div>`,
   }));
   const body = `<div class="page-head">
   <p class="eyebrow">NOSHASHI · XRPL developer marketplace</p>
