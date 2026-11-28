@@ -15,10 +15,15 @@ let report;
 const addressInput = byId("address");
 const hashInput = byId("hash");
 const tagInput = byId("tag");
-const receiptSchemas = new Set(["noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1"]);
+const receiptSchemas = new Set(["noshashi.signer-quorum.v1", "noshashi.ticket-capacity.v1", "noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1"]);
 
 function apiPath() {
   const address = addressInput.value.trim();
+  if (["signer-quorum", "ticket-capacity"].includes(tool.value)) {
+    const query = new URLSearchParams({ account: address });
+    if (tool.value === "ticket-capacity") query.set("batch", byId("batch").value);
+    return `/api/v1/${tool.value}?${query}`;
+  }
   if (tool.value === "payment-receipt") {
     return `/api/v1/payment-receipt?${new URLSearchParams({ hash: hashInput.value.trim() })}`;
   }
@@ -40,12 +45,13 @@ function updateRequest() {
   const assetRisk = tool.value === "asset-risk";
   const preflight = tool.value === "destination-preflight";
   const payment = tool.value === "payment-receipt";
+  byId("batch-fields").hidden = byId("batch").disabled = tool.value !== "ticket-capacity";
   asset.hidden = asset.disabled = !assetRisk;
   byId("hash-fields").hidden = hashInput.disabled = !payment;
   byId("account-fields").hidden = addressInput.disabled = payment;
   byId("tag-fields").hidden = tagInput.disabled = !preflight;
   byId("address-label").textContent = preflight ? "Destination account" :
-    tool.value === "rippling" ? "Wallet account" : "Issuing account";
+    ["rippling", "ticket-capacity", "signer-quorum"].includes(tool.value) ? "Wallet account" : "Issuing account";
   const url = JSON.stringify(origin + apiPath());
   const snippets = {
     curl: `curl --fail-with-body ${url}`,
@@ -71,7 +77,7 @@ request.addEventListener("submit", async (event) => {
   event.preventDefault();
   const path = apiPath();
   const submit = request.querySelector("button");
-  const controls = [tool, addressInput, hashInput, tagInput, byId("currency"), byId("size"), submit];
+  const controls = [tool, addressInput, hashInput, tagInput, byId("batch"), byId("currency"), byId("size"), submit];
   clearReport();
   controls.forEach((control) => { control.disabled = true; });
   status.textContent = "Reading the XRP Ledger…";
@@ -105,7 +111,7 @@ function updateShelfControls() {
 }
 
 function stepShelf(direction) {
-  const [first, second] = shelf.children;
+  const [first, second] = shelf.querySelectorAll("article:not([hidden])");
   if (first && second) shelf.scrollBy({ left: (second.offsetLeft - first.offsetLeft) * direction });
 }
 
@@ -121,7 +127,20 @@ shelf.addEventListener("keydown", (event) => {
 new ResizeObserver(updateShelfControls).observe(shelf);
 updateShelfControls();
 
-shelf.addEventListener("click", (event) => {
+const filter = byId("filter");
+function filterShelf() {
+  const cards = Array.from(shelf.children);
+  for (const card of cards) card.hidden = filter.selectedIndex !== 0 && card.dataset.group !== filter.value;
+  const count = cards.filter(card => !card.hidden).length;
+  byId("count").textContent = `${count} ${count === 1 ? "API" : "APIs"}`;
+  shelf.scrollLeft = 0;
+  updateShelfControls();
+}
+byId("filter-wrap").hidden = false;
+filter.addEventListener("change", filterShelf);
+filterShelf();
+
+document.addEventListener("click", (event) => {
   const selected = event.target.closest("[data-mp-tool]");
   if (!selected || tool.disabled) return;
   tool.value = selected.dataset.mpTool;

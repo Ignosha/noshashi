@@ -6,6 +6,8 @@ import { WATCH_MONTHLY_CENTS } from "../api/create-checkout-session.js";
 const plans = Object.entries(RIPPLING_PLANS).filter(([id]) => id !== "free");
 
 const catalog = [
+  { name: "Signer Quorum", group: "Custody · signing controls", description: "Find the smallest group of signers that can meet quorum and identify any signer whose absence would block multisigning.", endpoint: "GET /api/v1/signer-quorum", tool: "signer-quorum" },
+  { name: "Ticket Capacity", group: "Payments · batch operations", description: "Compare a planned batch against the wallet’s unused XRPL Tickets and see how many more it needs.", endpoint: "GET /api/v1/ticket-capacity", tool: "ticket-capacity" },
   { name: "Destination Preflight", group: "Payments · before sending", description: "Check an XRP recipient for a required destination tag, deposit authorization, or an XRP preference before you send.", endpoint: "GET /api/v1/destination-preflight", tool: "destination-preflight" },
   { name: "Payment Receipt", group: "Payments · after settlement", description: "Use a transaction hash to see what reached the destination and save a digest of the evidence.", endpoint: "GET /api/v1/payment-receipt", tool: "payment-receipt" },
   { name: "Asset Risk", group: "Treasury · pre-trade", description: "Check the issuer’s controls and see how much of a position its XRP order book can fill.", endpoint: "GET /api/v1/asset-risk", tool: "asset-risk" },
@@ -28,6 +30,19 @@ export async function buildMarketplace(write) {
     <a class="btn ghost" href="/docs/api/">API reference</a>
   </nav>
 </div>
+<figure class="mp-exhibit">
+  <figcaption><strong>Custody &amp; payment operations</strong><span>Illustrative ledger snapshot</span></figcaption>
+  <div class="mp-exhibit-grid">
+    <div><h2>Signing weight</h2>
+      <div class="mp-weights" aria-hidden="true"><b>A · 3</b><b>B · 2</b><b>C · 1</b></div>
+      <p>Signer weights of 3, 2 and 1. A quorum of 4 requires at least two signers, including A.</p>
+      <a href="#lab" data-mp-tool="signer-quorum">Check a signer list →</a></div>
+    <div><h2>Batch capacity</h2>
+      <div class="mp-tickets" aria-hidden="true">${Array.from({length: 12}, (_, i) => i < 9 ? "<b></b>" : "<i></i>").join("")}</div>
+      <p>9 Tickets available for 12 transactions. The payment desk needs 3 more for this batch.</p>
+      <a href="#lab" data-mp-tool="ticket-capacity">Check a payment batch →</a></div>
+  </div>
+</figure>
 <section id="api-catalog" class="mp-section mp-catalog" aria-labelledby="shelf-title">
   <div class="mp-shelf-heading">
     <h2 id="shelf-title">API catalog</h2>
@@ -36,8 +51,11 @@ export async function buildMarketplace(write) {
       <button type="button" class="btn ghost" id="mp-next" aria-controls="mp-shelf">Next</button>
     </div>
   </div>
+  <label class="mp-filter" hidden id="mp-filter-wrap">Workflow
+    <select id="mp-filter"><option>All workflows</option>${[...new Set(catalog.map(item => item.group.split(" · ")[0]))].sort().map(group => `<option>${group}</option>`).join("")}</select>
+    <span role="status" id="mp-count"></span></label>
   <div class="mp-shelf" id="mp-shelf" tabindex="0" role="region" aria-label="Horizontally scrollable API catalog">
-    ${catalog.map((item) => `<article class="mp-api-card">
+    ${catalog.map((item) => `<article class="mp-api-card" data-group="${item.group.split(" · ")[0]}">
       <p class="mp-api-group">${item.group}</p>
       <h3>${item.name}</h3>
       <p>${item.description}</p>
@@ -87,6 +105,10 @@ export async function buildMarketplace(write) {
         <label for="mp-address" id="mp-address-label">Destination account</label>
         <input id="mp-address" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" autocomplete="off" spellcheck="false" value="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B">
       </div>
+      <div class="mp-fields" id="mp-batch-fields" hidden>
+        <label for="mp-batch">Planned transactions</label>
+        <input id="mp-batch" disabled required type="number" min="1" max="250" step="1" value="12">
+      </div>
       <div class="mp-fields" id="mp-tag-fields">
         <label for="mp-tag">Destination tag (optional)</label>
         <input id="mp-tag" type="number" step="1" min="0" max="4294967295">
@@ -123,7 +145,7 @@ export async function buildMarketplace(write) {
 </section>
 <section id="verify" class="mp-section" aria-labelledby="verify-title">
   <h2 id="verify-title">Ledger receipt checker</h2>
-  <p>Paste an Asset Risk, Destination Preflight, or Payment Receipt response to check whether its contents match its SHA-256 receipt. This runs in your browser. To detect tampering by someone who can also rewrite the receipt, compare against a digest you saved separately.</p>
+  <p>Paste a Signer Quorum, Ticket Capacity, Asset Risk, Destination Preflight, or Payment Receipt response to check whether its contents match its SHA-256 receipt. This runs in your browser. To detect tampering by someone who can also rewrite the receipt, compare against a digest you saved separately.</p>
   <form class="panel mp-form" id="mp-receipt">
     <label for="mp-json">API response JSON</label>
     <textarea id="mp-json" rows="6" required spellcheck="false"></textarea>

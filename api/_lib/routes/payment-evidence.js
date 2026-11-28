@@ -1,35 +1,12 @@
 import { rippleRpcWithSource } from "../authority.js";
-import { receiptFor } from "../asset-risk-receipt.js";
+import { begin, reply } from "../ledger-response.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { queryOf } from "../query.js";
-import { clientKey, take } from "../rate-limit.js";
 
 const REQUIRE_TAG = 0x00020000;
 const DEPOSIT_AUTH = 0x01000000;
 const DISALLOW_XRP = 0x00080000;
 const HASH = /^[A-Fa-f0-9]{64}$/;
-
-function begin(req, res, route) {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
-    res.status(405).json({ error: "Use GET." });
-    return false;
-  }
-  const limit = take(`${route}:${clientKey(req)}`, { limit: 20 });
-  if (limit.ok) return true;
-  res.setHeader("Retry-After", String(limit.retryAfter));
-  res.status(429).json({ error: "Rate limit reached. Try again shortly." });
-  return false;
-}
-
-async function reply(res, report) {
-  return res.status(200).json({
-    ...report,
-    receipt: { algorithm: "SHA-256", digest: await receiptFor(report) },
-  });
-}
 
 export async function destinationPreflight(req, res) {
   if (!begin(req, res, "destination-preflight")) return;

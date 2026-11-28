@@ -53,3 +53,21 @@
 @media (prefers-reduced-motion: reduce) {
   .mp-shelf { scroll-behavior: auto; }
 }
+
+.mp-exhibit { margin: 2rem 0; padding: clamp(1rem, 3vw, 2rem); background: #272b2a; color: #f4efdf; border: 1px solid #626860; }
+.mp-exhibit figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding-bottom: .8rem; border-bottom: 1px solid #797c70; }
+.mp-exhibit figcaption span, .mp-exhibit a, .mp-weights { font: .85rem/1.5 "IBM Plex Mono", monospace; }
+.mp-exhibit a { color: #f1cf94; }
+.mp-exhibit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: clamp(1.4rem, 4vw, 4rem); }
+.mp-exhibit h2 { margin: 1.2rem 0 .8rem; color: inherit; }
+.mp-exhibit p { color: #e1ded2; }
+.mp-weights, .mp-tickets { display: grid; gap: 3px; height: 2rem; }
+.mp-weights { grid-template-columns: 3fr 2fr 1fr; }
+.mp-weights b { text-align: center; background: #ddc593; color: #252925; line-height: 2rem; }
+.mp-weights b:nth-child(2) { background: #aec4b5; }
+.mp-weights b:last-child { background: #d4d3c6; }
+.mp-tickets { grid-template-columns: repeat(12, 1fr); }
+.mp-tickets b { background: #aec4b5; }
+.mp-tickets i { border: 1px dashed #dec999; }
+.mp-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .6rem 0; }
+.mp-filter select { width: auto; }
