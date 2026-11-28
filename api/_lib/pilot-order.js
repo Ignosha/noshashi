@@ -1,0 +1,46 @@
+export const PILOT = Object.freeze({
+  version: "pilot-2026-11-28.1",
+  title: "XRPL payment reconciliation pilot",
+  amount: 125000,
+  terms: "NOSHASHI LABS will review up to 20 historical public XRPL payment transactions supplied by the buyer and deliver a written comparison with the buyer’s expected payment details. The buyer supplies public transaction hashes and expected payment details only. The fixed fee is USD 1,250 for one pilot, invoiced on acceptance and due in 30 days. Work begins after payment and receipt of the inputs. Both parties will confirm the delivery date by email before work starts. Contact founder@noshashi.app for scope or scheduling changes.",
+});
+
+export function pilotMode(env) {
+  if (env.VERCEL_ENV === "production") return env.PILOT_ORDERS_LIVE === "true" && env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ? "live" : null;
+  return env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "test" : null;
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export async function issuePilot(body, res, env = process.env, request = fetch) {
+  const mode = pilotMode(env);
+  if (!mode || body.mode !== mode) return res.status(503).json({ error: "Pilot invoicing is unavailable in this billing mode." });
+  const { company, signer, email, order, started, version, accepted } = body;
+  if (![company, signer, email].every(x => typeof x === "string" && x.trim() === x && x && x.length <= 150 && !/[\x00-\x1f\x7f]/.test(x)) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !uuid.test(order) ||
+      !Number.isSafeInteger(started) || started > Date.now()+60000 || Date.now()-started > 23*3600000 ||
+      version !== PILOT.version || accepted !== true) return res.status(400).json({ error: "Review the current agreement and enter your company, name and billing email. For an order older than 23 hours, contact founder@noshashi.app before restarting." });
+
+  async function post(path, fields, step) {
+    const response = await request("https://api.stripe.com/v1/" + path, {
+      method: "POST", headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+        "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": "pilot-" + started + "-" + order + "-" + step },
+      body: new URLSearchParams(fields), signal: AbortSignal.timeout(6500),
+    });
+    if (!response.ok) throw new Error("Stripe order step unavailable");
+    return response.json();
+  }
+  try {
+    const customer = await post("customers", { name: company, email, "metadata[order]": order, "metadata[signer]": signer, "metadata[version]": version }, "customer");
+    const agreement = [PILOT.title, "Order " + order, "Seller: NOSHASHI LABS", "Buyer: " + company, "Billing email: " + email,
+      PILOT.terms, "Accepted electronically by " + signer + " for " + company, "Recorded: " + new Date(customer.created*1000).toISOString(), "Terms version: " + version].join("\n");
+    const draft = await post("invoices", { customer: customer.id, collection_method: "send_invoice", days_until_due: "30",
+      auto_advance: "false", pending_invoice_items_behavior: "exclude", description: agreement,
+      "metadata[product]": "reconciliation_pilot", "metadata[order]": order, "metadata[version]": version }, "invoice");
+    await post("invoiceitems", { invoice: draft.id, customer: customer.id, currency: "usd", amount: String(PILOT.amount), description: PILOT.title }, "line");
+    const invoice = await post("invoices/" + draft.id + "/finalize", { auto_advance: "false" }, "finalize");
+    if (invoice.total !== PILOT.amount || invoice.currency !== "usd" || !invoice.hosted_invoice_url) throw new Error("Unexpected invoice");
+    return res.status(200).json({ agreement, number: invoice.number, invoiceUrl: invoice.hosted_invoice_url, mode });
+  } catch {
+    return res.status(502).json({ error: "The invoice could not be confirmed. Retry this order with the same details. If it persists, contact founder@noshashi.app with your order reference." });
+  }
+}

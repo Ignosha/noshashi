@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { renderPage, breadcrumb } from "../api/_lib/shell.js";
+import { PILOT } from "../api/_lib/pilot-order.js";
 import { RIPPLING_PLANS } from "../api/_lib/rippling-keys.js";
 import { WATCH_MONTHLY_CENTS } from "../api/create-checkout-session.js";
 
@@ -20,11 +21,33 @@ const catalog = [
 export async function buildMarketplace(write) {
   const receiptModule = await readFile(new URL("../api/_lib/asset-risk-receipt.js", import.meta.url), "utf8");
   await write("assets/asset-risk-receipt.mjs", receiptModule);
+  await write("marketplace/pilot/index.html", renderPage({
+    path: "/marketplace/pilot/", current: "marketplace", title: "Pilot agreement and invoice | NOSHASHI",
+    description: "Review the agreement and create an invoice for an XRPL payment reconciliation pilot.",
+    head: '<link rel="stylesheet" href="/assets/marketplace.css">',
+    scripts: '<script type="module" src="/assets/pilot-order.mjs"></script>',
+    body: `<div class="page-head"><p class="eyebrow">NOSHASHI LABS · Pilot order</p><h1>${PILOT.title}</h1>
+      <p>$1,250 USD · One-time fee · Invoice due in 30 days</p></div>
+      <section class="mp-section"><h2>Pilot agreement</h2><p>${PILOT.terms}</p>
+      <p>Order terms ${PILOT.version}. After acceptance, save the agreement and open the invoice to pay or share it with your billing team.</p>
+      <p role="status" id="pilot-mode">Checking billing availability…</p>
+      <form class="panel mp-form" id="pilot-form" data-version="${PILOT.version}">
+      <fieldset disabled><legend>Buyer details</legend>
+      <label>Company legal name <input name="company" autocomplete="organization" required maxlength="150"></label>
+      <label>Authorized representative’s full name <input name="signer" autocomplete="name" required maxlength="150"></label>
+      <label>Billing email <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
+      <label><input name="accept" type="checkbox" required style="width:auto"> I am authorized to accept this pilot agreement for the company named above and agree to its terms.</label>
+      <button class="btn" type="submit">Accept agreement and create invoice</button></fieldset></form>
+      <p id="pilot-status" role="status"></p><div id="pilot-result" hidden><h2>Accepted agreement</h2><pre id="pilot-agreement"></pre>
+      <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></div>
+      <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section>`,
+  }));
   const body = `<div class="page-head">
   <p class="eyebrow">NOSHASHI · XRPL developer marketplace</p>
   <h1>XRPL APIs for payments, wallets and treasury.</h1>
   <p>Check a payment destination, verify what arrived, or test a wallet for rippling exposure. Try a public check and copy the API call into your workflow.</p>
   <nav class="mp-actions" aria-label="Marketplace sections">
+    <a class="btn ghost" href="/marketplace/pilot/">Pilot agreement &amp; invoice</a>
     <a class="btn" href="#api-catalog">Browse APIs</a>
     <a class="btn ghost" href="#plans">See plans from $299/month</a>
     <a class="btn ghost" href="/docs/api/">API reference</a>
