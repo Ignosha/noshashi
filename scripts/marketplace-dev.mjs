@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 export const SAMPLE_HASH = "A".repeat(64);
-const pagePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../site/marketplace/index.html");
-const scriptPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../site/marketplace/marketplace.js");
+const pagePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../site/marketplace/research/index.html");
+const scriptPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../site/marketplace/research/marketplace.js");
 const maxBytes = 4096;
 export function fixtureAutopsy(body) {
   if (!body || body.network !== "xrpl-mainnet" || typeof body.hash !== "string" || !/^[a-fA-F0-9]{64}$/.test(body.hash) || Object.keys(body).some(k => !["network","hash"].includes(k))) {
@@ -50,11 +50,11 @@ export function createDevServer() {
       }
       return;
     }
-    if (req.url === "/marketplace/marketplace.js" && req.method === "GET") {
+    if ((req.url === "/marketplace/marketplace.js" || req.url === "/marketplace/research/marketplace.js") && req.method === "GET") {
       const js = await readFile(scriptPath,"utf8");
       res.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8"}); res.end(js); return;
     }
-    if ((req.url === "/" || req.url === "/marketplace/" || req.url === "/marketplace/index.html") && req.method === "GET") {
+    if ((req.url === "/" || req.url === "/marketplace/research/" || req.url === "/marketplace/" || req.url === "/marketplace/index.html") && req.method === "GET") {
       const html = await readFile(pagePath,"utf8");
       res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}); res.end(html); return;
     }

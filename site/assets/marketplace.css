@@ -1,0 +1,79 @@
+.mp-section { margin-block: clamp(2.5rem, 7vw, 5rem); scroll-margin-top: 6rem; }
+.mp-section > p { max-width: 72ch; }
+.mp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin-block: 1.25rem; }
+.mp-grid > * { min-width: 0; }
+.mp-lab { align-items: start; }
+.mp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.mp-form, .mp-form fieldset { display: grid; gap: .65rem; }
+.mp-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--line, currentColor); }
+.mp-section [hidden] { display: none; }
+.mp-form input, .mp-form textarea, .mp-section select { width: 100%; font: inherit; padding: .55rem .65rem; color: inherit; background: transparent; border: 1px solid var(--line, currentColor); border-radius: .25rem; }
+.mp-section option { color: #14181d; background: #fff; }
+.mp-form button { justify-self: start; }
+.mp-section pre { overflow: auto; max-height: 24rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mp-price { font-size: 2rem; line-height: 1.2; }
+.mp-price small { font-size: 1rem; }
+
+.mp-shelf-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.mp-shelf-controls { display: flex; gap: .5rem; }
+.mp-shelf-controls[hidden], .mp-fields[hidden] { display: none; }
+.mp-shelf-controls button:disabled { opacity: .48; cursor: default; }
+.mp-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(16.5rem, 32%, 25rem);
+  gap: .9rem;
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--muted) var(--surface);
+  padding: .25rem .1rem 1rem;
+}
+.mp-api-card {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: .8rem;
+  padding: clamp(1.15rem, 2.4vw, 1.7rem);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--accent, var(--ink));
+  border-radius: var(--r, 3px);
+  scroll-snap-align: start;
+}
+.mp-api-card h3, .mp-api-card p { margin: 0; }
+.mp-api-card h3 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
+.mp-api-card .btn { justify-self: start; align-self: end; }
+.mp-api-group, .mp-api-card code { font: .82rem/1.5 "IBM Plex Mono", monospace; color: var(--muted); }
+.mp-api-card code { padding: .6rem 0; border-block: 1px solid var(--rule); overflow-wrap: anywhere; }
+.mp-fields { display: grid; gap: .65rem; }
+@media (max-width: 40rem) {
+  .mp-shelf { grid-auto-columns: min(87%, 23rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-shelf { scroll-behavior: auto; }
+}
+
+.mp-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .6rem 0; }
+.mp-filter select { width: auto; }
+
+.pilot-desk { max-width: 52rem; margin-inline: auto; }
+.pilot-desk .mp-section { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+.pilot-desk fieldset { display: grid; gap: 1rem; }
+.pilot-desk fieldset label { display: grid; gap: .4rem; }
+.pilot-desk fieldset label:has([type=checkbox]) { display: block; }
+.pilot-paper { background: #f4f0e6; color: #262925; padding: clamp(1rem,4vw,2.75rem); border: 1px solid #a6a396; margin-block: 2rem; }
+.pilot-paper header { border-bottom: 2px solid #414740; }
+.pilot-paper :is(h2,h3,p,pre,dd,dt) { color: inherit; }
+.pilot-paper dl { display: grid; grid-template-columns: minmax(7rem, 1fr) 2fr; }
+.pilot-paper :is(dt,dd) { padding: .6rem 0; margin: 0; border-bottom: 1px solid #bbb8ab; overflow-wrap: anywhere; }
+.pilot-paper dt { font: .8rem/1.5 "IBM Plex Mono", monospace; }
+.pilot-paper pre { background: transparent; white-space: pre-wrap; font: inherit; border: 0; padding: 0; }
+.pilot-paper .btn { background: #323832; color: #fff; margin: .25rem; }
+@media print {
+  body:has(#pilot-result) * { visibility: hidden; }
+  #pilot-result, #pilot-result * { visibility: visible; }
+  #pilot-result { position: absolute; inset: 0; padding: 1cm; color: black; background: white; }
+  #pilot-result pre { max-height: none; overflow: visible; white-space: pre-wrap; }
+  #pilot-result button, #pilot-result a { display: none; }
+}

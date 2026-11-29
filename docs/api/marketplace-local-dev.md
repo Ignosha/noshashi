@@ -26,7 +26,7 @@ curl -sS http://127.0.0.1:1441/v1/xrpl/transactions/autopsy \
 - `src/lib/continuity/autopsy-lookup.ts`: read-only XRPL RPC adapter, not exposed as a hosted endpoint.
 - `src/lib/continuity/autopsy.ts`: deterministic normalization of supplied RPC evidence.
 - `docs/api/openapi-autopsy.yaml`: future hosted API proposal; does not imply endpoint availability.
-- `site/marketplace/index.html`: concept catalog and local demo form.
+- `site/marketplace/research/index.html`: concept catalog and local demo form.
 
 ## Before a real API
 1. Verify actual XRPL `tx` response shapes and transaction identity/validation/ledger provenance independently, including metadata formats, failure codes and pruned or unavailable history.
