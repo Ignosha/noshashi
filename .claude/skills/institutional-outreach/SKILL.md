@@ -5,7 +5,7 @@ description: Find, source and keep the list of institutions that would buy NOSHA
 
 # Institutional outreach
 
-The list lives in `outreach/contacts.csv`, one row per institution. This
+Keep the working list private. Restore the private CSV at `outreach/contacts.csv`, one row per institution. For a new list, copy the header from `outreach/contacts.template.csv`. Keep drafts outside the public repository. This
 skill keeps that list honest and turns rows into first emails. Sending is
 done by the outreach engine (the Cloudflare Worker in `noshashi-outreach.zip`,
 sending through Resend from `institutions@mail.noshashi.app`), or by the
@@ -80,7 +80,7 @@ address is there, and sets `verified`. Only `verified` rows are sent.
 4. In a cloud session, direct page fetches are usually blocked by the
    network policy and only search works. Say so in `note` and leave
    `status` at `verify_before_send`.
-5. Add the row, run the checker, commit.
+5. Add the row, run the checker, and save the private working copy.
 
 Where to look for more institutions that fit:
 - XRPL issuers: stablecoin and RWA issuers announced on ripple.com press
@@ -160,4 +160,4 @@ the middle of a back-and-forth reads like marketing.
   `institutions@mail.noshashi.app` with the logo as its profile photo.
 
 Draft, show the owner, and let them send or queue it. Update `status` and
-commit when something is sent or answered.
+save the private working copy when something is sent or answered.
