@@ -109,6 +109,7 @@ export type ExceptionNote = {
 };
 
 export type ExceptionEvidence = {
+  xrplPayment?: { transactionHash: string; receipt: unknown; attestation: unknown };
   receiptDigest: string;
   verdict: string;
   domainCode: string;
@@ -599,7 +600,7 @@ export const activatePolicy = (p: OrgPolicy) =>
   );
 
 export async function requestException(input: {
-  organizationId: string; entry: LedgerEntry; reason: string; caseId?: string; requester: string;
+  organizationId: string; entry: LedgerEntry; reason: string; caseId?: string; requester: string; xrplPayment?: ExceptionEvidence["xrplPayment"];
 }): Promise<Done> {
   const e = input.entry;
   const { error } = await db().from("policy_exceptions").insert({
@@ -612,7 +613,7 @@ export async function requestException(input: {
     policy_hash: e.policy?.hash ?? null,
     case_id: input.caseId ?? null,
     reason: input.reason.trim(),
-    evidence: evidenceOf(e),
+    evidence: { ...evidenceOf(e), ...(input.xrplPayment ? { xrplPayment: input.xrplPayment } : {}) },
     status: "pending",
     requested_by: input.requester,
   });

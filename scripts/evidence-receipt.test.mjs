@@ -142,3 +142,25 @@ test("sparse arrays cannot collapse into different signed evidence", () => {
  assert.equal(canonicalEvidence([null]), "[null]");
  assert.equal(verifyEvidenceReceipt(receipt), true);
 });
+
+
+test("case approval accepts only the trusted signature for the nominated successful payment", async () => {
+  const { verifiedCasePayment } = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const pem = publicKey.export({format:"pem", type:"spki"});
+  const subject = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+  function attachment(overrides = {}) {
+    const receipt = createEvidenceReceipt({...report, paymentDestination:subject, ...overrides});
+    return {transactionHash:report.hash, receipt, attestation:attestEvidenceReceipt(receipt, privateKey)};
+  }
+  const valid = attachment();
+  assert.deepEqual(verifiedCasePayment(valid, subject, pem), {
+    transactionHash:report.hash, evidenceDigest:valid.receipt.evidenceDigest, keyId:valid.attestation.keyId,
+  });
+  for (const invalid of [attachment({network:"testnet"}), attachment({resultCode:"tecFAILED"}),
+    attachment({paymentDestination:null}), {...valid, transactionHash:"C".repeat(64)},
+    {...valid, receipt:{...valid.receipt, evidence:{...valid.receipt.evidence,ledgerIndex:1}}},
+    {...valid, attestation:null}]) assert.equal(verifiedCasePayment(invalid, subject, pem), null);
+  for (const key of [undefined, "invalid", generateKeyPairSync("ed25519").publicKey.export({format:"pem",type:"spki"})])
+    assert.equal(verifiedCasePayment(valid, subject, key), null);
+});

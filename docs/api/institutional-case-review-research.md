@@ -55,3 +55,28 @@ when its receipt is linked. New closures require a recorded expiry in the future
 Earlier case events retain their original hashes. This check binds the organization's
 approval to its recorded receipt reference. Independent verification of the underlying
 XRPL report and its signature is a separate step.
+
+### Signed XRPL evidence for organization case closure
+
+Attach JSON with three fields when requesting the exception in Ledger Desk:
+`transactionHash` (the nominated uppercase XRPL transaction hash), `receipt`
+(the complete research evidence receipt), and `attestation` (its detached
+Ed25519 transaction attestation). The independent reviewer can see the submitted
+transaction hash before deciding. The policy receipt digest identifies the
+desk verdict and is distinct from the transaction evidence digest.
+
+The exception decision function reads the stored attachment under the reviewer's
+session. It verifies the receipt with the server-configured public SPKI PEM in
+`NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM` and checks a successful mainnet payment to
+the case subject. Invalid or missing trust configuration blocks signed approvals.
+The database records the signer fingerprint, transaction hash, and both digests
+in the same transaction as four-eyes approval. Closing as an approved exception
+requires that audit record along with the existing tenant, case, role, linked
+receipt and expiry checks. An ordinary approval without a signed attachment
+remains usable for its original policy workflow. For case closure it needs a new
+review with signed evidence. Historical closures retain their original hashes.
+
+The requester nominates the payment and the reviewer assesses its relevance.
+The signature authenticates the report to the configured key. It does not
+establish the correspondence of payment amount to policy amount, signer key
+custody, provider independence, or hosted service readiness.
