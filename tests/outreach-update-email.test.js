@@ -1,7 +1,11 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { outreachEmail, shell } from "../api/_lib/email.js";
 import { renderLetter, OPT_OUT } from "../scripts/outreach-email.mjs";
-import { newEntries, NEWS_KINDS } from "../scripts/send-update.mjs";
+import { newEntries, NEWS_KINDS, updatesAt } from "../scripts/send-update.mjs";
 
 const ADDRESS = "1 Example Street, Springfield, USA";
 
@@ -76,4 +80,24 @@ describe("automatic update email", () => {
     expect(newEntries(before, before)).toEqual([]);
     expect(newEntries(before, [{ ...before[0], body: "edited" }])).toEqual([]);
   });
+});
+
+it("stops on an unreadable mission-log baseline and recognizes a genuine first publication", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "mission-log-"));
+  const git = (...args) => execFileSync("git", args, { cwd, stdio: "pipe" });
+  try {
+    git("init", "-q");
+    git("config", "user.name", "Test");
+    git("config", "user.email", "test@example.invalid");
+    git("commit", "--allow-empty", "-qm", "before mission log");
+    expect(updatesAt(git("rev-parse", "HEAD").toString().trim(), cwd)).toEqual([]);
+    expect(() => updatesAt("f".repeat(40), cwd)).toThrow();
+    mkdirSync(join(cwd, "site/data"), { recursive: true });
+    writeFileSync(join(cwd, "site/data/updates.json"), "invalid");
+    git("add", ".");
+    git("commit", "-qm", "invalid log");
+    expect(() => updatesAt(git("rev-parse", "HEAD").toString().trim(), cwd)).toThrow();
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
