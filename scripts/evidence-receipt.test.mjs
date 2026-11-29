@@ -164,3 +164,29 @@ test("case approval accepts only the trusted signature for the nominated success
   for (const key of [undefined, "invalid", generateKeyPairSync("ed25519").publicKey.export({format:"pem",type:"spki"})])
     assert.equal(verifiedCasePayment(valid, subject, key), null);
 });
+
+test("rotating case-review trust accepts only receipts signed by the selected key", async () => {
+  const { verifiedCasePayment } = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const subject = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+  const receipt = createEvidenceReceipt({ ...report, paymentDestination: subject });
+  function signer() {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    return {
+      pem: publicKey.export({ type: "spki", format: "pem" }),
+      attachment: { transactionHash: report.hash, receipt, attestation: attestEvidenceReceipt(receipt, privateKey) },
+    };
+  }
+  const retired = signer();
+  const replacement = signer();
+  for (const [active, other] of [[retired, replacement], [replacement, retired]]) {
+    const verified = verifiedCasePayment(active.attachment, subject, active.pem);
+    assert.equal(verified?.keyId, active.attachment.attestation.keyId);
+    assert.equal(verified?.evidenceDigest, receipt.evidenceDigest);
+    assert.equal(verifiedCasePayment(other.attachment, subject, active.pem), null);
+    assert.equal(verifiedCasePayment({
+      ...other.attachment, attestation: { ...other.attachment.attestation, keyId: verified.keyId },
+    }, subject, active.pem), null);
+  }
+  assert.equal(verifiedCasePayment(retired.attachment, subject, ""), null);
+  assert.equal(verifiedCasePayment(replacement.attachment, subject, ""), null);
+});

@@ -80,3 +80,24 @@ The requester nominates the payment and the reviewer assesses its relevance.
 The signature authenticates the report to the configured key. It does not
 establish the correspondence of payment amount to policy amount, signer key
 custody, provider independence, or hosted service readiness.
+
+### Staging verification and key rotation
+
+The decision function checks the one configured public key on each signed approval.
+The local rotation regression uses two ephemeral key pairs to sign the same report.
+Switching trust to the replacement preserves the evidence digest, records the new
+signer fingerprint, and rejects the retired signature even if the attachment claims
+the new fingerprint. Missing trust holds new signed approvals. Previously recorded
+verification and approval events are historical: changing the verifier key does
+not revoke an existing unexpired exception. Incident revocation needs a separate
+control before relying on rotation to invalidate existing decisions.
+
+For a hosted rehearsal, first verify that the target has organization cases,
+approval expiry, case-to-receipt binding, the signed-approval RPC, and the
+matching decision function. Use dedicated staging accounts for requester and
+reviewer. Submit independent pending requests for each trial so a retry of a
+decided request cannot mask a verifier failure. Record the two public key
+fingerprints, approved transaction hash and both receipt digests. Check that
+the retired signature is refused after replacement, the replacement can be
+approved, and only the successful decision adds a verification audit event.
+Keep staging signing keys separate from installer and production keys.
