@@ -1,3 +1,4 @@
+import { verifiedCasePayment } from "../_shared/verified-case-payment.mjs";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -52,6 +53,7 @@ function json(request: Request, body: unknown, status = 200) {
 }
 
 const OUTCOMES: Record<string, { status: number; title: string; message: string }> = {
+  MFA_REQUIRED: { status: 403, title: "SECOND FACTOR REQUIRED", message: "Complete your account’s second-factor check." },
   NOT_AUTHENTICATED: { status: 401, title: "AUTHORIZATION REQUIRED", message: "Sign in to decide an exception." },
   NOT_FOUND: { status: 404, title: "EXCEPTION NOT FOUND", message: "No such exception in an organization you belong to." },
   INSUFFICIENT_PERMISSIONS: { status: 403, title: "AUTHORIZATION REQUIRED", message: "Your role cannot approve exceptions. Owner, admin, compliance or reviewer is required." },
@@ -63,6 +65,7 @@ const OUTCOMES: Record<string, { status: number; title: string; message: string 
   ALREADY_DECIDED: { status: 409, title: "ALREADY DECIDED", message: "This exception has already been decided." },
   AWAITING_EVIDENCE: { status: 409, title: "AWAITING EVIDENCE", message: "More evidence was requested. It can be decided once the requester adds it." },
   ALREADY_REQUESTED: { status: 409, title: "EVIDENCE ALREADY REQUESTED", message: "More evidence has already been requested. The requester must add it before anyone decides." },
+  XRPL_RECEIPT_UNVERIFIED: { status: 422, title: "CASE ON HOLD", message: "The signed transaction receipt could not be verified for this subject." },
   EVIDENCE_REQUIRED: { status: 422, title: "EVIDENCE REQUIRED", message: "An exception cannot be decided without its evidence and receipt." },
   EXPIRY_INVALID: { status: 422, title: "EXPIRY REQUIRED", message: "An approval must expire between 1 and 365 days from now." },
   NOTE_REQUIRED: { status: 422, title: "NOTE REQUIRED", message: "Rejecting an exception, or asking for more evidence, needs a written note of at least 10 characters." },
@@ -82,12 +85,18 @@ Deno.serve(async (request: Request) => {
   if (!url || !anonKey || !serviceKey) return fail("SERVER_MISCONFIGURED");
 
   try {
+    const token = /^Bearer (\S+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
+    if (!token) return fail("NOT_AUTHENTICATED");
     const asCaller = createClient(url, anonKey, {
-      global: { headers: { Authorization: request.headers.get("Authorization") ?? "" } },
+      global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: userError } = await asCaller.auth.getUser();
+    const { data: userData, error: userError } = await asCaller.auth.getUser(token);
     if (userError || !userData.user) return fail("NOT_AUTHENTICATED");
+
+    const { data: aal, error: aalError } = await asCaller.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (aalError || !aal) return fail("NOT_AUTHENTICATED");
+    if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return fail("MFA_REQUIRED");
 
     const body = await request.json().catch(() => ({}));
     const exceptionId = String(body.exceptionId ?? "");
@@ -102,9 +111,26 @@ Deno.serve(async (request: Request) => {
     if (decision === "approve" && !(Number.isInteger(expiresInDays) && expiresInDays >= 1 && expiresInDays <= 365)) return fail("EXPIRY_INVALID");
 
     const service = createServiceClient(url, serviceKey).schema("noshashi");
+    let verifiedPayment = null;
+    if (decision === "approve") {
+      const { data: row, error } = await asCaller.schema("noshashi").from("policy_exceptions")
+        .select("subject,evidence").eq("id", exceptionId).maybeSingle();
+      if (error) throw error;
+      if (!row) return fail("NOT_FOUND");
+      if (Object.hasOwn(row.evidence, "xrplPayment")) {
+        verifiedPayment = verifiedCasePayment(row.evidence.xrplPayment, row.subject,
+          Deno.env.get("NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM"));
+        if (!verifiedPayment) return fail("XRPL_RECEIPT_UNVERIFIED");
+      }
+    }
     const { data: result, error } =
       decision === "request_evidence"
         ? await service.rpc("request_exception_evidence", { p_exception: exceptionId, p_actor: userData.user.id, p_note: note })
+        : verifiedPayment
+        ? await service.rpc("approve_verified_case_payment", {
+            p_exception: exceptionId, p_actor: userData.user.id, p_note: note,
+            p_expires_in_days: expiresInDays, p_verified: verifiedPayment,
+          })
         : await service.rpc("decide_policy_exception", {
             p_exception: exceptionId,
             p_actor: userData.user.id,

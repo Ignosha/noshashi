@@ -703,6 +703,9 @@ function ExceptionsPanel({
                 {x.policyHash && <><br />POLICY SHA-256 <span className="selectable">{x.policyHash}</span></>}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-[11.5px] text-foreground">{x.reason}</p>
+              {typeof x.evidence.xrplPayment?.transactionHash === "string" && (
+                <p className="selectable mono-font text-xs">Submitted XRPL transaction · {x.evidence.xrplPayment.transactionHash}</p>
+              )}
               {x.evidence.failedRules.length > 0 && (
                 <p className="mono-font mt-0.5 text-[10.5px] text-muted-foreground">FAILED RULES · {x.evidence.failedRules.join(", ")}</p>
               )}
@@ -1047,12 +1050,13 @@ export function RequestExceptionButton({ entry, caseId, className }: { entry: Le
   const { push } = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [paymentJson, setPaymentJson] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ServerFailure | null>(null);
   const data = org.data;
   if (!data || !can.requestException(data.membership.role) || !org.accountId) return null;
   if (!/^[0-9A-F]{64}$/.test(entry.digest)) return null;
-  const existing = data.exceptions.find((x) => x.receiptDigest === entry.digest && x.status !== "rejected");
+  const existing = data.exceptions.find((x) => x.receiptDigest === entry.digest && x.evidence.xrplPayment && x.status !== "rejected" && (x.caseId === null || x.caseId === caseId) && (!x.expiresAt || Date.parse(x.expiresAt) > Date.now()));
 
   if (existing) {
     return (
@@ -1066,11 +1070,23 @@ export function RequestExceptionButton({ entry, caseId, className }: { entry: Le
     setBusy(true);
     setFailure(null);
     try {
-      const r = await requestException({ organizationId: data.membership.organizationId, entry, reason, caseId, requester: org.accountId! });
+      let xrplPayment;
+      if (paymentJson.trim()) {
+        try {
+          xrplPayment = JSON.parse(paymentJson);
+          if (!/^[A-F0-9]{64}$/.test(xrplPayment.transactionHash) ||
+              !xrplPayment.receipt || !xrplPayment.attestation) throw new Error();
+        } catch {
+          return setFailure({ ok: false, code: "INVALID_ATTACHMENT", title: "CHECK THE RECEIPT",
+            message: "Supply a transaction hash, receipt and detached attestation in the JSON attachment." });
+        }
+      }
+      const r = await requestException({ organizationId: data.membership.organizationId, entry, reason, caseId, xrplPayment, requester: org.accountId! });
       if (!r.ok) return setFailure(r);
       await org.refresh();
       setOpen(false);
       setReason("");
+      setPaymentJson("");
       push({ title: "EXCEPTION REQUESTED", body: `${data.membership.name} · awaiting an owner, admin, compliance or reviewer decision`, tone: "info" });
     } finally {
       setBusy(false);
@@ -1101,6 +1117,11 @@ export function RequestExceptionButton({ entry, caseId, className }: { entry: Le
               POLICY {entry.policy ? `${entry.policy.name} v${entry.policy.version} · ${entry.policy.hash.slice(0, 12)}…` : "none active when decided"}
             </p>
             {entry.failedRules.length > 0 && <p className="mono-font text-[11px] text-muted-foreground">FAILED RULES {entry.failedRules.join(", ")}</p>}
+            <label className="block text-xs">Signed XRPL payment evidence (required for organization case closure)
+              <textarea value={paymentJson} onChange={(e) => setPaymentJson(e.target.value)} maxLength={24000} rows={3}
+                placeholder='{"transactionHash":"…","receipt":{…},"attestation":{…}}'
+                className="block w-full rounded border border-border bg-background p-2 font-mono" />
+            </label>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Why this verdict should be excepted (at least 10 characters)" className="mt-1.5 w-full rounded border border-border bg-background p-2 text-[11.5px] text-foreground" />
           </div>
           {failure && <Refusal failure={failure} />}

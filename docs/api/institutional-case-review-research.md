@@ -1,0 +1,103 @@
+# NOSHASHI Institutional Case Review — research composition
+
+Status: local read-only research code, not a deployed or enterprise-approved service.
+
+## What works
+The function `reviewInstitutionalCase(input, { lookup })` in `scripts/institutional-case-review.mjs` connects three existing research components:
+1. Read-only XRPL Transaction Autopsy with two RPC provider corroboration.
+2. Deterministic Approval Drift comparison of customer-supplied policy/control snapshots.
+3. Unsigned, SHA-256 tamper-detectable Evidence Receipt of the corroborated transaction report.
+
+This is the first cohesive prototype of the buyer value hypothesis: an investigator can review what the ledger confirms, what changed since approval, and export a local integrity digest for the ledger outcome.
+
+**Critical distinction:** The control snapshots are supplied by the caller and NOT authenticated, attested, sourced from validated XRPL ledger objects, or tied to a real institution's approval system. The receipt covers the transaction report ONLY, not the control snapshots or review decision. Even if no drift is detected, the composite case verdict is ALWAYS HOLD and authorizationGranted is ALWAYS false. A report of SUCCESS is an on-chain outcome, not permission to make another payment.
+
+## Safety boundaries
+- Requires validated, two-source transaction result before issuing a digest receipt.
+- Rejects mismatched transaction hashes and a current ledger snapshot older than the validated transaction.
+- Rejects a current snapshot with the same ledger index but conflicting ledger hash.
+- Missing/conflicting upstream evidence returns HOLD without a receipt.
+- All network calls are delegated to the read-only Autopsy lookup; no signing, transaction submission, private key, custody access, real policy activation or user approval.
+- A caller-supplied snapshot cannot establish issuer solvency, AML status, legal rights, or whether the ledger actually contained the supplied control states.
+
+## Run tests
+```sh
+node --test scripts/autopsy-gateway.test.mjs scripts/approval-drift.test.mjs scripts/evidence-receipt.test.mjs scripts/institutional-case-review.test.mjs
+```
+
+## What must be built before a real institutional pilot
+- Validated-ledger source adapters for issuer freeze, trust line authorization, destination tag rules, and historical snapshots at specific ledger indices.
+- Customer-controlled authenticated approval snapshot, actor role and immutable policy version.
+- Binding to intent/amount/asset, freshness/expiry, audit log and four-eyes authorization.
+- A genuine review UI showing evidence provenance, unknowns and policy changes.
+- Signed receipt including transaction, policy/approval context and evidence provenance with independent verification.
+- Enterprise security, privacy, tenant isolation, support, and independent audit.
+
+**Product positioning:** A prospective institution should pay only if this complete workflow measurably reduces exception review effort and creates defensible operational evidence. The current prototype is not that completed commercial product.
+
+## Snapshot eligibility and destination binding
+
+The reviewer now stops before receipt creation or signing when approval/current
+snapshots fail the existing drift schema validator. The case reports
+`EVIDENCE_SCHEMA_INVALID`, keeps HOLD and grants no authorization. Existing
+transaction-identity and ledger-conflict error precedence is preserved.
+When the verified transaction includes `paymentDestination`, both snapshots
+must name that destination or the case returns
+`CASE_PAYMENT_DESTINATION_MISMATCH` without a receipt or attestation.
+Reports without an observed destination retain the existing research behavior;
+this check does not authenticate caller snapshots or establish full intent,
+amount, asset, actor or tenant binding.
+
+Ledger Desk organization case closure uses the stored case events to match an approved
+exception to a receipt digest and subject. A case ID on the exception further restricts
+its use to that case. An exception requested before opening a case can still be cited
+when its receipt is linked. New closures require a recorded expiry in the future.
+Earlier case events retain their original hashes. This check binds the organization's
+approval to its recorded receipt reference. Independent verification of the underlying
+XRPL report and its signature is a separate step.
+
+### Signed XRPL evidence for organization case closure
+
+Attach JSON with three fields when requesting the exception in Ledger Desk:
+`transactionHash` (the nominated uppercase XRPL transaction hash), `receipt`
+(the complete research evidence receipt), and `attestation` (its detached
+Ed25519 transaction attestation). The independent reviewer can see the submitted
+transaction hash before deciding. The policy receipt digest identifies the
+desk verdict and is distinct from the transaction evidence digest.
+
+The exception decision function reads the stored attachment under the reviewer's
+session. It verifies the receipt with the server-configured public SPKI PEM in
+`NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM` and checks a successful mainnet payment to
+the case subject. Invalid or missing trust configuration blocks signed approvals.
+The database records the signer fingerprint, transaction hash, and both digests
+in the same transaction as four-eyes approval. Closing as an approved exception
+requires that audit record along with the existing tenant, case, role, linked
+receipt and expiry checks. An ordinary approval without a signed attachment
+remains usable for its original policy workflow. For case closure it needs a new
+review with signed evidence. Historical closures retain their original hashes.
+
+The requester nominates the payment and the reviewer assesses its relevance.
+The signature authenticates the report to the configured key. It does not
+establish the correspondence of payment amount to policy amount, signer key
+custody, provider independence, or hosted service readiness.
+
+### Staging verification and key rotation
+
+The decision function checks the one configured public key on each signed approval.
+The local rotation regression uses two ephemeral key pairs to sign the same report.
+Switching trust to the replacement preserves the evidence digest, records the new
+signer fingerprint, and rejects the retired signature even if the attachment claims
+the new fingerprint. Missing trust holds new signed approvals. Previously recorded
+verification and approval events are historical: changing the verifier key does
+not revoke an existing unexpired exception. Incident revocation needs a separate
+control before relying on rotation to invalidate existing decisions.
+
+For a hosted rehearsal, first verify that the target has organization cases,
+approval expiry, case-to-receipt binding, the signed-approval RPC, and the
+matching decision function. Use dedicated staging accounts for requester and
+reviewer. Submit independent pending requests for each trial so a retry of a
+decided request cannot mask a verifier failure. Record the two public key
+fingerprints, approved transaction hash and both receipt digests. Check that
+the retired signature is refused after replacement, the replacement can be
+approved, and only the successful decision adds a verification audit event.
+Keep staging signing keys separate from installer and production keys.
