@@ -24,8 +24,17 @@ export async function reviewCaseWithLedgerControls(input,{
      !Number.isSafeInteger(caseReview.transaction.ledgerIndex)||
      caseReview.transaction.ledgerIndex<=0)
     return {...base,caseReview,reasonCodes:["TRANSACTION_EVIDENCE_UNVERIFIED"]};
-  if(caseReview.reasonCodes?.includes("EVIDENCE_ATTESTATION_UNAVAILABLE"))
-    return {...base,caseReview,reasonCodes:["EVIDENCE_ATTESTATION_UNAVAILABLE"]};
+  // Preserve upstream identity, snapshot, and receipt failures before fetching
+  // additional controls. A verified transaction alone does not validate a case.
+  const blockingCaseCodes=new Set([
+    "CASE_TRANSACTION_IDENTITY_MISMATCH","CASE_PAYMENT_DESTINATION_MISMATCH",
+    "CASE_LEDGER_EVIDENCE_CONFLICT","EVIDENCE_SCHEMA_INVALID",
+    "RECEIPT_EVIDENCE_INSUFFICIENT","EVIDENCE_ATTESTATION_UNAVAILABLE",
+  ]);
+  const caseFailures=Array.isArray(caseReview.reasonCodes)?
+    caseReview.reasonCodes.filter(code=>blockingCaseCodes.has(code)):[];
+  if(caseFailures.length)
+    return {...base,caseReview,reasonCodes:[...new Set(caseFailures)]};
   const destination=input?.current?.destination;
   const issuer=input?.issuer;
   const currency=input?.currency;
@@ -56,6 +65,8 @@ export async function reviewCaseWithLedgerControls(input,{
      typeof controlEvidence.issuerRequireAuth!=="boolean"||
      typeof controlEvidence.trustLineFrozen!=="boolean"||
      typeof controlEvidence.trustLineAuthorized!=="boolean"||
+     typeof controlEvidence.issuerDeepFrozen!=="boolean"||
+     typeof controlEvidence.holderDeepFrozen!=="boolean"||
      typeof controlEvidence.issuerAuthorizationConditionMet!=="boolean"||
      controlEvidence.issuerAuthorizationConditionMet!==
        (!controlEvidence.issuerRequireAuth||controlEvidence.trustLineAuthorized)))

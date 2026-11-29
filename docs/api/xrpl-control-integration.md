@@ -61,3 +61,20 @@ authorization-condition fields. This applies the corrected RippleState
 interpretation boundary before case composition, as well as during receipt
 verification. Regression tests cover each rejected version and retain the
 current-schema authorization, deep-freeze and ledger-conflict cases.
+
+
+## Deep-freeze completeness boundary
+
+A fully `CORROBORATED` payment-control result requires explicit boolean issuer-side
+and holder-side deep-freeze flags as well as ordinary freeze and authorization
+flags. Missing, null, or malformed deep-freeze values retain partial AccountRoot
+evidence and report `TRUST_LINE_EVIDENCE_UNAVAILABLE`; they never mean clear.
+The case composer independently rejects a purported complete result with either
+flag unknown. Regression tests exercise both boundaries. This is read-only
+research evidence and does not grant payment or institutional approval.
+
+
+Case composition also preserves blocking identity, ledger, snapshot-schema,
+receipt-eligibility, and attestation failures from the institutional reviewer.
+Those failures return HOLD before any additional control lookup. A corroborated
+transaction does not override an invalid case or an unavailable receipt.

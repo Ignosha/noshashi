@@ -56,7 +56,9 @@ export async function lookupPinnedPaymentControls(request,
      normalizeIssuedCurrency(trustLine.currency)!==currencyIdentity||
      trustLine.ledgerHash!==ledgerHash.toUpperCase()||
      typeof trustLine.trustLineFrozen!=="boolean"||
-     typeof trustLine.trustLineAuthorized!=="boolean")
+     typeof trustLine.trustLineAuthorized!=="boolean"||
+     typeof trustLine.issuerDeepFrozen!=="boolean"||
+     typeof trustLine.holderDeepFrozen!=="boolean")
     return {...observed,reasonCodes:["TRUST_LINE_EVIDENCE_UNAVAILABLE"]};
   if(trustLine.ledgerIndex!==observed.ledgerIndex)
     return {...base,evidence:observed.evidence,reasonCodes:["CONTROL_LEDGER_INDEX_CONFLICT"]};
