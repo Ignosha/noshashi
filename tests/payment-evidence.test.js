@@ -64,3 +64,24 @@ it("keeps unavailable amounts distinct from delivered or failed payments", async
   await paymentReceipt({ method: "GET", query: { hash }, headers: {} }, res);
   expect(res.body).toMatchObject({ status: "AMOUNT_UNAVAILABLE", delivered_amount: null });
 });
+
+const issued = { currency: "USD", issuer: account, value: "1.234567890123456e-20" };
+const mpt = { mpt_issuance_id: "A".repeat(48), value: "9223372036854775807" };
+
+it.each([
+  [issued, issued], [mpt, mpt], [{}, null], [[], null],
+  [{ ...issued, issuer: undefined }, null], [{ ...issued, currency: "XRP" }, null],
+  [{ ...issued, value: "1e999" }, null], [{ ...issued, value: "-1" }, null],
+  [{ ...issued, value: 5 }, null], [{ ...issued, issuer: "wrong" }, null],
+  [{ ...mpt, value: "1.5" }, null], [{ ...mpt, value: "9223372036854775808" }, null],
+  [{ ...mpt, currency: "USD" }, null], ["100000000000000001", null],
+])("validates delivered metadata before issuing a receipt (%j)", async (raw, expected) => {
+  rippleRpcWithSource.mockResolvedValue({ endpoint, result: {
+    validated: true, hash, ledger_index, TransactionType: "Payment", Amount: "999",
+    meta: { TransactionResult: "tesSUCCESS", delivered_amount: raw },
+  } });
+  const res = response();
+  await paymentReceipt({ method: "GET", query: { hash }, headers: {} }, res);
+  expect(res.body.status).toBe(expected ? "DELIVERED" : "AMOUNT_UNAVAILABLE");
+  expect(res.body.delivered_amount).toEqual(expected);
+});

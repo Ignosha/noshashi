@@ -3,6 +3,8 @@ import { begin, reply } from "../ledger-response.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { queryOf } from "../query.js";
 
+import { parseAmount } from "../delivered.js";
+
 const REQUIRE_TAG = 0x00020000;
 const DEPOSIT_AUTH = 0x01000000;
 const DISALLOW_XRP = 0x00080000;
@@ -64,8 +66,11 @@ export async function paymentReceipt(req, res) {
     if (tx.TransactionType !== "Payment") return res.status(422).json({ error: "This transaction is not an XRPL Payment." });
     if (typeof meta?.TransactionResult !== "string") return res.status(502).json({ error: "Payment metadata was unavailable." });
     const raw = meta.delivered_amount;
-    const delivered = typeof raw === "string" && /^\d+$/.test(raw) ? { currency: "XRP", drops: raw }
-      : raw && typeof raw === "object" ? raw : null;
+    const amount = parseAmount(raw);
+    let delivered = null;
+    if (amount && typeof raw === "string") delivered = { currency: "XRP", drops: raw };
+    else if (amount && raw.mpt_issuance_id) delivered = { mpt_issuance_id: raw.mpt_issuance_id, value: amount.value };
+    else if (amount) delivered = amount;
     const success = meta.TransactionResult === "tesSUCCESS";
     return reply(res, {
       schema: "noshashi.payment-receipt.v1", network: "XRPL Mainnet", transaction_hash: hash,

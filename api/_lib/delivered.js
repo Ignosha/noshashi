@@ -20,6 +20,7 @@
  * Pure: transactions in, rows out. The reading is in api/delivered.js.
  */
 
+import { isValidClassicAddress } from "./classic-address.js";
 import { decodeCurrency } from "./authority.js";
 
 /** Seconds between the Unix epoch and the Ripple epoch (2000-01-01). */
@@ -27,21 +28,43 @@ export const RIPPLE_EPOCH = 946_684_800;
 /** tfPartialPayment. */
 export const TF_PARTIAL_PAYMENT = 0x0002_0000;
 
-/** XRP is an integer string of drops; everything else is an object. */
+const CURRENCY_CODE = /^(?:[a-zA-Z0-9?!@#$%^&*<>(){}\[\]|]{3}|[0-9a-fA-F]{40})$/;
+const MAX_DROPS = 100000000000000000n;
+const MAX_MPT = 9223372036854775807n;
+
+function isUnsignedAmount(value, max) {
+  return typeof value === "string" && value.length <= 19 &&
+    /^(?:0|[1-9][0-9]*)$/.test(value) && BigInt(value) <= max;
+}
+
+// Bound precision and exponent before any caller expands scientific notation.
+function isIssuedValue(value) {
+  if (typeof value !== "string" || value.length > 128) return false;
+  const parts = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]{1,3}))?$/.exec(value);
+  if (!parts) return false;
+  const digits = parts[1] + (parts[2] ?? "");
+  const first = digits.search(/[1-9]/);
+  if (first < 0) return true;
+  const magnitude = parts[1].length - first - 1 + Number(parts[3] ?? 0);
+  return magnitude >= -81 && magnitude <= 95 && digits.slice(first).replace(/0+$/, "").length <= 16;
+}
+
+/** Validate a ledger amount and retain its exact decimal string. */
 export function parseAmount(amount) {
-  if (amount === undefined || amount === null) return null;
   if (typeof amount === "string") {
-    if (!/^\d+$/.test(amount)) return null;
-    return { currency: "XRP", issuer: "", value: dropsToXrp(amount) };
+    return isUnsignedAmount(amount, MAX_DROPS)
+      ? { currency: "XRP", issuer: "", value: dropsToXrp(amount) } : null;
   }
-  if (typeof amount === "object" && amount.currency && amount.value !== undefined) {
-    return { currency: String(amount.currency), issuer: String(amount.issuer ?? ""), value: String(amount.value) };
+  if (!amount || typeof amount !== "object" || Array.isArray(amount)) return null;
+  const { currency, issuer, mpt_issuance_id: id, value } = amount;
+  if (id !== undefined) {
+    if (currency !== undefined || issuer !== undefined || typeof id !== "string" ||
+        !/^[0-9a-fA-F]{48}$/.test(id) || !isUnsignedAmount(value, MAX_MPT)) return null;
+    return { currency: `MPT:${id}`, issuer: "", value };
   }
-  // MPT amounts ({ mpt_issuance_id, value }) are reported by their id.
-  if (typeof amount === "object" && amount.mpt_issuance_id) {
-    return { currency: `MPT:${amount.mpt_issuance_id}`, issuer: "", value: String(amount.value) };
-  }
-  return null;
+  if (typeof currency !== "string" || !CURRENCY_CODE.test(currency) || currency === "XRP" ||
+      /^0{40}$/.test(currency) || !isValidClassicAddress(issuer) || !isIssuedValue(value)) return null;
+  return { currency, issuer, value };
 }
 
 /**
