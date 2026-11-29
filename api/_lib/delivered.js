@@ -141,9 +141,9 @@ export function deliveredRows(account, transactions) {
     const statedValue = stated ? plainDecimal(stated.value) : "";
     const deliveredValue = delivered ? plainDecimal(delivered.value) : "unavailable";
     const short =
-      delivered && stated && delivered.currency === stated.currency
+      delivered && stated && delivered.currency === stated.currency && delivered.issuer === stated.issuer
         ? compareDecimal(deliveredValue, statedValue) < 0
-        : false;
+        : null;
 
     const date = entry.close_time_iso ?? iso(Number(tx.date ?? entry.date));
     rows.push({
@@ -161,7 +161,7 @@ export function deliveredRows(account, transactions) {
       amount_stated: statedValue,
       amount_delivered: deliveredValue,
       partial_payment: partial ? "yes" : "no",
-      delivered_less_than_stated: short ? "yes" : "no",
+      delivered_less_than_stated: short === null ? "unknown" : short ? "yes" : "no",
       // The sender pays the fee. On an incoming payment it is not the
       // account's cost and is left blank rather than shown as a debit.
       fee_xrp: outgoing ? dropsToXrp(String(tx.Fee ?? "0")) : "",

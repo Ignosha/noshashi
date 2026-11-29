@@ -46,7 +46,7 @@ export interface DeliveredRow {
   amount_stated: string;
   amount_delivered: string;
   partial_payment: "yes" | "no";
-  delivered_less_than_stated: "yes" | "no";
+  delivered_less_than_stated: "yes" | "no" | "unknown";
   fee_xrp: string;
 }
 
