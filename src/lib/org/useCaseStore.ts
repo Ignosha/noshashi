@@ -49,7 +49,7 @@ export function useCaseStore(): CaseStore {
       actor: accountId,
       who: (actor) => (data ? nameOf(data.directory, actor) : actor ?? "—"),
       // Only approvals still in force can be cited; an expired one stays on record but covers nothing.
-      approvedExceptions: data?.exceptions.filter((x) => x.status === "approved" && exceptionStanding(x) !== "expired") ?? [],
+      approvedExceptions: data?.exceptions.filter((x) => exceptionStanding(x) === "in-force") ?? [],
       open: async (entry) => {
         if (!data) throw new Error("The organization is still loading.");
         try {

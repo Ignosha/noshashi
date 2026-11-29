@@ -47,3 +47,11 @@ must name that destination or the case returns
 Reports without an observed destination retain the existing research behavior;
 this check does not authenticate caller snapshots or establish full intent,
 amount, asset, actor or tenant binding.
+
+Ledger Desk organization case closure uses the stored case events to match an approved
+exception to a receipt digest and subject. A case ID on the exception further restricts
+its use to that case. An exception requested before opening a case can still be cited
+when its receipt is linked. New closures require a recorded expiry in the future.
+Earlier case events retain their original hashes. This check binds the organization's
+approval to its recorded receipt reference. Independent verification of the underlying
+XRPL report and its signature is a separate step.
