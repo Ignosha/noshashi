@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI</title>
+<meta name="description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<link rel="canonical" href="https://www.noshashi.app/stablecoins/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NOSHASHI">
+<meta property="og:url" content="https://www.noshashi.app/stablecoins/">
+<meta property="og:title" content="Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI">
+<meta property="og:description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI">
+<meta name="twitter:description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-400-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/core.css">
+<link rel="stylesheet" href="/assets/modules.css">
+<link rel="stylesheet" href="/assets/accent.css">
+<script src="/assets/accent.js"></script>
+<script src="/assets/inline/c5a81e5a06d4616fef91.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"NOSHASHI Labs","url":"https://www.noshashi.app/","logo":"https://www.noshashi.app/assets/ledger-mark-512.png","description":"Compliance and market-intelligence tooling for the XRP Ledger. Reads validated ledger state and returns a GO, HOLD or NO-GO verdict with the evidence attached.","sameAs":["https://github.com/Ignosha/noshashi"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"support@noshashi.app"},{"@type":"ContactPoint","contactType":"sales","email":"institutions@noshashi.app"}]}</script>
+<link rel="stylesheet" href="/assets/stablecoins.css">
+</head>
+<body>
+<header>
+  <div class="shell nav">
+    <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="/products/" aria-current="page">Products</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/marketplace/">API Marketplace</a>
+      <a class="nav-link optional" href="/console/">Console</a>
+      <a class="nav-link optional" href="/developers/">Developers</a>
+      <a class="nav-link optional" href="/#public"><span data-i18n="nav.tools">Free tools</span></a>
+      <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
+      <a class="nav-link optional wide" href="/about/">Company</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
+        <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
+      </button>
+      <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
+      <a class="btn" href="/app/"><span data-i18n="nav.workspace">Open workspace</span></a>
+    </nav>
+  </div>
+</header>
+<main class="shell">
+<div class="scd">
+  <div class="scd-top"><a href="/">NOSHASHI / LEDGER DESK</a><span>STABLECOIN DESK · RLUSD · API v1</span></div>
+
+  <section class="scd-hero">
+    <p class="scd-kicker">THE STABLECOIN DESK</p>
+    <h1>Hold it. Accept it. List it.<br><em>Read it first.</em></h1>
+    <p class="scd-intro">Three questions every team handling RLUSD has to answer, read live from the XRP Ledger and served as an API.</p>
+    <ol class="scd-questions">
+      <li><span>01</span>What can the issuer do to our balance, and how many keys must agree?</li>
+      <li><span>02</span>How much could we actually exchange on the ledger before the price moves?</li>
+      <li><span>03</span>Did this payment really settle the invoice, in the real coin?</li>
+    </ol>
+    <p><button type="button" class="scd-button" id="scd-run-all">Read the ledger now</button> <a class="scd-link" href="#api">Use the API →</a></p>
+    <p class="scd-meta" id="scd-status" role="status" aria-live="polite">Nothing read yet. Every reading below is one call to the public API and runs only when you ask.</p>
+  </section>
+
+  <section class="scd-bench" id="controls" aria-labelledby="controls-title">
+    <header><p class="scd-kicker">01 / ISSUER CONTROL MAP</p><h2 id="controls-title">What the issuer can do.<br><em>Who has to agree.</em></h2>
+    <p>A stablecoin issuer on the XRP Ledger can keep powers over every holder's balance. This reads them from the issuer account itself, then works out the smallest group of signers that can use them.</p></header>
+    <button type="button" class="scd-button scd-ghost" data-read="controls">Read issuer controls</button>
+    <div class="scd-out" id="controls-out"><p class="scd-empty">Not read.</p></div>
+  </section>
+
+  <section class="scd-bench" id="depth" aria-labelledby="depth-title">
+    <header><p class="scd-kicker">02 / EXIT DEPTH LADDER</p><h2 id="depth-title">Supply is not liquidity.<br><em>Measure the exit.</em></h2>
+    <p>How much RLUSD a taker could sell for XRP, or buy with it, before the marginal price moves 0.25%, 0.5%, 1%, 2%, 5%. The AMM pool from its own formula and fee, the order book from funded offers only, both at one validated ledger.</p></header>
+    <button type="button" class="scd-button scd-ghost" data-read="depth">Read exit depth</button>
+    <div class="scd-out" id="depth-out"><p class="scd-empty">Not read.</p></div>
+  </section>
+
+  <section class="scd-bench" id="payment" aria-labelledby="payment-title">
+    <header><p class="scd-kicker">03 / PAYMENT PROOF</p><h2 id="payment-title">Paid, or just sent?<br><em>Check the coin, the account, the amount.</em></h2>
+    <p>Anyone can create a token called RLUSD. A payment only settles an invoice if it delivered the real coin, from issuer <span class="scd-mono">rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De</span>, to the right account and tag, for the full amount. The amount checked is what the ledger says was delivered, not what the sender asked to send.</p></header>
+    <form class="scd-form" id="payment-form">
+      <label>Transaction hash<input name="hash" required pattern="[A-Fa-f0-9]{64}" maxlength="64" autocomplete="off" spellcheck="false" placeholder="64 hexadecimal characters"></label>
+      <div class="scd-row">
+        <label>Invoice amount (RLUSD)<input name="amount" inputmode="decimal" placeholder="e.g. 1250.50"></label>
+        <label>Your receiving account<input name="destination" spellcheck="false" placeholder="r…"></label>
+        <label>Destination tag<input name="tag" inputmode="numeric" placeholder="optional"></label>
+      </div>
+      <button type="submit" class="scd-button scd-ghost">Check payment</button>
+    </form>
+    <div class="scd-out" id="payment-out"><p class="scd-empty">No payment checked.</p></div>
+  </section>
+
+  <section class="scd-bench" id="reconcile" aria-labelledby="reconcile-title">
+    <header><p class="scd-kicker">04 / BATCH RECONCILIATION · TEAM API</p><h2 id="reconcile-title">A day of receipts.<br><em>One answer.</em></h2>
+    <p>Paste one payment per line: <span class="scd-mono">hash, amount, destination, tag, reference</span>. The browser preview checks up to 10 lines through the free endpoint, one at a time. Paid plans send the whole file to <span class="scd-mono">POST /api/v1/stablecoin/reconcile</span> and get totals and a receipt in one call.</p></header>
+    <form class="scd-form" id="reconcile-form">
+      <label>Payments<textarea name="rows" rows="6" spellcheck="false" placeholder="17553A61E5BDDEEB3E36CB6594C7DC3BB3C41BB597A98D7DD5FFB76419649C20, 0.006, ra9b6JX5aPVbdJhogDDddsRAcasWg7gzC3, , INV-1042"></textarea></label>
+      <button type="submit" class="scd-button scd-ghost">Reconcile preview</button>
+    </form>
+    <div class="scd-out" id="reconcile-out"><p class="scd-empty">Nothing reconciled.</p></div>
+  </section>
+
+  <section class="scd-bench" id="api" aria-labelledby="api-title">
+    <header><p class="scd-kicker">05 / THE API</p><h2 id="api-title">Everything above,<br><em>in your own systems.</em></h2>
+    <p>JSON over HTTPS. Read-only: nothing is signed or submitted, and no key, seed or wallet access is ever requested. Every answer names the validated ledger it read and the node that answered, and carries a SHA-256 receipt over the canonical report, so a stored answer can be checked later.</p></header>
+    <div class="scd-endpoints">
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/controls?asset=rlusd <span class="scd-plan">FREE</span></p>
+  <p>Issuer powers, authorization paths, signer quorum and the fewest keys that can act.</p>
+  <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/controls?asset=rlusd</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/depth?asset=rlusd <span class="scd-plan">FREE</span></p>
+  <p>Exit depth ladder against XRP: AMM, funded book and total per band, as a share of XRPL supply.</p>
+  <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/depth?asset=rlusd</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/payment?asset=rlusd&amp;hash=…&amp;amount=…&amp;destination=r…&amp;tag=… <span class="scd-plan">FREE</span></p>
+  <p>One payment against one invoice. Verdicts: PAID_IN_FULL, UNDERPAID, OVERPAID, WRONG_DESTINATION, WRONG_TAG, LOOKALIKE_ISSUER, WRONG_ASSET, FAILED, NOT_VALIDATED.</p>
+  <pre><code>curl &#39;https://www.noshashi.app/api/v1/stablecoin/payment?asset=rlusd&amp;hash=&lt;HASH&gt;&amp;amount=1250.50&amp;destination=r…&#39;</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">POST</span> /api/v1/stablecoin/reconcile <span class="scd-plan">BUILDER+</span></p>
+  <p>Up to 250 payments a call with exact delivered and expected totals and a count per verdict.</p>
+  <pre><code>curl -X POST https://www.noshashi.app/api/v1/stablecoin/reconcile \
+  -H &#39;Authorization: Bearer nsh_stc_…&#39; -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;asset&quot;:&quot;rlusd&quot;,&quot;payments&quot;:[{&quot;hash&quot;:&quot;&lt;HASH&gt;&quot;,&quot;amount&quot;:&quot;1250.50&quot;,&quot;destination&quot;:&quot;r…&quot;,&quot;reference&quot;:&quot;INV-1042&quot;}]}&#39;</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/report?asset=rlusd <span class="scd-plan">BUILDER+</span></p>
+  <p>Controls, exit depth and supply pinned to one validated ledger: the record a treasury or auditor files each month.</p>
+  <pre><code>curl -H &#39;Authorization: Bearer nsh_stc_…&#39; https://www.noshashi.app/api/v1/stablecoin/report?asset=rlusd</code></pre>
+</article>
+    </div>
+  </section>
+
+  <section class="scd-bench" id="plans" aria-labelledby="plans-title">
+    <header><p class="scd-kicker">06 / PLANS</p><h2 id="plans-title">Start free.<br><em>Pay when it runs your workflow.</em></h2>
+    <p>Keys are issued after the first invoice is paid. Cancel any month.</p></header>
+    <div class="scd-plans"><article class="scd-plan"><p class="scd-kicker">FREE</p><p class="scd-price">Free</p><p>Try it in the browser or a script.</p><ul><li>Control map, exit depth and single payment proof</li><li>12 calls a minute</li><li>Every answer with ledger, node and SHA-256 receipt</li></ul><a class="scd-link" href="#controls">Start reading →</a></article><article class="scd-plan"><p class="scd-kicker">BUILDER</p><p class="scd-price">$299<span>/month</span></p><p>One product accepting RLUSD.</p><ul><li>Everything in Free</li><li>Batch reconciliation, 25 payments a call</li><li>Signed evidence report on demand</li><li>60 calls a minute</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Builder%20plan">Order Builder</a></article><article class="scd-plan scd-plan-lead"><p class="scd-kicker">TEAM</p><p class="scd-price">$1,250<span>/month</span></p><p>Treasury, payments or listing teams.</p><ul><li>Everything in Builder</li><li>Batch reconciliation, 100 payments a call</li><li>120 calls a minute</li><li>Onboarding call for your workflow</li></ul><a class="scd-button" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Team%20plan">Order Team</a></article><article class="scd-plan"><p class="scd-kicker">INSTITUTION</p><p class="scd-price">$3,500<span>/month</span></p><p>Exchanges, custodians, auditors.</p><ul><li>Everything in Team</li><li>Batch reconciliation, 250 payments a call</li><li>300 calls a minute</li><li>Invoice or bank transfer, annual terms</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Institution%20plan">Order Institution</a></article></div>
+  </section>
+
+  <section class="scd-register" aria-labelledby="register-title">
+    <p class="scd-kicker">SOURCE REGISTER</p><h2 id="register-title">Identity. Method. Limits.</h2>
+    <p class="scd-mono">RLUSD issuer rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De<br>currency 524C555344000000000000000000000000000000</p>
+    <p><a href="https://docs.ripple.com/products/stablecoin/overview/token-addresses">Ripple: official RLUSD token addresses ↗</a> · <a href="/intelligence/rlusd/">Cross-chain supply on the RLUSD Evidence Desk ↗</a></p>
+    <p>Readings come from public XRP Ledger servers at a validated ledger. They describe ledger state; they are not reserves, attestations, legal rights, a quote or advice. Depth covers XRP pairs on the ledger only and excludes redemption with the issuer. Who controls each signer key is not visible on the ledger.</p>
+  </section>
+</div>
+</main>
+<footer>
+  <div class="shell foot">
+    <nav class="foot-map" aria-label="Site map">
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/marketplace/">API Marketplace</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/stablecoins/">Stablecoin Desk API · RLUSD</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
+      <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
+      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
+      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guide/">Plain-language guide</a><a href="/intelligence/">Intelligence &amp; briefs</a><a href="/news/">External headlines</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
+      <div class="foot-group"><p class="foot-h">Company</p><a href="/about/">About</a><a href="/design-partners/">Design partners</a><a href="/partners/">Partner programs</a><a href="/contact/">Contact</a><a href="/brief/">Product brief</a><a href="/trust/">Trust &amp; security</a><a href="/legal/">Legal &amp; accessibility</a><a href="https://github.com/Ignosha/noshashi" rel="noopener">GitHub</a></div>
+    </nav>
+    <p class="mono foot-legal">© 2026 NOSHASHI Labs · Read-only XRPL intelligence · No custody, no keys, no signing · Independent: not affiliated with Ripple or the XRPL Foundation. "XRP" names the asset only.</p>
+  </div>
+</footer>
+<script src="/assets/i18n.js" defer></script>
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/subscribe.js?v=20261101-first-use" defer></script>
+<script src="/assets/chart.js" defer></script>
+<script src="/assets/support.js" defer></script>
+<script src="/assets/garden-field.js" defer></script>
+<script src="/assets/inline/399cd11cd933868f64af.js"></script>
+<script type="module" src="/assets/stablecoins.js"></script>
+</body>
+</html>
