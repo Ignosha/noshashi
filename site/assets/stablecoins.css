@@ -81,3 +81,7 @@ body:has(.scd){background:var(--scd-ground)}
 .scd-coin input{width:auto;accent-color:var(--scd-go)}
 .scd-out ul{margin:0 0 14px;padding-left:18px;line-height:1.6;font-size:14px}
 .scd-out h3{margin:26px 0 10px}
+.scd-claim{border:1px solid var(--scd-go);border-radius:2px;padding:22px;margin:0 0 22px;background:var(--scd-surface);display:grid;gap:12px;max-width:760px}
+.scd-claim p{margin:0}
+.scd-plan .scd-link{display:block;margin-top:10px}
+.scd [hidden]{display:none!important}

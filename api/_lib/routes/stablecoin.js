@@ -31,7 +31,8 @@ import {
   STABLECOIN_SCHEMA, assetFor, readControls, readDepth, readPayment, paymentProof,
   parseExpectation, pinnedLedger, LIMITATIONS, sumDecimals,
 } from "../stablecoin.js";
-import { STABLECOIN_PLANS, stablecoinPlanFor, BUY, upgradeOffer } from "../stablecoin-keys.js";
+import { STABLECOIN_PLANS, BUY, upgradeOffer } from "../stablecoin-keys.js";
+import { resolveStablecoinPlan } from "../stablecoin-subscriptions.js";
 import { readSupplyLog, readTokenCheck, readWalletLookalikes, readPreflight, readStatement, readCompare, WORKFLOW_LIMITATIONS } from "../stablecoin-workflows.js";
 import { readIssuerHistory } from "../issuer-history.js";
 import { snapshot as rlusdSnapshot } from "../rlusd.js";
@@ -50,7 +51,7 @@ async function cached(key, read, keep = () => true) {
 }
 
 /** Method, plan and rate limit. Returns { plan, p, asset } or null after replying. */
-function begin(req, res, { method = "GET", paid = false } = {}) {
+async function begin(req, res, { method = "GET", paid = false } = {}) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -59,7 +60,11 @@ function begin(req, res, { method = "GET", paid = false } = {}) {
     res.status(405).json({ error: `Use ${method}.` });
     return null;
   }
-  const plan = stablecoinPlanFor(req);
+  let plan;
+  try { plan = await resolveStablecoinPlan(req); } catch {
+    res.status(503).json({ error: "Key verification is temporarily unavailable. Try again shortly." });
+    return null;
+  }
   if (plan === null) { res.status(401).json({ error: "That API key is not valid." }); return null; }
   const p = STABLECOIN_PLANS[plan];
   if (paid && plan === "free") { res.status(402).json({ code: "PAID_PLAN", error: BUY, plan, upgrade: upgradeOffer(plan) }); return null; }
@@ -85,7 +90,7 @@ async function send(res, report, limitation) {
 const unavailable = (res) => res.status(503).json({ error: "XRPL data is temporarily unavailable. Try again shortly." });
 
 export async function controls(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   try {
     const r = deps.rpc ? await readControls(g.asset, deps.rpc) : await cached(`controls:${g.asset.id}`, () => readControls(g.asset));
@@ -94,7 +99,7 @@ export async function controls(req, res, deps = {}) {
 }
 
 export async function depth(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   try {
     const r = deps.rpc ? await readDepth(g.asset, deps.rpc) : await cached(`depth:${g.asset.id}`, () => readDepth(g.asset));
@@ -118,7 +123,7 @@ async function checkOne(asset, item, rpc) {
 }
 
 export async function payment(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   const q = queryOf(req);
   const hash = String(q.hash ?? "").trim();
@@ -134,7 +139,7 @@ export async function payment(req, res, deps = {}) {
 export { sumDecimals };
 
 export async function reconcile(req, res, deps = {}) {
-  const g = begin(req, res, { method: "POST", paid: true });
+  const g = await begin(req, res, { method: "POST", paid: true });
   if (!g) return;
   const items = Array.isArray(g.body?.payments) ? g.body.payments : null;
   if (!items?.length) return res.status(400).json({ error: 'Send {"asset":"rlusd","payments":[{"hash":"…","amount":"…","destination":"r…"}]}.' });
@@ -174,7 +179,7 @@ export async function reconcile(req, res, deps = {}) {
 }
 
 export async function report(req, res, deps = {}) {
-  const g = begin(req, res, { paid: true });
+  const g = await begin(req, res, { paid: true });
   if (!g) return;
   try {
     const rpc = deps.rpc;
@@ -208,7 +213,7 @@ async function slowCached(key, read) {
 
 /** GET /api/v1/stablecoin/supply-log?asset=rlusd — net supply change over 1, 7 and 30 days. */
 export async function supplyLog(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   try {
     const r = deps.rpc ? await readSupplyLog(g.asset, deps.rpc) : await slowCached(`supply:${g.asset.id}`, () => readSupplyLog(g.asset));
@@ -221,7 +226,7 @@ export async function supplyLog(req, res, deps = {}) {
  * GET /api/v1/stablecoin/lookalikes?account=r…             everything a wallet holds
  */
 export async function lookalikes(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   const q = queryOf(req);
   const account = String(q.account ?? "").trim();
@@ -247,7 +252,7 @@ export async function lookalikes(req, res, deps = {}) {
 
 /** GET /api/v1/stablecoin/preflight?asset=rlusd&destination=r…[&amount=…&tag=…&sender=r…] */
 export async function preflight(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   const q = queryOf(req);
   const parsed = parseExpectation({ amount: q.amount, destination: q.destination, tag: q.tag }, isValidClassicAddress);
@@ -263,7 +268,7 @@ export async function preflight(req, res, deps = {}) {
 
 /** GET /api/v1/stablecoin/statement?asset=rlusd&account=r…&date=YYYY-MM-DD | &ledger=N  (paid) */
 export async function statement(req, res, deps = {}) {
-  const g = begin(req, res, { paid: true });
+  const g = await begin(req, res, { paid: true });
   if (!g) return;
   const q = queryOf(req);
   const account = String(q.account ?? "").trim();
@@ -284,7 +289,7 @@ export async function statement(req, res, deps = {}) {
 
 /** GET /api/v1/stablecoin/compare — every listed coin at one ledger. */
 export async function compare(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   try {
     const r = deps.rpc ? await readCompare(deps.rpc) : await slowCached("compare", () => readCompare());
@@ -294,7 +299,7 @@ export async function compare(req, res, deps = {}) {
 
 /** GET /api/v1/stablecoin/events?asset=rlusd[&since=YYYY-MM-DD] — what the issuer did with its powers. */
 export async function events(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   const since = queryOf(req).since ? String(queryOf(req).since) : null;
   if (since && Number.isNaN(Date.parse(since))) return res.status(400).json({ error: "since must be a date such as 2026-11-01." });
@@ -310,7 +315,7 @@ export async function events(req, res, deps = {}) {
 
 /** GET /api/v1/stablecoin/crosschain?asset=rlusd — XRPL obligations and Ethereum totalSupply, never summed. */
 export async function crosschain(req, res, deps = {}) {
-  const g = begin(req, res);
+  const g = await begin(req, res);
   if (!g) return;
   if (g.asset.id !== "rlusd") return res.status(400).json({ error: "Cross-chain supply is available for RLUSD." });
   try {
