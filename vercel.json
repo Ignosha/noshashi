@@ -194,6 +194,26 @@
       "destination": "/api/tools?tool=book-health"
     },
     {
+      "source": "/api/v1/stablecoin/controls",
+      "destination": "/api/tools?tool=v1/stablecoin/controls"
+    },
+    {
+      "source": "/api/v1/stablecoin/depth",
+      "destination": "/api/tools?tool=v1/stablecoin/depth"
+    },
+    {
+      "source": "/api/v1/stablecoin/payment",
+      "destination": "/api/tools?tool=v1/stablecoin/payment"
+    },
+    {
+      "source": "/api/v1/stablecoin/reconcile",
+      "destination": "/api/tools?tool=v1/stablecoin/reconcile"
+    },
+    {
+      "source": "/api/v1/stablecoin/report",
+      "destination": "/api/tools?tool=v1/stablecoin/report"
+    },
+    {
       "source": "/api/v1/rippling",
       "destination": "/api/tools?tool=rippling"
     },

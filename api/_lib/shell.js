@@ -59,6 +59,7 @@ export const FOOTER_GROUPS = [
     { href: "/tutorials/", label: "Video tutorials" },
     { href: "/continuity/", label: "Continuity · deposit reconciliation" },
     { href: "/rippling/", label: "Rippling Exposure API" },
+    { href: "/stablecoins/", label: "Stablecoin Desk API · RLUSD" },
     { href: "/presign-guard/", label: "Pre-Sign Guard" },
     { href: "/watch/", label: "Issuer Watch" },
     { href: "/verified/", label: "Verified Issuer" },
