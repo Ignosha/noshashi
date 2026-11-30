@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AcademyPanel } from "./AcademyPanel";
+import { FounderTrack } from "./FounderTrack";
 import { Labs } from "./Labs";
 import { useOnline } from "./useOnline";
 import { isTauri } from "@/lib/env";
@@ -15,14 +16,14 @@ import { UpdateNotice } from "./UpdateNotice";
 import { ReleaseNotes } from "./ReleaseNotes";
 
 type Route = {
-  tab: "course" | "labs" | "review" | "practice";
+  tab: "course" | "labs" | "review" | "practice" | "founder";
   lesson?: string;
   lab?: string;
   caseId?: string;
 };
 function validRoute(raw: unknown): Route | null {
   const r = raw as Route;
-  if (!r || !["course", "labs", "review", "practice"].includes(r.tab))
+  if (!r || !["course", "labs", "review", "practice", "founder"].includes(r.tab))
     return null;
   return {
     tab: r.tab,
@@ -41,6 +42,7 @@ function initialRoute(): Route {
     return { tab: "labs", caseId: q.get("case")! };
   if (q.has("lab") && ALL_LABS.some((l) => l.id === q.get("lab")))
     return { tab: "labs", lab: q.get("lab")! };
+  if (q.has("founder")) return { tab: "founder" };
   if (q.has("review")) return { tab: "review" };
   if (q.has("practice")) return { tab: "practice" };
   if (q.has("map")) return { tab: "course" };
@@ -78,6 +80,7 @@ export default function App() {
     if (route.lesson) q.set("lesson", route.lesson);
     else if (route.caseId) q.set("case", route.caseId);
     else if (route.lab) q.set("lab", route.lab);
+    else if (route.tab === "founder") q.set("founder", "1");
     else if (route.tab === "review") q.set("review", "due");
     else if (route.tab === "practice") q.set("practice", "1");
     else if (route.tab === "course") q.set("map", "1");
@@ -106,6 +109,7 @@ export default function App() {
         <nav aria-label="Academy sections" className="academy-nav">
           {(
             [
+              ["founder", "Founder fast track"],
               ["course", "Course map"],
               ["review", "Review due"],
               ["labs", "Labs"],
@@ -184,6 +188,7 @@ export default function App() {
             onClose={() => setRoute({ tab: "labs" })}
           />
         )}
+        {route.tab === "founder" && <FounderTrack />}
         {route.tab === "review" && <SpacedReview />}
         {route.tab === "practice" && <PracticeTest />}
       </main>
