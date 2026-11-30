@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI</title>
-<meta name="description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<title>Stablecoin Desk API: RLUSD and USDC controls, supply, lookalikes and payment proof · NOSHASHI</title>
+<meta name="description" content="Live XRP Ledger evidence for teams handling RLUSD and USDC: issuer powers and keys, exit depth, mint and burn, lookalike tokens, payment preflight and proof, and month-end statements. Free API, paid batch and statements.">
 <link rel="canonical" href="https://www.noshashi.app/stablecoins/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NOSHASHI">
 <meta property="og:url" content="https://www.noshashi.app/stablecoins/">
-<meta property="og:title" content="Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI">
-<meta property="og:description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<meta property="og:title" content="Stablecoin Desk API: RLUSD and USDC controls, supply, lookalikes and payment proof · NOSHASHI">
+<meta property="og:description" content="Live XRP Ledger evidence for teams handling RLUSD and USDC: issuer powers and keys, exit depth, mint and burn, lookalike tokens, payment preflight and proof, and month-end statements. Free API, paid batch and statements.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stablecoin Desk API: RLUSD issuer controls, exit depth and payment proof · NOSHASHI">
-<meta name="twitter:description" content="Live XRP Ledger evidence for teams handling RLUSD: what the issuer can do and how many keys must agree, how much can really be exchanged, and whether a payment settled an invoice. Free API, paid batch and reports.">
+<meta name="twitter:title" content="Stablecoin Desk API: RLUSD and USDC controls, supply, lookalikes and payment proof · NOSHASHI">
+<meta name="twitter:description" content="Live XRP Ledger evidence for teams handling RLUSD and USDC: issuer powers and keys, exit depth, mint and burn, lookalike tokens, payment preflight and proof, and month-end statements. Free API, paid batch and statements.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
@@ -51,17 +51,24 @@
 </header>
 <main class="shell">
 <div class="scd">
-  <div class="scd-top"><a href="/">NOSHASHI / LEDGER DESK</a><span>STABLECOIN DESK · RLUSD · API v1</span></div>
+  <div class="scd-top"><a href="/">NOSHASHI / LEDGER DESK</a><span>STABLECOIN DESK · RLUSD · USDC · API v1</span></div>
 
   <section class="scd-hero">
     <p class="scd-kicker">THE STABLECOIN DESK</p>
     <h1>Hold it. Accept it. List it.<br><em>Read it first.</em></h1>
-    <p class="scd-intro">Three questions every team handling RLUSD has to answer, read live from the XRP Ledger and served as an API.</p>
+    <p class="scd-intro">The questions every team handling RLUSD or USDC has to answer, read live from the XRP Ledger and served as an API.</p>
     <ol class="scd-questions">
       <li><span>01</span>What can the issuer do to our balance, and how many keys must agree?</li>
       <li><span>02</span>How much could we actually exchange on the ledger before the price moves?</li>
-      <li><span>03</span>Did this payment really settle the invoice, in the real coin?</li>
+      <li><span>03</span>How much was minted or burned this week, and what did the issuer change?</li>
+      <li><span>04</span>Is the token in this wallet the real coin, or a copy?</li>
+      <li><span>05</span>Will this payment arrive, and did it really settle the invoice?</li>
+      <li><span>06</span>What did we hold at month end, for the auditor?</li>
     </ol>
+    <fieldset class="scd-coin" id="scd-coin"><legend class="scd-kicker">COIN</legend>
+      <label><input type="radio" name="coin" value="rlusd" checked> RLUSD</label>
+      <label><input type="radio" name="coin" value="usdc"> USDC</label>
+    </fieldset>
     <p><button type="button" class="scd-button" id="scd-run-all">Read the ledger now</button> <a class="scd-link" href="#api">Use the API →</a></p>
     <p class="scd-meta" id="scd-status" role="status" aria-live="polite">Nothing read yet. Every reading below is one call to the public API and runs only when you ask.</p>
   </section>
@@ -80,13 +87,55 @@
     <div class="scd-out" id="depth-out"><p class="scd-empty">Not read.</p></div>
   </section>
 
+  <section class="scd-bench" id="supply" aria-labelledby="supply-title">
+    <header><p class="scd-kicker">03 / SUPPLY LOG · MINT AND BURN</p><h2 id="supply-title">How much was issued.<br><em>How much was redeemed.</em></h2>
+    <p>The issuer's obligations read exactly at the ledger that closed 1, 7 and 30 days ago, against the latest validated ledger. A rise is net issuance on the XRP Ledger; a fall is net redemption or clawback.</p></header>
+    <button type="button" class="scd-button scd-ghost" data-read="supply-log">Read supply log</button>
+    <div class="scd-out" id="supply-log-out"><p class="scd-empty">Not read.</p></div>
+  </section>
+
+  <section class="scd-bench" id="events" aria-labelledby="events-title">
+    <header><p class="scd-kicker">04 / ISSUER EVENTS</p><h2 id="events-title">Every power it switched on.<br><em>Every key it changed.</em></h2>
+    <p>Authority changes the issuer signed itself: clawback, freeze, master key, signer list, regular key. For an email the moment one happens, subscribe to <a href="/watch/">Issuer Watch</a>.</p></header>
+    <form class="scd-form" id="events-form">
+      <div class="scd-row"><label>Since (optional)<input name="since" type="date"></label></div>
+      <button type="submit" class="scd-button scd-ghost">Read issuer events</button>
+    </form>
+    <div class="scd-out" id="events-out"><p class="scd-empty">Not read.</p></div>
+  </section>
+
+  <section class="scd-bench" id="lookalikes" aria-labelledby="lookalikes-title">
+    <header><p class="scd-kicker">05 / LOOKALIKE SCAN</p><h2 id="lookalikes-title">Same name.<br><em>Different issuer.</em></h2>
+    <p>Anyone can issue a token whose code reads RLUSD or USDC. This reads every trust line of a wallet and flags tokens that copy the code, or a near spelling such as R1USD, from an issuer that is not the published one.</p></header>
+    <form class="scd-form" id="lookalikes-form">
+      <label>Wallet address<input name="account" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" spellcheck="false" autocomplete="off" placeholder="r…"></label>
+      <button type="submit" class="scd-button scd-ghost">Scan wallet</button>
+    </form>
+    <div class="scd-out" id="lookalikes-out"><p class="scd-empty">No wallet scanned.</p></div>
+  </section>
+
+  <section class="scd-bench" id="preflight" aria-labelledby="preflight-title">
+    <header><p class="scd-kicker">06 / PAYMENT PREFLIGHT</p><h2 id="preflight-title">Before you send.<br><em>Will it arrive?</em></h2>
+    <p>A stablecoin payment fails if the receiver has no trust line, too low a limit, a freeze, a missing issuer authorization or a required tag you did not set. This reads all of them at one validated ledger.</p></header>
+    <form class="scd-form" id="preflight-form">
+      <label>Receiving account<input name="destination" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" spellcheck="false" autocomplete="off" placeholder="r…"></label>
+      <div class="scd-row">
+        <label>Amount<input name="amount" inputmode="decimal" placeholder="optional"></label>
+        <label>Destination tag<input name="tag" inputmode="numeric" placeholder="optional"></label>
+        <label>Your sending account<input name="sender" spellcheck="false" placeholder="optional, r…"></label>
+      </div>
+      <button type="submit" class="scd-button scd-ghost">Run preflight</button>
+    </form>
+    <div class="scd-out" id="preflight-out"><p class="scd-empty">Nothing checked.</p></div>
+  </section>
+
   <section class="scd-bench" id="payment" aria-labelledby="payment-title">
-    <header><p class="scd-kicker">03 / PAYMENT PROOF</p><h2 id="payment-title">Paid, or just sent?<br><em>Check the coin, the account, the amount.</em></h2>
-    <p>Anyone can create a token called RLUSD. A payment only settles an invoice if it delivered the real coin, from issuer <span class="scd-mono">rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De</span>, to the right account and tag, for the full amount. The amount checked is what the ledger says was delivered, not what the sender asked to send.</p></header>
+    <header><p class="scd-kicker">07 / PAYMENT PROOF</p><h2 id="payment-title">Paid, or just sent?<br><em>Check the coin, the account, the amount.</em></h2>
+    <p>Anyone can create a token called RLUSD. A payment only settles an invoice if it delivered the real coin, from the published issuer (<span class="scd-mono">rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De</span> for RLUSD), to the right account and tag, for the full amount. The amount checked is what the ledger says was delivered, not what the sender asked to send.</p></header>
     <form class="scd-form" id="payment-form">
       <label>Transaction hash<input name="hash" required pattern="[A-Fa-f0-9]{64}" maxlength="64" autocomplete="off" spellcheck="false" placeholder="64 hexadecimal characters"></label>
       <div class="scd-row">
-        <label>Invoice amount (RLUSD)<input name="amount" inputmode="decimal" placeholder="e.g. 1250.50"></label>
+        <label>Invoice amount<input name="amount" inputmode="decimal" placeholder="e.g. 1250.50"></label>
         <label>Your receiving account<input name="destination" spellcheck="false" placeholder="r…"></label>
         <label>Destination tag<input name="tag" inputmode="numeric" placeholder="optional"></label>
       </div>
@@ -96,7 +145,7 @@
   </section>
 
   <section class="scd-bench" id="reconcile" aria-labelledby="reconcile-title">
-    <header><p class="scd-kicker">04 / BATCH RECONCILIATION · TEAM API</p><h2 id="reconcile-title">A day of receipts.<br><em>One answer.</em></h2>
+    <header><p class="scd-kicker">08 / BATCH RECONCILIATION · BUILDER API</p><h2 id="reconcile-title">A day of receipts.<br><em>One answer.</em></h2>
     <p>Paste one payment per line: <span class="scd-mono">hash, amount, destination, tag, reference</span>. The browser preview checks up to 10 lines through the free endpoint, one at a time. Paid plans send the whole file to <span class="scd-mono">POST /api/v1/stablecoin/reconcile</span> and get totals and a receipt in one call.</p></header>
     <form class="scd-form" id="reconcile-form">
       <label>Payments<textarea name="rows" rows="6" spellcheck="false" placeholder="17553A61E5BDDEEB3E36CB6594C7DC3BB3C41BB597A98D7DD5FFB76419649C20, 0.006, ra9b6JX5aPVbdJhogDDddsRAcasWg7gzC3, , INV-1042"></textarea></label>
@@ -105,8 +154,29 @@
     <div class="scd-out" id="reconcile-out"><p class="scd-empty">Nothing reconciled.</p></div>
   </section>
 
+  <section class="scd-bench" id="statement" aria-labelledby="statement-title">
+    <header><p class="scd-kicker">09 / MONTH-END STATEMENT · BUILDER API</p><h2 id="statement-title">What we held at close.<br><em>Proved for the auditor.</em></h2>
+    <p>A wallet's balance at the last ledger that closed on a date, with the issuer's controls, exit depth and total supply at that same ledger, and an XRP value estimate from the AMM price. Needs a paid key; the key is sent only with this request and is not stored by the page.</p></header>
+    <form class="scd-form" id="statement-form">
+      <div class="scd-row">
+        <label>Holder account<input name="account" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" spellcheck="false" autocomplete="off" placeholder="r…"></label>
+        <label>Date (end of day, UTC)<input name="date" type="date" required></label>
+        <label>API key<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_stc_…"></label>
+      </div>
+      <button type="submit" class="scd-button scd-ghost">Build statement</button>
+    </form>
+    <div class="scd-out" id="statement-out"><p class="scd-empty">No statement built.</p></div>
+  </section>
+
+  <section class="scd-bench" id="compare" aria-labelledby="compare-title">
+    <header><p class="scd-kicker">10 / RLUSD VS USDC</p><h2 id="compare-title">Two dollars.<br><em>Measured the same way.</em></h2>
+    <p>Supply, issuer powers, signer quorum and exit depth for both coins at one validated ledger, then RLUSD supply on the XRP Ledger beside its supply on Ethereum.</p></header>
+    <button type="button" class="scd-button scd-ghost" data-read="compare">Compare coins</button>
+    <div class="scd-out" id="compare-out"><p class="scd-empty">Not read.</p></div>
+  </section>
+
   <section class="scd-bench" id="api" aria-labelledby="api-title">
-    <header><p class="scd-kicker">05 / THE API</p><h2 id="api-title">Everything above,<br><em>in your own systems.</em></h2>
+    <header><p class="scd-kicker">11 / THE API</p><h2 id="api-title">Everything above,<br><em>in your own systems.</em></h2>
     <p>JSON over HTTPS. Read-only: nothing is signed or submitted, and no key, seed or wallet access is ever requested. Every answer names the validated ledger it read and the node that answered, and carries a SHA-256 receipt over the canonical report, so a stored answer can be checked later.</p></header>
     <div class="scd-endpoints">
       <article class="scd-endpoint">
@@ -118,6 +188,26 @@
   <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/depth?asset=rlusd <span class="scd-plan">FREE</span></p>
   <p>Exit depth ladder against XRP: AMM, funded book and total per band, as a share of XRPL supply.</p>
   <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/depth?asset=rlusd</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/supply-log?asset=rlusd <span class="scd-plan">FREE</span></p>
+  <p>Supply on the XRP Ledger now and its net change over 1, 7 and 30 days, each read at the exact past ledger.</p>
+  <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/supply-log?asset=rlusd</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/events?asset=rlusd&amp;since=2026-01-01 <span class="scd-plan">FREE</span></p>
+  <p>Authority changes the issuer signed, with dates, a tally by kind and the coverage that was read.</p>
+  <pre><code>curl &#39;https://www.noshashi.app/api/v1/stablecoin/events?asset=rlusd&amp;since=2026-01-01&#39;</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/lookalikes?account=r… | ?issuer=r…&amp;currency=… <span class="scd-plan">FREE</span></p>
+  <p>Scan a wallet's trust lines, or check one token. Verdicts: GENUINE, SAME_CODE_OTHER_ISSUER, SIMILAR_NAME, UNRELATED.</p>
+  <pre><code>curl &#39;https://www.noshashi.app/api/v1/stablecoin/lookalikes?account=r…&#39;</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/preflight?asset=rlusd&amp;destination=r…&amp;amount=…&amp;tag=…&amp;sender=r… <span class="scd-plan">FREE</span></p>
+  <p>Whether a payment can arrive. Verdicts: READY, REVIEW, WILL_NOT_ARRIVE, with findings such as NO_TRUST_LINE, TRUST_LIMIT_TOO_LOW, FROZEN_BY_ISSUER, DESTINATION_TAG_REQUIRED.</p>
+  <pre><code>curl &#39;https://www.noshashi.app/api/v1/stablecoin/preflight?asset=rlusd&amp;destination=r…&amp;amount=1250.50&#39;</code></pre>
 </article>
       <article class="scd-endpoint">
   <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/payment?asset=rlusd&amp;hash=…&amp;amount=…&amp;destination=r…&amp;tag=… <span class="scd-plan">FREE</span></p>
@@ -132,6 +222,21 @@
   -d &#39;{&quot;asset&quot;:&quot;rlusd&quot;,&quot;payments&quot;:[{&quot;hash&quot;:&quot;&lt;HASH&gt;&quot;,&quot;amount&quot;:&quot;1250.50&quot;,&quot;destination&quot;:&quot;r…&quot;,&quot;reference&quot;:&quot;INV-1042&quot;}]}&#39;</code></pre>
 </article>
       <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/compare <span class="scd-plan">FREE</span></p>
+  <p>Every listed coin at one ledger: supply, clawback, freeze, keys needed to act, AMM pool and sellable within 1%.</p>
+  <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/compare</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/crosschain?asset=rlusd <span class="scd-plan">FREE</span></p>
+  <p>RLUSD obligations on the XRP Ledger and totalSupply on Ethereum, each with its own source. Never summed.</p>
+  <pre><code>curl https://www.noshashi.app/api/v1/stablecoin/crosschain?asset=rlusd</code></pre>
+</article>
+      <article class="scd-endpoint">
+  <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/statement?asset=rlusd&amp;account=r…&amp;date=2026-10-31 <span class="scd-plan">BUILDER+</span></p>
+  <p>A holder's balance at the last ledger of a date, or at ?ledger=N, with issuer controls, exit depth and supply at that ledger.</p>
+  <pre><code>curl -H &#39;Authorization: Bearer nsh_stc_…&#39; &#39;https://www.noshashi.app/api/v1/stablecoin/statement?asset=rlusd&amp;account=r…&amp;date=2026-10-31&#39;</code></pre>
+</article>
+      <article class="scd-endpoint">
   <p class="scd-kicker"><span class="scd-method">GET</span> /api/v1/stablecoin/report?asset=rlusd <span class="scd-plan">BUILDER+</span></p>
   <p>Controls, exit depth and supply pinned to one validated ledger: the record a treasury or auditor files each month.</p>
   <pre><code>curl -H &#39;Authorization: Bearer nsh_stc_…&#39; https://www.noshashi.app/api/v1/stablecoin/report?asset=rlusd</code></pre>
@@ -140,16 +245,17 @@
   </section>
 
   <section class="scd-bench" id="plans" aria-labelledby="plans-title">
-    <header><p class="scd-kicker">06 / PLANS</p><h2 id="plans-title">Start free.<br><em>Pay when it runs your workflow.</em></h2>
+    <header><p class="scd-kicker">12 / PLANS</p><h2 id="plans-title">Start free.<br><em>Pay when it runs your workflow.</em></h2>
     <p>Keys are issued after the first invoice is paid. Cancel any month.</p></header>
-    <div class="scd-plans"><article class="scd-plan"><p class="scd-kicker">FREE</p><p class="scd-price">Free</p><p>Try it in the browser or a script.</p><ul><li>Control map, exit depth and single payment proof</li><li>12 calls a minute</li><li>Every answer with ledger, node and SHA-256 receipt</li></ul><a class="scd-link" href="#controls">Start reading →</a></article><article class="scd-plan"><p class="scd-kicker">BUILDER</p><p class="scd-price">$299<span>/month</span></p><p>One product accepting RLUSD.</p><ul><li>Everything in Free</li><li>Batch reconciliation, 25 payments a call</li><li>Signed evidence report on demand</li><li>60 calls a minute</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Builder%20plan">Order Builder</a></article><article class="scd-plan scd-plan-lead"><p class="scd-kicker">TEAM</p><p class="scd-price">$1,250<span>/month</span></p><p>Treasury, payments or listing teams.</p><ul><li>Everything in Builder</li><li>Batch reconciliation, 100 payments a call</li><li>120 calls a minute</li><li>Onboarding call for your workflow</li></ul><a class="scd-button" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Team%20plan">Order Team</a></article><article class="scd-plan"><p class="scd-kicker">INSTITUTION</p><p class="scd-price">$3,500<span>/month</span></p><p>Exchanges, custodians, auditors.</p><ul><li>Everything in Team</li><li>Batch reconciliation, 250 payments a call</li><li>300 calls a minute</li><li>Invoice or bank transfer, annual terms</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Institution%20plan">Order Institution</a></article></div>
+    <div class="scd-plans"><article class="scd-plan"><p class="scd-kicker">FREE</p><p class="scd-price">Free</p><p>Try it in the browser or a script.</p><ul><li>Controls, depth, supply log, issuer events</li><li>Lookalike scan, payment preflight and proof</li><li>RLUSD vs USDC and cross-chain supply</li><li>12 calls a minute, every answer with a SHA-256 receipt</li></ul><a class="scd-link" href="#controls">Start reading →</a></article><article class="scd-plan"><p class="scd-kicker">BUILDER</p><p class="scd-price">$299<span>/month</span></p><p>One product accepting RLUSD.</p><ul><li>Everything in Free</li><li>Batch reconciliation, 25 payments a call</li><li>Month-end holder statements for auditors</li><li>Evidence report on demand</li><li>60 calls a minute</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Builder%20plan">Order Builder</a></article><article class="scd-plan scd-plan-lead"><p class="scd-kicker">TEAM</p><p class="scd-price">$1,250<span>/month</span></p><p>Treasury, payments or listing teams.</p><ul><li>Everything in Builder</li><li>Batch reconciliation, 100 payments a call</li><li>120 calls a minute</li><li>Onboarding call for your workflow</li></ul><a class="scd-button" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Team%20plan">Order Team</a></article><article class="scd-plan"><p class="scd-kicker">INSTITUTION</p><p class="scd-price">$3,500<span>/month</span></p><p>Exchanges, custodians, auditors.</p><ul><li>Everything in Team</li><li>Batch reconciliation, 250 payments a call</li><li>300 calls a minute</li><li>Invoice or bank transfer, annual terms</li></ul><a class="scd-button scd-ghost" href="mailto:institutions@noshashi.app?subject=Stablecoin%20Desk%20API%3A%20Institution%20plan">Order Institution</a></article></div>
   </section>
 
   <section class="scd-register" aria-labelledby="register-title">
     <p class="scd-kicker">SOURCE REGISTER</p><h2 id="register-title">Identity. Method. Limits.</h2>
     <p class="scd-mono">RLUSD issuer rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De<br>currency 524C555344000000000000000000000000000000</p>
-    <p><a href="https://docs.ripple.com/products/stablecoin/overview/token-addresses">Ripple: official RLUSD token addresses ↗</a> · <a href="/intelligence/rlusd/">Cross-chain supply on the RLUSD Evidence Desk ↗</a></p>
-    <p>Readings come from public XRP Ledger servers at a validated ledger. They describe ledger state; they are not reserves, attestations, legal rights, a quote or advice. Depth covers XRP pairs on the ledger only and excludes redemption with the issuer. Who controls each signer key is not visible on the ledger.</p>
+    <p class="scd-mono">USDC issuer rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE<br>currency 5553444300000000000000000000000000000000</p>
+    <p><a href="https://docs.ripple.com/products/stablecoin/overview/token-addresses">Ripple: official RLUSD token addresses ↗</a> · <a href="https://ripple.com/ripple-press/ripple-and-circle-launch-usdc-on-the-xrp-ledger/">Ripple and Circle: USDC on the XRP Ledger ↗</a> · <a href="/intelligence/rlusd/">Cross-chain supply on the RLUSD Evidence Desk ↗</a></p>
+    <p>Readings come from public XRP Ledger servers at a validated ledger. They describe ledger state; they are not reserves, attestations, legal rights, a quote or advice. Depth covers XRP pairs on the ledger only and excludes redemption with the issuer. Who controls each signer key is not visible on the ledger. Lookalike checks compare against the published issuers above; there is no ledger-wide token index.</p>
   </section>
 </div>
 </main>

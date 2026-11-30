@@ -75,3 +75,9 @@ body:has(.scd){background:var(--scd-ground)}
 @media (max-width:900px){.scd-plans{grid-template-columns:repeat(2,minmax(0,1fr))}.scd-row{grid-template-columns:1fr}}
 @media (max-width:560px){.scd{padding:16px 16px 60px}.scd-plans{grid-template-columns:1fr}.scd-bar{grid-template-columns:96px 1fr 60px}.scd-plan{float:none}}
 @media (prefers-reduced-motion:reduce){.scd *{transition:none!important}}
+.scd-coin{display:flex;gap:18px;align-items:center;border:1px solid var(--scd-rule);border-radius:2px;padding:10px 14px;margin:0 0 18px;width:max-content;max-width:100%}
+.scd-coin legend{padding:0 6px}
+.scd-coin label{display:flex;gap:8px;align-items:center;color:var(--scd-ink);font:500 14px "IBM Plex Mono",monospace;cursor:pointer}
+.scd-coin input{width:auto;accent-color:var(--scd-go)}
+.scd-out ul{margin:0 0 14px;padding-left:18px;line-height:1.6;font-size:14px}
+.scd-out h3{margin:26px 0 10px}

@@ -15,10 +15,32 @@ let report;
 const addressInput = byId("address");
 const hashInput = byId("hash");
 const tagInput = byId("tag");
-const receiptSchemas = new Set(["noshashi.signer-quorum.v1", "noshashi.ticket-capacity.v1", "noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1"]);
+const receiptSchemas = new Set(["noshashi.signer-quorum.v1", "noshashi.ticket-capacity.v1", "noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1", "noshashi.stablecoin.v1"]);
+
+const coinInput = byId("coin");
+// Stablecoin Desk tools: which input each one takes.
+const COIN_TOOLS = {
+  "stablecoin-controls": "none", "stablecoin-depth": "none", "stablecoin-supply-log": "none",
+  "stablecoin-events": "none", "stablecoin-compare": "all", "stablecoin-crosschain": "all",
+  "stablecoin-lookalikes": "wallet", "stablecoin-preflight": "destination", "stablecoin-payment": "hash",
+};
+
+function coinPath(name, address) {
+  const input = COIN_TOOLS[name];
+  const query = new URLSearchParams(input === "all" || input === "wallet" ? {} : { asset: coinInput.value });
+  if (input === "wallet") query.set("account", address);
+  if (input === "destination") {
+    query.set("destination", address);
+    if (tagInput.value !== "") query.set("tag", tagInput.value);
+  }
+  if (input === "hash") query.set("hash", hashInput.value.trim());
+  const qs = query.toString();
+  return `/api/v1/stablecoin/${name.slice("stablecoin-".length)}${qs ? `?${qs}` : ""}`;
+}
 
 function apiPath() {
   const address = addressInput.value.trim();
+  if (COIN_TOOLS[tool.value]) return coinPath(tool.value, address);
   if (["signer-quorum", "ticket-capacity"].includes(tool.value)) {
     const query = new URLSearchParams({ account: address });
     if (tool.value === "ticket-capacity") query.set("batch", byId("batch").value);
@@ -42,16 +64,19 @@ function apiPath() {
 }
 
 function updateRequest() {
+  const coin = COIN_TOOLS[tool.value];
   const assetRisk = tool.value === "asset-risk";
-  const preflight = tool.value === "destination-preflight";
-  const payment = tool.value === "payment-receipt";
+  const preflight = tool.value === "destination-preflight" || coin === "destination";
+  const payment = tool.value === "payment-receipt" || coin === "hash";
+  const noAccount = payment || coin === "none" || coin === "all";
+  byId("coin-fields").hidden = coinInput.disabled = !coin || coin === "all" || coin === "wallet";
   byId("batch-fields").hidden = byId("batch").disabled = tool.value !== "ticket-capacity";
   asset.hidden = asset.disabled = !assetRisk;
   byId("hash-fields").hidden = hashInput.disabled = !payment;
-  byId("account-fields").hidden = addressInput.disabled = payment;
+  byId("account-fields").hidden = addressInput.disabled = noAccount;
   byId("tag-fields").hidden = tagInput.disabled = !preflight;
   byId("address-label").textContent = preflight ? "Destination account" :
-    ["rippling", "ticket-capacity", "signer-quorum"].includes(tool.value) ? "Wallet account" : "Issuing account";
+    ["rippling", "ticket-capacity", "signer-quorum", "stablecoin-lookalikes"].includes(tool.value) ? "Wallet account" : "Issuing account";
   const url = JSON.stringify(origin + apiPath());
   const snippets = {
     curl: `curl --fail-with-body ${url}`,
@@ -77,14 +102,14 @@ request.addEventListener("submit", async (event) => {
   event.preventDefault();
   const path = apiPath();
   const submit = request.querySelector("button");
-  const controls = [tool, addressInput, hashInput, tagInput, byId("batch"), byId("currency"), byId("size"), submit];
+  const controls = [tool, coinInput, addressInput, hashInput, tagInput, byId("batch"), byId("currency"), byId("size"), submit];
   clearReport();
   controls.forEach((control) => { control.disabled = true; });
   status.textContent = "Reading the XRP Ledger…";
   try {
     const response = await fetch(path, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(COIN_TOOLS[tool.value] ? 60_000 : 20_000),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);

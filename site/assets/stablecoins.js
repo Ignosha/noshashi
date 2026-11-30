@@ -15,10 +15,12 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 const num = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d }));
+const coin = () => document.querySelector('input[name="coin"]:checked')?.value ?? "rlusd";
+const symbol = () => (coin() === "usdc" ? "USDC" : "RLUSD");
 const yesNo = (v) => (v === true ? "Yes" : v === false ? "No" : "Unread");
 
-async function call(path, options) {
-  const r = await fetch(`${API}/${path}`, { headers: { Accept: "application/json" }, ...options });
+async function call(path, options = {}) {
+  const r = await fetch(`${API}/${path}`, { ...options, headers: { Accept: "application/json", ...options.headers } });
   let body = null;
   try { body = await r.json(); } catch { /* not JSON */ }
   if (!r.ok) throw new Error(body?.error || `The API answered ${r.status}.`);
@@ -105,7 +107,143 @@ function renderDepth(d) {
     receipt(d, "stablecoin-depth.json"));
 }
 
-/* 03 — payment */
+
+/* 03 — supply log */
+const signed = (v, d = 0) => (v === null || v === undefined ? "—" : `${Number(v) > 0 ? "+" : ""}${num(v, d)}`);
+function renderSupply(d) {
+  const sym = d.asset?.symbol ?? symbol();
+  const tone = (dir) => (dir === "UP" ? "scd-go" : dir === "DOWN" ? "scd-hold" : "");
+  const week = d.periods.find((p) => p.period === "7d");
+  $("supply-log-out").replaceChildren(
+    el("div", { class: "scd-answers" },
+      el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: "SUPPLY ON XRPL NOW" }), el("strong", { text: num(d.supply_on_xrpl, 0) }), el("p", { text: `${sym} issuer obligations at the latest validated ledger.` })),
+      el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: "NET CHANGE · 7 DAYS" }), el("strong", { class: tone(week?.direction), text: week ? signed(week.change) : "—" }), el("p", { text: week ? `${signed(week.change_pct, 2)}% since ledger ${num(week.from_ledger, 0)}.` : "" }))),
+    el("div", { class: "scd-table-wrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["PERIOD", "FROM LEDGER", "CLOSED", `SUPPLY THEN`, "NET CHANGE", "%", "DIRECTION"].map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, d.periods.map((p) => el("tr", {},
+        el("td", { text: p.period }), el("td", { text: num(p.from_ledger, 0) }), el("td", { class: "scd-meta", text: p.from_closed_at ?? "—" }),
+        el("td", { text: num(p.supply_then, 0) }), el("td", { text: signed(p.change) }), el("td", { text: `${signed(p.change_pct, 2)}%` }),
+        el("td", {}, el("span", { class: `scd-state ${tone(p.direction)}`, text: p.direction }))))))),
+    el("p", { class: "scd-meta", text: d.limitation }),
+    receipt(d, `${coin()}-supply-log.json`));
+}
+
+/* 04 — issuer events */
+function renderEvents(d) {
+  const kids = [];
+  const tally = Object.entries(d.tally ?? {}).filter(([, n]) => n);
+  kids.push(el("div", { class: "scd-findings" }, tally.length ? tally.map(([k, n]) => el("span", { class: "scd-state scd-hold", text: `${k.replace(/_/g, " ").toUpperCase()} · ${n}` })) : el("span", { class: "scd-state", text: "NO CHANGES IN RANGE" })));
+  if (d.events.length) {
+    kids.push(el("div", { class: "scd-table-wrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["DATE", "TYPE", "WHAT CHANGED", "LEDGER"].map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, d.events.map((e) => el("tr", {},
+        el("td", { text: (e.date ?? "—").slice(0, 10) }), el("td", { text: e.type }),
+        el("td", { style: "white-space:normal;text-align:left", text: e.summary }),
+        el("td", {}, el("a", { href: `https://livenet.xrpl.org/transactions/${e.hash}`, rel: "noopener", text: num(e.ledger_index, 0) }))))))));
+  } else {
+    kids.push(el("p", { class: "scd-empty", text: d.since ? `No authority changes found since ${d.since} in the transactions read.` : "No authority changes found in the transactions read." }));
+  }
+  kids.push(
+    el("p", { class: d.coverage?.complete ? "scd-meta" : "scd-hold", text: d.coverage?.note ?? "" }),
+    el("p", {}, el("a", { href: "/watch/", text: "Get an email when the issuer changes a power or key →" })),
+    el("p", { class: "scd-meta", text: d.limitation }),
+    receipt({ ...d, ledger: { index: d.validated_to } }, `${coin()}-issuer-events.json`));
+  $("events-out").replaceChildren(...kids);
+}
+
+/* 05 — lookalikes */
+const LOOK = { SAME_CODE_OTHER_ISSUER: "Same currency code, different issuer", SIMILAR_NAME: "A near spelling of the code", GENUINE: "The published issuer" };
+function renderLookalikes(d) {
+  const lines = [...d.lookalikes, ...d.genuine];
+  const kids = [el("div", { class: "scd-verdict" },
+    el("span", { class: `scd-state ${d.lookalikes.length ? "scd-nogo" : "scd-go"}`, text: d.verdict }),
+    el("strong", { text: d.lookalikes.length ? `${d.lookalikes.length} token${d.lookalikes.length === 1 ? "" : "s"} copying a stablecoin.` : "No lookalike stablecoins held." }))];
+  if (lines.length) {
+    kids.push(el("div", { class: "scd-table-wrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["TICKER", "VERDICT", "IMITATES", "BALANCE", "ISSUER"].map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, lines.map((l) => el("tr", {},
+        el("td", { text: l.ticker }), el("td", {}, el("span", { class: `scd-state ${l.verdict === "GENUINE" ? "scd-go" : "scd-nogo"}`, title: LOOK[l.verdict], text: l.verdict })),
+        el("td", { text: (l.imitates ?? "—").toUpperCase() }), el("td", { text: l.balance }), el("td", { class: "scd-mono", text: l.issuer })))))));
+  }
+  kids.push(el("p", { class: "scd-meta", text: `${num(d.lines_read, 0)} trust lines read${d.all_lines_read ? "" : " (not all: the wallet has more lines than one scan reads)"}. Tokens unrelated to a listed stablecoin are not shown.` }),
+    el("p", { class: "scd-meta", text: d.limitation }), receipt(d, "lookalike-scan.json"));
+  $("lookalikes-out").replaceChildren(...kids);
+}
+
+/* 06 — preflight */
+const PRE = {
+  READY: "Nothing on the ledger would stop this payment arriving.",
+  REVIEW: "It can arrive, but something needs a check first.",
+  WILL_NOT_ARRIVE: "This payment would fail or be rejected as things stand.",
+};
+const FINDING = {
+  NO_TRUST_LINE: "The receiver has no trust line to the real issuer, so it cannot hold the coin.",
+  ISSUER_GLOBAL_FREEZE: "The issuer has frozen the coin for everyone.",
+  FROZEN_BY_ISSUER: "The issuer has frozen this receiver's line.",
+  NOT_AUTHORIZED_BY_ISSUER: "The issuer requires approval of each holder, and this line is not approved.",
+  TRUST_LIMIT_TOO_LOW: "The receiver's limit leaves less room than the amount.",
+  DESTINATION_TAG_REQUIRED: "The receiver requires a destination tag and none was given.",
+  SENDER_NOT_DEPOSIT_AUTHORIZED: "The receiver only accepts payments from approved senders, and yours is not one.",
+  DEPOSIT_AUTHORIZATION_NEEDS_REVIEW: "The receiver only accepts approved senders. Add your sending account to check it.",
+};
+function renderPreflight(d) {
+  const t = d.trust_line;
+  $("preflight-out").replaceChildren(...[
+    el("div", { class: "scd-verdict" }, el("span", { class: `scd-state ${d.verdict === "READY" ? "scd-go" : d.verdict === "REVIEW" ? "scd-hold" : "scd-nogo"}`, text: d.verdict }), el("strong", { text: PRE[d.verdict] ?? d.verdict })),
+    d.findings.length ? el("ul", {}, d.findings.map((f) => el("li", {}, el("span", { class: "scd-mono", text: `${f} · ` }), FINDING[f] ?? ""))) : null,
+    el("div", { class: "scd-table-wrap" }, el("table", {}, el("tbody", {}, [
+      ["Trust line", t ? "present" : "none"],
+      ["Balance", t ? `${t.balance} ${d.asset?.symbol ?? ""}` : "—"],
+      ["Limit", t?.limit ?? "—"], ["Room left", t?.room ?? "—"],
+      ["Frozen by issuer", t ? yesNo(t.frozen_by_issuer) : "—"],
+      ["Requires destination tag", yesNo(d.destination_settings?.requires_destination_tag)],
+      ["Deposit authorization", yesNo(d.destination_settings?.deposit_authorization)],
+    ].map(([k, v]) => el("tr", {}, el("td", { text: k }), el("td", { class: "scd-mono", text: String(v) })))))),
+    el("p", { class: "scd-meta", text: d.limitation }),
+    receipt(d, "payment-preflight.json")].filter(Boolean));
+}
+
+/* 09 — statement */
+function renderStatement(d) {
+  const h = d.holding, v = d.valuation, c = d.issuer_controls_at_ledger;
+  $("statement-out").replaceChildren(
+    el("div", { class: "scd-answers" },
+      el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: `BALANCE · ${d.asset?.symbol ?? symbol()}` }), el("strong", { text: h.balance }), el("p", { text: h.trust_line_present ? `Trust line limit ${h.limit}.${h.frozen_by_issuer ? " Frozen by the issuer." : ""}` : "No trust line at this ledger." })),
+      el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: "XRP VALUE (ESTIMATE)" }), el("strong", { text: v ? num(v.estimated_value_xrp, 2) : "—" }), el("p", { text: v ? `At ${num(v.reference_price_xrp, 6)} XRP, ${v.basis === "AMM_SPOT" ? "AMM spot" : "book mid"} at this ledger.` : "No XRP price at this ledger." })),
+      el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: "SUPPLY AT LEDGER" }), el("strong", { text: num(d.supply_on_xrpl_at_ledger, 0) }), el("p", { text: `Clawback ${yesNo(c?.powers?.clawback)} · freeze ${yesNo(c?.powers?.freeze_individual)} · ${c?.answers?.keys_needed_to_act ?? "—"} keys to act.` }))),
+    el("p", { class: "scd-meta", text: `Ledger ${num(d.ledger?.index, 0)} closed ${d.ledger?.closed_at ?? "—"}: the last validated ledger at or before ${d.requested?.date ? `the end of ${d.requested.date} UTC` : `ledger ${d.requested?.ledger}`}.` }),
+    el("p", { class: "scd-meta", text: d.limitation }),
+    receipt(d, `${coin()}-statement-${d.requested?.date ?? d.ledger?.index}.json`));
+}
+
+/* 10 — compare and cross-chain */
+function renderCompare(d, x) {
+  const rows = [
+    ["Supply on XRPL", (r) => num(r.supply_on_xrpl, 0)],
+    ["Clawback", (r) => yesNo(r.clawback)],
+    ["Freeze a holder", (r) => yesNo(r.freeze)],
+    ["Global freeze active", (r) => yesNo(r.global_freeze_active)],
+    ["Keys needed to act", (r) => (r.keys_needed_to_act ? (r.signers ? `${r.keys_needed_to_act} of ${r.signers}` : String(r.keys_needed_to_act)) : "—")],
+    ["AMM pool vs XRP", (r) => (r.amm_pool ? `${num(r.amm_pool.coin, 0)} / ${num(r.amm_pool.xrp, 0)} XRP` : "none")],
+    ["Sellable within 1%", (r) => num(r.sellable_within_1pct, 0)],
+    ["Share of supply", (r) => (r.sellable_within_1pct_share_of_supply === null ? "—" : `${num(r.sellable_within_1pct_share_of_supply, 4)}%`)],
+  ];
+  const kids = [el("div", { class: "scd-table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "AT ONE LEDGER" }), d.rows.map((r) => el("th", { scope: "col", text: r.asset.symbol })))),
+    el("tbody", {}, rows.map(([k, f]) => el("tr", {}, el("td", { text: k }), d.rows.map((r) => el("td", { text: f(r) }))))))),
+  el("p", { class: "scd-meta", text: d.limitation }), receipt(d, "stablecoin-compare.json")];
+  if (x) {
+    const side = (label, v) => el("div", { class: "scd-answer" }, el("span", { class: "scd-kicker", text: label }),
+      el("strong", { text: v?.status === "unavailable" || v?.value === null || v?.value === undefined ? "Unavailable" : num(v.value, 0) }),
+      el("p", { text: v?.status === "unavailable" ? (v.reason ?? "") : [v?.metric, v?.source].filter(Boolean).join(" · ") }));
+    kids.push(el("h3", { class: "scd-kicker", text: "RLUSD · CROSS-CHAIN SUPPLY" }),
+      el("div", { class: "scd-answers" }, side("XRP LEDGER · OBLIGATIONS", x.xrpl), side("ETHEREUM · TOTALSUPPLY", x.ethereum)),
+      el("p", { class: "scd-meta", text: x.limitation }));
+  }
+  $("compare-out").replaceChildren(...kids);
+}
+
+/* 07 — payment */
 const TONE = { PAID_IN_FULL: "scd-go", DELIVERED: "scd-hold", UNDERPAID: "scd-hold", OVERPAID: "scd-hold", WRONG_TAG: "scd-hold" };
 const SAY = {
   PAID_IN_FULL: "Paid in full, in the real coin, to the account you named.",
@@ -139,12 +277,12 @@ function renderPayment(d) {
 }
 
 function paymentQuery(f) {
-  const q = new URLSearchParams({ asset: "rlusd", hash: f.hash });
+  const q = new URLSearchParams({ asset: coin(), hash: f.hash });
   for (const k of ["amount", "destination", "tag"]) if (f[k]) q.set(k, f[k]);
   return `payment?${q}`;
 }
 
-/* 04 — reconciliation preview */
+/* 08 — reconciliation preview */
 const PREVIEW = 10;
 const csvCell = (v) => /[",\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? "");
 async function reconcile(text, out, btn) {
@@ -170,30 +308,55 @@ async function reconcile(text, out, btn) {
   const paid = results.filter((r) => r.verdict === "PAID_IN_FULL").length;
   summary.textContent = `${paid} of ${results.length} paid in full; ${results.length - paid} need review.${lines.length > PREVIEW ? ` ${lines.length - PREVIEW} more lines need the Team API.` : ""}`;
   const csv = el("button", { type: "button", text: "Download CSV" });
-  csv.addEventListener("click", () => download("rlusd-reconciliation.csv", ["reference,verdict,delivered,expected,destination,tag,hash", ...results.map((r) => [r.reference, r.verdict, r.delivered, r.amount, r.destination, r.tag, r.hash].map(csvCell).join(","))].join("\n"), "text/csv"));
+  csv.addEventListener("click", () => download(`${coin()}-reconciliation.csv`, ["reference,verdict,delivered,expected,destination,tag,hash", ...results.map((r) => [r.reference, r.verdict, r.delivered, r.amount, r.destination, r.tag, r.hash].map(csvCell).join(","))].join("\n"), "text/csv"));
   out.append(el("div", { class: "scd-receipt" }, csv, el("a", { href: "#plans", text: "Reconcile whole files with the Team API →" })));
 }
 
 /* wiring */
+const READERS = {
+  controls: async () => renderControls(await call(`controls?asset=${coin()}`)),
+  depth: async () => renderDepth(await call(`depth?asset=${coin()}`)),
+  "supply-log": async () => renderSupply(await call(`supply-log?asset=${coin()}`)),
+  compare: async () => {
+    const d = await call("compare");
+    // Cross-chain is a separate source; its failure must not hide the comparison.
+    const x = await call("crosschain?asset=rlusd").catch(() => null);
+    renderCompare(d, x);
+  },
+};
+const SLOW = { "supply-log": "Reading supply at past ledgers. This takes up to a minute the first time…", compare: "Reading both coins at one ledger…" };
+
 async function read(kind, btn) {
   const out = $(`${kind}-out`);
   if (btn) btn.disabled = true;
-  out.replaceChildren(el("p", { class: "scd-empty", text: "Reading the validated ledger…" }));
-  try {
-    const d = await call(`${kind}?asset=rlusd`);
-    (kind === "controls" ? renderControls : renderDepth)(d);
-    return d;
-  } catch (e) { fail(out, e); return null; } finally { if (btn) btn.disabled = false; }
+  out.replaceChildren(el("p", { class: "scd-empty", text: SLOW[kind] ?? "Reading the validated ledger…" }));
+  try { await READERS[kind](); return true; } catch (e) { fail(out, e); return false; } finally { if (btn) btn.disabled = false; }
 }
+
+function form(id, run) {
+  $(id).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    const out = $(id.replace(/-form$/, "-out")), btn = e.currentTarget.querySelector("button");
+    btn.disabled = true;
+    out.replaceChildren(el("p", { class: "scd-empty", text: "Reading the validated ledger…" }));
+    try { await run(f); } catch (err) { fail(out, err); } finally { btn.disabled = false; }
+  });
+}
+const query = (base, f, keys) => {
+  const q = new URLSearchParams(base);
+  for (const k of keys) if (f[k]) q.set(k, String(f[k]).trim());
+  return q;
+};
 
 document.querySelectorAll("[data-read]").forEach((b) => b.addEventListener("click", () => read(b.dataset.read, b)));
 $("scd-run-all").addEventListener("click", async (e) => {
   const b = e.currentTarget; b.disabled = true;
-  status("Reading issuer controls…");
+  status(`Reading ${symbol()} issuer controls…`);
   const c = await read("controls");
-  status("Reading exit depth…");
+  status(`Reading ${symbol()} exit depth…`);
   const d = await read("depth");
-  status(c && d ? `Read at ledger ${num(d.ledger?.index, 0)}. Scroll down for each answer.` : "Some readings could not complete. Nothing partial is shown.");
+  status(c && d ? `${symbol()} read at a validated ledger. Scroll down for each answer.` : "Some readings could not complete. Nothing partial is shown.");
   b.disabled = false;
 });
 $("payment-form").addEventListener("submit", async (e) => {
@@ -204,6 +367,19 @@ $("payment-form").addEventListener("submit", async (e) => {
   out.replaceChildren(el("p", { class: "scd-empty", text: "Reading the transaction…" }));
   try { renderPayment(await call(paymentQuery(f))); } catch (err) { fail(out, err); } finally { btn.disabled = false; }
 });
+form("events-form", async (f) => renderEvents(await call(`events?${query({ asset: coin() }, f, ["since"])}`)));
+form("lookalikes-form", async (f) => renderLookalikes(await call(`lookalikes?${query({}, f, ["account"])}`)));
+form("preflight-form", async (f) => renderPreflight(await call(`preflight?${query({ asset: coin() }, f, ["destination", "amount", "tag", "sender"])}`)));
+form("statement-form", async (f) => {
+  const key = String(f.key ?? "").trim();
+  if (!key) throw new Error("Statements need a Builder, Team or Institution key. See the plans below.");
+  renderStatement(await call(`statement?${query({ asset: coin() }, f, ["account", "date"])}`, { headers: { Authorization: `Bearer ${key}` } }));
+});
+// Switching coin clears every reading that belongs to the other coin.
+document.querySelectorAll('input[name="coin"]').forEach((r) => r.addEventListener("change", () => {
+  for (const id of ["controls", "depth", "supply-log", "events", "preflight", "payment", "statement"]) $(`${id}-out`).replaceChildren(el("p", { class: "scd-empty", text: `Not read for ${symbol()}.` }));
+  status(`Showing ${symbol()}. Nothing read yet for it.`);
+}));
 $("reconcile-form").addEventListener("submit", (e) => {
   e.preventDefault();
   reconcile(new FormData(e.currentTarget).get("rows") ?? "", $("reconcile-out"), e.currentTarget.querySelector("button"));

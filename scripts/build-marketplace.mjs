@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { renderPage, breadcrumb } from "../api/_lib/shell.js";
 import { PILOT } from "../api/_lib/pilot-order.js";
 import { RIPPLING_PLANS } from "../api/_lib/rippling-keys.js";
+import { STABLECOIN_PLANS } from "../api/_lib/stablecoin-keys.js";
 import { WATCH_MONTHLY_CENTS } from "../api/create-checkout-session.js";
 
 const plans = Object.entries(RIPPLING_PLANS).filter(([id]) => id !== "free");
+const coinPlans = Object.entries(STABLECOIN_PLANS).filter(([id]) => id !== "free");
 
 const catalog = [
   { name: "Signer Quorum", group: "Custody · signing controls", description: "Find the smallest group of signers that can meet quorum and identify any signer whose absence would block multisigning.", endpoint: "GET /api/v1/signer-quorum", tool: "signer-quorum" },
@@ -16,6 +18,18 @@ const catalog = [
   { name: "Rippling Fleet", group: "Custody · paid API", description: "Check multiple wallets in one request. Starter covers up to 25 wallets per scan.", endpoint: "POST /api/v1/rippling/batch", href: "#plans", action: "Compare paid plans" },
   { name: "Issuer State", group: "Issuers · ledger evidence", description: "Read an issuer’s AccountRoot and signer list from a validated ledger.", endpoint: "GET /api/issuer-state", tool: "issuer-state" },
   { name: "Payment Review", group: "Payments · reconciliation", description: "Compare an actual payment with the amount, asset and recipient your team expected.", endpoint: "POST /api/settlement-check", href: "/settlement-desk/", action: "Open settlement check" },
+  { name: "Stablecoin Controls", group: "Stablecoins · issuer powers", description: "See whether the RLUSD or USDC issuer can claw back or freeze, and how many signer keys must agree to act.", endpoint: "GET /api/v1/stablecoin/controls", tool: "stablecoin-controls" },
+  { name: "Stablecoin Exit Depth", group: "Stablecoins · liquidity", description: "How much RLUSD or USDC the AMM pool and order book can absorb within 0.5%, 1%, 2% and 5% of the reference price.", endpoint: "GET /api/v1/stablecoin/depth", tool: "stablecoin-depth" },
+  { name: "Stablecoin Supply Log", group: "Stablecoins · mint and burn", description: "Net change in XRPL supply over 1, 7 and 30 days, read from the issuer's obligations at past ledgers.", endpoint: "GET /api/v1/stablecoin/supply-log", tool: "stablecoin-supply-log" },
+  { name: "Issuer Events", group: "Stablecoins · issuer powers", description: "Each key, signer or power change the issuer has made, with dates. Subscribe to Issuer Watch for email alerts.", endpoint: "GET /api/v1/stablecoin/events", tool: "stablecoin-events" },
+  { name: "Lookalike Scan", group: "Stablecoins · fake tokens", description: "Scan a wallet's trust lines for tokens that copy the RLUSD or USDC code or name from another issuer.", endpoint: "GET /api/v1/stablecoin/lookalikes", tool: "stablecoin-lookalikes" },
+  { name: "Stablecoin Payment Preflight", group: "Stablecoins · before sending", description: "Check whether RLUSD or USDC can arrive: trust line, limit room, freezes, issuer authorization and destination tag.", endpoint: "GET /api/v1/stablecoin/preflight", tool: "stablecoin-preflight" },
+  { name: "Stablecoin Payment Check", group: "Stablecoins · after settlement", description: "Prove what a payment delivered and flag a lookalike issuer, a short payment or a partial-payment flag.", endpoint: "GET /api/v1/stablecoin/payment", tool: "stablecoin-payment" },
+  { name: "RLUSD vs USDC", group: "Stablecoins · comparison", description: "Supply, clawback, freeze, signer quorum and exit depth for both coins at one ledger.", endpoint: "GET /api/v1/stablecoin/compare", tool: "stablecoin-compare" },
+  { name: "Cross-chain RLUSD", group: "Stablecoins · supply", description: "RLUSD obligations on the XRP Ledger and totalSupply on Ethereum, shown side by side and never summed.", endpoint: "GET /api/v1/stablecoin/crosschain", tool: "stablecoin-crosschain" },
+  { name: "Month-end Holder Statement", group: "Stablecoins · paid API", description: "A wallet's RLUSD or USDC balance at the last ledger of a date, with issuer controls and supply at that ledger, for auditors.", endpoint: "GET /api/v1/stablecoin/statement", href: "#stablecoin-plans", action: "Compare Stablecoin Desk plans" },
+  { name: "Stablecoin Reconciliation", group: "Stablecoins · paid API", description: "Check a batch of expected stablecoin payments against the ledger in one request. Builder covers 25 per call.", endpoint: "POST /api/v1/stablecoin/reconcile", href: "#stablecoin-plans", action: "Compare Stablecoin Desk plans" },
+  { name: "Stablecoin Evidence Report", group: "Stablecoins · paid API", description: "Controls and exit depth in one report with a SHA-256 receipt, to attach to a treasury or risk review.", endpoint: "GET /api/v1/stablecoin/report", href: "#stablecoin-plans", action: "Compare Stablecoin Desk plans" },
 ];
 
 export async function buildMarketplace(write) {
@@ -105,6 +119,23 @@ export async function buildMarketplace(write) {
     </article>`).join("")}</div>
   <p><a href="/rippling/#plans">See Rippling API requests and plan limits</a></p>
 </section>
+<section id="stablecoin-plans" class="mp-section" aria-labelledby="stablecoin-plans-title">
+  <h2 id="stablecoin-plans-title">Stablecoin Desk API plans</h2>
+  <p>The free tier covers every read endpoint at ${STABLECOIN_PLANS.free.per_minute} requests a minute. Paid keys add reconciliation, evidence reports and month-end holder statements for RLUSD and USDC.</p>
+  <div class="mp-grid mp-plans">${coinPlans.map(([id, plan]) => `
+    <article class="panel">
+      <h3>${plan.label}</h3>
+      <p>${{ builder: "For a payments or treasury team building on RLUSD.", team: "For desks reconciling stablecoin flows every day.", institution: "For issuers, custodians and auditors." }[id]}</p>
+      <p class="mp-price">$${plan.monthly_usd.toLocaleString("en-US")} <small>/ month</small></p>
+      <ul>
+        <li>${plan.per_minute} requests per minute</li>
+        <li>${plan.reconcile} payments per reconciliation</li>
+        <li>Evidence reports and holder statements</li>
+      </ul>
+      <a class="btn ghost" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${plan.label} plan`)}">Request ${plan.label} invoice</a>
+    </article>`).join("")}</div>
+  <p><a href="/stablecoins/">Open the Stablecoin Desk workspace and API reference</a></p>
+</section>
 <section id="lab" class="mp-section" aria-labelledby="lab-title">
   <h2 id="lab-title">Live API workbench</h2>
   <p>Enter a public XRPL address or transaction hash. Copy the request into your integration.</p>
@@ -117,6 +148,10 @@ export async function buildMarketplace(write) {
       <div class="mp-fields" id="mp-account-fields">
         <label for="mp-address" id="mp-address-label">Destination account</label>
         <input id="mp-address" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" autocomplete="off" spellcheck="false" value="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B">
+      </div>
+      <div class="mp-fields" id="mp-coin-fields" hidden>
+        <label for="mp-coin">Stablecoin</label>
+        <select id="mp-coin" disabled><option value="rlusd">RLUSD</option><option value="usdc">USDC</option></select>
       </div>
       <div class="mp-fields" id="mp-batch-fields" hidden>
         <label for="mp-batch">Planned transactions</label>
@@ -158,7 +193,7 @@ export async function buildMarketplace(write) {
 </section>
 <section id="verify" class="mp-section" aria-labelledby="verify-title">
   <h2 id="verify-title">Ledger receipt checker</h2>
-  <p>Paste a Signer Quorum, Ticket Capacity, Asset Risk, Destination Preflight, or Payment Receipt response to check whether its contents match its SHA-256 receipt. This runs in your browser. To detect tampering by someone who can also rewrite the receipt, compare against a digest you saved separately.</p>
+  <p>Paste a Signer Quorum, Ticket Capacity, Asset Risk, Destination Preflight, Payment Receipt or Stablecoin Desk response to check whether its contents match its SHA-256 receipt. This runs in your browser. To detect tampering by someone who can also rewrite the receipt, compare against a digest you saved separately.</p>
   <form class="panel mp-form" id="mp-receipt">
     <label for="mp-json">API response JSON</label>
     <textarea id="mp-json" rows="6" required spellcheck="false"></textarea>
