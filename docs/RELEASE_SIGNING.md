@@ -48,9 +48,11 @@ spctl --assess --type execute --verbose /Applications/NOSHASHI.app
 xcrun stapler validate /Applications/NOSHASHI.app
 ```
 
-## Windows: Authenticode (not wired yet)
+## Windows: Authenticode evaluation workflow
 
-What you need: an OV or EV code-signing certificate. EV certificates are
+The manual `Windows EV evaluation artifacts` workflow runs from main on an owner-provisioned Windows x64 runner labeled `noshashi-ev`. Use an isolated release runner, the `release-signing` GitHub Environment, an EV certificate in the runner user's Personal store with an accessible hardware-backed signing provider, and the environment variables `WINDOWS_EV_THUMBPRINT` and `WINDOWS_TIMESTAMP_URL`. Install the normal Rust/MSVC, Node and Tauri Windows build prerequisites. The workflow verifies signatures and timestamps before uploading evaluation installers. Public release promotion is separate.
+
+For the standard release matrix: obtain an OV or EV code-signing certificate. EV certificates are
 issued on hardware tokens or cloud HSMs and are signed with a vendor tool,
 so the integration depends on the provider chosen (for example Azure
 Trusted Signing, DigiCert KeyLocker or SSL.com eSigner).
