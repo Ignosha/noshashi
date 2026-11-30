@@ -96,3 +96,14 @@ test("distinguishes issuer and holder deep-freeze flags in both account orientat
  assert.deepEqual(disagreement.reasonCodes, ["TRUSTLINE_PROVIDER_DISAGREEMENT"]);
  assert.equal(disagreement.issuerDeepFrozen, null);
 });
+
+test("corroboration requires the same low account and raw flags at the pinned ledger", () => {
+ const baseline = observation(0);
+ for (const conflicting of [observation(0, false), observation(0x00010000)]) {
+  const result = corroboratePinnedTrustLine(baseline, conflicting, request);
+  assert.equal(result.status, "UNKNOWN");
+  assert.deepEqual(result.reasonCodes, ["TRUSTLINE_PROVIDER_DISAGREEMENT"]);
+  assert.equal(result.trustLineFrozen, null);
+  assert.equal(result.trustLineAuthorized, null);
+ }
+});

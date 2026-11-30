@@ -19,6 +19,10 @@ export function normalizeIssuedCurrency(currency) {
  if(/^[A-Za-z0-9]{3}$/.test(currency)&&currency!=="XRP") return currency;
  return null;
 }
+function trustLineEntry(raw) {
+ const result = raw?.result ?? raw;
+ return result?.node ?? result?.ledger_entry;
+}
 export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={}){
  const currencyIdentity=normalizeIssuedCurrency(currency);
  const base={schema:"noshashi.xrpl.trustline.observation.v1",status:"UNKNOWN",
@@ -38,7 +42,7 @@ export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={})
   return {...base,reasonCodes:["PINNED_LEDGER_UNVERIFIED"]};
  if(!Number.isSafeInteger(r.ledger_index)||r.ledger_index<=0)
   return {...base,reasonCodes:["LEDGER_INDEX_INVALID"]};
- const node=r.node??r.ledger_entry;
+ const node=trustLineEntry(raw);
  if(!node||node.LedgerEntryType!=="RippleState"||
     !Number.isSafeInteger(node.Flags)||node.Flags<0||node.Flags>0xffffffff)
   return {...base,reasonCodes:["TRUSTLINE_ENTRY_INVALID"]};
@@ -72,9 +76,8 @@ export function corroboratePinnedTrustLine(a,b,request){
   return {...base,reasonCodes:["TRUSTLINE_EVIDENCE_UNAVAILABLE"]};
  if(left.ledgerIndex!==right.ledgerIndex)
   return {...base,reasonCodes:["TRUSTLINE_LEDGER_INDEX_DISAGREEMENT"]};
- if(left.trustLineFrozen!==right.trustLineFrozen||
-    left.trustLineAuthorized!==right.trustLineAuthorized||
-    left.issuerDeepFrozen!==right.issuerDeepFrozen||left.holderDeepFrozen!==right.holderDeepFrozen)
+ const leftEntry=trustLineEntry(a),rightEntry=trustLineEntry(b);
+ if(leftEntry.LowLimit.issuer!==rightEntry.LowLimit.issuer||leftEntry.Flags!==rightEntry.Flags)
   return {...base,reasonCodes:["TRUSTLINE_PROVIDER_DISAGREEMENT"]};
  return {...base,status:"CORROBORATED",ledgerIndex:left.ledgerIndex,
   trustLineFrozen:left.trustLineFrozen,
