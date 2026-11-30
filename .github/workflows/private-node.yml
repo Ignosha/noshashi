@@ -1,0 +1,23 @@
+name: Private node evaluation
+on:
+  pull_request:
+    paths: ['enterprise/private-node/**', 'supabase/functions/noshashi-verify/**', '.github/workflows/private-node.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --test enterprise/private-node/network.test.ts
+      - uses: azure/setup-helm@v4
+      - run: helm lint enterprise/private-node/chart --set image=local/verify:test --set secretName=verify-config
+      - run: helm template verify enterprise/private-node/chart --set image=local/verify:test --set secretName=verify-config
+      - run: docker build -t private-node:test -f enterprise/private-node/Dockerfile .
+      - name: Verify API discovery without external services
+        run: |
+          docker run --detach --name verify -p 127.0.0.1:8000:8000 private-node:test
+          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:8000/noshashi-verify | jq -e '.verbs["sandbox/simulate"]'
