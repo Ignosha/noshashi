@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>NOSHASHI X Publisher</title>
+<style>body{max-width:44rem;margin:3rem auto;padding:1.5rem;background:#f6f4ec;color:#272922;font:16px/1.5 system-ui}h1{font:3rem Georgia}label,textarea,input{display:block}textarea,input{box-sizing:border-box;width:100%;padding:.8rem;margin:.5rem 0;font:inherit}button{padding:.65rem;margin:.3rem .3rem .3rem 0;font:inherit}code{overflow-wrap:anywhere}#status{white-space:pre-wrap}</style>
+<main><h1>NOSHASHI X Publisher</h1><label for="draft">Post for @theNoshashi</label><textarea id="draft" rows="7"></textarea>
+<button id="compose">Review in X</button><p>Opens your draft in X so you can check the account, add a photo, and publish.</p>
+<details><summary>Connect for direct text publishing</summary><p>Register this callback in your public X developer app: <code id="callback"></code></p><label for="client">X OAuth 2.0 Client ID</label><input id="client" autocomplete="off"><button id="connect">Connect @theNoshashi</button></details>
+<button id="publish" disabled>Publish directly to @theNoshashi</button><p id="status" role="status"></p><a id="result" hidden>View published post</a></main><script src="publisher.js"></script></html>
