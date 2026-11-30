@@ -1,0 +1,18 @@
+services:
+  verify:
+    build:
+      context: ../..
+      dockerfile: enterprise/private-node/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?Set private Supabase API gateway URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Provide tenant service credential}
+      NOSHASHI_XRPL_NETWORK: ${NOSHASHI_XRPL_NETWORK:-testnet}
+      NOSHASHI_TESTNET_RPC: ${NOSHASHI_TESTNET_RPC:-}
+      NOSHASHI_MAINNET_RPC: ${NOSHASHI_MAINNET_RPC:-}
+      NOSHASHI_PRIVATE_RPC_ONLY: "true"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped
