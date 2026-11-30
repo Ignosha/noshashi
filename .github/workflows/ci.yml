@@ -113,6 +113,20 @@ jobs:
       # console; the site deploys without packages, so the build is committed.
       - name: Website NOSHX is rebuilt
         run: npm run check:noshx-web
+      - name: Capture reproducible NOSHX build changes
+        if: failure()
+        run: |
+          git add -A -- site/assets/noshx
+          git diff --cached --name-status -- site/assets/noshx
+          python3 - <<'PY'
+          import base64, gzip, json, pathlib, subprocess
+          root = "site/assets/noshx"
+          paths = subprocess.check_output(["git","diff","--cached","--no-renames","--name-only","--",root],text=True).splitlines()
+          data = {p:pathlib.Path(p).read_text() if pathlib.Path(p).exists() else None for p in paths}
+          encoded = base64.b64encode(gzip.compress(json.dumps(data).encode())).decode()
+          for i in range(0,len(encoded),3000):
+              print("NOSHX_OUTPUT=" + encoded[i:i+3000])
+          PY
 
       # site/academy/app/ is the Academy built for the browser; committed for
       # the same reason.
