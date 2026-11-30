@@ -21,7 +21,7 @@ This is not a production preflight or evidence of institutional approval.
 
 The pinned AccountRoot parser also observes `lsfRequireAuth` (0x00040000). The payment-controls composition exposes `issuerRequireAuth` and `issuerAuthorizationConditionMet`: the latter is only true when the issuer's RequireAuth flag is **known false**, or RequireAuth is **known true** and the issuer-side RippleState authorization bit is set. Missing issuer policy evidence leaves the condition UNKNOWN and prevents full corroboration. This field is **not** a transfer approval or authorization to release funds. Case Review flags active issuer freeze, trust-line freeze, and unmet issuer authorization condition but always remains HOLD.
 
-Independent ledger-header authentication and live coverage for issuer authorization set remain open.
+Independent ledger-header authentication remains open.
 
 ## Opt-in live trust-line diagnostic
 
@@ -36,3 +36,7 @@ Set `NOSHASHI_REQUIRE_LIVE_TRUSTLINE=1` alongside the four fixture variables to 
 The standalone RippleState report includes `issuerDeepFrozen` and `holderDeepFrozen` as separate observations. Provider disagreement on either flag produces UNKNOWN. These fields describe raw ledger flags. The case review surfaces a separate reason code for either side observed set while keeping the outcome on HOLD. Three-character currency codes preserve letter case. Hexadecimal spellings use uppercase for comparison.
 
 Corroboration requires both providers to report the same low-side account and the same complete `Flags` value. A disagreement leaves freeze and authorization unknown even when the decoded issuer-side bits happen to match.
+
+### Positive issuer-side authorization fixture
+
+At validated ledger 108674259 (hash `1B88A032F6E4FADAA2417CCC827D9BD0E02488422898BE08B5475C03125550D1`), InFTF and Honeycluster returned the same RippleState flags, `0x00190000`. The high-side issuer was `rBBJjs9N54719B12jgqidAK22Z8eiiX9LM`, the holder was `ra27urhCHkzz9BRMmtZctxFxnm2QYqZp9t`, and the currency was `424C41434B4F5554000000000000000000000000`. The issuer authorization bit was set and the issuer freeze bit was clear. Both pinned account_info responses separately reported issuer AccountRoot flags `0x40980000`, with RequireAuth clear. The live autopsy smoke checks the trust-line observation. A positive issuer RequireAuth fixture remains open.

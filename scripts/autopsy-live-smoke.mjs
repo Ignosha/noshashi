@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { corroborateAutopsy } from "./autopsy-gateway.mjs";
+import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
 import { reviewCaseWithLedgerControls } from "./case-ledger-controls.mjs";
 import { verifyControlEvidenceAttestation, verifyEvidenceAttestation, verifyEvidenceReceipt } from "./evidence-receipt.mjs";
@@ -100,3 +101,16 @@ assert.equal(flagged.issuerGlobalFreeze, false);
 assert.equal(flagged.issuerRequireAuth, false);
 assert.equal(flagged.authorizationGranted, false);
 console.log(JSON.stringify(flagged, null, 2));
+
+// Historical public RippleState with the high-side issuer authorization bit set.
+const authorizedLine = await lookupPinnedTrustLine({
+  issuer: "rBBJjs9N54719B12jgqidAK22Z8eiiX9LM",
+  holder: "ra27urhCHkzz9BRMmtZctxFxnm2QYqZp9t",
+  currency: "424C41434B4F5554000000000000000000000000",
+  ledgerHash: "1B88A032F6E4FADAA2417CCC827D9BD0E02488422898BE08B5475C03125550D1",
+});
+assert.equal(authorizedLine.status, "CORROBORATED", JSON.stringify(authorizedLine.providerDiagnostics));
+assert.equal(authorizedLine.ledgerIndex, 108674259);
+assert.equal(authorizedLine.trustLineAuthorized, true);
+assert.equal(authorizedLine.trustLineFrozen, false);
+assert.equal(authorizedLine.independentlyAuthenticated, false);
