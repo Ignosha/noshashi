@@ -1,0 +1,5 @@
+apiVersion: v2
+name: noshashi-private-node
+description: Single tenant NOSHASHI verification API
+version: 0.1.0
+type: application
