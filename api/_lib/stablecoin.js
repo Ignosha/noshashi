@@ -36,6 +36,14 @@ export const ASSETS = Object.freeze({
     currency: "524C555344000000000000000000000000000000",
     identity_source: "https://docs.ripple.com/products/stablecoin/overview/token-addresses",
   }),
+  usdc: Object.freeze({
+    id: "usdc",
+    symbol: "USDC",
+    name: "USD Coin",
+    issuer: "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    currency: "5553444300000000000000000000000000000000",
+    identity_source: "https://ripple.com/ripple-press/ripple-and-circle-launch-usdc-on-the-xrp-ledger/",
+  }),
 });
 
 export function assetFor(id) {
@@ -237,6 +245,26 @@ export function compareDecimal(a, b) {
   return x === y ? 0 : x > y ? 1 : -1;
 }
 
+/** Sum non-negative decimal strings exactly. */
+export function sumDecimals(values) {
+  let scale = 0;
+  const parts = values.map((v) => { const [i, f = ""] = decimal(v).split("."); scale = Math.max(scale, f.length); return [i, f]; });
+  const total = parts.reduce((acc, [i, f]) => acc + BigInt(i + f.padEnd(scale, "0")), 0n).toString().padStart(scale + 1, "0");
+  return decimal(scale ? `${total.slice(0, -scale)}.${total.slice(-scale)}` : total);
+}
+
+/** a - b for non-negative decimal strings; may be negative. */
+export function subtractDecimals(a, b) {
+  const [ai, af = ""] = decimal(a).split(".");
+  const [bi, bf = ""] = decimal(b).split(".");
+  const scale = Math.max(af.length, bf.length);
+  const d = BigInt(ai + af.padEnd(scale, "0")) - BigInt(bi + bf.padEnd(scale, "0"));
+  const neg = d < 0n;
+  const digits = (neg ? -d : d).toString().padStart(scale + 1, "0");
+  const out = decimal(scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}` : digits);
+  return neg && out !== "0" ? `-${out}` : out;
+}
+
 /**
  * Did `result` (a tx reply) pay what `expected` describes?
  * expected: { amount?, destination?, tag? } — every field optional, and a
@@ -349,7 +377,7 @@ export async function readDepth(asset, rpc = rippleRpcWithSource, pinned) {
     .catch((e) => (e?.code === "actNotFound" ? null : Promise.reject(e)));
   const bids = await rpc("book_offers", { taker_gets: { currency: "XRP" }, taker_pays: coin, limit: BOOK_LIMIT, ledger_index: validatedIndex }, 8000);
   const asks = await rpc("book_offers", { taker_gets: coin, taker_pays: { currency: "XRP" }, limit: BOOK_LIMIT, ledger_index: validatedIndex }, 8000);
-  const balances = await rpc("gateway_balances", { account: asset.issuer, strict: true, ledger_index: validatedIndex }, 10000);
+  const balances = await rpc("gateway_balances", { account: asset.issuer, strict: true, ledger_index: validatedIndex }, 40000);
   const a = ammRead?.result?.amm;
   const amm = a && typeof a.amount === "string" && a.amount2?.currency === asset.currency && a.amount2?.issuer === asset.issuer
     ? { x: Number(a.amount) / 1e6, y: Number(a.amount2.value), fee: Number(a.trading_fee) / 100000, account: a.account }

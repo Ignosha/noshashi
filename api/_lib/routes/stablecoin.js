@@ -27,12 +27,14 @@ import { clientKey, take } from "../rate-limit.js";
 import { queryOf } from "../query.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { receiptFor } from "../asset-risk-receipt.js";
-import { decimal } from "../rlusd.js";
 import {
   STABLECOIN_SCHEMA, assetFor, readControls, readDepth, readPayment, paymentProof,
-  parseExpectation, pinnedLedger, LIMITATIONS,
+  parseExpectation, pinnedLedger, LIMITATIONS, sumDecimals,
 } from "../stablecoin.js";
 import { STABLECOIN_PLANS, stablecoinPlanFor, BUY, upgradeOffer } from "../stablecoin-keys.js";
+import { readSupplyLog, readTokenCheck, readWalletLookalikes, readPreflight, readStatement, readCompare, WORKFLOW_LIMITATIONS } from "../stablecoin-workflows.js";
+import { readIssuerHistory } from "../issuer-history.js";
+import { snapshot as rlusdSnapshot } from "../rlusd.js";
 
 const HASH = /^[A-Fa-f0-9]{64}$/;
 const CACHE_MS = 60_000;
@@ -71,13 +73,13 @@ function begin(req, res, { method = "GET", paid = false } = {}) {
   if (method === "POST") { try { if (typeof body === "string") body = JSON.parse(body); } catch { body = null; } }
   const id = method === "POST" ? body?.asset : queryOf(req).asset;
   const asset = assetFor(id);
-  if (!asset) { res.status(400).json({ error: "Unknown asset. Supported: rlusd." }); return null; }
+  if (!asset) { res.status(400).json({ error: "Unknown asset. Supported: rlusd, usdc." }); return null; }
   return { plan, p, asset, body };
 }
 
 async function send(res, report, limitation) {
-  const full = { schema: STABLECOIN_SCHEMA, network: "XRPL Mainnet", ...report };
-  return res.status(200).json({ ...full, receipt: { algorithm: "SHA-256", canonical: "sorted-key JSON of the report without receipt and limitation", digest: await receiptFor(full) }, limitation });
+  const full = { schema: STABLECOIN_SCHEMA, network: "XRPL Mainnet", ...report, limitation };
+  return res.status(200).json({ ...full, receipt: { algorithm: "SHA-256", digest: await receiptFor(full) } });
 }
 
 const unavailable = (res) => res.status(503).json({ error: "XRPL data is temporarily unavailable. Try again shortly." });
@@ -129,13 +131,7 @@ export async function payment(req, res, deps = {}) {
   return send(res, { kind: "payment", asset: g.asset, ...r }, LIMITATIONS.payment);
 }
 
-/** Sum non-negative decimal strings exactly. */
-export function sumDecimals(values) {
-  let scale = 0;
-  const parts = values.map((v) => { const [i, f = ""] = decimal(v).split("."); scale = Math.max(scale, f.length); return [i, f]; });
-  const total = parts.reduce((acc, [i, f]) => acc + BigInt(i + f.padEnd(scale, "0")), 0n).toString().padStart(scale + 1, "0");
-  return decimal(scale ? `${total.slice(0, -scale)}.${total.slice(-scale)}` : total);
-}
+export { sumDecimals };
 
 export async function reconcile(req, res, deps = {}) {
   const g = begin(req, res, { method: "POST", paid: true });
@@ -196,5 +192,129 @@ export async function report(req, res, deps = {}) {
       amm_account: d.amm_account,
       sources: [...new Set([c.source, d.source].filter(Boolean))],
     }, [LIMITATIONS.controls, LIMITATIONS.depth, LIMITATIONS.supply].join(" "));
+  } catch { return unavailable(res); }
+}
+
+/* ── Workflows (see ../stablecoin-workflows.js) ───────────────────── */
+
+const SLOW_CACHE_MS = 5 * 60_000;
+async function slowCached(key, read) {
+  const hit = cache.get(key);
+  if (hit?.value && Date.now() - hit.at < SLOW_CACHE_MS) return hit.value;
+  const value = await read();
+  cache.set(key, { value, at: Date.now() });
+  return value;
+}
+
+/** GET /api/v1/stablecoin/supply-log?asset=rlusd — net supply change over 1, 7 and 30 days. */
+export async function supplyLog(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  try {
+    const r = deps.rpc ? await readSupplyLog(g.asset, deps.rpc) : await slowCached(`supply:${g.asset.id}`, () => readSupplyLog(g.asset));
+    return send(res, { kind: "supply_log", asset: g.asset, ...r }, WORKFLOW_LIMITATIONS.supply);
+  } catch { return unavailable(res); }
+}
+
+/**
+ * GET /api/v1/stablecoin/lookalikes?issuer=r…&currency=…   one token
+ * GET /api/v1/stablecoin/lookalikes?account=r…             everything a wallet holds
+ */
+export async function lookalikes(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  const q = queryOf(req);
+  const account = String(q.account ?? "").trim();
+  const issuer = String(q.issuer ?? "").trim();
+  const currency = String(q.currency ?? "").trim();
+  try {
+    if (account) {
+      if (!isValidClassicAddress(account)) return res.status(400).json({ error: "account must be an XRPL classic address." });
+      const r = await readWalletLookalikes(account, deps.rpc);
+      return send(res, { kind: "wallet_lookalikes", verdict: r.lookalikes.length ? "LOOKALIKES_HELD" : "NONE_FOUND", ...r }, WORKFLOW_LIMITATIONS.lookalikes);
+    }
+    if (!isValidClassicAddress(issuer) || !/^([A-Za-z0-9?!@#$%^&*<>(){}[\]|]{3}|[0-9A-Fa-f]{40})$/.test(currency)) {
+      return res.status(400).json({ error: "Pass ?account=r… to scan a wallet, or ?issuer=r…&currency=… (3 characters or 40 hex) to check one token." });
+    }
+    const code = currency.length === 40 ? currency.toUpperCase() : currency;
+    const r = await readTokenCheck({ issuer, currency: code }, deps.rpc);
+    return send(res, { kind: "token_check", ...r }, WORKFLOW_LIMITATIONS.lookalikes);
+  } catch (error) {
+    if (error?.code === "actNotFound") return res.status(404).json({ error: "No account exists at that address on the XRP Ledger." });
+    return unavailable(res);
+  }
+}
+
+/** GET /api/v1/stablecoin/preflight?asset=rlusd&destination=r…[&amount=…&tag=…&sender=r…] */
+export async function preflight(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  const q = queryOf(req);
+  const parsed = parseExpectation({ amount: q.amount, destination: q.destination, tag: q.tag }, isValidClassicAddress);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  if (!parsed.expected.destination) return res.status(400).json({ error: "Pass ?destination= the receiving XRPL classic address." });
+  const sender = q.sender ? String(q.sender).trim() : undefined;
+  if (sender && !isValidClassicAddress(sender)) return res.status(400).json({ error: "sender must be an XRPL classic address." });
+  try {
+    const r = await readPreflight(g.asset, parsed.expected.destination, { amount: parsed.expected.amount, tag: parsed.expected.tag, sender }, deps.rpc);
+    return send(res, { kind: "preflight", asset: g.asset, expected: parsed.expected, ...r }, WORKFLOW_LIMITATIONS.preflight);
+  } catch { return unavailable(res); }
+}
+
+/** GET /api/v1/stablecoin/statement?asset=rlusd&account=r…&date=YYYY-MM-DD | &ledger=N  (paid) */
+export async function statement(req, res, deps = {}) {
+  const g = begin(req, res, { paid: true });
+  if (!g) return;
+  const q = queryOf(req);
+  const account = String(q.account ?? "").trim();
+  if (!isValidClassicAddress(account)) return res.status(400).json({ error: "Pass ?account= the holder's XRPL classic address." });
+  const date = q.date ? String(q.date) : undefined;
+  const ledgerIndex = q.ledger ? Number(q.ledger) : undefined;
+  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)) || Date.parse(`${date}T00:00:00Z`) > Date.now())) return res.status(400).json({ error: "date must be a past day as YYYY-MM-DD." });
+  if (ledgerIndex !== undefined && (!Number.isSafeInteger(ledgerIndex) || ledgerIndex < 32570)) return res.status(400).json({ error: "ledger must be a validated ledger index." });
+  try {
+    const r = await readStatement(g.asset, account, { date, ledgerIndex }, deps.rpc);
+    return send(res, { kind: "statement", plan: g.plan, asset: g.asset, requested: { date: date ?? null, ledger: ledgerIndex ?? null }, ...r }, WORKFLOW_LIMITATIONS.statement);
+  } catch (error) {
+    if (error?.code === "lgrNotFound") return res.status(404).json({ error: "That ledger is not available on the public servers. Try a more recent date." });
+    if (error?.code === "actNotFound") return res.status(404).json({ error: "The account did not exist at that ledger." });
+    return unavailable(res);
+  }
+}
+
+/** GET /api/v1/stablecoin/compare — every listed coin at one ledger. */
+export async function compare(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  try {
+    const r = deps.rpc ? await readCompare(deps.rpc) : await slowCached("compare", () => readCompare());
+    return send(res, { kind: "compare", ...r }, WORKFLOW_LIMITATIONS.compare);
+  } catch { return unavailable(res); }
+}
+
+/** GET /api/v1/stablecoin/events?asset=rlusd[&since=YYYY-MM-DD] — what the issuer did with its powers. */
+export async function events(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  const since = queryOf(req).since ? String(queryOf(req).since) : null;
+  if (since && Number.isNaN(Date.parse(since))) return res.status(400).json({ error: "since must be a date such as 2026-11-01." });
+  try {
+    const h = deps.history ? await deps.history(g.asset.issuer) : await slowCached(`events:${g.asset.id}`, () => readIssuerHistory(g.asset.issuer, { recentPages: 3 }));
+    const list = since ? h.events.filter((e) => e.date && Date.parse(e.date) >= Date.parse(since)) : h.events;
+    return send(res, {
+      kind: "issuer_events", asset: g.asset, validated_to: h.validated_to, coverage: h.coverage, tally: h.tally, since,
+      events: list, email_alerts: "https://www.noshashi.app/watch/",
+    }, WORKFLOW_LIMITATIONS.events);
+  } catch { return unavailable(res); }
+}
+
+/** GET /api/v1/stablecoin/crosschain?asset=rlusd — XRPL obligations and Ethereum totalSupply, never summed. */
+export async function crosschain(req, res, deps = {}) {
+  const g = begin(req, res);
+  if (!g) return;
+  if (g.asset.id !== "rlusd") return res.status(400).json({ error: "Cross-chain supply is available for RLUSD." });
+  try {
+    const s = deps.snapshot ? await deps.snapshot() : await cached("crosschain:rlusd", () => rlusdSnapshot());
+    return send(res, { kind: "crosschain_supply", asset: g.asset, observed_at: s.observed_at, xrpl: s.xrpl, ethereum: s.ethereum }, s.limitation);
   } catch { return unavailable(res); }
 }

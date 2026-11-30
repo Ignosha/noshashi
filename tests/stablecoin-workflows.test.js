@@ -1,0 +1,151 @@
+import { describe, it, expect, vi } from "vitest";
+import { ASSETS, subtractDecimals } from "../api/_lib/stablecoin.js";
+import {
+  supplyChange, readSupplyLog, foldTicker, classifyToken, preflightOf, findLedgerAt, readWalletLookalikes,
+} from "../api/_lib/stablecoin-workflows.js";
+import { statement, events, lookalikes, preflight, crosschain } from "../api/_lib/routes/stablecoin.js";
+
+const RL = ASSETS.rlusd;
+const US = ASSETS.usdc;
+const OTHER = "rBNFYYfddmaZpW8CeS3b5f6d1tjNC8Vrv4";
+const HOLDER = "ra9b6JX5aPVbdJhogDDddsRAcasWg7gzC3";
+const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(n) { this.code = n; return this; }, json(v) { this.body = v; return this; } });
+const hex = (t) => Buffer.from(t, "ascii").toString("hex").toUpperCase().padEnd(40, "0");
+
+// A ledger every 4 s: close_time = index * 4.
+const chain = (latest, supplyAt = () => "100") => vi.fn(async (cmd, p) => {
+  const index = p.ledger_index === "validated" ? latest : p.ledger_index;
+  if (cmd === "ledger") return { result: { validated: true, ledger_hash: "A".repeat(64), ledger_index: index, ledger: { close_time: index * 4 } } };
+  if (cmd === "gateway_balances") return { endpoint: "n", result: { obligations: { [RL.currency]: supplyAt(index) } } };
+  throw new Error(`unexpected ${cmd}`);
+});
+
+describe("supply changes", () => {
+  it("computes exact signed change and direction", () => {
+    expect(subtractDecimals("729272563.2615227", "733528563.2615218")).toBe("-4255999.9999991");
+    expect(supplyChange("100", "103")).toEqual({ change: "3", change_pct: 3, direction: "UP" });
+    expect(supplyChange("100", "100").direction).toBe("UNCHANGED");
+  });
+
+  it("finds the last ledger closed at or before a moment in a handful of reads", async () => {
+    const rpc = chain(1_000_000);
+    const target = new Date((400_002 * 4 + 1 + 946684800) * 1000);
+    const l = await findLedgerAt(target, rpc);
+    expect(l.index).toBe(400_002);
+    expect(rpc.mock.calls.length).toBeLessThan(30);
+  });
+
+  it("reads supply at the ledger for each period, from one pinned latest", async () => {
+    const rpc = chain(1_000_000, (i) => (i === 1_000_000 ? "130" : "100"));
+    const now = new Date((1_000_000 * 4 + 946684800) * 1000);
+    const r = await readSupplyLog(RL, rpc, { now });
+    expect(r.supply_on_xrpl).toBe("130");
+    expect(r.periods.map((p) => p.period)).toEqual(["1d", "7d", "30d"]);
+    expect(r.periods[0]).toMatchObject({ supply_then: "100", change: "30", direction: "UP" });
+    expect(r.periods[0].from_ledger).toBe(1_000_000 - 21_600);
+  });
+});
+
+describe("lookalikes", () => {
+  it("folds case, separators and look-alike characters", () => {
+    expect(foldTicker(hex("rlusd"))).toBe(foldTicker(RL.currency));
+    expect(foldTicker(hex("R1USD"))).toBe(foldTicker(RL.currency));
+    expect(foldTicker("USD")).toBe("USD");
+  });
+
+  it.each([
+    [{ issuer: RL.issuer, currency: RL.currency }, "GENUINE", "rlusd"],
+    [{ issuer: OTHER, currency: RL.currency }, "SAME_CODE_OTHER_ISSUER", "rlusd"],
+    [{ issuer: OTHER, currency: hex("RLUSDT") }, "SIMILAR_NAME", "rlusd"],
+    [{ issuer: OTHER, currency: hex("U5DC") }, "SIMILAR_NAME", "usdc"],
+    [{ issuer: US.issuer, currency: US.currency }, "GENUINE", "usdc"],
+    [{ issuer: OTHER, currency: "USD" }, "UNRELATED", null],
+    [{ issuer: OTHER, currency: hex("SOLO") }, "UNRELATED", null],
+  ])("%j → %s", (token, verdict, imitates) => {
+    expect(classifyToken(token)).toEqual({ verdict, imitates });
+  });
+
+  it("scans every trust line of a wallet at one ledger", async () => {
+    const rpc = vi.fn(async (cmd) => cmd === "ledger"
+      ? { result: { validated: true, ledger_hash: "A".repeat(64), ledger_index: 9, ledger: { close_time: 1 } } }
+      : { endpoint: "n", result: { lines: [
+        { account: RL.issuer, currency: RL.currency, balance: "5" },
+        { account: OTHER, currency: RL.currency, balance: "900" },
+        { account: OTHER, currency: "USD", balance: "1" },
+      ] } });
+    const r = await readWalletLookalikes(HOLDER, rpc);
+    expect(r.genuine).toHaveLength(1);
+    expect(r.lookalikes).toEqual([expect.objectContaining({ issuer: OTHER, verdict: "SAME_CODE_OTHER_ISSUER", balance: "900" })]);
+  });
+});
+
+describe("payment preflight", () => {
+  const info = (Flags = 0) => ({ account_data: { Flags } });
+  const line = (over = {}) => ({ currency: RL.currency, balance: "10", limit: "100", ...over });
+  const issuerFlags = { globalFreeze: false, requireAuthorization: false };
+
+  it("is ready when the line has room and nothing blocks", () => {
+    const r = preflightOf({ info: info(), line: line(), issuerFlags }, { amount: "90" });
+    expect(r.verdict).toBe("READY");
+    expect(r.trust_line.room).toBe("90");
+  });
+
+  it.each([
+    [{ line: null }, {}, "NO_TRUST_LINE"],
+    [{ line: line() }, { amount: "90.01" }, "TRUST_LIMIT_TOO_LOW"],
+    [{ line: line({ freeze_peer: true }) }, {}, "FROZEN_BY_ISSUER"],
+    [{ line: line(), issuerFlags: { globalFreeze: true } }, {}, "ISSUER_GLOBAL_FREEZE"],
+    [{ line: line(), info: info(0x00020000) }, {}, "DESTINATION_TAG_REQUIRED"],
+    [{ line: line(), issuerFlags: { requireAuthorization: true } }, {}, "NOT_AUTHORIZED_BY_ISSUER"],
+    [{ line: line(), info: info(0x01000000), depositAuthorized: false }, {}, "SENDER_NOT_DEPOSIT_AUTHORIZED"],
+  ])("%j %j → %s", (parts, expected, finding) => {
+    const r = preflightOf({ info: info(), issuerFlags, ...parts }, expected);
+    expect(r.findings).toContain(finding);
+    expect(r.verdict).toBe("WILL_NOT_ARRIVE");
+  });
+
+  it("asks for review when deposit authorization cannot be checked without a sender", () => {
+    expect(preflightOf({ info: info(0x01000000), line: line(), issuerFlags }).verdict).toBe("REVIEW");
+  });
+});
+
+describe("workflow routes", () => {
+  it("statement is a paid route and validates before reading", async () => {
+    const a = res();
+    await statement({ method: "GET", headers: {}, query: { asset: "rlusd", account: HOLDER, date: "2026-10-31" } }, a);
+    expect(a.code).toBe(402);
+  });
+
+  it("rejects bad input for lookalikes and preflight without reading the ledger", async () => {
+    const rpc = vi.fn();
+    const a = res();
+    await lookalikes({ method: "GET", headers: {}, query: { issuer: "x" } }, a, { rpc });
+    expect(a.code).toBe(400);
+    const b = res();
+    await preflight({ method: "GET", headers: {}, query: { asset: "rlusd" } }, b, { rpc });
+    expect(b.code).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("filters issuer events by date and points to email alerts", async () => {
+    const history = vi.fn(async () => ({ validated_to: 9, coverage: { complete: false }, tally: {}, events: [
+      { date: "2024-08-08T21:02:12Z", type: "AccountSet", summary: "Turned on: clawback" },
+      { date: "2026-11-02T00:00:00Z", type: "SignerListSet", summary: "Signer list set" },
+    ] }));
+    const a = res();
+    await events({ method: "GET", headers: {}, query: { asset: "rlusd", since: "2026-11-01" } }, a, { history });
+    expect(a.code).toBe(200);
+    expect(a.body.events).toHaveLength(1);
+    expect(a.body.email_alerts).toMatch(/\/watch\/$/);
+  });
+
+  it("cross-chain supply is RLUSD only and never sums chains", async () => {
+    const a = res();
+    await crosschain({ method: "GET", headers: {}, query: { asset: "usdc" } }, a);
+    expect(a.code).toBe(400);
+    const b = res();
+    await crosschain({ method: "GET", headers: {}, query: { asset: "rlusd" } }, b, { snapshot: async () => ({ observed_at: "t", xrpl: { value: "1" }, ethereum: { value: "2" }, limitation: "not summed" }) });
+    expect(b.body).toMatchObject({ xrpl: { value: "1" }, ethereum: { value: "2" } });
+    expect(b.body.total).toBeUndefined();
+  });
+});

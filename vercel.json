@@ -214,6 +214,34 @@
       "destination": "/api/tools?tool=v1/stablecoin/report"
     },
     {
+      "source": "/api/v1/stablecoin/supply-log",
+      "destination": "/api/tools?tool=v1/stablecoin/supply-log"
+    },
+    {
+      "source": "/api/v1/stablecoin/lookalikes",
+      "destination": "/api/tools?tool=v1/stablecoin/lookalikes"
+    },
+    {
+      "source": "/api/v1/stablecoin/preflight",
+      "destination": "/api/tools?tool=v1/stablecoin/preflight"
+    },
+    {
+      "source": "/api/v1/stablecoin/statement",
+      "destination": "/api/tools?tool=v1/stablecoin/statement"
+    },
+    {
+      "source": "/api/v1/stablecoin/compare",
+      "destination": "/api/tools?tool=v1/stablecoin/compare"
+    },
+    {
+      "source": "/api/v1/stablecoin/events",
+      "destination": "/api/tools?tool=v1/stablecoin/events"
+    },
+    {
+      "source": "/api/v1/stablecoin/crosschain",
+      "destination": "/api/tools?tool=v1/stablecoin/crosschain"
+    },
+    {
       "source": "/api/v1/rippling",
       "destination": "/api/tools?tool=rippling"
     },

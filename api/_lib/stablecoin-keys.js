@@ -58,7 +58,7 @@ export function upgradeOffer(current = "free") {
         const p = STABLECOIN_PLANS[id];
         return {
           id, label: p.label, monthly_usd: p.monthly_usd,
-          unlocks: [`${p.per_minute} calls a minute`, `reconcile up to ${p.reconcile} payments a call`, "signed evidence reports"],
+          unlocks: [`${p.per_minute} calls a minute`, `reconcile up to ${p.reconcile} payments a call`, "evidence reports", "month-end holder statements"],
           order_url: `mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${p.label} plan`)}`,
         };
       }),
