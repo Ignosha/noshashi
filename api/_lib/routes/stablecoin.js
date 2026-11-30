@@ -40,11 +40,11 @@ const HASH = /^[A-Fa-f0-9]{64}$/;
 const CACHE_MS = 60_000;
 const cache = new Map();
 
-async function cached(key, read) {
+async function cached(key, read, keep = () => true) {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
   if (hit?.pending) return hit.pending;
-  const pending = read().then((value) => { cache.set(key, { value, at: Date.now() }); return value; });
+  const pending = read().then((value) => { if (keep(value)) cache.set(key, { value, at: Date.now() }); else cache.delete(key); return value; });
   cache.set(key, { ...hit, pending });
   try { return await pending; } catch (e) { cache.delete(key); throw e; }
 }
@@ -314,7 +314,7 @@ export async function crosschain(req, res, deps = {}) {
   if (!g) return;
   if (g.asset.id !== "rlusd") return res.status(400).json({ error: "Cross-chain supply is available for RLUSD." });
   try {
-    const s = deps.snapshot ? await deps.snapshot() : await cached("crosschain:rlusd", () => rlusdSnapshot());
+    const s = deps.snapshot ? await deps.snapshot() : await cached("crosschain:rlusd", () => rlusdSnapshot(), (s) => s.xrpl?.status === "available" && s.ethereum?.status === "available");
     return send(res, { kind: "crosschain_supply", asset: g.asset, observed_at: s.observed_at, xrpl: s.xrpl, ethereum: s.ethereum }, s.limitation);
   } catch { return unavailable(res); }
 }
