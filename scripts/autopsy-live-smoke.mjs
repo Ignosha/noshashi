@@ -114,3 +114,17 @@ assert.equal(authorizedLine.ledgerIndex, 108674259);
 assert.equal(authorizedLine.trustLineAuthorized, true);
 assert.equal(authorizedLine.trustLineFrozen, false);
 assert.equal(authorizedLine.independentlyAuthenticated, false);
+
+// Positive issuer RequireAuth and low-side authorization at the same ledger.
+const requiredAuth = await lookupPinnedPaymentControls({
+  issuer: "rDgoZHy4SLPs4jhJZqkyaXX4iEsEUkCAVp",
+  destination: "rEjyLAVdnb5KGpemb7M6x9iKWcsXLuMij3",
+  currency: "444C442D32352D5452452D313031362D4D000000",
+  ledgerHash: "D4F70D049BE0F09BFCEBAFC67942A90CEEACBF0EC214E725CB292F0FD7FA5814",
+});
+assert.equal(requiredAuth.status, "CORROBORATED", JSON.stringify(requiredAuth.evidence));
+assert.equal(requiredAuth.ledgerIndex, 108674298);
+assert.equal(requiredAuth.issuerRequireAuth, true);
+assert.equal(requiredAuth.trustLineAuthorized, true);
+assert.equal(requiredAuth.issuerAuthorizationConditionMet, true);
+assert.equal(requiredAuth.authorizationGranted, false);
