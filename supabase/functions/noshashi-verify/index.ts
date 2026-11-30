@@ -511,6 +511,8 @@ async function rippleRpc(
     try {
       const response = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(12_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ method: command, params: [params] }),
       });
