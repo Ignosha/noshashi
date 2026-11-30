@@ -20,4 +20,9 @@ jobs:
       - name: Verify API discovery without external services
         run: |
           docker run --detach --name verify -p 127.0.0.1:8000:8000 private-node:test
-          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:8000/noshashi-verify | jq -e '.verbs["sandbox/simulate"]'
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 3 http://127.0.0.1:8000/noshashi-verify -o /tmp/discovery.json; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' verify)" != true ]; then docker logs verify; exit 1; fi
+            sleep 2
+          done
+          cat /tmp/discovery.json | jq -e '.verbs["sandbox/simulate"]'
