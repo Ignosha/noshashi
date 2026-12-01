@@ -118,7 +118,9 @@ enum PlusPolicy {
     /// inject headers or address someone unexpected.
     static func draftMessage(to: String, subject: String, body: String, inReplyTo: String?, references: String?) throws -> String {
         guard validEmail(to) else { throw OperatorFailure("invalid_draft") }
-        guard !subject.isEmpty, subject.utf8.count <= 600, !subject.contains("\r"), !subject.contains("\n") else { throw OperatorFailure("invalid_draft") }
+        // singleLine compares Unicode scalars. String.contains("\n") compares
+        // Characters, and "\r\n" is one Character, so it would let CRLF through.
+        guard !subject.isEmpty, subject.utf8.count <= 600, singleLine(subject) else { throw OperatorFailure("invalid_draft") }
         guard !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, body.utf8.count <= 40_000 else { throw OperatorFailure("invalid_draft") }
         var lines = ["To: " + to, "Subject: " + encodeHeader(subject), "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64"]
         if let reply = inReplyTo {
