@@ -6,8 +6,8 @@
  *   thinking  the field swirls while the Operator works
  *   speaking  the edge and colour pulse on each spoken word
  *
- * The shader (orbShader.ts) ray-marches a clear glass sphere in WebGL, in
- * NOSHASHI's colours and the system's light or dark theme, and the sphere
+ * The shader (orbShader.ts) ray-marches a clear glass sphere of liquid
+ * colour in WebGL, adapted to the light or dark theme, and the sphere
  * leans toward the pointer; where WebGL is unavailable the
  * orb falls back to soft gradient fields on a 2D canvas. With reduced
  * motion it draws one still frame for each state.
@@ -19,16 +19,16 @@ import { quad } from "./gl";
 
 export type OrbState = "idle" | "listening" | "thinking" | "speaking";
 
-// The 2D fallback's fields, in NOSHASHI's colours: teal, deep teal, slate, paper, gold.
+// The 2D fallback's fields, in the orb's colours: pink, violet, blue, teal, amber.
 const FIELDS = [
-  { color: [133, 198, 173], speed: 0.31, phase: 0.0, orbit: 0.34, size: 0.62 },
-  { color: [54, 133, 112], speed: 0.23, phase: 1.9, orbit: 0.3, size: 0.66 },
-  { color: [143, 179, 194], speed: 0.37, phase: 3.6, orbit: 0.36, size: 0.6 },
-  { color: [236, 233, 224], speed: 0.19, phase: 5.1, orbit: 0.28, size: 0.42 },
-  { color: [216, 180, 116], speed: 0.27, phase: 2.7, orbit: 0.4, size: 0.34 },
+  { color: [255, 58, 140], speed: 0.31, phase: 0.0, orbit: 0.34, size: 0.62 },
+  { color: [124, 92, 255], speed: 0.23, phase: 1.9, orbit: 0.3, size: 0.66 },
+  { color: [47, 182, 255], speed: 0.37, phase: 3.6, orbit: 0.36, size: 0.6 },
+  { color: [36, 224, 192], speed: 0.19, phase: 5.1, orbit: 0.28, size: 0.52 },
+  { color: [255, 181, 71], speed: 0.27, phase: 2.7, orbit: 0.4, size: 0.38 },
 ];
 
-const PACE: Record<OrbState, number> = { idle: 0.45, listening: 0.9, thinking: 1.6, speaking: 1.1 };
+const PACE: Record<OrbState, number> = { idle: 0.6, listening: 1.0, thinking: 1.6, speaking: 1.2 };
 
 /** The orb's clock survives remounts, so moving between views never jumps the field. */
 const clock = { t: 0 };
@@ -120,7 +120,7 @@ function start2D(el: HTMLCanvasElement, live: { current: Live }, still: boolean,
     ctx.beginPath();
     ctx.arc(r, r, r * 0.85, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = "rgba(120,140,130,0.08)";
+    ctx.fillStyle = "rgba(124,92,255,0.06)";
     ctx.fillRect(0, 0, w, w);
     ctx.globalCompositeOperation = "source-over";
     const breathe = s.state === "idle" ? 0.06 * Math.sin(s.t * 2.2) : 0;
@@ -146,13 +146,13 @@ function start2D(el: HTMLCanvasElement, live: { current: Live }, still: boolean,
     ctx.fillRect(0, 0, w, w);
     const rim = ctx.createRadialGradient(r, r, r * 0.55, r, r, r * 0.9);
     rim.addColorStop(0, "rgba(0,0,0,0)");
-    rim.addColorStop(1, "rgba(236,233,224,0.28)");
+    rim.addColorStop(1, "rgba(255,255,255,0.28)");
     ctx.fillStyle = rim;
     ctx.fillRect(0, 0, w, w);
     ctx.restore();
     ctx.beginPath();
     ctx.arc(r, r, r * 0.85, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(236,233,224,0.3)";
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
     ctx.lineWidth = Math.max(1, dpr * 0.75);
     ctx.stroke();
     if (!still) frame = requestAnimationFrame(draw);
