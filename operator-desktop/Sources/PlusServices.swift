@@ -18,6 +18,7 @@ final class PlusServices {
         "coder-matches-run", "github-config", "github-configure", "github-page",
         "watch-status", "watch-enable", "watch-account",
         "outreach-read", "outreach-choose", "outreach-record",
+        "digest-status", "digest-enable", "digest-build", "digest-connect", "digest-add",
         "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
         "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
@@ -112,6 +113,13 @@ final class PlusServices {
         case "outreach-read": return try OutreachBoard.shared.read(choose: false)
         case "outreach-choose": return try OutreachBoard.shared.read(choose: true)
         case "outreach-record": return try OutreachBoard.shared.record(p)
+        case "digest-status": return FounderDigest.shared.status()
+        case "digest-enable": return FounderDigest.shared.setEnabled(p["enabled"] as? Bool == true)
+        case "digest-build": return await FounderDigest.shared.generate()
+        case "digest-connect":
+            try await FounderDigest.shared.connect(p["kind"] as? String == "event" ? .event : .reminder)
+            return await FounderDigest.shared.generate()
+        case "digest-add": return try await FounderDigest.shared.add(p)
         case "revenue-history": return RevenueBook.shared.history()
         case "revenue-record": return try RevenueBook.shared.record(p)
         case "stripe-config-get": return RevenueBook.shared.config()

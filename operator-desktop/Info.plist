@@ -14,6 +14,10 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><false/><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>NSCalendarsUsageDescription</key><string>Read your calendar for the founder digest and add events you approve.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Read your calendar for the founder digest and add events you approve.</string>
+  <key>NSRemindersUsageDescription</key><string>Read due reminders and create reminders you approve.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Read due reminders and create reminders you approve.</string>
   <key>NSMicrophoneUsageDescription</key><string>The Operator listens only while the orb is listening, so you can ask it things by voice.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your words are turned into text on this Mac so the Operator can answer. Nothing is recorded or kept.</string>
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 NOSHASHI. Beta evaluation build.</string>
