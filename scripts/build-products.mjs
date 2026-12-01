@@ -834,15 +834,67 @@ async function buildConsole(write) {
 .cx-steps li{padding:14px 18px 6px 0;color:var(--muted);font-size:13.5px;line-height:1.55}
 .cx-steps li+li{padding-left:18px;border-left:1px solid var(--rule)}
 .cx-steps b{display:block;color:var(--ink);font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:20px;margin-bottom:4px}
+/* The console shell: a status bar with the live ledger, a collapsible
+   workspace list, the command palette and NOSH-X. Ledger Desk vocabulary:
+   hairlines, mono labels, square corners, no glow. */
+.cx-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-top:18px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--r);font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.cx-ledger{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.cx-ledger::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint,var(--muted))}
+.cx-ledger[data-state="live"]::before{background:var(--good,#85C6AD)}
+.cx-ledger[data-state="offline"]::before{background:var(--bad,#EE8790)}
+.cx-ledger[data-state="reconnecting"]::before{background:var(--warn,#D8B474)}
+.cx-ledger b{color:var(--ink);font-weight:500}
+.cx-bar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cx-bar button{font:12px "IBM Plex Mono",monospace;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:7px 10px;cursor:pointer;min-height:32px}
+.cx-bar button:hover,.cx-bar button:focus-visible{border-color:var(--ink)}
+.cx-bar kbd{font:inherit;color:var(--faint,var(--muted));margin-left:6px}
+/* display:grid on the form and the custom panel would otherwise beat [hidden]. */
+.cx [hidden]{display:none!important}
+.cx[data-collapsed]{grid-template-columns:0 1fr}
+.cx[data-collapsed] .cx-side{visibility:hidden;overflow:hidden;border-right:0;padding:0}
+.cx-account{margin:18px 18px 4px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:6px}
+.cx-account a{color:var(--muted);font-size:13px;text-decoration:none}
+.cx-account a:hover,.cx-account a:focus-visible{color:var(--ink);text-decoration:underline}
+.cx-result-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#cx-receipt-check{margin:6px 0 0}
+#cx-receipt-check[data-tone="good"]{color:var(--good,#85C6AD)}
+.cx-verify{min-height:160px}
+#cx-custom{display:grid;gap:10px;max-width:760px;margin-top:16px}
+#cx-custom label{font:12px "IBM Plex Mono",monospace;color:var(--muted)}
+#cx-custom textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:transparent;color:var(--ink);font:12.5px/1.5 "IBM Plex Mono",monospace}
+.nx-note{margin:0;color:var(--faint,var(--muted));font:12px/1.6 "IBM Plex Mono",monospace;border-left:2px solid var(--rule);padding-left:10px}
+.nx-log{display:grid;gap:12px;max-height:420px;overflow:auto;padding:2px 0}
+.nx-log:empty{display:none}
+.nx-msg{border-top:1px solid var(--rule);padding-top:10px}
+.nx-who{margin:0 0 4px;font:11px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--faint,var(--muted))}
+.nx-user .nx-text{color:var(--ink)}
+.nx-text{margin:0 0 8px;line-height:1.6;font-size:14.5px;color:var(--ink);max-width:72ch;white-space:pre-line}
+.nx-assistant .nx-text{color:var(--muted)}
+.nx-actions,.nx-starters{display:flex;flex-wrap:wrap;gap:8px}
+.nx-go,.nx-chip{font:12.5px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:8px 10px;cursor:pointer;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
+.nx-go:hover,.nx-go:focus-visible,.nx-chip:hover,.nx-chip:focus-visible{border-color:var(--ink)}
+.nx-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.cx-palette{position:fixed;inset:0;margin:12vh auto auto;height:fit-content;border:1px solid var(--rule);border-radius:var(--r);background:var(--ground,#10100F);color:var(--ink);padding:0;width:min(640px,calc(100vw - 32px));max-height:min(560px,80vh)}
+.cx-palette::backdrop{background:rgba(0,0,0,.55)}
+.cx-palette input{box-sizing:border-box;width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);padding:16px 18px;font:15px Inter,system-ui,sans-serif;outline:none}
+.cx-palette ul{list-style:none;margin:0;padding:6px;max-height:420px;overflow:auto}
+.cx-pal-item{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:2px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.cx-pal-item[data-active="true"],.cx-pal-item:hover,.cx-pal-item:focus-visible{background:var(--panel,rgba(255,255,255,.05))}
+.cx-pal-label{font-size:14px}.cx-pal-hint{font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+.cx-pal-empty{padding:14px 12px;color:var(--muted);font-size:13px}
+.cx-pal-foot{margin:0;padding:10px 18px;border-top:1px solid var(--rule);font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+@media (prefers-reduced-motion:reduce){.cx *{scroll-behavior:auto}}
 @media (max-width:860px){.cx{grid-template-columns:1fr}.cx-side{border-right:0;border-bottom:1px solid var(--rule)}
+  .cx[data-collapsed]{grid-template-columns:1fr}.cx[data-collapsed] .cx-side{display:none}
+  .nx-form{grid-template-columns:1fr}
   .cx-steps{grid-template-columns:1fr}.cx-steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
 </style>`;
   const body = `<div class="page-head">
-  <p class="eyebrow">NOSHASHI API Console · XRPL Mainnet · read-only</p>
+  <p class="eyebrow">NOSHASHI Console · XRPL Mainnet · read-only</p>
   <h1>Ask the ledger a question. Get a plain answer.</h1>
-  <p>Every NOSHASHI API in one place, without writing code. Pick a question, enter a public address, and read the answer in plain
-     language. The exact JSON and the one-line command your engineers need are underneath. Nothing here can sign, move funds or
-     see a private key.</p>
+  <p>Workspaces for each moment a payment can go wrong: before it is sent, after it settles, when something looks wrong, and when an
+     auditor asks. Each answer is read live from a validated ledger, explained in plain language, and carries a receipt your browser
+     checks. The JSON and the command your engineers need are underneath. Nothing here can sign, move funds or see a private key.</p>
   <p class="pv-note">New here? <a href="/tutorials/#i4-api-console">Watch the console tutorial</a>.</p>
   <ol class="cx-steps">
     <li><b>1 · Pick a question</b>Grouped by what you are responsible for: your holdings, your token, markets, treasury, payments.</li>
@@ -858,8 +910,26 @@ async function buildConsole(write) {
   </div>
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
 
+  <div class="cx-bar">
+    <p class="cx-ledger" id="cx-ledger" data-state="connecting" role="status" aria-live="off" style="margin:0">
+      <span>XRPL Mainnet</span><span>Validated ledger <b id="cx-ledger-index">—</b></span><span id="cx-ledger-age">connecting…</span><span id="cx-ledger-src"></span></p>
+    <div class="cx-bar-actions">
+      <button type="button" id="cx-palette-open" aria-haspopup="dialog">Command<kbd>⌘K</kbd></button>
+      <button type="button" id="cx-fold" aria-controls="cx-side" aria-expanded="true">Hide workspaces</button>
+    </div>
+  </div>
   <div class="cx">
-    <nav class="cx-side" id="cx-nav" aria-label="Questions you can ask"></nav>
+    <div class="cx-side" id="cx-side">
+      <nav id="cx-nav" aria-label="Console workspaces"></nav>
+      <div class="cx-account" aria-label="Account">
+        <p class="cx-group" style="margin:0 0 4px">Account</p>
+        <a href="/marketplace/#plans">Plans and API keys</a>
+        <a href="/billing/">Billing</a>
+        <a href="/app/">Ledger Desk workspace</a>
+        <a href="/docs/api/">API reference</a>
+        <a href="/contact/?topic=support">Support</a>
+      </div>
+    </div>
     <div class="cx-main" id="cx-main">
       <p class="cx-label" id="cx-name">—</p>
       <h2 id="cx-q">Loading the console…</h2>
@@ -871,6 +941,7 @@ async function buildConsole(write) {
         <div class="cx-actions"><button class="btn" id="cx-run" type="submit">Run it</button>
           <button class="btn ghost" type="button" id="cx-example">Use an example</button></div>
       </form>
+      <div id="cx-custom" hidden></div>
       <p id="cx-status" role="status" class="pv-note" style="margin-top:10px"></p>
       <noscript><p class="pv-note">The console needs JavaScript. Every endpoint is also documented on <a href="/developers/">Developers</a>.</p></noscript>
 
@@ -881,6 +952,9 @@ async function buildConsole(write) {
           <dl class="cx-facts" id="cx-facts"></dl>
           <p class="cx-meaning" id="cx-meaning"></p>
           <p class="pv-note"><code id="cx-receipt"></code></p>
+          <p class="pv-note" id="cx-receipt-check" role="status"></p>
+          <div class="cx-result-actions"><button class="btn ghost" type="button" id="cx-explain-btn">Explain with NOSH-X</button>
+            <span class="pv-note" style="margin:0">An explanation, not part of the ledger reading.</span></div>
         </div>
         <details style="margin-top:16px"><summary>For your engineers: the command</summary>
           <pre class="cx-pre" id="cx-curl"></pre><button class="btn ghost" type="button" id="cx-copy">Copy command</button></details>
@@ -891,7 +965,13 @@ async function buildConsole(write) {
   <p class="pv-note" style="margin-top:18px">Facts read from validated XRP Ledger state at the ledger index shown, not legal, compliance or investment
      advice. Public tools are rate limited per visitor. Want this for your team, with your own wallets saved and checked on a schedule?
      <a href="/contact/?topic=institutions">Talk to us</a>.</p>
-</section>`;
+</section>
+<dialog class="cx-palette" id="cx-palette" aria-label="Command palette">
+  <label class="sr-only" for="cx-palette-q">Search workspaces and pages</label>
+  <input id="cx-palette-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search workspaces and pages…">
+  <ul id="cx-palette-list"></ul>
+  <p class="cx-pal-foot">↑ ↓ to move · Enter to open · Esc to close</p>
+</dialog>`;
   await write("console/index.html", renderPage({
     title: "API Console — ask the XRP Ledger a question, get a plain answer | NOSHASHI",
     description: "Every NOSHASHI API in one visual console: rippling exposure, fleet and issuer scans, issuer controls and history, asset risk, real market depth, treasury control and delivered payment amounts. Plain-language answers, the JSON, and the command to reproduce it. Read-only.",
