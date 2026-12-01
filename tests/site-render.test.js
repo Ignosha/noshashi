@@ -16,7 +16,7 @@ import { describe, it, expect } from "vitest";
 
 import { esc, attrUrl, decodeEntities, stripTags, clamp, ago, megabytes } from "../api/_lib/html.js";
 import { parseFeed } from "../api/_lib/news.js";
-import { deriveStatus, isAcademyRelease } from "../api/_lib/project-feed.js";
+import { deriveStatus, isAcademyRelease, isOperatorRelease } from "../api/_lib/project-feed.js";
 import { answer, search, CONFIDENT, ENTRIES } from "../api/_lib/kb.js";
 import { renderNews, renderLog, renderDownloads, renderAcademyDownload, renderBoard } from "../api/_lib/sections.js";
 import { ungroundedFigures } from "../api/support-chat.js";
@@ -361,6 +361,8 @@ describe("NOSHASHI Academy download", () => {
     expect(isAcademyRelease({ tag: "academy-v0.1.0" })).toBe(true);
     expect(isAcademyRelease({ tag: "v1.0.24" })).toBe(false);
     expect(isAcademyRelease(null)).toBe(false);
+    expect(isOperatorRelease({ tag: "operator-v0.2.41" })).toBe(true);
+    expect(isOperatorRelease({ tag: "v1.0.24" })).toBe(false);
   });
 
   it("links each platform's installer and the release", () => {
