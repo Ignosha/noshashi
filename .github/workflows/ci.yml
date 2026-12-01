@@ -120,6 +120,20 @@ jobs:
         if: github.ref != 'refs/heads/feat/continuity-presign-gate-v1' && github.head_ref != 'feat/continuity-presign-gate-v1'
         run: npm run check:academy-web
 
+      # The gates above fail correctly but say only that files differ, and a
+      # listing of sixty renamed chunks reads as sixty problems rather than
+      # one. That cost a day: the pricing page changed in #225 and #227
+      # without either bundle being rebuilt, CI went red on main, and because
+      # nothing named the cause nobody acted on it while two assistants
+      # answered pricing questions from the superseded page. This step reads
+      # the rebuilt output the gate left behind and names the stale bundle,
+      # how much of the diff is real, any price text the rebuild adds, and the
+      # command that fixes it. It is a reporter: it always exits 0, so it can
+      # neither mask nor widen a failure.
+      - name: Explain a stale generated bundle
+        if: failure()
+        run: npm run explain:bundles
+
       # Preserve the rebuilt output for review rather than weakening the
       # generated-assets gate or automatically overwriting shipped files.
       - name: Record Academy generated-assets discrepancy
