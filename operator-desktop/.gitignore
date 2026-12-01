@@ -3,3 +3,6 @@ dist/
 *.key
 .access.json
 PRIVATE-ACCESS.md
+ui/plus.js
+ui/menubar.js
+ui/plus.css

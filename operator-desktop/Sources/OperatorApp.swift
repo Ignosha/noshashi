@@ -313,6 +313,13 @@ final class OperatorBridge: NSObject, WKScriptMessageHandler {
                 guard let setup = Bundle.main.url(forResource: "SETUP", withExtension: "html") else { throw OperatorFailure("setup_unavailable") }
                 guard NSWorkspace.shared.open(setup) else { throw OperatorFailure("setup_unavailable") }
                 reply(id, result: .success(["opened": true]))
+            case _ where PlusServices.actions.contains(action):
+                let payload = body["payload"] as? [String: Any] ?? [:]
+                Task { @MainActor in
+                    do { self.reply(id, result: .success(try await PlusServices.shared.handle(action, payload))) }
+                    catch let failure as OperatorFailure { self.reply(id, result: .failure(failure)) }
+                    catch { self.reply(id, result: .failure(OperatorFailure("operator_unavailable"))) }
+                }
             default:
                 guard OperatorPolicy.methods[action] != nil else { throw OperatorFailure("unsupported_action") }
                 guard let token = try connection.token() else { throw OperatorFailure("not_connected") }
@@ -323,74 +330,15 @@ final class OperatorBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
-final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
-    private var window: NSWindow?
-    private var bridge: OperatorBridge?
-    private var trustedURL: URL?
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let pageURL = Bundle.main.url(forResource: "index", withExtension: "html"), let resources = Bundle.main.resourceURL else {
-            let alert = NSAlert()
-            alert.messageText = "The desktop interface is missing."
-            alert.informativeText = "Download a complete NOSHASHI Operator app bundle and try again."
-            alert.runModal()
-            NSApp.terminate(nil)
-            return
-        }
-        trustedURL = pageURL
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
-        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
-        let bridge = OperatorBridge(trustedURL: pageURL)
-        configuration.userContentController.add(bridge, name: "operator")
-        self.bridge = bridge
-        let webView = WKWebView(frame: .zero, configuration: configuration)
-        bridge.webView = webView
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 850),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "NOSHASHI Operator"
-        window.minSize = NSSize(width: 820, height: 640)
-        window.backgroundColor = NSColor(calibratedRed: 0.09, green: 0.10, blue: 0.09, alpha: 1)
-        window.isReleasedWhenClosed = false
-        window.contentView = webView
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        self.window = window
-        installMenu()
-        webView.loadFileURL(pageURL, allowingReadAccessTo: resources)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    private func installMenu() {
-        let menu = NSMenu()
-        let applicationItem = NSMenuItem(title: "NOSHASHI Operator", action: nil, keyEquivalent: "")
-        let applicationMenu = NSMenu()
-        applicationMenu.addItem(withTitle: "About NOSHASHI Operator", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        applicationMenu.addItem(.separator())
-        applicationMenu.addItem(withTitle: "Hide NOSHASHI Operator", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        applicationMenu.addItem(withTitle: "Quit NOSHASHI Operator", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        applicationItem.submenu = applicationMenu
-        menu.addItem(applicationItem)
-        let editItem = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
-        let editMenu = NSMenu(title: "Edit")
-        for (title, selector, key) in [("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
-            editMenu.addItem(withTitle: title, action: Selector(selector), keyEquivalent: key)
-        }
-        let redo = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
-        redo.keyEquivalentModifierMask = [.command, .shift]
-        editMenu.insertItem(redo, at: 1)
-        editItem.submenu = editMenu
-        menu.addItem(editItem)
-        NSApp.mainMenu = menu
-    }
-
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { return true }
+/// Keeps one web view on its own bundled document: no navigation, no new
+/// windows, no file pickers, no camera or microphone for the page itself.
+final class PageGuard: NSObject, WKNavigationDelegate, WKUIDelegate {
+    let trusted: URL
+    init(trusted: URL) { self.trusted = trusted }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard navigationAction.targetFrame?.isMainFrame == true, let trusted = trustedURL,
+        guard navigationAction.targetFrame?.isMainFrame == true,
               OperatorPolicy.isTrustedDocument(navigationAction.request.url, trusted: trusted) else {
             decisionHandler(.cancel); return
         }
@@ -409,9 +357,228 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, WKNavi
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) { decisionHandler(.deny) }
 }
 
+@MainActor
+final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private var window: NSWindow?
+    private var bridges: [OperatorBridge] = []
+    private var guards: [PageGuard] = []
+    private var statusItem: NSStatusItem?
+    private var popover: NSPopover?
+    private var menubarView: WKWebView?
+
+    private func makeWebView(page: URL, resources: URL, menubar: Bool) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        let bridge = OperatorBridge(trustedURL: page)
+        configuration.userContentController.add(bridge, name: "operator")
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        bridge.webView = webView
+        let pageGuard = PageGuard(trusted: page)
+        webView.navigationDelegate = pageGuard
+        webView.uiDelegate = pageGuard
+        bridges.append(bridge)
+        guards.append(pageGuard)
+        PlusServices.shared.register(webView, trusted: page, menubar: menubar)
+        webView.loadFileURL(page, allowingReadAccessTo: resources)
+        return webView
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let pageURL = Bundle.main.url(forResource: "index", withExtension: "html"),
+              let menubarURL = Bundle.main.url(forResource: "menubar", withExtension: "html"),
+              let resources = Bundle.main.resourceURL else {
+            let alert = NSAlert()
+            alert.messageText = "The desktop interface is missing."
+            alert.informativeText = "Download a complete NOSHASHI Operator app bundle and try again."
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+        let webView = makeWebView(page: pageURL, resources: resources, menubar: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 880),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "NOSHASHI Operator"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.minSize = NSSize(width: 820, height: 640)
+        window.backgroundColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.086, alpha: 1)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.setFrameAutosaveName("OperatorMain")
+        window.contentView = webView
+        if !window.setFrameUsingName("OperatorMain") { window.center() }
+        window.makeKeyAndOrderFront(nil)
+        self.window = window
+
+        installMenu()
+        installStatusItem(page: menubarURL, resources: resources)
+        PlusServices.shared.showMainWindow = { [weak self] in self?.showMainWindow() }
+        Updater.shared.start()
+        observeReturns()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.maybeBrief() }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: Menu bar
+
+    /// The NOSHASHI ring, drawn as a template image so macOS tints it.
+    private static func ringImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            NSColor.black.setStroke()
+            let outer = NSBezierPath(ovalIn: rect.insetBy(dx: 1.5, dy: 1.5))
+            outer.lineWidth = 1.5
+            outer.stroke()
+            let inner = NSBezierPath(ovalIn: rect.insetBy(dx: 5, dy: 5))
+            inner.lineWidth = 1
+            inner.stroke()
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: NSRect(x: 7.6, y: 7.6, width: 2.8, height: 2.8)).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "NOSHASHI Operator"
+        return image
+    }
+
+    private func installStatusItem(page: URL, resources: URL) {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = Self.ringImage()
+        item.button?.toolTip = "NOSHASHI Operator"
+        item.button?.target = self
+        item.button?.action = #selector(statusClicked(_:))
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        statusItem = item
+
+        let view = makeWebView(page: page, resources: resources, menubar: true)
+        let controller = NSViewController()
+        controller.view = view
+        let popover = NSPopover()
+        popover.contentViewController = controller
+        popover.contentSize = NSSize(width: 380, height: 620)
+        popover.behavior = .transient
+        popover.animates = true
+        popover.appearance = NSAppearance(named: .darkAqua)
+        self.popover = popover
+        menubarView = view
+    }
+
+    @objc private func statusClicked(_ sender: NSStatusBarButton) {
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            let menu = NSMenu()
+            menu.addItem(withTitle: "Open Operator Desk", action: #selector(openDesk), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "Brief Me Now", action: #selector(briefNow), keyEquivalent: "").target = self
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "Quit NOSHASHI Operator", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+            statusItem?.menu = menu
+            sender.performClick(nil)
+            statusItem?.menu = nil
+            return
+        }
+        guard let popover = popover else { return }
+        if popover.isShown { popover.performClose(sender) } else {
+            popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+
+    @objc private func openDesk() { showMainWindow() }
+
+    @objc private func briefNow() {
+        if let button = statusItem?.button, let popover = popover, !popover.isShown {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
+        PlusServices.shared.broadcast(["type": "brief-due"], menubarOnly: true)
+    }
+
+    @objc private func checkUpdates() { Task { await Updater.shared.check(userInitiated: true) } }
+
+    // MARK: Window
+
+    func showMainWindow() {
+        NSApp.setActivationPolicy(.regular)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Closing the window keeps the Operator in the menu bar, without a Dock icon.
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { return false }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if Updater.shared.state == .ready, Updater.shared.automatic { _ = Updater.shared.install(relaunch: false) }
+    }
+
+    // MARK: The brief, when the owner comes back
+
+    private func observeReturns() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self?.maybeBrief() }
+            }
+        }
+    }
+
+    /// At most every 90 minutes, between 6:00 and 22:00, and only with Google connected.
+    private func maybeBrief() {
+        let services = PlusServices.shared
+        guard services.briefOnWake, GoogleAccount.shared.isConnected else { return }
+        let hour = Calendar.current.component(.hour, from: Date())
+        guard (6..<22).contains(hour) else { return }
+        if let last = services.lastBrief, Date().timeIntervalSince(last) < 90 * 60 { return }
+        services.lastBrief = Date()
+        services.broadcast(["type": "brief-due"], menubarOnly: true)
+    }
+
+    private func installMenu() {
+        let menu = NSMenu()
+        let applicationItem = NSMenuItem(title: "NOSHASHI Operator", action: nil, keyEquivalent: "")
+        let applicationMenu = NSMenu()
+        applicationMenu.addItem(withTitle: "About NOSHASHI Operator", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        applicationMenu.addItem(withTitle: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "").target = self
+        applicationMenu.addItem(.separator())
+        applicationMenu.addItem(withTitle: "Brief Me Now", action: #selector(briefNow), keyEquivalent: "b").target = self
+        applicationMenu.addItem(.separator())
+        applicationMenu.addItem(withTitle: "Hide NOSHASHI Operator", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        applicationMenu.addItem(withTitle: "Quit NOSHASHI Operator", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        applicationItem.submenu = applicationMenu
+        menu.addItem(applicationItem)
+        let editItem = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
+        let editMenu = NSMenu(title: "Edit")
+        for (title, selector, key) in [("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+            editMenu.addItem(withTitle: title, action: Selector(selector), keyEquivalent: key)
+        }
+        let redo = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.insertItem(redo, at: 1)
+        editItem.submenu = editMenu
+        menu.addItem(editItem)
+        let windowItem = NSMenuItem(title: "Window", action: nil, keyEquivalent: "")
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Operator Desk", action: #selector(openDesk), keyEquivalent: "0").target = self
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowItem.submenu = windowMenu
+        menu.addItem(windowItem)
+        NSApp.windowsMenu = windowMenu
+        NSApp.mainMenu = menu
+    }
+}
+
 @main
 struct OperatorMain {
-    static func main() {
+    @MainActor static func main() {
         if CommandLine.arguments.contains("--native-self-test") { exit(NativeSmoke.run()) }
         let application = NSApplication.shared
         application.setActivationPolicy(.regular)

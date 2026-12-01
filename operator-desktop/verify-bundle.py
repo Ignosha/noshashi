@@ -33,10 +33,10 @@ def verify(app):
     with (app/'Contents/Info.plist').open('rb') as f: info=plistlib.load(f)
     if info['LSMinimumSystemVersion']!='12.0':raise ValueError('unexpected_bundle_minimum')
     slices=inspect_macho((app/'Contents/MacOS'/info['CFBundleExecutable']).read_bytes())
-    for name in ['index.html','style.css','app.js','SETUP.html','AppIcon.icns']:
+    for name in ['index.html','style.css','app.js','plus.js','plus.css','menubar.html','menubar.js','SETUP.html','AppIcon.icns']:
         if not (app/'Contents/Resources'/name).is_file():raise ValueError('missing_resource_'+name)
     return {'bundleIdentifier':info['CFBundleIdentifier'],'version':info['CFBundleShortVersionString'],
-            'minimumSystemVersion':info['LSMinimumSystemVersion'],'binarySlices':slices,
+            'build':info['CFBundleVersion'],'minimumSystemVersion':info['LSMinimumSystemVersion'],'binarySlices':slices,
             'macOS12_7_6BinaryTargetVerified':True,'testedOnActualMontereyHardware':False,
             'publisherSigning':'ad_hoc_only','notarized':False,'requiresNode':False,'embedsStripeKey':False,
             'runtime':'Native AppKit/WebKit client for existing hosted operator'}

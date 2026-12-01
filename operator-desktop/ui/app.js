@@ -58,6 +58,7 @@
     el('report-text').textContent = 'No report is available.';
     el('report-state').textContent = 'No report returned';
     el('admin-token').value = '';
+    if (typeof window.operatorDesk === 'function') window.operatorDesk(null);
   }
   function bridge(action, payload) {
     return new Promise(function (resolve, reject) {
@@ -72,6 +73,11 @@
     });
   }
   window.operatorReceive = function (reply) {
+    // Replies for the Today / voice add-on (plus.js) carry "plus-" ids.
+    if (reply && typeof reply.id === 'string' && reply.id.indexOf('plus-') === 0) {
+      if (typeof window.operatorPlusReceive === 'function') window.operatorPlusReceive(reply);
+      return;
+    }
     if (!reply || typeof reply.id !== 'string' || !pending.has(reply.id)) return;
     var claim = pending.get(reply.id); pending.delete(reply.id); clearTimeout(claim.timer);
     if (reply.ok === true) claim.resolve(reply.data);
@@ -147,6 +153,7 @@
     var report = payload.latestReport, reportNames = { sent: 'Accepted by mail provider', uncertain: 'Delivery unconfirmed', failed: 'Delivery failed', processing: 'Delivery in progress', manual_review: 'Delivery needs review' };
     el('report-state').textContent = report && reportNames[report.status] ? reportNames[report.status] : 'No delivery confirmation';
     el('report-text').textContent = report && typeof report.text === 'string' ? report.text.slice(0, 30000) : 'No report is available.';
+    if (typeof window.operatorDesk === 'function') window.operatorDesk(payload);
     el('desk-observed').textContent = dateLabel(dashboard.observedAt);
     if (dashboard.observedAt) el('desk-observed').setAttribute('datetime', dashboard.observedAt);
     setConnected(true);
@@ -190,6 +197,8 @@
   });
   [['run','run'],['refresh','status'],['billing','billing-sync'],['send-report','report'],['disconnect','disconnect'],['secure-setup','open-secure-setup']].forEach(function (pair) { el(pair[0]).addEventListener('click', function () { void act(pair[1]); }); });
   el('retry').addEventListener('click', function () { void act(retryAction); });
+  // The add-on refreshes the desk after an action the owner approved.
+  window.operatorRefreshDesk = function () { if (connected) void act('status'); };
   // Keep the trusted local document URL unchanged: native RPC rejects navigation to other documents or fragments.
   var sectionLinks = document.querySelectorAll('a[href^="#"]');
   Array.prototype.forEach.call(sectionLinks, function (link) {

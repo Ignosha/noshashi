@@ -47,7 +47,9 @@ function fixture({ native = true, onMessage } = {}) {
 }
 
 test('desktop resources require no external runtime, persistent browser credential store or frontend network',()=>{
-  assert.match(html,/connect-src 'none'/);
+  // The only network the page itself may open: NOSHX Core's read-only XRP Ledger servers.
+  assert.match(html,/connect-src wss:\/\/xrplcluster\.com wss:\/\/s1\.ripple\.com wss:\/\/s2\.ripple\.com;/);
+  assert.doesNotMatch(html,/connect-src[^;]*(?:https?:|\*|'self')/);
   assert.match(html,/form-action 'none'/);
   assert.match(html,/type="password"/);
   assert.match(css,/:focus-visible/);
@@ -126,11 +128,14 @@ test('connection reports from an unexpected service fail closed',async()=>{
 
 test('section navigation prevents fragment changes and preserves keyboard-triggered activation',()=>{
   const f=fixture();
-  assert.equal(f.anchors.length,4);
+  // Four desk sections belong to app.js; three more (#ledger, #news, #accounts) to the add-on, plus.js.
+  assert.equal(f.anchors.length,7);
+  const addOn=new Set(['#ledger','#news','#accounts']);
   for(const link of f.anchors){
     let prevented=false;
     link.listeners.click({detail:0,preventDefault(){prevented=true;}});
     assert.equal(prevented,true);
+    if(addOn.has(link.getAttribute('href'))){ assert.equal(f.ids.has(link.getAttribute('href').slice(1)),false); continue; }
     const target=f.ids.get(link.getAttribute('href').slice(1));
     assert.equal(target.lastScroll.block,'start');assert.equal(target.lastScroll.behavior,'auto');
     assert.equal(link.className,'nav-item active');

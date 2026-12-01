@@ -1,0 +1,198 @@
+/* NOSHASHI Operator · add-on sections (Today, leads ledger, news, voice, menu bar).
+   Extends style.css: same tokens (--bg, --panel, --ink, --muted, --line, --accent,
+   --amber, --danger), Georgia figures, monospace eyebrows, square hairline panels.
+   Additions follow Apple's HIG: layered depth for floating surfaces, system
+   materials (vibrancy) where the Mac draws them, springy but brief motion. */
+
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#plus-today{scroll-margin-top:24px}
+#plus-sections>section,#plus-sections>.two-column{scroll-margin-top:24px}
+
+/* ── Today: a bento board inside the desk's ruled frame ───────── */
+.today{margin:4px 0 30px}
+.today h2{margin-bottom:0}
+.today .pill{text-decoration:none}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:22px}
+.tile{background:var(--panel);padding:20px 22px;min-width:0;display:flex;flex-direction:column;gap:6px;position:relative;will-change:transform}
+.tile:hover{background:#1c1c20}
+.tile .eyebrow{margin-bottom:6px}
+.tile-voice{grid-column:span 2;grid-row:span 2}
+.tile-wide{grid-column:span 2}
+.tile-figure{font:44px/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.04em;display:inline-flex;overflow:hidden;min-height:48px}
+.tile-figure>span{display:inline-block}
+.tile-title{font-size:13px;line-height:1.5;margin:4px 0 0}
+.tile-note{font-size:11px;line-height:1.7;color:var(--muted);margin:0}
+.tile .text-button{min-height:32px;padding:6px 0;margin-top:auto;align-self:flex-start}
+.headline{background:none;border:0;padding:0;color:var(--ink);text-align:left;font:19px/1.35 Georgia,"Times New Roman",serif;letter-spacing:-.01em;cursor:pointer;margin:10px 0 4px}
+.headline:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+
+/* ── Voice ─────────────────────────────────────────────────────── */
+.voice{display:flex;flex-direction:column;gap:16px;height:100%}
+.voice-stage{display:flex;gap:22px;align-items:center}
+.orb-button{background:none;border:0;padding:0;border-radius:50%;flex-shrink:0;line-height:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.orb-button:hover:not(:disabled){transform:scale(1.03)}
+.orb-button:active:not(:disabled){transform:scale(.97)}
+.orb-button:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+.orb{display:block;border-radius:50%;box-shadow:0 18px 50px -18px rgba(124,92,255,.55),0 6px 18px -8px rgba(255,58,140,.35)}
+.orb-idle{box-shadow:0 14px 40px -20px rgba(124,92,255,.4)}
+.voice-meta{min-width:0;flex:1}
+.voice-meta .eyebrow{display:flex;align-items:center;gap:8px}
+.voice-dot{width:6px;height:6px;border-radius:50%;background:#62655c}
+.voice-dot-listening{background:#ff3a8c;box-shadow:0 0 0 4px rgba(255,58,140,.18)}
+.voice-dot-thinking{background:#2fb6ff}
+.voice-dot-speaking{background:var(--accent)}
+.voice-caption{font:17px/1.5 Georgia,"Times New Roman",serif;margin:0;max-height:7.5em;overflow:auto;overflow-wrap:anywhere}
+.voice-caption.muted{color:var(--muted);font-size:15px}
+.voice-pending{color:#8e8e92}
+.voice-partial{color:#d8dcd1;font-style:italic}
+.voice-actions{display:flex;gap:9px;flex-wrap:wrap}
+.voice-ask input{background:#111113;border:1px solid var(--line);min-height:40px;font-size:12px}
+.voice-ask input:focus{border-color:#717177}
+.voice-compact .voice-stage{gap:16px}
+.voice-compact .voice-caption{font-size:14px;max-height:5em}
+
+/* ── Split-flap board (adapted from Kokonut UI) ───────────────── */
+.flap-board{display:inline-flex;gap:2px;font:600 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ecebe6}
+.flap-board.flap-sm{font-size:11px}
+.flap{position:relative;display:inline-block;width:.78em;height:1.25em;background:#0f0f11;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 1px 0 rgba(0,0,0,.6);perspective:5em}
+.flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.75);z-index:3}
+.flap-half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:inherit;backface-visibility:hidden}
+.flap-half>span{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center}
+.flap-top{top:0;border-radius:2px 2px 0 0}
+.flap-top>span{top:0}
+.flap-bottom{bottom:0;border-radius:0 0 2px 2px}
+.flap-bottom>span{bottom:0}
+.flap-fall{transform-origin:50% 100%;z-index:2}
+.flap-land{transform-origin:50% 0;z-index:2}
+
+/* ── Pipeline bar ─────────────────────────────────────────────── */
+.pipe-bar{display:flex;height:14px;gap:2px;margin:10px 0 16px}
+.pipe-seg{display:block;min-width:3px;flex-basis:0}
+.pipe-legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px 14px}
+.pipe-legend li{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);min-width:0}
+.pipe-count{font:18px Georgia,"Times New Roman",serif;color:var(--ink)}
+.pipe-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── Leads ledger: a ruled book ───────────────────────────────── */
+.ledger-split{display:grid;grid-template-columns:minmax(220px,.8fr) 2.2fr;gap:24px;margin-top:22px}
+.ledger-book{overflow-x:auto;border-top:2px solid var(--line);border-bottom:1px solid var(--line)}
+.ledger-book:focus-visible{outline:3px solid var(--amber)}
+.ledger-book table{min-width:0}
+.ledger-corr{min-width:720px}
+.ledger-book th{padding-top:12px}
+.ledger-book td{padding:13px 14px 13px 0}
+.ledger-book tfoot td{border-top:3px double var(--line);font:9px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ledger-book tfoot .ledger-figure{color:var(--ink);font-size:18px}
+.ledger-no,.ledger-date{font:10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);white-space:nowrap}
+.ledger-figure{font:18px Georgia,"Times New Roman",serif;text-align:right;padding-right:22px!important}
+.ledger-name{display:block;font-size:12px}
+.ledger-sub{display:block;font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ledger-subject{max-width:380px}
+.ledger-state{font:9px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase;border:1px solid #55574f;padding:5px 7px;white-space:nowrap;color:var(--muted)}
+.ledger-state.is-due{color:var(--amber);border-color:#7d6a43}
+.ledger-actions{white-space:nowrap}
+.ledger-actions .text-button{min-height:28px;padding:4px 0;margin-right:12px}
+.share{display:block;height:5px;background:#26262a;min-width:60px}
+.share i{display:block;height:100%;background:var(--accent)}
+
+/* ── Feeds ────────────────────────────────────────────────────── */
+#news{margin-top:24px}
+#news .panel{margin-top:0}
+.feed{list-style:none;padding:0;margin:18px 0 0}
+.feed li{border-top:1px solid var(--line);padding:13px 0;display:flex;flex-direction:column;gap:4px}
+.feed-link{background:none;border:0;padding:0;color:var(--ink);text-align:left;font-size:13px;line-height:1.55;cursor:pointer}
+.feed-link:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#6c6c72}
+.feed-meta{font:9px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+
+/* ── Accounts ─────────────────────────────────────────────────── */
+.accounts .two-column{margin-top:20px}
+.accounts-form{display:flex;flex-direction:column;gap:0;max-width:440px}
+.accounts-form input{margin-bottom:16px}
+.accounts .boundary ol{margin:16px 0}
+.toggles{display:flex;flex-direction:column;gap:10px;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.toggle{display:flex;align-items:center;gap:12px;font-size:12px;margin:0;cursor:pointer}
+.toggle input{appearance:none;width:34px;height:20px;min-height:0;padding:0;border-radius:10px;border:1px solid #55555b;background:#232326;position:relative;flex-shrink:0;cursor:pointer;transition:background .2s ease}
+.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#d9d9d6;transition:transform .25s cubic-bezier(.2,.9,.3,1.2)}
+.toggle input:checked{background:#7f9471;border-color:#7f9471}
+.toggle input:checked::after{transform:translateX(14px)}
+
+/* ── Draft sheet: a floating macOS-style sheet ────────────────── */
+.sheet-scrim{position:fixed;inset:0;background:rgba(8,8,10,.42);z-index:40;display:flex;justify-content:center;align-items:flex-start;padding-top:56px}
+.sheet{width:min(620px,calc(100vw - 32px));background:rgba(30,30,33,.92);-webkit-backdrop-filter:saturate(150%) blur(24px);backdrop-filter:saturate(150%) blur(24px);border:1px solid rgba(255,255,255,.1);border-radius:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),0 0 0 .5px rgba(0,0,0,.6);padding:24px 26px 20px}
+.sheet h2{margin:0 0 2px;font-size:24px}
+.sheet label{margin:14px 0 7px}
+.sheet input,.sheet textarea{border-radius:6px;background:#141416;border:1px solid #4a4a50}
+.sheet textarea{width:100%;font:13px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);padding:10px 12px;resize:vertical}
+.sheet-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.sheet .button{border-radius:6px}
+
+/* ── Menu bar panel ───────────────────────────────────────────── */
+body.menubar{background:var(--bg);overflow-x:hidden}
+.mb{padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px}
+.mb-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.mb-brand{font-size:11px;letter-spacing:.12em;font-weight:600}
+.mb-brand .brand-sub{display:inline;margin:0 0 0 8px}
+.mb-date{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.mb .voice{gap:12px}
+.mb .voice-actions .button{min-height:34px;padding:7px 13px;border-radius:6px}
+.mb .voice-ask input{border-radius:6px;min-height:34px}
+.mb-block{border-top:1px solid var(--line);padding:11px 0 9px}
+.mb-block .eyebrow{margin-bottom:6px;font-size:9px}
+.mb-block .fine{margin:0}
+.mb-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.mb-list li{display:flex;gap:10px;align-items:baseline;font-size:12px;line-height:1.45;min-width:0}
+.mb-time{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);flex-shrink:0;width:58px}
+.mb-text{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb-text strong{font-weight:500}
+.mb-row-actions{display:flex;gap:10px;flex-shrink:0}
+.mb-row-actions .text-button,.mb-foot .text-button{min-height:0;padding:0;font-size:11px}
+.mb .pipe-bar{margin:6px 0 10px;height:10px}
+.mb .pipe-legend{grid-template-columns:repeat(3,1fr);gap:8px}
+.mb .feed-link{font-size:12px}
+.mb-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:4px;display:flex;justify-content:space-between}
+.mb .sheet-scrim{padding-top:12px}
+.mb .sheet{padding:18px}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media(max-width:1150px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.tile-voice{grid-row:auto}.ledger-split{grid-template-columns:1fr}}
+@media(max-width:800px){.bento{grid-template-columns:1fr}.tile-voice,.tile-wide{grid-column:auto}.voice-stage{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.orb-button,.toggle input,.toggle input::after{transition:none}}
+
+/* ── Built-in AI settings ─────────────────────────────────────── */
+.ai-form{display:grid;grid-template-columns:1.2fr 1.2fr 1.4fr auto;gap:16px;align-items:end;margin-top:6px}
+.ai-form label{margin-bottom:8px}
+.ai-form select{width:100%;min-height:46px;background:#111113;border:1px solid #717177;color:var(--ink);padding:10px 12px;border-radius:0;font:inherit}
+.ai-form input:disabled{opacity:.5}
+@media(max-width:1150px){.ai-form{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.ai-form{grid-template-columns:1fr}}
+
+/* ── Approvals and activity ───────────────────────────────────── */
+.approval{border:1px solid #7d6a43;background:rgba(225,197,142,.05);padding:12px 14px;overflow:hidden}
+.approval .eyebrow{color:var(--amber);margin-bottom:4px}
+.approval-title{font-size:13px;margin:0 0 4px}
+.approval-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.approval-actions .button{min-height:32px;padding:6px 12px}
+.activity{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.activity ol{list-style:none;padding:0;margin:0;max-height:260px;overflow:auto}
+.activity li{display:grid;grid-template-columns:86px 150px 1fr auto;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid #2c2c31;font-size:11px}
+.activity time,.activity-outcome{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.activity-tool{text-transform:capitalize}
+.activity-detail{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activity-outcome.is-blocked,.activity-outcome.is-failed{color:var(--danger)}
+.activity-outcome.is-asked{color:var(--amber)}
+.activity-outcome.is-approved,.activity-outcome.is-done{color:#b7c1a7}
+@media(max-width:800px){.activity li{grid-template-columns:70px 1fr auto}.activity-detail{display:none}}
+
+/* ── Polish ───────────────────────────────────────────────────── */
+.rail .nav-item{transition:color .2s ease,background-color .2s ease,border-color .35s cubic-bezier(.2,.9,.3,1)}
+.sheet-quote{margin:14px 0 0;padding:10px 0 2px 14px;border-left:2px solid #4a4a50;color:var(--muted);font-size:12px;line-height:1.6;max-height:110px;overflow:auto}
+.sheet-quote .eyebrow{display:block;margin-bottom:4px}
+.today .section-top{align-items:flex-end}
+.tile .eyebrow{letter-spacing:.14em}
+
+/* ── Update notice ────────────────────────────────────────────── */
+.update-notice{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:0}
+.update-notice .text-button{min-height:0;padding:0;font-size:11px;color:var(--ink)}
+.update-dot{width:6px;height:6px;border-radius:50%;background:#2fb6ff;box-shadow:0 0 0 4px rgba(47,182,255,.16)}
+.mb .update-notice{border-top:1px solid var(--line);padding:9px 0}
+.tile-serif{font:19px/1.35 Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:10px 0 4px}

@@ -95,6 +95,8 @@ function summariseNotes(body) {
 
 /** NOSHASHI Academy is released from the same repository, tagged academy-v<version>. */
 export const isAcademyRelease = (release) => /^academy-v/.test(release?.tag || "");
+/** NOSHASHI Operator for Mac (the private business-development desk), tagged operator-v<version>. */
+export const isOperatorRelease = (release) => /^operator-v/.test(release?.tag || "");
 
 /** Shipped releases, newest first. Returns [] rather than throwing. */
 export async function getReleases({ limit = 10, timeout = 6000 } = {}) {
@@ -160,7 +162,7 @@ export async function getProjectFeed({ limit = 12, root, origin } = {}) {
   for (const release of releaseResult.releases) {
     entries.push({
       // Academy releases are news, not NOSHASHI releases.
-      kind: isAcademyRelease(release) ? "milestone" : "release",
+      kind: isAcademyRelease(release) || isOperatorRelease(release) ? "milestone" : "release",
       title: release.name || release.tag,
       body: release.notes || `Release ${release.tag} published from CI.`,
       url: release.url,
