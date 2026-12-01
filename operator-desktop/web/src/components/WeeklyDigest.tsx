@@ -14,16 +14,31 @@ export function WeeklyDigest(){
   };
   const disabled=!data||busy||data.building;
   const add=(kind:string)=>act("digest-add",{kind,title:title.trim(),at:new Date(date).toISOString().replace(/\.\d{3}Z$/,"Z")});
-  return <section aria-labelledby="digest-heading"><h2 id="digest-heading" className="section-title">Weekly founder digest</h2>
-    <p>Project updates from the past week, upcoming events and due reminders.</p>
-    <button className="button" disabled={disabled} onClick={()=>void act("digest-enable",{enabled:!data?.enabled})}>{data?.enabled?"Pause weekly digest":"Enable weekly digest"}</button>
-    <button className="button" disabled={disabled} onClick={()=>void act("digest-build")}>Generate now</button>
-    {data?.text?<article className="card">{data.text.split("\n").map((line,i)=><p key={i}>{line}</p>)}<button className="button" onClick={()=>void act("speak",{text:data.text})}>Read aloud</button><button className="button" onClick={()=>void act("speak-stop")}>Stop</button></article>:<p>Waiting for the first digest.</p>}
-    <div className="toolbar">{(["event","reminder"] as const).map(kind=><button className="button" key={kind} disabled={disabled} onClick={()=>void act("digest-connect",{kind})}>Connect {kind==="event"?"Apple Calendar":"Reminders"}</button>)}</div>
-    <label>Follow-up <input value={title} maxLength={180} onChange={e=>setTitle(e.target.value)}/></label>
-    <label>When <input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label>
-    <button className="button" disabled={disabled||!title.trim()||!date} onClick={()=>void add("reminder")}>Add reminder</button>
-    <button className="button" disabled={disabled||!title.trim()||!date} onClick={()=>void add("event")}>Add calendar event</button>
-    {message && <p role="status">{message}</p>}
+  return <section aria-labelledby="digest-heading" className="op-section">
+    <div className="section-head"><h2 id="digest-heading" className="section-title">Weekly founder digest</h2>
+      <div className="toolbar">
+        <button className="button" disabled={disabled} onClick={()=>void act("digest-build")}>{data?.building?"Generating…":"Generate now"}</button>
+        <button className={`button ${data?.enabled?"":"primary"}`} disabled={disabled} onClick={()=>void act("digest-enable",{enabled:!data?.enabled})}>{data?.enabled?"Pause weekly":"Every Monday"}</button>
+      </div></div>
+    <p className="section-note">The past week's project updates, upcoming events and due reminders, written and read aloud.</p>
+    <div className="two-column">
+      <article className="card digest-card"><div className="card-head"><h2>This week</h2>{data?.at && <span className="fine">{new Date(data.at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span>}</div>
+        {data?.text?<><div className="digest-text">{data.text.split("\n").map((line,i)=><p key={i}>{line}</p>)}</div>
+          <div className="toolbar"><button className="button small" onClick={()=>void act("speak",{text:data.text})}>Read aloud</button><button className="button small" onClick={()=>void act("speak-stop")}>Stop</button></div></>
+          :<p className="empty">{data?"No digest yet. Generate one now.":"Open the Operator on your Mac to build the digest."}</p>}
+      </article>
+      <article className="card"><div className="card-head"><h2>Follow-up</h2></div>
+        <div className="toolbar">{(["event","reminder"] as const).map(kind=><button className="button small" key={kind} disabled={disabled} onClick={()=>void act("digest-connect",{kind})}>Connect {kind==="event"?"Calendar":"Reminders"}</button>)}</div>
+        <div className="form-stack">
+          <div><label htmlFor="digest-title">What</label><input id="digest-title" value={title} maxLength={180} onChange={e=>setTitle(e.target.value)} placeholder="Follow up with…"/></div>
+          <div><label htmlFor="digest-when">When</label><input id="digest-when" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></div>
+          <div className="toolbar">
+            <button className="button" disabled={disabled||!title.trim()||!date} onClick={()=>void add("reminder")}>Add reminder</button>
+            <button className="button" disabled={disabled||!title.trim()||!date} onClick={()=>void add("event")}>Add to Calendar</button>
+          </div>
+        </div>
+        {message && <p className="fine form-note" role="status">{message}</p>}
+      </article>
+    </div>
   </section>;
 }

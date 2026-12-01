@@ -69,8 +69,9 @@ export function Workers() {
     observer.observe(canvas);document.addEventListener("visibilitychange",restart);
     return ()=>{observer.disconnect();document.removeEventListener("visibilitychange",restart);cancelAnimationFrame(frame);q.dispose();};
   }, [reduced]);
-  return <section aria-labelledby="workers-heading"><h2 className="section-title" id="workers-heading">Workers</h2>
-    <div className="worker-stage"><canvas ref={ref} aria-hidden="true"/><ul>{keys.map(key=>{
+  return <section aria-labelledby="workers-heading" className="op-section"><div className="section-head"><h2 className="section-title" id="workers-heading">Workers</h2></div>
+    <p className="section-note">Everyone working for you, live: what each is doing and when it last ran.</p>
+    <div className="worker-stage card"><canvas ref={ref} aria-hidden="true"/><ul>{keys.map(key=>{
       const r=reading(key);return <li key={key}><strong>{workers[key]}</strong><small>{r.active?"Working":r.failed?"Failed":r.last?"Idle":"Waiting"}</small>
         <small>{r.last?new Date(r.last).toLocaleTimeString():"No run observed"}</small></li>;
     })}</ul></div></section>;

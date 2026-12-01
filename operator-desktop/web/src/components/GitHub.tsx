@@ -28,23 +28,23 @@ export function GitHubSection({ onFix }: { onFix: (branch: string, sha: string) 
     finally { setBusy(false); }
   }, []);
   useEffect(() => { if (native) void load(false); }, [native, load]);
-  return <section aria-labelledby="github-heading">
+  return <section aria-labelledby="github-heading" className="op-section">
     <div className="section-head"><h2 id="github-heading" className="section-title">GitHub</h2>
       <div className="toolbar">{connected && <button className="button" disabled={busy} onClick={() => void load(false)}>Refresh</button>}
       <button className="button" disabled={!native || busy} onClick={() => void load(true)}>{connected ? "Manage connection" : "Connect GitHub"}</button></div>
     </div>
-    <p className="section-note">Ignosha/noshashi</p>
-    {error && <p role="alert">{error}</p>}
-    {!connected ? <p className="empty">{busy ? "Checking connection…" : "GitHub disconnected"}</p> :
+    <p className="section-note">Ignosha/noshashi · read-only with a fine-grained token in Keychain. A failing run can be handed to the Coder on its branch.</p>
+    {error && <p className="fine state-error" role="alert">{error}</p>}
+    {!connected ? <article className="card"><p className="empty">{busy ? "Checking connection…" : native ? "Not connected. Connect GitHub with a read-only fine-grained token." : "Open the Operator on your Mac to connect GitHub."}</p></article> : <div className="gh-grid">{
       (Object.entries(sections) as [Section, string][]).map(([key, label]) => {
         const page = pages[key];
-        return <article className="card" key={key}><h3>{label}</h3>
-          {!page ? <p>Loading…</p> : "error" in page ? <p role="alert">{page.error}</p> :
-            page.rows.length === 0 ? <p>No entries in the latest response.</p> :
-            <ul>{page.rows.map(row => <li key={row.id}>{row.number && <strong>#{row.number} </strong>}{row.title} {row.branch && <code>{row.branch}</code>} {row.state}
-              {key === "runs" && row.state === "failure" && row.branch && row.sha && <button className="button" onClick={() => onFix(row.branch!, row.sha!)}>Fix with Coder</button>}
+        return <article className="card gh-card" key={key}><div className="card-head"><h2>{label}</h2></div>
+          {!page ? <p className="empty">Loading…</p> : "error" in page ? <p className="fine state-error" role="alert">{page.error}</p> :
+            page.rows.length === 0 ? <p className="empty">Nothing here right now.</p> :
+            <ul className="gh-list">{page.rows.map(row => <li key={row.id}><span className="gh-title">{row.number && <span className="gh-num">#{row.number}</span>}{row.title}</span>{row.branch && <code className="mono gh-branch">{row.branch}</code>}{row.state && <span className={`pill ${row.state === "failure" ? "pill-nogo" : row.state === "success" ? "pill-go" : ""}`}>{row.state}</span>}
+              {key === "runs" && row.state === "failure" && row.branch && row.sha && <button className="button small primary" onClick={() => onFix(row.branch!, row.sha!)}>Fix with Coder</button>}
             </li>)}</ul>}
         </article>;
-      })}
+      })}</div>}
   </section>;
 }
