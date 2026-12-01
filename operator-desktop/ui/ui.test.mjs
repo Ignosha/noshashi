@@ -128,9 +128,9 @@ test('connection reports from an unexpected service fail closed',async()=>{
 
 test('section navigation prevents fragment changes and preserves keyboard-triggered activation',()=>{
   const f=fixture();
-  // Four desk sections belong to app.js; three more (#ledger, #news, #accounts) to the add-on, plus.js.
-  assert.equal(f.anchors.length,7);
-  const addOn=new Set(['#ledger','#news','#accounts']);
+  // Four desk sections belong to app.js; four more (#ledger, #news, #coder, #accounts) to the add-on, plus.js.
+  assert.equal(f.anchors.length,8);
+  const addOn=new Set(['#ledger','#news','#coder','#accounts']);
   for(const link of f.anchors){
     let prevented=false;
     link.listeners.click({detail:0,preventDefault(){prevented=true;}});

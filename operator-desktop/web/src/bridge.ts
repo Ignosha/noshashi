@@ -10,6 +10,16 @@
  */
 
 export const PLUS_ACTIONS = [
+  "coder-status",
+  "coder-open",
+  "coder-close",
+  "coder-list",
+  "coder-read",
+  "coder-search",
+  "coder-write",
+  "coder-edit",
+  "coder-run",
+  "coder-diff",
   "connection-status",
   "status",
   "run",
@@ -133,6 +143,18 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  coder_no_folder: "Open a project folder for the Coder first.",
+  coder_path_denied: "That path is outside the project folder, or inside .git.",
+  coder_not_found: "That file or folder doesn’t exist in the project.",
+  coder_binary: "That is a binary file, not text.",
+  coder_too_large: "That file is too large for the Coder to write in one go.",
+  coder_bad_query: "That search pattern isn’t valid.",
+  coder_bad_edit: "That edit is empty or changes nothing.",
+  coder_bad_command: "That command is empty or too long.",
+  coder_not_git: "This folder isn’t a git repository.",
+  coder_declined: "You declined that step.",
+  edit_no_match: "The text to replace wasn’t found in the file.",
+  edit_ambiguous: "The text to replace appears more than once; include more surrounding lines.",
   operator_unavailable: "That is unavailable right now.",
 };
 export const errorText = (e: unknown) => ERRORS[(e as Error)?.message] ?? ERRORS.operator_unavailable;

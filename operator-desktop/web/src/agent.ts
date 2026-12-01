@@ -39,8 +39,8 @@ export type ChatMessage =
   | { role: "tool"; tool_call_id: string; content: string };
 export type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
-type Param = { type: "string" | "boolean"; description: string; enum?: string[] };
-type ToolSpec = { name: string; description: string; params: Record<string, Param>; required?: string[] };
+type Param = { type: "string" | "boolean" | "integer"; description: string; enum?: string[] };
+export type ToolSpec = { name: string; description: string; params: Record<string, Param>; required?: string[] };
 
 export const TOOLS: ToolSpec[] = [
   { name: "get_brief", description: "The owner's spoken brief: meetings left today, outreach replies waiting, review queue.", params: {} },
@@ -59,6 +59,12 @@ export const TOOLS: ToolSpec[] = [
   { name: "web_search", description: "Search the web (Wikipedia and DuckDuckGo) for facts, people, companies, definitions, current topics.", params: { query: { type: "string", description: "Search terms." } }, required: ["query"] },
   { name: "read_webpage", description: "Read the text of a public https web page, for example a search result or a link from news.", params: { url: { type: "string", description: "The https URL." } }, required: ["url"] },
 ];
+
+export const schemaOf = (specs: ToolSpec[]) =>
+  specs.map((t) => ({
+    type: "function" as const,
+    function: { name: t.name, description: t.description, parameters: { type: "object", properties: t.params, required: t.required ?? [] } },
+  }));
 
 export const toolSchema = () =>
   TOOLS.map((t) => ({
@@ -138,10 +144,28 @@ export const MAX_ROUNDS = 6;
  * The loop: ask the model, run the tools it calls, hand back the results,
  * until it answers in words or the round limit is reached.
  */
-export async function runAgent(history: ChatMessage[], complete: Complete, runTool: RunTool, onTool?: (name: string) => void): Promise<{ text: string; messages: ChatMessage[] }> {
+export type AgentOptions = {
+  /** Steps before the loop stops; the Coder allows more than a spoken answer. */
+  maxRounds?: number;
+  /** Shapes what is sent each round, e.g. trimming old tool output. */
+  prepare?: (messages: ChatMessage[]) => ChatMessage[];
+  /** Checked between steps; true stops the loop. */
+  stopped?: () => boolean;
+  /** Every assistant turn as it happens, for a live run log. */
+  onTurn?: (content: string | null, calls: ToolCall[]) => void;
+};
+
+export async function runAgent(history: ChatMessage[], complete: Complete, runTool: RunTool, onTool?: (name: string) => void, opts: AgentOptions = {}): Promise<{ text: string; messages: ChatMessage[] }> {
   const messages = [...history];
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const { content, toolCalls } = readCompletion(await complete(messages));
+  const rounds = opts.maxRounds ?? MAX_ROUNDS;
+  for (let round = 0; round < rounds; round++) {
+    if (opts.stopped?.()) {
+      const text = "Stopped.";
+      messages.push({ role: "assistant", content: text });
+      return { text, messages };
+    }
+    const { content, toolCalls } = readCompletion(await complete(opts.prepare ? opts.prepare(messages) : messages));
+    opts.onTurn?.(content, toolCalls);
     if (toolCalls.length === 0) {
       const text = content?.trim() || "I don't have an answer for that.";
       messages.push({ role: "assistant", content: text });
@@ -149,6 +173,10 @@ export async function runAgent(history: ChatMessage[], complete: Complete, runTo
     }
     messages.push({ role: "assistant", content, tool_calls: toolCalls });
     for (const call of toolCalls) {
+      if (opts.stopped?.()) {
+        messages.push({ role: "tool", tool_call_id: call.id, content: "Not run: the owner stopped the task." });
+        continue;
+      }
       onTool?.(call.function.name);
       let result: string;
       try {

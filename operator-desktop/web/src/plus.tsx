@@ -8,6 +8,7 @@
  *   #topbar.scrolled  a separator only once content is beneath the bar
  *   scroll-spy        the window title and the sidebar follow the reading
  *   badges            review tasks from the desk, replies waiting from Gmail
+ *   Coder             the engineering agent's space, between news and accounts
  *   status bar        the facts that frame the window, all read live
  *
  * app.js keeps the hosted operator's sections exactly as they were.
@@ -23,6 +24,7 @@ import { awaitingReplies } from "./brief";
 import { PROVIDERS } from "./agent";
 import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./components/Sections";
 import { Palette } from "./components/Palette";
+import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
 w.operatorPlusReceive = receive;
@@ -148,6 +150,7 @@ function Plus() {
               <>
                 <LeadsLedger />
                 <NewsSection />
+                <CoderSection />
                 <Accounts />
               </>,
               sections
@@ -183,7 +186,7 @@ document.addEventListener("keydown", (event) => {
 const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("a.nav-item[href^='#']"));
 for (const link of links) {
   const id = link.getAttribute("href")!.slice(1);
-  if (!["ledger", "news", "accounts"].includes(id)) continue;
+  if (!["ledger", "news", "coder", "accounts"].includes(id)) continue;
   link.addEventListener("click", (event) => {
     event.preventDefault();
     jump(id);
@@ -204,7 +207,8 @@ const spy = () => {
   frame = 0;
   if (!scroller) return;
   topbar?.classList.toggle("scrolled", scroller.scrollTop > 2);
-  const line = scroller.getBoundingClientRect().top + 120;
+  // Sections land about 170px down (scroll-padding plus scroll-margin), so read just below that.
+  const line = scroller.getBoundingClientRect().top + 200;
   let current = links[0];
   for (const link of links) {
     const el = targetOf(link);

@@ -100,6 +100,28 @@ enum NativeSmoke {
             try require(PlusPolicy.validSHA256(PlusPolicy.sha256Hex(Data())) && !PlusPolicy.validSHA256("XYZ"))
             try require(PlusPolicy.codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
             try require(PlusPolicy.query([("q", "a+b c&d")]) == "q=a%2Bb%20c%26d")
+            // Coder: paths stay inside the chosen folder, through symlinks; never inside .git.
+            let fm = FileManager.default
+            let sandbox = fm.temporaryDirectory.appendingPathComponent("operator-coder-\(UUID().uuidString)", isDirectory: true)
+            let project = sandbox.appendingPathComponent("project", isDirectory: true)
+            try fm.createDirectory(at: project.appendingPathComponent("src"), withIntermediateDirectories: true)
+            try fm.createDirectory(at: project.appendingPathComponent(".git"), withIntermediateDirectories: true)
+            try fm.createSymbolicLink(at: project.appendingPathComponent("escape"), withDestinationURL: sandbox)
+            defer { try? fm.removeItem(at: sandbox) }
+            let root = project.path
+            try require(PlusPolicy.coderPath(root: root, relative: "src/app.ts") != nil)
+            try require(PlusPolicy.coderPath(root: root, relative: "new/dir/file.swift") != nil)
+            try require(PlusPolicy.coderPath(root: root, relative: "") != nil)
+            for bad in ["../outside.txt", "src/../../outside.txt", "/etc/passwd", "~/x", "escape/project-sibling.txt", "escape", "src/\nx", "new/../../x"] {
+                try require(PlusPolicy.coderPath(root: root, relative: bad) == nil)
+            }
+            try require(PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: "src/app.ts")!, root: root))
+            try require(!PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: ".git/config")!, root: root))
+            try require(!PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: "")!, root: root))
+            try require(PlusPolicy.occurrences(of: "ab", in: "abcab") == 2 && PlusPolicy.occurrences(of: "zz", in: "abc") == 0)
+            let long = String(repeating: "a", count: 1000) + "END"
+            let clipped = PlusPolicy.clip(long, max: 100)
+            try require(clipped.count < 200 && clipped.hasSuffix("END") && clipped.contains("characters cut"))
             print("Native self-test passed (\(checks) checks; no real Keychain or network access)")
             return 0
         } catch {
