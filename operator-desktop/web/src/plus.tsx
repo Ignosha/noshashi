@@ -26,6 +26,7 @@ import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./c
 import { Palette } from "./components/Palette";
 import { GitHubSection } from "./components/GitHub";
 import { Watchlist } from "./components/Watchlist";
+import { Workers } from "./components/Workers";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -151,6 +152,7 @@ function Plus() {
           {sections &&
             createPortal(
               <>
+                <Workers />
                 <LeadsLedger />
                 <NewsSection />
                 <GitHubSection onFix={(branch, sha) => { setTarget({ branch, sha }); jump("coder"); }} />

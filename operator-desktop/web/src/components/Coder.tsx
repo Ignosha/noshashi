@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { call, errorText } from "../bridge";
 import { PROVIDERS, formatSearch, htmlToText, runAgent, schemaOf, untrusted, type ChatMessage } from "../agent";
 import { CODER_ROUNDS, CODER_TOOLS, coderPrompt, compact, runCoderTool, type Step } from "../coder";
+import { begin } from "../workers";
 import { screenRequest } from "../guard";
 import { useStore } from "../store";
 import { Icon, type IconName } from "./Icon";
@@ -134,6 +135,7 @@ export function CoderSection({target, clearTarget}: {target: {branch: string; sh
     const refusal = screenRequest(text);
     if (refusal) return setSteps((st) => [...st, { kind: "say", text: refusal.reason }]);
     stopped.current = false;
+    const finish = begin("coder");
     setRunning(true);
     const hooks = {
       onStep: (update: (steps: Step[]) => Step[]) => setSteps(update),
@@ -160,8 +162,10 @@ export function CoderSection({target, clearTarget}: {target: {branch: string; sh
         }
       );
       setSteps((st) => [...st, { kind: "say", text: answer }]);
+      finish(true);
       history.current = compact(messages.slice(1), 120_000);
     } catch (err) {
+      finish(false);
       setSteps((st) => [...st, { kind: "say", text: errorText(err) }]);
     } finally {
       setRunning(false);

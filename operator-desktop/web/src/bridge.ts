@@ -9,6 +9,8 @@
  * microphone level, a brief that is due) arrive at window.operatorEvent.
  */
 
+import { watch, type Worker } from "./workers";
+
 export const PLUS_ACTIONS = [
   "coder-matches-run",
   "github-config",
@@ -81,7 +83,8 @@ export const nativeAvailable = () => handler() !== null;
 
 /** Ask the native app to do one thing. Rejects with a short error code. */
 export function call<T = unknown>(action: PlusAction, payload: Record<string, unknown> = {}, timeoutMs = 35000): Promise<T> {
-  return new Promise((resolve, reject) => {
+  const tracker: Partial<Record<PlusAction, Worker>> = {run:"scanner","feed-news":"news","gmail-outreach":"outreach","update-check":"updater","update-install":"updater"};
+  const request = () => new Promise<T>((resolve, reject) => {
     if (!(PLUS_ACTIONS as readonly string[]).includes(action)) return reject(new Error("invalid_action"));
     const h = handler();
     if (!h) return reject(new Error("native_bridge_unavailable"));
@@ -99,6 +102,8 @@ export function call<T = unknown>(action: PlusAction, payload: Record<string, un
       reject(new Error("native_bridge_unavailable"));
     }
   });
+  const worker = tracker[action];
+  return worker && nativeAvailable() ? watch(worker, request) : request();
 }
 
 /** Called by app.js for replies whose id starts with "plus-". */
