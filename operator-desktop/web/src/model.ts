@@ -221,6 +221,7 @@ export type Meeting = {
   end: Date | null;
   allDay: boolean;
   attendees: number;
+  guests?: string[];
   location: string | null;
   link: string | null;
 };
@@ -245,6 +246,7 @@ export function readMeetings(raw: unknown, now = new Date()): Meeting[] {
       start,
       end,
       allDay,
+      guests: Array.isArray(e.guests) ? e.guests.filter((g): g is string => typeof g === "string" && isEmail(g)).slice(0, 50) : [],
       attendees: Array.isArray(e.attendees) ? Math.min(e.attendees.length, 999) : 0,
       location: str(e.location, 200),
       link: httpsUrl(e.hangoutLink),

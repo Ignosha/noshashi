@@ -12,9 +12,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { call, errorText } from "../bridge";
 import { PROVIDERS, formatSearch, htmlToText, runAgent, schemaOf, untrusted, type ChatMessage } from "../agent";
 import { CODER_ROUNDS, CODER_TOOLS, coderPrompt, compact, runCoderTool, type Step } from "../coder";
+import { begin } from "../workers";
 import { screenRequest } from "../guard";
 import { useStore } from "../store";
 import { Icon, type IconName } from "./Icon";
+import { Bot, WORKER_BOT } from "./Bots";
 
 type Project = { root: string | null; name: string | null; git: boolean };
 
@@ -55,7 +57,7 @@ function StepRow({ step }: { step: Extract<Step, { kind: "tool" }> }) {
   return (
     <motion.li className={`coder-step is-${step.status}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
       <button type="button" className="coder-step-head" onClick={() => canOpen && setOpen((o) => !o)} aria-expanded={canOpen ? open : undefined} disabled={!canOpen}>
-        <span className="coder-step-icon">{step.status === "running" ? <span className="spinner" aria-hidden="true" /> : <Icon name={TOOL_ICON[step.tool] ?? "sparkle"} />}</span>
+        <span className="coder-step-icon">{step.status === "running" ? <Bot type={WORKER_BOT.coder} state="working" size={22} /> : <Icon name={TOOL_ICON[step.tool] ?? "sparkle"} />}</span>
         <span className="coder-step-label">{step.label}</span>
         <code className="coder-step-target">{step.target}</code>
         {step.delta && (
@@ -78,7 +80,7 @@ function StepRow({ step }: { step: Extract<Step, { kind: "tool" }> }) {
   );
 }
 
-export function CoderSection() {
+export function CoderSection({target, clearTarget}: {target: {branch: string; sha: string} | null; clearTarget: () => void}) {
   const s = useStore();
   const [project, setProject] = useState<Project>({ root: null, name: null, git: false });
   const [steps, setSteps] = useState<Step[]>([]);
@@ -96,6 +98,12 @@ export function CoderSection() {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [steps.length]);
+
+  const [targetError, setTargetError] = useState("");
+  useEffect(() => {
+    setTargetError("");
+    if (target) setTask("Diagnose the failing CI at commit " + target.sha + " and propose a fix.");
+  }, [target]);
 
   const openFolder = async () => {
     const p = (await call("coder-open", {}, 600000).catch(() => null)) as Project | null;
@@ -117,11 +125,18 @@ export function CoderSection() {
     e?.preventDefault();
     const text = task.trim();
     if (!text || running || !project.root || !s.ai.ready || !s.ai.provider) return;
+    if (target) {
+      try {
+        const result = await call<{matches: boolean}>("coder-matches-run", target);
+        if (!result.matches) { setTargetError("Open the worktree at the branch and commit shown above."); return; }
+      } catch (e) { setTargetError(errorText(e)); return; }
+    }
     setTask("");
     setSteps((st) => [...st, { kind: "you", text }]);
     const refusal = screenRequest(text);
     if (refusal) return setSteps((st) => [...st, { kind: "say", text: refusal.reason }]);
     stopped.current = false;
+    const finish = begin("coder");
     setRunning(true);
     const hooks = {
       onStep: (update: (steps: Step[]) => Step[]) => setSteps(update),
@@ -148,8 +163,10 @@ export function CoderSection() {
         }
       );
       setSteps((st) => [...st, { kind: "say", text: answer }]);
+      finish(true);
       history.current = compact(messages.slice(1), 120_000);
     } catch (err) {
+      finish(false);
       setSteps((st) => [...st, { kind: "say", text: errorText(err) }]);
     } finally {
       setRunning(false);
@@ -186,6 +203,9 @@ export function CoderSection() {
           )}
         </div>
       </div>
+      {target && <div className="card"><strong>Failing CI</strong> <code>{target.branch} · {target.sha.slice(0, 8)}</code>
+        <button className="text-button" onClick={clearTarget}>Clear target</button>
+        {targetError && <p role="alert">{targetError}</p>}</div>}
       <p className="section-note">
         An engineering agent for one project: it reads, searches, edits, runs your tests and checks its own work. Every file change and every command waits for you in a macOS dialog showing exactly what it will do.
       </p>

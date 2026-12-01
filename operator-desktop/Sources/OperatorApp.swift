@@ -385,6 +385,8 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        WatchDesk.shared.start()
+        FounderDigest.shared.start()
         guard let pageURL = Bundle.main.url(forResource: "index", withExtension: "html"),
               let menubarURL = Bundle.main.url(forResource: "menubar", withExtension: "html"),
               let resources = Bundle.main.resourceURL else {
@@ -416,6 +418,14 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
         installMenu()
         installStatusItem(page: menubarURL, resources: resources)
         PlusServices.shared.showMainWindow = { [weak self] in self?.showMainWindow() }
+        QuickAsk.shared.start { [weak self] in
+            guard let self = self, let button = self.statusItem?.button, let popover = self.popover else { return }
+            if popover.isShown { popover.performClose(button); return }
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            NSApp.activate(ignoringOtherApps: true)
+            popover.contentViewController?.view.window?.makeKey()
+            self.menubarView?.evaluateJavaScript("document.querySelector('.composer textarea')?.focus()")
+        }
         Updater.shared.start()
         observeReturns()
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.maybeBrief() }

@@ -9,7 +9,26 @@
  * microphone level, a brief that is due) arrive at window.operatorEvent.
  */
 
+import { watch, type Worker } from "./workers";
+
 export const PLUS_ACTIONS = [
+  "coder-matches-run",
+  "github-config",
+  "github-configure",
+  "github-page",
+  "watch-status",
+  "watch-enable",
+  "watch-account",
+  "outreach-read",
+  "outreach-choose",
+  "outreach-record",
+  "digest-status",
+  "digest-enable",
+  "digest-build",
+  "digest-connect",
+  "digest-add",
+  "memory-get",
+  "memory-set",
   "revenue-history",
   "revenue-record",
   "stripe-config-get",
@@ -74,7 +93,8 @@ export const nativeAvailable = () => handler() !== null;
 
 /** Ask the native app to do one thing. Rejects with a short error code. */
 export function call<T = unknown>(action: PlusAction, payload: Record<string, unknown> = {}, timeoutMs = 35000): Promise<T> {
-  return new Promise((resolve, reject) => {
+  const tracker: Partial<Record<PlusAction, Worker>> = {run:"scanner","feed-news":"news","gmail-outreach":"outreach","update-check":"updater","update-install":"updater"};
+  const request = () => new Promise<T>((resolve, reject) => {
     if (!(PLUS_ACTIONS as readonly string[]).includes(action)) return reject(new Error("invalid_action"));
     const h = handler();
     if (!h) return reject(new Error("native_bridge_unavailable"));
@@ -92,6 +112,8 @@ export function call<T = unknown>(action: PlusAction, payload: Record<string, un
       reject(new Error("native_bridge_unavailable"));
     }
   });
+  const worker = tracker[action];
+  return worker && nativeAvailable() ? watch(worker, request) : request();
 }
 
 /** Called by app.js for replies whose id starts with "plus-". */
@@ -110,6 +132,7 @@ export type NativeEvent =
   | { type: "speech"; state: "start" | "word" | "end" | "cancel"; location?: number; length?: number }
   | { type: "listen"; state: "start" | "partial" | "final" | "end" | "error"; transcript?: string; error?: string }
   | { type: "level"; value: number }
+  | { type: "prefs"; skills: unknown }
   | { type: "brief-due" }
   | { type: "google"; connected: boolean }
   | { type: "focus"; section: string }
@@ -121,7 +144,7 @@ export function onEvent(listener: (e: NativeEvent) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-const TYPES = new Set(["speech", "listen", "level", "brief-due", "google", "focus", "update"]);
+const TYPES = new Set(["prefs", "speech", "listen", "level", "brief-due", "google", "focus", "update"]);
 /** Native events, checked before anyone sees them. */
 export function dispatchEvent(raw: unknown): void {
   if (!raw || typeof raw !== "object" || !TYPES.has((raw as { type?: string }).type ?? "")) return;
@@ -149,6 +172,15 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  github_token: "Choose a valid fine-grained GitHub token.",
+  github_disconnected: "Connect GitHub to read repository activity.",
+  github_unavailable: "GitHub could not return this list. Check token access and rate limits.",
+  watch_denied: "Allow notifications for the Operator in System Settings.",
+  watch_address: "Choose a valid classic XRPL account. Up to 20 accounts can be watched.",
+  outreach_file: "Choose a readable private contacts.csv under 2 MB.",
+  outreach_history: "This draft or follow-up is already recorded or not due.",
+  digest_permission: "Enable Calendar or Reminders access in System Settings.",
+  memory_size: "Keep memory under 8,000 UTF-8 bytes.",
   stripe_not_connected: "Add a read-only Stripe key in Voice & accounts.",
   stripe_key_invalid: "That isn’t a valid restricted Stripe key (rk_live_… or rk_test_…).",
   stripe_key_secret: "That is a full secret key. Use a restricted key with Subscriptions set to Read.",

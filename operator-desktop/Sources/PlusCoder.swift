@@ -12,8 +12,6 @@ import Foundation
 final class Coder {
     static let shared = Coder()
 
-    private var allowEdits = false
-    private var allowedCommands = Set<String>()
 
     var root: String? {
         guard let path = UserDefaults.standard.string(forKey: "coderRoot") else { return nil }
@@ -51,16 +49,12 @@ final class Coder {
         panel.message = "The Coder can read this folder. It asks you before it changes a file or runs a command."
         if panel.runModal() == .OK, let url = panel.url {
             UserDefaults.standard.set(url.standardizedFileURL.path, forKey: "coderRoot")
-            allowEdits = false
-            allowedCommands = []
         }
         return status()
     }
 
     func close() -> [String: Any] {
         UserDefaults.standard.removeObject(forKey: "coderRoot")
-        allowEdits = false
-        allowedCommands = []
         return status()
     }
 
@@ -136,30 +130,23 @@ final class Coder {
 
     // MARK: Changing files (always the owner's call)
 
-    private func confirm(title: String, detail: String, action: String, remember: String?) -> (ok: Bool, remember: Bool) {
+    private func confirm(title: String, detail: String, action: String) -> Bool {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = title
-        alert.informativeText = String(detail.prefix(1800))
+        alert.informativeText = detail
         alert.alertStyle = .warning
         alert.addButton(withTitle: action)
         alert.addButton(withTitle: "Don't Allow")
-        if let remember = remember {
-            alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = remember
-        }
-        let ok = alert.runModal() == .alertFirstButtonReturn
-        return (ok, ok && alert.suppressionButton?.state == .on)
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func approveEdit(_ relative: String, _ preview: String) throws {
         let root = try requireRoot()
-        if allowEdits { return }
         let answer = confirm(title: "Let the Coder change \(relative)?",
                              detail: "In \(root)\n\n\(preview)",
-                             action: "Allow", remember: "Allow file changes in this folder until I quit")
-        guard answer.ok else { throw OperatorFailure("coder_declined") }
-        if answer.remember { allowEdits = true }
+                             action: "Allow")
+        guard answer else { throw OperatorFailure("coder_declined") }
     }
 
     func write(_ p: [String: Any]) throws -> [String: Any] {
@@ -197,14 +184,21 @@ final class Coder {
         guard let command = p["command"] as? String, !command.trimmingCharacters(in: .whitespaces).isEmpty,
               command.utf8.count <= 4000, !command.contains("\u{0}") else { throw OperatorFailure("coder_bad_command") }
         let timeout = TimeInterval(min(max(p["timeout"] as? Int ?? 120, 5), 600))
-        if !allowedCommands.contains(command) {
-            let answer = confirm(title: "Let the Coder run this command?", detail: "\(command)\n\nIn \(root), for up to \(Int(timeout)) seconds.",
-                                 action: "Run", remember: "Don't ask again for this exact command until I quit")
-            guard answer.ok else { throw OperatorFailure("coder_declined") }
-            if answer.remember { allowedCommands.insert(command) }
-        }
+        let answer = confirm(title: "Let the Coder run this command?", detail: "\(command)\n\nIn \(root), for up to \(Int(timeout)) seconds.",
+                                 action: "Run")
+        guard answer else { throw OperatorFailure("coder_declined") }
         let result = await Coder.process("/bin/zsh", ["-l", "-c", command], in: root, timeout: timeout)
         return ["exitCode": Int(result.code), "output": result.output, "timedOut": result.timedOut]
+    }
+
+    func matchesRun(_ payload: [String: Any]) async throws -> [String: Any] {
+        let directory = try requireRoot()
+        guard let branch = payload["branch"] as? String, let sha = payload["sha"] as? String else { throw OperatorFailure("invalid_action") }
+        let head = await Coder.process("/usr/bin/git", ["rev-parse", "HEAD"], in: directory, timeout: 10)
+        let ref = await Coder.process("/usr/bin/git", ["symbolic-ref", "--short", "HEAD"], in: directory, timeout: 10)
+        let matches = directory == root && head.code == 0 && ref.code == 0 &&
+            head.output.trimmingCharacters(in: .newlines) == sha && ref.output.trimmingCharacters(in: .newlines) == branch
+        return ["matches": matches]
     }
 
     func diff() async throws -> [String: Any] {

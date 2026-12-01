@@ -23,7 +23,9 @@ import { useVoice } from "../voice";
 import { PipelineBar } from "./Pipeline";
 import { Approvals, Composer, Conversation } from "./Voice";
 import { Icon, type IconName } from "./Icon";
+import { MeetingPrep } from "./MeetingPrep";
 import { XrplLive } from "./XrplLive";
+import { openVoiceMode } from "./VoiceMode";
 import { RevenueTargets, StripeKeyCard } from "./Revenue";
 
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
@@ -221,7 +223,13 @@ export function Today() {
           <p className="today-date">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
           <Greeting text={`${greeting(now)}.`} />
         </div>
-        <UpdateNotice />
+        <div className="today-actions">
+          <UpdateNotice />
+          <button type="button" className="talk-button" onClick={(e) => openVoiceMode(e.currentTarget)}>
+            <span className="talk-glow" aria-hidden="true" />
+            <Icon name="waveform" />Talk
+          </button>
+        </div>
       </header>
 
       <motion.div className={`ask-panel is-${v.state}`} initial={still ? false : { opacity: 0, y: 16, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 30, delay: 0.12 }}>
@@ -232,6 +240,7 @@ export function Today() {
         <Composer />
       </motion.div>
 
+      <MeetingPrep />
       <motion.div className="day-grid" initial={still ? false : "hidden"} animate="shown" transition={{ staggerChildren: 0.06, delayChildren: 0.25 }}>
         <DayCard icon="calendar" title="Next meeting">
           {!google ? <Unconnected what="Calendar is not connected." to="accounts" action="Connect Google" /> : s.meetings.error ? <p className="day-empty state-error">{s.meetings.error}</p> : <NextMeeting meetings={s.meetings.value ?? []} />}
