@@ -15,6 +15,7 @@ import { useVoice } from "../voice";
 import { PipelineBar } from "./Pipeline";
 import { SplitFlap } from "./SplitFlap";
 import { VoicePanel } from "./Voice";
+import { openCommandBar } from "./CommandBar";
 
 const spring = { type: "spring", stiffness: 340, damping: 30 } as const;
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -28,14 +29,23 @@ const relative = (d: Date | null) => {
 };
 const open = (url: string) => void call("open-link", { url }).catch(() => undefined);
 
-/** A bento tile. Lifts a hair on hover, the way a macOS card answers the pointer. */
-function Tile({ className = "", eyebrow, children, delay = 0 }: { className?: string; eyebrow: string; children: ReactNode; delay?: number }) {
-  const still = useReducedMotion();
+/** A bento tile. Still: the board arrives once, tiles do not dance. */
+function Tile({ className = "", eyebrow, children }: { className?: string; eyebrow: string; children: ReactNode }) {
   return (
-    <motion.article className={`tile ${className}`} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay }} whileHover={still ? undefined : { y: -2 }}>
+    <article className={`tile ${className}`}>
       <p className="eyebrow">{eyebrow}</p>
       {children}
-    </motion.article>
+    </article>
+  );
+}
+
+/** What a tile shows before its source is connected: say so, and where to fix it. */
+function Unconnected({ what, href = "#accounts", action }: { what: string; href?: string; action: string }) {
+  return (
+    <div className="unconnected">
+      <p className="unconnected-state"><span className="unconnected-dot" aria-hidden="true" />{what}</p>
+      <a className="text-button" href={href}>{action} <span aria-hidden="true">→</span></a>
+    </div>
   );
 }
 
@@ -43,9 +53,9 @@ function Count({ value }: { value: number | null }) {
   const still = useReducedMotion();
   return (
     <span className="tile-figure">
-      <AnimatePresence mode="popLayout" initial={false}>
+      <AnimatePresence mode="wait" initial={false}>
         <motion.span key={value ?? "none"} initial={still ? false : { y: "60%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-60%", opacity: 0 }} transition={spring}>
-          {value === null ? "—" : value}
+          {value ?? ""}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -110,6 +120,7 @@ export function Today() {
   const s = useStore();
   const waiting = s.threads.value ? awaitingReplies(s.threads.value) : null;
   const google = s.google?.connected;
+  const still = useReducedMotion();
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="section-top">
@@ -117,35 +128,42 @@ export function Today() {
           <p className="eyebrow">Today / {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
           <h2 id="today-title">Your day, read aloud.</h2>
         </div>
-        <UpdateNotice />
-        {!google && s.native && (
-          <a className="pill" href="#accounts">
-            Connect Google for meetings and replies
-          </a>
-        )}
+        <div className="today-tools">
+          <UpdateNotice />
+          <button type="button" className="ask-anything" onClick={openCommandBar}>
+            <span>Ask, run a skill, or paste a link</span>
+            <kbd>⌘K</kbd>
+          </button>
+        </div>
       </div>
-      <div className="bento">
+      <motion.div className="bento" initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
         <Tile className="tile-voice" eyebrow="Operator voice">
           <VoicePanel />
         </Tile>
-        <Tile eyebrow="Next meeting" delay={0.04}>
-          {!google ? <p className="tile-note">Calendar not connected.</p> : s.meetings.error ? <p className="tile-note state-error">{s.meetings.error}</p> : <NextMeeting meetings={s.meetings.value ?? []} />}
+        <Tile eyebrow="Next meeting">
+          {!google ? <Unconnected what="Calendar not connected" action="Connect Google" /> : s.meetings.error ? <p className="tile-note state-error">{s.meetings.error}</p> : <NextMeeting meetings={s.meetings.value ?? []} />}
         </Tile>
-        <Tile eyebrow="Waiting on you" delay={0.08}>
-          <Count value={waiting ? waiting.length : null} />
-          <p className="tile-note">{!google ? "Gmail not connected." : s.threads.error ?? (waiting?.length ? waiting.slice(0, 2).map((t) => t.from.name).join(", ") : "Outreach replies are answered.")}</p>
-          {waiting && waiting.length > 0 && <a className="text-button" href="#ledger">Open the ledger</a>}
+        <Tile eyebrow="Waiting on you">
+          {!google ? (
+            <Unconnected what="Gmail not connected" action="Connect Google" />
+          ) : (
+            <>
+              <Count value={waiting ? waiting.length : null} />
+              <p className="tile-note">{s.threads.error ?? (waiting?.length ? waiting.slice(0, 2).map((t) => t.from.name).join(", ") : s.threads.loading ? "Reading Gmail…" : "Every outreach reply is answered.")}</p>
+              {waiting && waiting.length > 0 && <a className="text-button" href="#ledger">Open the ledger</a>}
+            </>
+          )}
         </Tile>
-        <Tile className="tile-wide" eyebrow="Pipeline flow · hosted operator" delay={0.12}>
-          {s.desk ? <PipelineBar stages={s.desk.stages} /> : <p className="tile-note">Connect the hosted operator to show the pipeline.</p>}
+        <Tile className="tile-wide" eyebrow="Pipeline flow · hosted operator">
+          {s.desk ? <PipelineBar stages={s.desk.stages} /> : <Unconnected what="Hosted operator not connected" href="#connection-panel" action="Connect the operator" />}
         </Tile>
-        <Tile className="tile-wide" eyebrow="XRP headlines" delay={0.16}>
+        <Tile className="tile-wide" eyebrow="XRP headlines">
           <Headlines />
         </Tile>
-        <Tile className="tile-wide" eyebrow="NOSHASHI · what shipped" delay={0.2}>
+        <Tile className="tile-wide" eyebrow="NOSHASHI · what shipped">
           <LatestUpdate />
         </Tile>
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -155,7 +173,7 @@ export function Today() {
 function CorrespondenceRow({ t, n }: { t: Thread; n: number }) {
   const v = useVoice();
   return (
-    <motion.tr layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={spring}>
+    <tr>
       <td className="ledger-no">{String(n).padStart(3, "0")}</td>
       <td className="ledger-date">{t.date ? t.date.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"}</td>
       <td>
@@ -173,7 +191,7 @@ function CorrespondenceRow({ t, n }: { t: Thread; n: number }) {
         <button type="button" className="text-button" onClick={() => void v.readThread(t)}>Read aloud</button>
         <button type="button" className="text-button" onClick={() => v.startDraft(t)}>Draft reply</button>
       </td>
-    </motion.tr>
+    </tr>
   );
 }
 
@@ -202,7 +220,7 @@ export function LeadsLedger() {
               <tr><th scope="col">Stage</th><th scope="col">Entries</th><th scope="col">Share</th></tr>
             </thead>
             <tbody>
-              {stages.length === 0 && <tr><td colSpan={3} className="empty">Pipeline not loaded.</td></tr>}
+              {stages.length === 0 && <tr><td colSpan={3} className="empty"><Unconnected what="Pipeline not loaded" href="#connection-panel" action="Connect the operator" /></td></tr>}
               {stages.map((x) => (
                 <tr key={x.id}>
                   <td>{x.name}</td>
@@ -227,7 +245,7 @@ export function LeadsLedger() {
               <tr><th scope="col">No.</th><th scope="col">Date</th><th scope="col">Correspondent</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
-              {!s.google?.connected && <tr><td colSpan={6} className="empty">Connect Gmail in Voice &amp; accounts to see outreach correspondence.</td></tr>}
+              {!s.google?.connected && <tr><td colSpan={6} className="empty"><Unconnected what="Gmail not connected · correspondence appears here" action="Connect Google" /></td></tr>}
               {s.google?.connected && s.threads.error && <tr><td colSpan={6} className="empty state-error">{s.threads.error}</td></tr>}
               {s.google?.connected && !s.threads.error && outreach.length === 0 && <tr><td colSpan={6} className="empty">{s.threads.loading ? "Reading Gmail…" : "No outreach conversations in the last 14 days."}</td></tr>}
               {outreach.map((t, i) => <CorrespondenceRow key={t.id} t={t} n={outreach.length - i} />)}

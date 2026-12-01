@@ -44,13 +44,16 @@ type Voice = {
   error: string | null;
   listen: () => void;
   stop: () => void;
-  ask: (text: string) => Promise<void>;
+  /** `quiet` answers on screen only, without speaking (the command bar). */
+  ask: (text: string, opts?: { quiet?: boolean }) => Promise<void>;
   brief: () => Promise<void>;
   readThread: (t: Thread) => Promise<void>;
   startDraft: (t: Thread, body?: string) => void;
   editDraft: (patch: Partial<Pick<Draft, "subject" | "body">>) => void;
   saveDraft: () => Promise<void>;
   closeDraft: () => void;
+  /** Starts a fresh conversation; the model forgets the last one. */
+  newChat: () => void;
 };
 
 const Ctx = createContext<Voice | null>(null);
@@ -79,6 +82,8 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   storeRef.current = store;
   // The conversation with the AI, kept short so free tiers stay fast.
   const history = useRef<ChatMessage[]>([]);
+  // True while answering a typed command-bar request: show, don't speak.
+  const quiet = useRef(false);
   const [tool, setTool] = useState<string | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
@@ -101,7 +106,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
     setLog((l) => [...l.slice(-30), { from: "operator", text, links }]);
     setCaption(text);
     setSpoken(null);
-    if (!storeRef.current.native) return setState("idle");
+    if (!storeRef.current.native || quiet.current) return setState("idle");
     setState("speaking");
     try {
       await call("speak", { text: text.slice(0, 4000) });
@@ -109,6 +114,14 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
       setError(errorText(e));
       setState("idle");
     }
+  }, []);
+
+  const newChat = useCallback(() => {
+    history.current = [];
+    setLog([]);
+    setCaption("");
+    setSpoken(null);
+    setError(null);
   }, []);
 
   const stop = useCallback(() => {
@@ -120,6 +133,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   }, []);
 
   const brief = useCallback(async () => {
+    quiet.current = false;
     setState("thinking");
     const s = storeRef.current;
     const [meetings, threads] = s.google?.connected ? await Promise.all([s.loadMeetings(), s.loadThreads()]) : [null, null];
@@ -128,6 +142,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
 
   const readThread = useCallback(
     async (t: Thread) => {
+      quiet.current = false;
       setState("thinking");
       try {
         const msg = (await call("gmail-message", { id: t.id })) as { body?: unknown };
@@ -295,7 +310,8 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   );
 
   const ask = useCallback(
-    async (input: string) => {
+    async (input: string, opts?: { quiet?: boolean }) => {
+      quiet.current = opts?.quiet ?? false;
       const text = input.trim();
       if (!text) return;
       setError(null);
@@ -424,12 +440,12 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
 
   const value = useMemo<Voice>(
     () => ({
-      state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft,
+      state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft, newChat,
       editDraft: (patch) => setDraft((d) => (d ? { ...d, ...patch, saved: false } : d)),
       saveDraft,
       closeDraft: () => setDraft(null),
     }),
-    [state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft, saveDraft]
+    [state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft, saveDraft, newChat]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

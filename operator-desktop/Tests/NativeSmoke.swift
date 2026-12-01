@@ -90,6 +90,9 @@ enum NativeSmoke {
             try require(PlusPolicy.aiEndpoints.values.allSatisfy { $0.hasPrefix("https://") || $0.hasPrefix("http://localhost:11434/") })
             try require(PlusPolicy.aiEndpoints["ollama"] != nil && !PlusPolicy.aiNeedsKey.contains("ollama"))
             try require(PlusPolicy.validModel("meta-llama/llama-3.3-70b-instruct:free") && !PlusPolicy.validModel("x\" ; rm"))
+            let skills = PlusPolicy.skills([["name": "triage", "prompt": "List who waits."], ["name": "Bad Name", "prompt": "x"], ["name": "triage", "prompt": "dup"],
+                                            ["name": "x\n", "prompt": "x"], ["name": "long", "prompt": String(repeating: "a", count: 601)], ["name": "ok-2", "prompt": "fine"]])
+            try require(skills.map { $0["name"]! } == ["triage", "ok-2"])
             try require(PlusPolicy.isUpdateHost(URL(string: "https://objects.githubusercontent.com/x")) && !PlusPolicy.isUpdateHost(URL(string: "https://evil.example/x")))
             try require(!PlusPolicy.isUpdateHost(URL(string: "http://github.com/x")))
             try require(PlusPolicy.isNewer(build: 12, than: 9) && !PlusPolicy.isNewer(build: 9, than: 9))

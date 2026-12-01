@@ -49,7 +49,8 @@ final class PlusServices {
     }
 
     private func prefs() -> [String: Any] {
-        return ["briefOnWake": briefOnWake, "sounds": UserDefaults.standard.object(forKey: "sounds") as? Bool ?? true, "autoUpdate": Updater.shared.automatic]
+        let skills = PlusPolicy.skills(UserDefaults.standard.array(forKey: "skills") as? [[String: Any]] ?? [])
+        return ["briefOnWake": briefOnWake, "sounds": UserDefaults.standard.object(forKey: "sounds") as? Bool ?? true, "autoUpdate": Updater.shared.automatic, "skills": skills]
     }
 
     // MARK: Dispatch
@@ -89,6 +90,7 @@ final class PlusServices {
         case "prefs-set":
             for key in ["briefOnWake", "sounds"] { if let v = p[key] as? Bool { UserDefaults.standard.set(v, forKey: key) } }
             if let v = p["autoUpdate"] as? Bool { Updater.shared.automatic = v }
+            if let list = p["skills"] as? [[String: Any]] { UserDefaults.standard.set(PlusPolicy.skills(list), forKey: "skills") }
             onPrefsChanged()
             return prefs()
         case "brief-done": lastBrief = Date(); return ["ok": true]

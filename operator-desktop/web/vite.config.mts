@@ -19,7 +19,7 @@ export default defineConfig({
     outDir: process.env.OPERATOR_OUT ?? path.resolve(__dirname, "../ui"),
     emptyOutDir: false,
     target: "safari15",
-    minify: "esbuild",
+    minify: process.env.OPERATOR_DEBUG ? false : "esbuild",
     copyPublicDir: false,
     reportCompressedSize: false,
     lib: { entry: path.resolve(__dirname, `src/${entry}.tsx`), formats: ["iife"], name: `operator_${entry}`, fileName: () => `${entry}.js` },

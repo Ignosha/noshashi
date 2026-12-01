@@ -46,7 +46,7 @@ function Panel() {
         )}
       </section>
       <section className="mb-block" aria-labelledby="mb-wait">
-        <p className="eyebrow" id="mb-wait">Waiting on you · {google ? waiting.length : "—"}</p>
+        <p className="eyebrow" id="mb-wait">Waiting on you{google ? ` · ${waiting.length}` : ""}</p>
         {google && waiting.length === 0 && <p className="fine">Outreach replies are answered.</p>}
         <ul className="mb-list">
           {waiting.slice(0, 4).map((t) => (

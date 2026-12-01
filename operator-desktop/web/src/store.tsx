@@ -10,7 +10,9 @@ import { isProvider, MODEL_PATTERN, PROVIDERS, type ProviderId } from "./agent";
 import { readDesk, readMeetings, readNews, readThreads, readUpdates, type Desk, type Headline, type Meeting, type Thread, type Update } from "./model";
 
 export type GoogleStatus = { configured: boolean; connected: boolean; email: string | null };
-export type Prefs = { briefOnWake: boolean; sounds: boolean; autoUpdate: boolean };
+import { readSkills, type Skill } from "./skills";
+
+export type Prefs = { briefOnWake: boolean; sounds: boolean; autoUpdate: boolean; skills: Skill[] };
 export type UpdateInfo = { state: string; version: string | null; current: string; automatic: boolean; canInstall: boolean };
 export type AiConfig = { provider: ProviderId | null; model: string; hasKey: boolean; ready: boolean };
 
@@ -60,7 +62,7 @@ function readGoogle(raw: unknown): GoogleStatus {
 export function StoreProvider({ children, readsDesk = false }: { children: ReactNode; readsDesk?: boolean }) {
   const native = nativeAvailable();
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
-  const [prefs, setPrefsState] = useState<Prefs>({ briefOnWake: true, sounds: true, autoUpdate: true });
+  const [prefs, setPrefsState] = useState<Prefs>({ briefOnWake: true, sounds: true, autoUpdate: true, skills: [] });
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [desk, setDesk] = useState<Desk | null>(null);
   const [ai, setAi] = useState<AiConfig>({ provider: null, model: "", hasKey: false, ready: false });
@@ -152,7 +154,7 @@ export function StoreProvider({ children, readsDesk = false }: { children: React
     void (async () => {
       try {
         const p = (await call("prefs-get")) as Record<string, unknown>;
-        setPrefsState({ briefOnWake: p?.briefOnWake !== false, sounds: p?.sounds !== false, autoUpdate: p?.autoUpdate !== false });
+        setPrefsState({ briefOnWake: p?.briefOnWake !== false, sounds: p?.sounds !== false, autoUpdate: p?.autoUpdate !== false, skills: readSkills(p?.skills) });
       } catch {
         /* defaults */
       }

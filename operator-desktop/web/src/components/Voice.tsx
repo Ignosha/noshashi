@@ -6,7 +6,7 @@ import { useVoice } from "../voice";
 import { useStore } from "../store";
 
 const STATE_LABEL = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" } as const;
-const TOOL_LABEL: Record<string, string> = {
+export const TOOL_LABEL: Record<string, string> = {
   get_brief: "Building your brief", list_meetings: "Reading your calendar", list_outreach: "Reading outreach in Gmail", read_message: "Opening the message",
   draft_reply: "Writing a draft", pipeline: "Reading the pipeline", review_queue: "Reading the review queue", xrp_news: "Reading the newsroom",
   noshashi_updates: "Reading NOSHASHI updates", ask_noshx: "Asking NOSHX", web_search: "Searching the web", read_webpage: "Reading a web page",
@@ -38,16 +38,19 @@ export function VoicePanel({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`voice ${compact ? "voice-compact" : ""}`}>
       <div className="voice-stage">
-        <button
-          type="button"
-          className="orb-button"
-          onClick={() => (busy ? v.stop() : v.listen())}
-          disabled={!native}
-          aria-label={busy ? "Stop" : "Speak to the Operator"}
-          aria-pressed={v.state === "listening"}
-        >
-          <Orb state={v.state} level={v.level} pulse={v.pulse} size={compact ? 92 : 156} label={`Operator voice: ${STATE_LABEL[v.state]}`} />
-        </button>
+        <span className="orb-wrap">
+          <span className={`orb-halo orb-halo-${v.state}`} aria-hidden="true" />
+          <button
+            type="button"
+            className="orb-button"
+            onClick={() => (busy ? v.stop() : v.listen())}
+            disabled={!native}
+            aria-label={busy ? "Stop" : "Speak to the Operator"}
+            aria-pressed={v.state === "listening"}
+          >
+            <Orb state={v.state} level={v.level} pulse={v.pulse} size={compact ? 96 : 188} label={`Operator voice: ${STATE_LABEL[v.state]}`} />
+          </button>
+        </span>
         <div className="voice-meta">
           <p className="eyebrow">
             <span className={`voice-dot voice-dot-${v.state}`} aria-hidden="true" />
