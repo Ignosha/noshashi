@@ -27,6 +27,22 @@ fi
 mkdir -p "$TASK_APP/Contents/MacOS" "$TASK_APP/Contents/Resources"
 cp "$TASK_ROOT/Info.plist" "$TASK_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $TASK_VERSION" -c "Set :CFBundleVersion $TASK_BUILD" "$TASK_APP/Contents/Info.plist"
+# One-click Google sign-in: when the build has NOSHASHI's own OAuth client
+# (GitHub secrets OPERATOR_GOOGLE_CLIENT_ID and OPERATOR_GOOGLE_CLIENT_SECRET),
+# stamp it into Info.plist. Both are checked and never printed. Without them
+# the app asks for an OAuth client in Voice & accounts, as before.
+if [ -n "${OPERATOR_GOOGLE_CLIENT_ID:-}" ] && [ -n "${OPERATOR_GOOGLE_CLIENT_SECRET:-}" ]; then
+  if printf '%s' "$OPERATOR_GOOGLE_CLIENT_ID" | grep -Eq '^[0-9]{6,30}-[A-Za-z0-9_]{8,64}\.apps\.googleusercontent\.com$' \
+     && printf '%s' "$OPERATOR_GOOGLE_CLIENT_SECRET" | grep -Eq '^[!-~]{8,200}$'; then
+    /usr/libexec/PlistBuddy -c "Add :NOSHASHIGoogleClientID string $OPERATOR_GOOGLE_CLIENT_ID" \
+      -c "Add :NOSHASHIGoogleClientSecret string $OPERATOR_GOOGLE_CLIENT_SECRET" "$TASK_APP/Contents/Info.plist" >/dev/null
+    echo 'Built-in Google sign-in: on.'
+  else
+    echo 'Built-in Google sign-in: the OAuth client secrets are malformed; building without them.' >&2
+  fi
+else
+  echo 'Built-in Google sign-in: off (no OAuth client secrets in this build).'
+fi
 for TASK_FILE in index.html style.css app.js plus.js plus.css menubar.html menubar.js; do
   cp "$TASK_ROOT/ui/$TASK_FILE" "$TASK_APP/Contents/Resources/"
 done

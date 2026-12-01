@@ -11,7 +11,7 @@ final class PlusServices {
     static let shared = PlusServices()
 
     nonisolated static let actions: Set<String> = [
-        "google-status", "google-connect", "google-disconnect", "calendar-today", "gmail-outreach", "gmail-message", "gmail-draft",
+        "google-status", "google-connect", "google-signin", "google-disconnect", "calendar-today", "gmail-outreach", "gmail-message", "gmail-draft",
         "feed-news", "feed-updates", "open-link", "speak", "speak-stop", "listen-start", "listen-stop", "prefs-get", "prefs-set",
         "brief-done", "show-main-window", "ai-config-get", "ai-config-set", "ai-chat", "web-search", "web-read",
         "update-status", "update-check", "update-install",
@@ -61,6 +61,10 @@ final class PlusServices {
         case "google-connect":
             let result = try await GoogleAccount.shared.connect(clientID: (p["clientId"] as? String ?? "").trimmingCharacters(in: .whitespaces),
                                                                 secret: (p["clientSecret"] as? String ?? "").trimmingCharacters(in: .whitespaces))
+            broadcast(["type": "google", "connected": true])
+            return result
+        case "google-signin":
+            let result = try await GoogleAccount.shared.signIn()
             broadcast(["type": "google", "connected": true])
             return result
         case "google-disconnect":

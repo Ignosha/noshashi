@@ -100,6 +100,12 @@ enum NativeSmoke {
             try require(PlusPolicy.validSHA256(PlusPolicy.sha256Hex(Data())) && !PlusPolicy.validSHA256("XYZ"))
             try require(PlusPolicy.codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
             try require(PlusPolicy.query([("q", "a+b c&d")]) == "q=a%2Bb%20c%26d")
+            // Built-in Google client: used only when both values are well formed.
+            let goodID = "123456789012-abcdefghijklmnop0123456789abcdef.apps.googleusercontent.com"
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": goodID, "NOSHASHIGoogleClientSecret": "GOCSPX-abcdefghijklmnop"])?.id == goodID)
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": goodID]) == nil)
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": "evil.example", "NOSHASHIGoogleClientSecret": "GOCSPX-abcdefghijklmnop"]) == nil)
+            try require(PlusPolicy.builtInGoogleClient(nil) == nil)
             // Coder: paths stay inside the chosen folder, through symlinks; never inside .git.
             let fm = FileManager.default
             let sandbox = fm.temporaryDirectory.appendingPathComponent("operator-coder-\(UUID().uuidString)", isDirectory: true)

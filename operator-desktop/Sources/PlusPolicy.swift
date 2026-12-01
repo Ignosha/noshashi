@@ -101,6 +101,15 @@ enum PlusPolicy {
         return !value.unicodeScalars.contains { $0.value < 32 || $0.value == 127 }
     }
 
+    /// The OAuth client stamped into Info.plist at build time, if one was:
+    /// it makes sign-in one click. Google treats a desktop app's client
+    /// secret as not confidential; PKCE protects the exchange.
+    static func builtInGoogleClient(_ info: [String: Any]?) -> (id: String, secret: String)? {
+        guard let id = info?["NOSHASHIGoogleClientID"] as? String, let secret = info?["NOSHASHIGoogleClientSecret"] as? String,
+              validClientID(id), validSecret(secret) else { return nil }
+        return (id, secret)
+    }
+
     static func validClientID(_ value: String) -> Bool {
         return singleLine(value) && value.utf8.count <= 200 && value.range(of: #"^[0-9]{6,30}-[A-Za-z0-9_]{8,64}\.apps\.googleusercontent\.com$"#, options: .regularExpression) != nil
     }

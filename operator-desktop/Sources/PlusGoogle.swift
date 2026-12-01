@@ -77,8 +77,18 @@ final class GoogleAccount {
     var email: String? { return UserDefaults.standard.string(forKey: "googleEmail") }
     var isConnected: Bool { return refreshItem.load() != nil && client != nil }
 
+    /// Set when this build carries NOSHASHI's own OAuth client.
+    var builtIn: (id: String, secret: String)? { PlusPolicy.builtInGoogleClient(Bundle.main.infoDictionary) }
+
     func status() -> [String: Any] {
-        return ["configured": client != nil, "connected": isConnected, "email": nullable(isConnected ? email : nil)]
+        return ["configured": client != nil, "connected": isConnected, "email": nullable(isConnected ? email : nil), "builtIn": builtIn != nil]
+    }
+
+    /// One-click sign-in with the build's own client: the browser opens,
+    /// the owner picks an account and approves, and the app is connected.
+    func signIn() async throws -> [String: Any] {
+        guard let client = builtIn else { throw OperatorFailure("google_not_configured") }
+        return try await connect(clientID: client.id, secret: client.secret)
     }
 
     func disconnect() {

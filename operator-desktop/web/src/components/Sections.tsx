@@ -23,6 +23,7 @@ import { useVoice } from "../voice";
 import { PipelineBar } from "./Pipeline";
 import { Approvals, Composer, Conversation } from "./Voice";
 import { Icon, type IconName } from "./Icon";
+import { XrplLive } from "./XrplLive";
 
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -246,6 +247,9 @@ export function Today() {
         <DayCard icon="box" title="What shipped">
           <Shipped />
         </DayCard>
+        <DayCard icon="globe" title="XRP Ledger · live" className="span-3">
+          <XrplLive native={s.native} />
+        </DayCard>
       </motion.div>
     </section>
   );
@@ -441,6 +445,20 @@ export function Accounts() {
       setBusy(false);
     }
   };
+  const signIn = async () => {
+    setBusy(true);
+    setNote({ text: "Finish signing in in your browser. This window waits up to five minutes.", error: false });
+    try {
+      const g = (await call("google-signin", {}, 320000)) as { email?: string };
+      setNote({ text: `Connected${g?.email ? ` as ${g.email}` : ""}. Tokens are kept in this Mac’s Keychain.`, error: false });
+      const status = await s.refreshGoogle();
+      if (status?.connected) void Promise.all([s.loadMeetings(), s.loadThreads()]);
+    } catch (err) {
+      setNote({ text: errorText(err), error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
   const disconnect = async () => {
     setBusy(true);
     try {
@@ -465,6 +483,13 @@ export function Accounts() {
           <p className="section-note">Reads today’s calendar and your outreach threads with Google’s read-only scopes, and can save a reply as a Gmail draft. It never sends mail. Sign-in happens in your browser; the tokens stay in this Mac’s Keychain.</p>
           {s.google?.connected ? (
             <button type="button" className="button" onClick={() => void disconnect()} disabled={busy}>Disconnect Google</button>
+          ) : s.google?.builtIn ? (
+            <div className="signin">
+              <button type="button" className="button primary signin-button" onClick={() => void signIn()} disabled={busy || !s.native}>
+                <Icon name="lock" />Sign in with Google
+              </button>
+              <p className="fine">Opens your browser. Pick your account and allow Calendar and Gmail; nothing is sent from your mail.</p>
+            </div>
           ) : (
             <form onSubmit={(e) => void connect(e)} className="form-stack">
               <div>
@@ -481,7 +506,7 @@ export function Accounts() {
             </form>
           )}
           {note && <p className={`fine form-note ${note.error ? "state-error" : ""}`} role="status">{note.text}</p>}
-          <details className="setup">
+          {!s.google?.builtIn && <details className="setup">
             <summary>One-time Google setup (free)</summary>
             <ol>
               <li>In Google Cloud Console, create a project and enable the Gmail API and the Google Calendar API.</li>
@@ -489,7 +514,7 @@ export function Accounts() {
               <li>Credentials → Create OAuth client ID → Desktop app. Paste its client ID and secret here.</li>
             </ol>
             <p className="fine">While the consent screen is in Testing, Google asks you to sign in again every 7 days.</p>
-          </details>
+          </details>}
         </article>
         <article className="card" aria-labelledby="prefs-title">
           <div className="card-head"><h2 id="prefs-title"><Icon name="gear" className="head-icon" />Preferences</h2></div>

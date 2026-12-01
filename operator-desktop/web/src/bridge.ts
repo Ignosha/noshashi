@@ -27,6 +27,7 @@ export const PLUS_ACTIONS = [
   "billing-sync",
   "google-status",
   "google-connect",
+  "google-signin",
   "google-disconnect",
   "calendar-today",
   "gmail-outreach",

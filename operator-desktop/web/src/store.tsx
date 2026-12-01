@@ -9,7 +9,7 @@ import { call, errorText, nativeAvailable, onEvent } from "./bridge";
 import { isProvider, MODEL_PATTERN, PROVIDERS, type ProviderId } from "./agent";
 import { readDesk, readMeetings, readNews, readThreads, readUpdates, type Desk, type Headline, type Meeting, type Thread, type Update } from "./model";
 
-export type GoogleStatus = { configured: boolean; connected: boolean; email: string | null };
+export type GoogleStatus = { configured: boolean; connected: boolean; email: string | null; builtIn: boolean };
 export type Prefs = { briefOnWake: boolean; sounds: boolean; autoUpdate: boolean };
 export type UpdateInfo = { state: string; version: string | null; current: string; automatic: boolean; canInstall: boolean };
 export type AiConfig = { provider: ProviderId | null; model: string; hasKey: boolean; ready: boolean };
@@ -54,7 +54,7 @@ function readUpdate(raw: unknown): UpdateInfo | null {
 function readGoogle(raw: unknown): GoogleStatus {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const email = typeof r.email === "string" && r.email.length <= 320 ? r.email : null;
-  return { configured: r.configured === true, connected: r.connected === true, email };
+  return { configured: r.configured === true, connected: r.connected === true, email, builtIn: r.builtIn === true };
 }
 
 export function StoreProvider({ children, readsDesk = false }: { children: ReactNode; readsDesk?: boolean }) {
@@ -101,7 +101,7 @@ export function StoreProvider({ children, readsDesk = false }: { children: React
       setGoogle(g);
       return g;
     } catch {
-      setGoogle({ configured: false, connected: false, email: null });
+      setGoogle({ configured: false, connected: false, email: null, builtIn: false });
       return null;
     }
   }, [native]);

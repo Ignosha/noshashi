@@ -45,6 +45,9 @@ jobs:
       - name: Build universal macOS 12 app and verify deployment targets
         env:
           OPERATOR_NOTES: ${{ github.event.head_commit.message }}
+          # Optional: one-click Google sign-in. Empty when the secrets aren't set.
+          OPERATOR_GOOGLE_CLIENT_ID: ${{ secrets.OPERATOR_GOOGLE_CLIENT_ID }}
+          OPERATOR_GOOGLE_CLIENT_SECRET: ${{ secrets.OPERATOR_GOOGLE_CLIENT_SECRET }}
         run: bash operator-desktop/build-mac.sh
       - name: Upload installable app and compatibility evidence
         uses: actions/upload-artifact@v4

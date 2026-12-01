@@ -363,3 +363,31 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.shimmer,.spinner{animation:none}}
+
+/* One-click Google sign-in */
+.signin{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.signin-button{height:36px;padding:0 18px;font-size:13.5px}
+
+/* ── XRP Ledger, live ─────────────────────────────────────────── */
+.span-3{grid-column:1/-1}
+.xrpl{display:flex;flex-direction:column;gap:14px}
+.xrpl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.xrpl-index{display:flex;align-items:center;gap:14px}
+.xrpl-pulse{position:relative;width:12px;height:12px;border-radius:50%;background:var(--text-3);flex-shrink:0}
+.xrpl-pulse.is-live{background:var(--go);box-shadow:0 0 0 3px var(--go-soft)}
+.xrpl-pulse.is-offline{background:var(--hold)}
+.xrpl-pulse i{position:absolute;inset:0;border-radius:50%;background:var(--go)}
+.xrpl-number{font:700 28px/1.15 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow:hidden;height:32px;margin:2px 0}
+.xrpl-number span{display:inline-block}
+.xrpl-wait{color:var(--text-3)}
+.xrpl-stats{display:grid;grid-template-columns:repeat(5,auto);gap:4px 22px;margin:0}
+.xrpl-stats div{display:flex;flex-direction:column;gap:2px}
+.xrpl-stats dt{font-size:11px;color:var(--text-2)}
+.xrpl-stats dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xrpl-chart{position:relative;display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;height:64px;padding:0 2px;border-radius:var(--r-sm);background:linear-gradient(180deg,transparent,var(--fill))}
+.xrpl-bar{flex:0 0 auto;width:calc((100% - 121px) / 40);min-width:2px;height:100%;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,var(--accent),rgba(124,92,255,.55));transform-origin:bottom}
+.xrpl-chart-wait{position:absolute;left:10px;bottom:10px}
+.xrpl-health{list-style:none;margin:0;padding:0;display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px}
+.xrpl-health li{display:flex;align-items:center;gap:7px}
+.status-dot.is-nogo{background:var(--nogo)}
+@media (max-width:1080px){.xrpl-stats{grid-template-columns:repeat(3,auto)}}
