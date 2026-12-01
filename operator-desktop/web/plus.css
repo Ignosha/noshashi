@@ -418,3 +418,9 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .legend-dot.is-new{background:var(--accent)}
 .legend-dot.is-cancel{background:var(--nogo);margin-left:8px}
 @media (max-width:1080px){.revenue{grid-template-columns:1fr}}
+
+.worker-stage { position:relative; overflow-x:auto; }
+.worker-stage canvas { display:block; width:100%; min-width:540px; height:auto; }
+.worker-stage ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:1fr 1fr; position:absolute; inset:0; min-width:540px; }
+.worker-stage li { text-align:center; align-self:end; padding:0 2px 2px; font-size:12px; line-height:1.12; }
+.worker-stage small { display:block; }

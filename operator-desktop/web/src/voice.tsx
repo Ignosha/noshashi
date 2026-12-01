@@ -16,6 +16,7 @@ import type { Thread } from "./model";
 import { Budget, describe, NEEDS_APPROVAL, screenRequest, type Activity } from "./guard";
 import { formatSearch, htmlToText, runAgent, spoken as toSpeech, systemPrompt, toolSchema, untrusted, type ChatMessage } from "./agent";
 import { useStore } from "./store";
+import { begin } from "./workers";
 import { resolveRole, speakable, type Role, type RoleChoice } from "./team";
 import type { OrbState } from "./components/Orb";
 import { play } from "./vendor/bencho-sounds";
@@ -276,6 +277,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   const think = useCallback(
     async (text: string, role: Role) => {
       const s = storeRef.current;
+      const finish = begin(role === "operator" ? "auto" : role);
       setState("thinking");
       setRole(role === "operator" ? null : role);
       budget.current = new Budget();
@@ -289,12 +291,14 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
         );
         // Keep only user and final assistant turns in the running history.
         history.current = [...history.current, { role: "user" as const, content: text }, { role: "assistant" as const, content: answer }].slice(-12);
+        finish(true);
         void messages;
         setTool(null);
         if (role === "operator") await say(toSpeech(answer));
         else await say(answer.trim(), undefined, speakable(answer));
         setRole(null);
       } catch (e) {
+        finish(false);
         setTool(null);
         setRole(null);
         await say(errorText(e));
