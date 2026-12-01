@@ -4,6 +4,7 @@ import { PILOT } from "../api/_lib/pilot-order.js";
 import { RIPPLING_PLANS } from "../api/_lib/rippling-keys.js";
 import { STABLECOIN_PLANS } from "../api/_lib/stablecoin-keys.js";
 import { WATCH_MONTHLY_CENTS } from "../api/create-checkout-session.js";
+import { LIMIT_PER_MINUTE as ASSET_RISK_LIMIT } from "../api/_lib/routes/asset-risk.js";
 
 const plans = Object.entries(RIPPLING_PLANS).filter(([id]) => id !== "free");
 const coinPlans = Object.entries(STABLECOIN_PLANS).filter(([id]) => id !== "free");
@@ -32,7 +33,162 @@ const catalog = [
   { name: "Stablecoin Evidence Report", group: "Stablecoins · paid API", description: "Controls and exit depth in one report with a SHA-256 receipt, to attach to a treasury or risk review.", endpoint: "GET /api/v1/stablecoin/report", href: "#stablecoin-plans", action: "Compare Stablecoin Desk plans" },
 ];
 
+
+/*
+ * The six API products. Every endpoint listed here is routed in
+ * vercel.json and answered by api/tools.js or api/*.js today, except the
+ * Policy Decision API, which is marked planned and has no endpoint. Access
+ * and limits are read from the code (see the rate limits in
+ * api/_lib/routes/*.js and the plans in *-keys.js), not written by hand
+ * where a constant exists.
+ */
+const free = "Free";
+const paidFrom = (planSet) => `Paid key · from $${Math.min(...Object.values(planSet).filter((p) => p.monthly_usd).map((p) => p.monthly_usd)).toLocaleString("en-US")}/month`;
+
+export const FAMILIES = [
+  {
+    id: "payment-assurance", name: "Payment Assurance API", status: "operational",
+    job: "Before sending, whether the recipient can receive the payment. After settlement, what the payment actually delivered.",
+    who: "Payment operations, exchanges, custodians and wallet teams.",
+    auth: "None for these endpoints.",
+    limits: "Payment Review and delivered amounts: 10 requests a minute per caller. Other endpoints are cached reads; fair use applies.",
+    pricing: "Free. Volume, scheduled checks and contracted terms are part of Institutional plans.",
+    docs: "/docs/api/",
+    endpoints: [
+      ["GET /api/v1/destination-preflight", "Destination tag, deposit authorization and XRP preference, before you send", free, { tool: "destination-preflight" }],
+      ["GET /api/v1/payment-receipt", "What a transaction delivered to its destination, with an evidence digest", free, { tool: "payment-receipt" }],
+      ["POST /api/settlement-check", "An actual payment against the amount, asset and recipient you expected", free, { href: "/settlement-desk/" }],
+      ["GET /api/delivered", "Delivered amounts across an account's recent payments, partial payments flagged", free, { href: "/console/#delivered" }],
+      ["GET /api/v1/ticket-capacity", "Whether a planned batch has enough unused Tickets", free, { tool: "ticket-capacity" }],
+    ],
+  },
+  {
+    id: "issuer-risk", name: "Issuer Risk API", status: "operational",
+    job: "What an issuer can still do to holders: freeze, claw back, require authorization, and how many keys must agree to act.",
+    who: "Listing, risk and treasury teams accepting issued assets; custodians.",
+    auth: "None for public endpoints. Fleet and issuer-holder scans take a paid Rippling key: Authorization: Bearer nsh_rip_…",
+    limits: `Asset Risk: ${ASSET_RISK_LIMIT} uncached requests a minute. Rippling free tier: ${RIPPLING_PLANS.free.per_minute} a minute, ${RIPPLING_PLANS.free.per_day} a day.`,
+    pricing: `Free for single checks. Fleet and holder scans: ${paidFrom(RIPPLING_PLANS)}.`,
+    docs: "/docs/api/",
+    endpoints: [
+      ["GET /api/v1/asset-risk", "Issuer controls and an authority verdict, with funded depth for a position size", free, { tool: "asset-risk" }],
+      ["GET /api/issuer-state", "An issuer's AccountRoot flags and signer list at a validated ledger", free, { tool: "issuer-state" }],
+      ["GET /api/authority", "The issuer authority certificate: powers, keys and a fingerprint you can recompute", free, { href: "/certificate/" }],
+      ["GET /api/issuer-history", "Each key, signer or power change an issuer has made", free, { href: "/console/#history" }],
+      ["GET /api/v1/signer-quorum", "The smallest signer group that meets quorum, and any signer whose absence blocks it", free, { tool: "signer-quorum" }],
+      ["GET /api/v1/rippling", "Balances in one wallet linked through trust lines with rippling enabled", free, { tool: "rippling" }],
+      ["POST /api/v1/rippling/batch", "The same check across a fleet of wallets", paidFrom(RIPPLING_PLANS), { href: "#plans" }],
+    ],
+  },
+  {
+    id: "liquidity", name: "Funded Liquidity & Slippage API", status: "operational",
+    job: "How much of a position the order book and AMM can actually fill, counting only offers their owners can fund.",
+    who: "Trading desks, treasury teams and market makers sizing a trade or an exit.",
+    auth: "None.",
+    limits: `Asset Risk: ${ASSET_RISK_LIMIT} uncached requests a minute. Stablecoin depth: ${STABLECOIN_PLANS.free.per_minute} a minute on the free tier.`,
+    pricing: "Free.",
+    docs: "/docs/api/",
+    endpoints: [
+      ["GET /api/v1/asset-risk", "Funded depth and the fill for a given size, beside the issuer controls", free, { tool: "asset-risk" }],
+      ["GET /api/book", "Quoted depth against depth an owner can deliver, for one book", free, { href: "/console/#book" }],
+      ["GET /api/book-health", "Quoted against fillable on the books that matter most, at one ledger, by date", free, { href: "/book-health/" }],
+      ["GET /api/v1/stablecoin/depth", "What the RLUSD or USDC pool and book absorb within 0.5%, 1%, 2% and 5%", free, { tool: "stablecoin-depth" }],
+    ],
+  },
+  {
+    id: "policy-decision", name: "Policy Decision API", status: "planned",
+    job: "Your written policy (accepted issuers, freeze and clawback tolerance, minimum funded depth, destination rules) applied to the readings above, returning GO, HOLD or NO-GO with a receipt.",
+    who: "Compliance and payments teams that need one recorded decision per payment.",
+    auth: "Planned: a paid key per organization.",
+    limits: "Not yet offered.",
+    pricing: "Not yet priced. Design partners help set the scope.",
+    docs: "/design-partners/",
+    today: "The same adjudication (GO / HOLD / NO-GO with a SHA-256 receipt, against an editable rule set) runs on-device in the NOSHASHI desktop app today. Its inputs are the operational Issuer Risk, Liquidity and Payment Assurance APIs, which you can call now.",
+    endpoints: [],
+  },
+  {
+    id: "audit-evidence", name: "Audit Evidence API", status: "operational",
+    job: "Evidence an auditor can re-run: every reading names its validated ledger and carries a SHA-256 receipt over the exact response.",
+    who: "Auditors, finance and compliance teams, and issuers preparing attestations.",
+    auth: "None for receipts on public responses. Reports, statements and reconciliation take a paid Stablecoin Desk key: Authorization: Bearer nsh_stc_…",
+    limits: "Per plan: requests a minute and payments per reconciliation, listed with the plans below.",
+    pricing: `Receipts are free. Reports and statements: ${paidFrom(STABLECOIN_PLANS)}. Ledger Evidence Reports are ordered one at a time.`,
+    docs: "/docs/evidence/",
+    endpoints: [
+      ["Every operational response", "A receipt: algorithm, digest and the ledger it was read at. Check one below.", free, { href: "#verify" }],
+      ["GET /api/v1/stablecoin/report", "Controls and exit depth in one report with a SHA-256 receipt", paidFrom(STABLECOIN_PLANS), { href: "#stablecoin-plans" }],
+      ["GET /api/v1/stablecoin/statement", "A wallet's RLUSD or USDC balance at the last ledger of a date, for month-end", paidFrom(STABLECOIN_PLANS), { href: "#stablecoin-plans" }],
+      ["POST /api/v1/stablecoin/reconcile", "A batch of expected stablecoin payments checked against the ledger", paidFrom(STABLECOIN_PLANS), { href: "#stablecoin-plans" }],
+      ["Ledger Evidence Report", "A written report on an issuer or wallet, ordered and delivered as a document", "Ordered per report", { href: "/evidence-report/" }],
+    ],
+  },
+  {
+    id: "stablecoins", name: "Stablecoin Intelligence API", status: "operational",
+    job: "RLUSD and USDC on the XRP Ledger: issuer powers, supply changes, exit depth, lookalike tokens and payment checks, at one ledger.",
+    who: "Payment providers, treasuries and exchanges holding or settling in stablecoins.",
+    auth: "None for read endpoints. Paid endpoints take a Stablecoin Desk key: Authorization: Bearer nsh_stc_…",
+    limits: `Free tier: ${STABLECOIN_PLANS.free.per_minute} requests a minute. Paid plans raise this (see below).`,
+    pricing: `Read endpoints are free. Reconciliation, reports and statements: ${paidFrom(STABLECOIN_PLANS)}.`,
+    docs: "/stablecoins/",
+    endpoints: [
+      ["GET /api/v1/stablecoin/controls", "Whether the issuer can claw back or freeze, and how many keys must agree", free, { tool: "stablecoin-controls" }],
+      ["GET /api/v1/stablecoin/supply-log", "Net XRPL supply change over 1, 7 and 30 days", free, { tool: "stablecoin-supply-log" }],
+      ["GET /api/v1/stablecoin/events", "Each key, signer or power change the issuer has made, with dates", free, { tool: "stablecoin-events" }],
+      ["GET /api/v1/stablecoin/lookalikes", "Tokens in a wallet that copy the RLUSD or USDC code from another issuer", free, { tool: "stablecoin-lookalikes" }],
+      ["GET /api/v1/stablecoin/preflight", "Whether RLUSD or USDC can arrive: trust line, limit, freezes, authorization", free, { tool: "stablecoin-preflight" }],
+      ["GET /api/v1/stablecoin/payment", "What a stablecoin payment delivered, with lookalike and partial-payment flags", free, { tool: "stablecoin-payment" }],
+      ["GET /api/v1/stablecoin/compare", "Supply, powers, quorum and depth for both coins at one ledger", free, { tool: "stablecoin-compare" }],
+      ["GET /api/v1/stablecoin/crosschain", "RLUSD on the XRP Ledger and on Ethereum, side by side, never summed", free, { tool: "stablecoin-crosschain" }],
+    ],
+  },
+];
+
+const STATUS = { operational: ["Operational", "live"], planned: ["Planned", "planned"] };
+const escHtml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function renderExample(example) {
+  if (!example) return "";
+  const when = example.captured_at ? example.captured_at.slice(0, 10) : "";
+  return `<details class="mp-example"><summary>Example request and recorded response</summary>
+      <pre class="mp-code"><code>curl -s "https://www.noshashi.app${escHtml(example.request.replace(/^GET /, ""))}"</code></pre>
+      <p class="mp-recorded">Recorded from XRPL Mainnet at ledger ${example.ledger_index == null ? "—" : Number(example.ledger_index).toLocaleString("en-US")}, ${escHtml(when)}. Receipt <code>${escHtml(String(example.receipt_digest).slice(0, 16))}…</code>. Long arrays are shortened here; the live response is complete and verifies against its receipt.</p>
+      <pre class="mp-code mp-json" tabindex="0"><code>${escHtml(JSON.stringify(example.excerpt, null, 2))}</code></pre></details>`;
+}
+
+function renderFamilies(examples) {
+  const index = FAMILIES.map((f) => `<li><a href="#${f.id}"><span>${f.name}</span><b class="mp-status" data-status="${STATUS[f.status][1]}">${STATUS[f.status][0]}</b></a></li>`).join("");
+  const cards = FAMILIES.map((f) => `
+  <article class="mp-family" id="${f.id}" aria-labelledby="${f.id}-t">
+    <div class="mp-family-head">
+      <div><h3 id="${f.id}-t">${f.name}</h3><p class="mp-family-job">${f.job}</p></div>
+      <b class="mp-status" data-status="${STATUS[f.status][1]}">${STATUS[f.status][0]}</b>
+    </div>
+    <dl class="mp-terms">
+      <div><dt>For</dt><dd>${f.who}</dd></div>
+      <div><dt>Authentication</dt><dd>${escHtml(f.auth).replace(/Authorization: Bearer (nsh_[a-z]+_…)/, "<code>Authorization: Bearer $1</code>")}</dd></div>
+      <div><dt>Limits</dt><dd>${f.limits}</dd></div>
+      <div><dt>Pricing</dt><dd>${f.pricing}</dd></div>
+    </dl>
+    ${f.today ? `<p class="mp-today"><b>Available today:</b> ${f.today}</p>` : ""}
+    ${f.endpoints.length ? `<table class="mp-endpoints"><caption class="sr-only">${f.name} endpoints</caption>
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">What it answers</th><th scope="col">Access</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+      <tbody>${f.endpoints.map(([endpoint, what, access, go]) => `<tr><td><code>${endpoint}</code></td><td>${what}</td><td class="mp-access">${access}</td><td>${go.tool
+        ? `<a class="mp-try" href="#lab" data-mp-tool="${go.tool}">Try</a>`
+        : `<a class="mp-try" href="${go.href}">Open</a>`}</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="mp-family-links"><a href="${f.docs}">${f.status === "planned" ? "Tell us your policy" : "Documentation"}</a>${f.status === "planned" ? "" : `<a href="/contact/?topic=institutions">Integration help</a>`}</p>
+    ${renderExample(examples[f.id])}
+  </article>`).join("");
+  return `<section id="api-catalog" class="mp-section mp-catalog" aria-labelledby="catalog-heading">
+  <h2 id="catalog-heading">Six API products</h2>
+  <p>Grouped by the decision each one supports. <b>Operational</b> means the endpoint answers from validated XRPL Mainnet today. <b>Planned</b> means it is designed but not offered yet.</p>
+  <ol class="mp-index">${index}</ol>
+  ${cards}
+</section>`;
+}
+
 export async function buildMarketplace(write) {
+  let examples = {};
+  try { examples = JSON.parse(await readFile(new URL("../data/api-examples.json", import.meta.url), "utf8")).examples ?? {}; } catch { /* no recordings yet: the catalogue renders without them */ }
   const receiptModule = await readFile(new URL("../api/_lib/asset-risk-receipt.js", import.meta.url), "utf8");
   await write("assets/asset-risk-receipt.mjs", receiptModule);
   await write("marketplace/pilot/index.html", renderPage({
@@ -60,37 +216,18 @@ export async function buildMarketplace(write) {
       <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section></div>`,
   }));
   const body = `<div class="page-head">
-  <p class="eyebrow">NOSHASHI · XRPL developer marketplace</p>
-  <h1>XRPL APIs for payments, wallets and treasury.</h1>
-  <p>Check a payment destination, verify what arrived, or test a wallet for rippling exposure. Try a public check and copy the API call into your workflow.</p>
+  <p class="eyebrow">NOSHASHI · XRPL API products</p>
+  <h1>Payment assurance, risk and liquidity, as APIs.</h1>
+  <p>Six API products, each built around a decision a payments, treasury or compliance team has to make. Operational APIs answer from validated XRPL Mainnet today and return a SHA-256 receipt; planned ones are marked as planned. Try any operational endpoint below without an account.</p>
   <nav class="mp-actions" aria-label="Marketplace sections">
-    <a class="btn ghost" href="/marketplace/pilot/">Pilot agreement &amp; invoice</a>
-    <a class="btn" href="#api-catalog">Browse APIs</a>
-    <a class="btn ghost" href="#plans">See plans from $299/month</a>
+    <a class="btn" href="#api-catalog">Browse the six APIs</a>
+    <a class="btn ghost" href="#lab">Try an API live</a>
+    <a class="btn ghost" href="#plans">Paid plans from $${Math.min(...plans.map(([, p]) => p.monthly_usd), ...coinPlans.map(([, p]) => p.monthly_usd)).toLocaleString("en-US")}/month</a>
     <a class="btn ghost" href="/docs/api/">API reference</a>
+    <a class="btn ghost" href="/marketplace/pilot/">Pilot agreement &amp; invoice</a>
   </nav>
 </div>
-<section id="api-catalog" class="mp-section mp-catalog" aria-labelledby="shelf-title">
-  <div class="mp-shelf-heading">
-    <h2 id="shelf-title">API catalog</h2>
-    <div class="mp-shelf-controls" hidden>
-      <button type="button" class="btn ghost" id="mp-prev" aria-controls="mp-shelf">Previous</button>
-      <button type="button" class="btn ghost" id="mp-next" aria-controls="mp-shelf">Next</button>
-    </div>
-  </div>
-  <label class="mp-filter" hidden id="mp-filter-wrap">Workflow
-    <select id="mp-filter"><option>All workflows</option>${[...new Set(catalog.map(item => item.group.split(" · ")[0]))].sort().map(group => `<option>${group}</option>`).join("")}</select>
-    <span role="status" id="mp-count"></span></label>
-  <div class="mp-shelf" id="mp-shelf" tabindex="0" role="region" aria-label="Horizontally scrollable API catalog">
-    ${catalog.map((item) => `<article class="mp-api-card" data-group="${item.group.split(" · ")[0]}">
-      <p class="mp-api-group">${item.group}</p>
-      <h3>${item.name}</h3>
-      <p>${item.description}</p>
-      <code>${item.endpoint}</code>
-      ${item.tool ? `<a class="btn ghost" href="#lab" data-mp-tool="${item.tool}">Try ${item.name}</a>` : `<a class="btn ghost" href="${item.href}">${item.action}</a>`}
-    </article>`).join("")}
-  </div>
-</section>
+${renderFamilies(examples)}
 <section id="plans" class="mp-section" aria-labelledby="plans-title">
   <h2 id="plans-title">Rippling Exposure API plans</h2>
   <p>Choose a monthly plan for fleet scans. Claim your API key after Stripe confirms card payment, or request an invoice for manual setup.</p>

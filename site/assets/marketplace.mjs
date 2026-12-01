@@ -126,44 +126,11 @@ request.addEventListener("submit", async (event) => {
   }
 });
 
-const shelf = byId("shelf");
-const prev = byId("prev");
-const next = byId("next");
-
-function updateShelfControls() {
-  prev.disabled = shelf.scrollLeft < 2;
-  next.disabled = shelf.scrollLeft + shelf.clientWidth >= shelf.scrollWidth - 2;
-}
-
-function stepShelf(direction) {
-  const [first, second] = shelf.querySelectorAll("article:not([hidden])");
-  if (first && second) shelf.scrollBy({ left: (second.offsetLeft - first.offsetLeft) * direction });
-}
-
-prev.parentElement.hidden = false;
-prev.addEventListener("click", () => stepShelf(-1));
-next.addEventListener("click", () => stepShelf(1));
-shelf.addEventListener("scroll", updateShelfControls, { passive: true });
-shelf.addEventListener("keydown", (event) => {
-  if (event.target !== shelf || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-  event.preventDefault();
-  stepShelf(event.key === "ArrowLeft" ? -1 : 1);
-});
-new ResizeObserver(updateShelfControls).observe(shelf);
-updateShelfControls();
-
-const filter = byId("filter");
-function filterShelf() {
-  const cards = Array.from(shelf.children);
-  for (const card of cards) card.hidden = filter.selectedIndex !== 0 && card.dataset.group !== filter.value;
-  const count = cards.filter(card => !card.hidden).length;
-  byId("count").textContent = `${count} ${count === 1 ? "API" : "APIs"}`;
-  shelf.scrollLeft = 0;
-  updateShelfControls();
-}
-byId("filter-wrap").hidden = false;
-filter.addEventListener("change", filterShelf);
-filterShelf();
+/*
+ * The catalogue is now six product sections rather than a sideways shelf,
+ * so there is nothing to scroll or filter. "Try" links still choose the
+ * workbench tool (the click handler below) and jump to it.
+ */
 
 document.addEventListener("click", (event) => {
   const selected = event.target.closest("[data-mp-tool]");
