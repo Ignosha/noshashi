@@ -270,3 +270,46 @@ describe("revenue targets", () => {
     expect(readReadings(null)).toEqual([]);
   });
 });
+import { expand, forModel, suggest, readSkills, skillProblem, BUILT_IN_SKILLS, SOURCES } from "../operator-desktop/web/src/skills.ts";
+
+describe("command language: /skills and @sources", () => {
+  it("runs built-in and saved skills, filling {input}", () => {
+    expect(expand("/brief", []).text).toBe("Brief me.");
+    expect(expand("/research XRPL stablecoins", []).text).toBe("Research XRPL stablecoins on the web. Summarise what you find in five short lines and name the sources.");
+    expect(expand("/weekly for the board", [{ name: "weekly", prompt: "Summarise my week" }]).text).toBe("Summarise my week for the board");
+    expect(expand("/research", []).error).toMatch(/needs something after it/);
+    expect(expand("/nope", []).error).toBe("There is no /nope skill.");
+  });
+
+  it("turns @sources into words the Operator reads and a tool hint for the model", () => {
+    const e = expand("what is next @calendar and @gmail? @unknown", []);
+    expect(e.text).toBe("what is next my calendar meetings and my outreach replies? @unknown");
+    expect(e.tools).toEqual(["list_meetings", "list_outreach"]);
+    expect(forModel(e)).toContain("(Use these Operator tools for this: list_meetings, list_outreach.)");
+    expect(forModel(expand("hello", []))).toBe("hello");
+    // Without a model, the mention still reaches the Operator's own intents.
+    expect(parseIntent(expand("@calendar", []).text).kind).toBe("meetings");
+    expect(parseIntent(expand("@leads", []).text).kind).toBe("leads");
+    expect(SOURCES.every((s) => TOOLS.some((t) => t.name === s.tool))).toBe(true);
+  });
+
+  it("suggests skills after / and sources after @", () => {
+    expect(suggest("/re", []).items.map((s) => s.name)).toEqual(["research"]);
+    const at = suggest("ask @ca", []);
+    expect(at.kind).toBe("source");
+    expect(at.items.map((s) => s.key)).toEqual(["calendar"]);
+    expect(at.at).toBe(4);
+    expect(suggest("plain text", [])).toBeNull();
+  });
+
+  it("keeps only valid saved skills and explains a bad new one", () => {
+    const list = readSkills([{ name: "weekly", prompt: "x" }, { name: "Bad", prompt: "x" }, { name: "brief", prompt: "x" }, { name: "weekly", prompt: "dup" }, { name: "long", prompt: "a".repeat(601) }, "junk"]);
+    expect(list).toEqual([{ name: "weekly", prompt: "x" }]);
+    expect(readSkills(null)).toEqual([]);
+    expect(skillProblem("brief", "x", [])).toBe("/brief is built in.");
+    expect(skillProblem("A", "x", [])).toMatch(/lowercase/);
+    expect(skillProblem("ok", " ", [])).toMatch(/Write what/);
+    expect(skillProblem("ok", "fine", [])).toBeNull();
+    expect(BUILT_IN_SKILLS.every((s) => /^[a-z][a-z0-9-]{1,23}$/.test(s.name))).toBe(true);
+  });
+});

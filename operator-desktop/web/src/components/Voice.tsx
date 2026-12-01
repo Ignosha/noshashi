@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import {expand,forModel,suggest,type Skill,type Source} from "../skills";
 import { Orb } from "./Orb";
 import { Icon } from "./Icon";
 import { useVoice } from "../voice";
@@ -120,6 +121,15 @@ export function Composer({ compact = false }: { compact?: boolean }) {
   const s = useStore();
   const [text, setText] = useState("");
   const [role, setRole] = useState<RoleChoice>("auto");
+  const [pick,setPick] = useState(0);
+  const [note,setNote] = useState("");
+  const hints = suggest(text,s.prefs.skills);
+  const id = compact ? "quick-skill" : "desk-skill";
+  const complete = (i: number) => {
+    if(!hints?.items[i]) return;
+    setText(hints.kind==="skill" ? "/"+hints.items[i].name+" " : text.slice(0,hints.at)+"@"+hints.items[i].key+" ");
+    field.current?.focus();
+  };
   const field = useRef<HTMLTextAreaElement>(null);
   const busy = v.state !== "idle";
   const model = s.ai.ready && s.ai.provider ? `${PROVIDERS[s.ai.provider].label} · ${s.ai.model}` : "NOSHX Core";
@@ -145,15 +155,52 @@ export function Composer({ compact = false }: { compact?: boolean }) {
     const q = text.trim();
     if (!q || !s.native) return;
     setText("");
-    void v.ask(q, { role });
+    const expanded=expand(q,s.prefs.skills);
+    if(expanded.error){setText(q);setNote(expanded.error);return;}
+    setNote("");
+    void v.ask(s.ai.ready ? forModel(expanded) : expanded.text, {role});
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if(hints?.items.length && ["ArrowDown","ArrowUp","Tab"].includes(e.key)){
+      e.preventDefault();
+      if(e.key==="Tab") complete(pick%hints.items.length);
+      else setPick((pick+(e.key==="ArrowDown"?1:-1)+hints.items.length)%hints.items.length);
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e as unknown as FormEvent);
   };
 
   return (
     <form className={`composer ${compact ? "composer-compact" : ""}`} onSubmit={send}>
       <label htmlFor={compact ? "ask-compact" : "ask"} className="visually-hidden">Ask the Operator or NOSHX</label>
+      {note && <p role="alert">{note}</p>}
+      <AnimatePresence>
+        {hints && hints.items.length > 0 && (
+          <motion.ul
+            className="composer-hints"
+            id={`${id}-hints`}
+            role="listbox"
+            aria-label={hints.kind === "skill" ? "Skills" : "Sources"}
+            initial={{ opacity: 0, y: 6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={spring}
+          >
+            {hints.items.map((item, i) => {
+              const sk = item as Skill;
+              const key = hints.kind === "skill" ? `/${sk.name}` : `@${(item as Source).key}`;
+              const detail = hints.kind === "skill" ? sk.hint ?? sk.prompt : (item as Source).label;
+              return (
+                <li key={key} id={`${id}-hint-${i}`} role="option" aria-selected={i === pick} className={i === pick ? "is-picked" : ""} onMouseEnter={() => setPick(i)} onMouseDown={(e) => { e.preventDefault(); complete(i); }}>
+                  {i === pick && <motion.span layoutId={`${id}-pick`} className="composer-pick" transition={spring} />}
+                  <span className="composer-hint-key">{key}</span>
+                  <span className="composer-hint-detail">{detail}</span>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
       <textarea
         id={compact ? "ask-compact" : "ask"}
         ref={field}

@@ -129,6 +129,22 @@ enum PlusPolicy {
         return (id, secret)
     }
 
+    /// Saved command-bar skills: up to 20, each a short lowercase name and a
+    /// prompt of at most 600 characters. Anything else is dropped.
+    static func skills(_ list: [[String: Any]]) -> [[String: String]] {
+        var seen = Set<String>()
+        var out: [[String: String]] = []
+        for item in list {
+            guard let name = item["name"] as? String, let prompt = item["prompt"] as? String,
+                  singleLine(name), name.range(of: #"^[a-z][a-z0-9-]{1,23}$"#, options: .regularExpression) != nil,
+                  !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, prompt.count <= 600, !seen.contains(name) else { continue }
+            seen.insert(name)
+            out.append(["name": name, "prompt": prompt])
+            if out.count == 20 { break }
+        }
+        return out
+    }
+
     static func validClientID(_ value: String) -> Bool {
         return singleLine(value) && value.utf8.count <= 200 && value.range(of: #"^[0-9]{6,30}-[A-Za-z0-9_]{8,64}\.apps\.googleusercontent\.com$"#, options: .regularExpression) != nil
     }

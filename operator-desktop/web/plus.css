@@ -418,3 +418,9 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .legend-dot.is-new{background:var(--accent)}
 .legend-dot.is-cancel{background:var(--nogo);margin-left:8px}
 @media (max-width:1080px){.revenue{grid-template-columns:1fr}}
+
+.composer-hints { list-style:none; margin:0; padding:4px; max-height:190px; overflow:auto; }
+.composer-hints li { position:relative; display:flex; align-items:baseline; gap:10px; padding:6px 8px; border-radius:6px; cursor:pointer; }
+.composer-hints li.is-picked { background:var(--surface); }
+.composer-hint-key { font-weight:600; color:var(--accent); }
+.composer-hint-detail { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

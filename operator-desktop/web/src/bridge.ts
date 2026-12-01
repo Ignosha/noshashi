@@ -10,6 +10,8 @@
  */
 
 export const PLUS_ACTIONS = [
+  "memory-get",
+  "memory-set",
   "revenue-history",
   "revenue-record",
   "stripe-config-get",
@@ -110,6 +112,7 @@ export type NativeEvent =
   | { type: "speech"; state: "start" | "word" | "end" | "cancel"; location?: number; length?: number }
   | { type: "listen"; state: "start" | "partial" | "final" | "end" | "error"; transcript?: string; error?: string }
   | { type: "level"; value: number }
+  | { type: "prefs"; skills: unknown }
   | { type: "brief-due" }
   | { type: "google"; connected: boolean }
   | { type: "focus"; section: string }
@@ -121,7 +124,7 @@ export function onEvent(listener: (e: NativeEvent) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-const TYPES = new Set(["speech", "listen", "level", "brief-due", "google", "focus", "update"]);
+const TYPES = new Set(["prefs", "speech", "listen", "level", "brief-due", "google", "focus", "update"]);
 /** Native events, checked before anyone sees them. */
 export function dispatchEvent(raw: unknown): void {
   if (!raw || typeof raw !== "object" || !TYPES.has((raw as { type?: string }).type ?? "")) return;
@@ -149,6 +152,7 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  memory_size: "Keep memory under 8,000 UTF-8 bytes.",
   stripe_not_connected: "Add a read-only Stripe key in Voice & accounts.",
   stripe_key_invalid: "That isn’t a valid restricted Stripe key (rk_live_… or rk_test_…).",
   stripe_key_secret: "That is a full secret key. Use a restricted key with Subscriptions set to Read.",
