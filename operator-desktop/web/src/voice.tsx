@@ -18,7 +18,8 @@ import { formatSearch, htmlToText, runAgent, spoken as toSpeech, systemPrompt, t
 import { useStore } from "./store";
 import { begin } from "./workers";
 import { resolveRole, speakable, type Role, type RoleChoice } from "./team";
-import type { OrbState } from "./components/Orb";
+/** What the Operator is doing with its voice. */
+export type OrbState = "idle" | "listening" | "thinking" | "speaking";
 import { play } from "./vendor/bencho-sounds";
 
 export type Draft = { thread: Thread; to: string; subject: string; body: string; saved: boolean; error: string | null; saving: boolean };

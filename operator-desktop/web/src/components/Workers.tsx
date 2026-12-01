@@ -1,11 +1,11 @@
 /*
  * Workers: everyone working for the owner, as an Apple-style grouped list.
  *
- * Each worker is one row with a living dot:
- *   working  the dot breathes, and three dots ripple beside the state
- *   idle     a steady dot, with when it last finished
- *   waiting  a hollow ring: it has not run since the app opened
- *   failed   a red dot, with when it failed
+ * Each worker is one row with its own bot (Bots.tsx):
+ *   working  the bot gets busy
+ *   idle     the bot rests, with when it last finished
+ *   waiting  the bot sleeps: it has not run since the app opened
+ *   failed   the bot rests, and the row says in red when it failed
  * A strip of dots at the top shows the whole team at a glance.
  *
  * States come from workers.ts, which every real task reports into; nothing
@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { workers, reading, observe, type Worker } from "../workers";
+import { Bot, WORKER_BOT } from "./Bots";
 
 const GROUPS: { title: string; keys: Worker[] }[] = [
   { title: "Services", keys: ["scanner", "news", "outreach", "updater", "coder"] },
@@ -76,14 +77,11 @@ export function Workers() {
                 const r = reading(k);
                 return (
                   <li key={k} className={`worker-row is-${s}`}>
-                    <span className={`wdot is-${s}`} aria-hidden="true" />
+                    <Bot type={WORKER_BOT[k]} state={s === "working" ? "working" : s === "waiting" ? "sleeping" : "default"} size={24} className="worker-bot" />
                     <span className="worker-name">{workers[k]}</span>
                     <span className="worker-state">
                       {s === "working" ? (
-                        <>
-                          Working
-                          <span className="wave" aria-hidden="true"><i /><i /><i /></span>
-                        </>
+                        "Working"
                       ) : s === "waiting" ? (
                         "Not run yet"
                       ) : (

@@ -1,26 +1,45 @@
 /*
  * Voice mode: the whole window becomes a conversation with the Operator.
  *
- * It opens when the owner starts talking (the orb, the toolbar mic, the
- * Talk button, or an `operator:voice` event) and when the Operator begins
- * to listen for any other reason. The window behind frosts over; a halo of
- * light circles the orb and swells with the voice; the window's edges glow
- * in the orb's colours while the Operator listens, thinks or speaks. Words
- * appear as they are heard and as they are spoken.
+ * It opens when the owner starts talking (the Today ring, the toolbar mic,
+ * the Talk button, or an `operator:voice` event) and when the Operator
+ * begins to listen for any other reason. A wave of colour (distortion-waves)
+ * opens from whatever started it and carries the desk into the
+ * conversation; the window behind frosts over. The Operator is a ring of
+ * light (voice-ring) that listens, works and speaks; the type bar glows with
+ * the voice (voice-glow); while the Operator thinks, its bot works in a pill.
+ * The window's edges glow while it listens, thinks or speaks. Words appear
+ * as they are heard and as they are spoken.
  *
  * It closes on Escape, on Done, by clicking outside the conversation, or by
  * itself a few quiet seconds after the Operator finishes, unless the owner
- * is typing. Every motion is still under Reduce Motion.
+ * is typing; the wave then collapses back into where it came from. Every
+ * motion is still under Reduce Motion, and there is no wave.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useVoice } from "../voice";
 import { useStore } from "../store";
-import { Orb } from "./Orb";
+import { DistortionWave } from "distortion-waves";
 import { Icon } from "./Icon";
 import { TOOL_LABEL } from "./Voice";
+import { ROLE_BOT, ThinkingPill } from "./Bots";
+import { Glow, Ring } from "./VoiceFx";
 
-export const openVoiceMode = () => window.dispatchEvent(new Event("operator:voice"));
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** Opens voice mode. Pass the control that asked, and the wave opens from it. */
+export const openVoiceMode = (from?: Element | null) => {
+  const r = from?.getBoundingClientRect();
+  window.dispatchEvent(new CustomEvent<Rect | null>("operator:voice", { detail: r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null }));
+};
+
+/** Where the wave opens from when no control was named: the Today ring if it is on screen, else the window's middle. */
+function fallbackSource(): Rect {
+  const ring = document.querySelector(".convo .orb-button")?.getBoundingClientRect();
+  if (ring && ring.bottom > 0 && ring.top < window.innerHeight) return { x: ring.left, y: ring.top, w: ring.width, h: ring.height };
+  return { x: window.innerWidth / 2 - 30, y: window.innerHeight / 2 - 30, w: 60, h: 60 };
+}
 
 const STATE_LINE = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" } as const;
 const QUIET_CLOSE_MS = 6000;
@@ -36,8 +55,13 @@ export function VoiceMode() {
   const field = useRef<HTMLInputElement>(null);
   const prevState = useRef(v.state);
 
-  const show = useCallback(() => {
-    if (!open) returnFocus.current = document.activeElement as HTMLElement | null;
+  const [source, setSource] = useState<Rect | null>(null);
+
+  const show = useCallback((from?: Rect | null) => {
+    if (!open) {
+      returnFocus.current = document.activeElement as HTMLElement | null;
+      setSource(from ?? fallbackSource());
+    }
     setOpen(true);
   }, [open]);
 
@@ -50,8 +74,8 @@ export function VoiceMode() {
 
   // Open on request; start listening when asked to talk.
   useEffect(() => {
-    const talk = () => {
-      show();
+    const talk = (e: Event) => {
+      show((e as CustomEvent<Rect | null>).detail);
       if (s.native && v.state === "idle") v.listen();
     };
     window.addEventListener("operator:voice", talk);
@@ -92,11 +116,12 @@ export function VoiceMode() {
   };
 
   const busy = v.state !== "idle";
-  const level = Math.min(1, v.level * 2.2);
   const line = v.state === "thinking" && v.tool ? `${TOOL_LABEL[v.tool] ?? "Working"}…` : STATE_LINE[v.state];
   const recent = v.log.slice(-3, v.caption ? -1 : undefined);
+  const wave = source ?? { x: 0, y: 0, w: 1, h: 1 };
 
   return (
+    <>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -118,18 +143,13 @@ export function VoiceMode() {
             initial={still ? false : { scale: 0.86, y: 30, opacity: 0, filter: "blur(12px)" }}
             animate={{ scale: 1, y: 0, opacity: 1, filter: "blur(0px)" }}
             exit={still ? { opacity: 0, transition: { duration: 0.15 } } : { scale: 0.94, y: 12, opacity: 0, filter: "blur(8px)", transition: { duration: 0.26, ease: [0.4, 0, 1, 1] } }}
-            transition={{ type: "spring", stiffness: 190, damping: 24, mass: 0.9 }}
+            transition={{ type: "spring", stiffness: 190, damping: 24, mass: 0.9, filter: { type: "tween", duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
           >
             <button type="button" className="vm-orb" onClick={() => (busy ? v.stop() : v.listen())} disabled={!s.native} aria-label={busy ? "Stop" : "Talk"}>
-              <span className="vm-halo" style={{ "--lvl": level } as React.CSSProperties} aria-hidden="true">
-                <i className="vm-halo-ring" />
-                <i className="vm-halo-glow" />
-                <i className="vm-halo-shine" />
-              </span>
-              <Orb state={v.state} level={v.level} pulse={v.pulse} size={300} label={`Operator voice: ${STATE_LINE[v.state]}`} />
+              <Ring size={280} />
             </button>
 
-            <div className="vm-state" aria-live="polite">
+            <div className={`vm-state ${v.state === "thinking" ? "is-hidden" : ""}`} aria-live="polite">
               <span className="vm-state-dot" aria-hidden="true" />
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={line} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
@@ -147,6 +167,18 @@ export function VoiceMode() {
                 </ol>
               )}
               <AnimatePresence mode="wait" initial={false}>
+                {v.state === "thinking" && !v.partial ? (
+                  <motion.div
+                    key="thinking"
+                    className="vm-thinking"
+                    initial={still ? false : { opacity: 0, y: 10, scale: 0.96, filter: "blur(6px)" }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -8, scale: 0.98, filter: "blur(4px)", transition: { duration: 0.2 } }}
+                    transition={{ type: "spring", stiffness: 260, damping: 26, filter: { type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] } }}
+                  >
+                    <ThinkingPill type={ROLE_BOT[v.role ?? "operator"]} label={v.tool ? `${TOOL_LABEL[v.tool] ?? "Working"}…` : "Thinking…"} />
+                  </motion.div>
+                ) : (
                 <motion.p
                   key={v.partial ? "partial" : v.caption || "empty"}
                   className={`vm-caption ${v.partial ? "is-partial" : ""}`}
@@ -167,24 +199,26 @@ export function VoiceMode() {
                       v.caption
                     )
                   ) : s.native ? (
-                    "Go ahead, I’m listening."
+                    v.state === "listening" ? "Go ahead, I’m listening." : "Talk, or type below."
                   ) : (
                     "Open NOSHASHI Operator for Mac to talk."
                   )}
                 </motion.p>
+                )}
               </AnimatePresence>
               {v.error && <p className="vm-error" role="alert">{v.error}</p>}
             </div>
           </motion.div>
 
-          <motion.form
-            className="vm-dock"
-            onSubmit={submit}
+          <motion.div
+            className="vm-dock-wrap"
             initial={still ? false : { y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 24, opacity: 0, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
             transition={{ type: "spring", stiffness: 260, damping: 28, delay: 0.08 }}
           >
+          <Glow>
+          <form className="vm-dock" onSubmit={submit}>
             <button type="button" className={`vm-mic ${v.state === "listening" ? "is-live" : ""}`} onClick={() => (busy ? v.stop() : v.listen())} disabled={!s.native} aria-label={busy ? "Stop" : "Talk"}>
               <Icon name={busy ? "stop" : "mic"} />
             </button>
@@ -208,9 +242,19 @@ export function VoiceMode() {
             <button type="button" className="vm-done" onClick={close}>
               Done <kbd>esc</kbd>
             </button>
-          </motion.form>
+          </form>
+          </Glow>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
+    {!still && (
+      // A wave of colour opens from whatever started the conversation and
+      // collapses back into it when the conversation ends. It stays mounted
+      // so that opening is a change it can run. It draws colour alone (no
+      // picture of the desk), and never takes a click.
+      <DistortionWave className="vm-wave" revealed={open} source={wave} focus={{ x: wave.x + wave.w / 2, y: wave.y + wave.h / 2 }} type="center" palette="colorful" capture={false} prewarm={false} aria-hidden="true" />
+    )}
+    </>
   );
 }

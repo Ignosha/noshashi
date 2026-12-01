@@ -225,7 +225,7 @@ export function Today() {
         </div>
         <div className="today-actions">
           <UpdateNotice />
-          <button type="button" className="talk-button" onClick={openVoiceMode}>
+          <button type="button" className="talk-button" onClick={(e) => openVoiceMode(e.currentTarget)}>
             <span className="talk-glow" aria-hidden="true" />
             <Icon name="waveform" />Talk
           </button>

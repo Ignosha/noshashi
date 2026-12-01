@@ -71,8 +71,6 @@
 .orb-button:active:not(:disabled){transform:scale(.97)}
 .orb-button:disabled{opacity:1}
 .orb-button:focus-visible{box-shadow:none;outline:none}
-.orb-button:focus-visible .orb{filter:drop-shadow(0 0 6px var(--focus))}
-.orb{display:block;background:transparent}
 .convo-text{min-width:0}
 .state-line{display:flex;align-items:center;gap:7px;font:600 11.5px/1 var(--font);color:var(--text-2);margin-bottom:8px;letter-spacing:.01em}
 .state-dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);flex-shrink:0;transition:background-color .2s var(--ease)}
@@ -354,7 +352,6 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .coder-output{margin:2px 8px 8px 37px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);box-shadow:inset 0 0 0 .5px var(--hairline);font-size:11.5px;line-height:1.55;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .coder-working{font-size:12.5px;padding:6px 8px;color:var(--text-2)}
 .shimmer{background:linear-gradient(90deg,var(--text-3) 0%,var(--text) 50%,var(--text-3) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
-.spinner{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--separator);border-top-color:var(--accent);animation:spin .8s linear infinite}
 .coder-composer{border-radius:var(--r-lg);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--hairline);padding:10px 10px 8px 14px;transition:box-shadow .2s var(--ease),background-color .2s var(--ease)}
 .coder-composer:focus-within{background:var(--surface);box-shadow:0 0 0 .5px var(--separator),0 0 0 4px var(--accent-soft)}
 .coder-composer textarea{display:block;width:100%;height:auto;min-height:44px;padding:2px 0;border:0;border-radius:0;background:none;box-shadow:none;resize:vertical;font-size:13.5px;line-height:1.5;outline:none}
@@ -362,7 +359,7 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .coder-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.shimmer,.spinner{animation:none}}
+@media (prefers-reduced-motion:reduce){.shimmer{animation:none}}
 
 /* One-click Google sign-in */
 .signin{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
@@ -496,14 +493,9 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .worker-strip .wdot.is-working::after{inset:-3px}
 
 /* Three dots that ripple while a worker works */
-.wave{display:inline-flex;gap:3px;align-items:center;height:10px}
-.wave i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35;animation:dot-wave 1.2s ease-in-out infinite}
-.wave i:nth-child(2){animation-delay:.15s}
-.wave i:nth-child(3){animation-delay:.3s}
 
 @keyframes dot-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 @keyframes dot-ring{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.6);opacity:0}}
-@keyframes dot-wave{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:1}}
 @media (max-width:1080px){.worker-groups{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.wdot.is-working,.wdot.is-working::after,.wave i{animation:none}.wave i{opacity:.8}}
 
@@ -534,19 +526,10 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 
 .vm-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(820px,calc(100% - 48px));margin-top:-40px}
 
-/* The halo: a turning ring of light, a soft glow that swells with the voice, a thin shine */
-.vm-orb{position:relative;display:grid;place-items:center;width:300px;height:300px;padding:0;border:0;border-radius:50%;background:none;line-height:0;cursor:pointer}
+/* The Operator: a ring of light (voice-ring) */
+.vm-orb{position:relative;display:grid;place-items:center;width:280px;height:280px;padding:0;border:0;border-radius:50%;background:none;line-height:0;cursor:pointer}
 .vm-orb:disabled{opacity:1;cursor:default}
 .vm-orb:focus-visible{box-shadow:none}
-.vm-orb .orb{position:relative;z-index:2}
-.vm-halo{--lvl:0;position:absolute;inset:-34px;pointer-events:none;z-index:1}
-.vm-halo i{position:absolute;border-radius:50%}
-.vm-halo-ring{inset:20px;padding:3px;background:var(--siri);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;animation:vm-spin 9s linear infinite;filter:blur(.5px)}
-.vm-halo-glow{inset:0;background:conic-gradient(from 0deg,rgba(255,58,140,.55),rgba(124,92,255,.55),rgba(47,182,255,.55),rgba(36,224,192,.5),rgba(255,181,71,.45),rgba(255,58,140,.55));filter:blur(38px);opacity:calc(.35 + var(--lvl) * .6);transform:scale(calc(.92 + var(--lvl) * .22));transition:transform .12s linear,opacity .2s linear;animation:vm-spin 14s linear infinite reverse}
-.vm-halo-shine{inset:32px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 30px rgba(255,255,255,.25)}
-.voice-mode.is-thinking .vm-halo-ring{animation-duration:2.4s}
-.voice-mode.is-speaking .vm-halo-glow{animation:vm-spin 14s linear infinite reverse,vm-breathe 1.8s ease-in-out infinite}
-.voice-mode.is-idle .vm-halo-ring{opacity:.4}
 
 .vm-state{display:flex;align-items:center;gap:8px;height:22px;font:600 13px/1 var(--font);color:var(--text-2);letter-spacing:.01em}
 .vm-state-dot{width:7px;height:7px;border-radius:50%;background:var(--text-3)}
@@ -564,7 +547,8 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .vm-error{font-size:13px;color:var(--nogo);margin:0}
 
 /* The dock: a glass capsule at the bottom */
-.vm-dock{position:absolute;bottom:34px;left:0;right:0;margin:0 auto;display:flex;align-items:center;gap:8px;width:min(620px,calc(100% - 48px));padding:7px 7px 7px 7px;border-radius:26px;
+.vm-dock-wrap{position:absolute;bottom:34px;left:0;right:0;margin:0 auto;width:min(620px,calc(100% - 48px))}
+.vm-dock{position:relative;display:flex;align-items:center;gap:8px;width:100%;padding:7px 7px 7px 7px;border-radius:26px;
   background:var(--glass-pop);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:var(--shadow-pop)}
 .vm-dock input{flex:1;height:38px;border:0;background:none;box-shadow:none;font-size:14px;padding:0 6px}
 .vm-dock input:focus-visible{box-shadow:none}
@@ -582,8 +566,8 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .vm-edge::before{animation-name:vm-spin-center}
 @keyframes vm-spin-center{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes vm-breathe{0%,100%{opacity:.4}50%{opacity:.85}}
-@media (prefers-reduced-motion:reduce){.vm-edge::before,.vm-halo i,.vm-state-dot{animation:none!important}}
-@media (max-width:900px){.vm-orb{width:220px;height:220px}.vm-orb .orb{width:220px!important;height:220px!important}.vm-caption{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.vm-edge::before,.vm-state-dot{animation:none!important}}
+@media (max-width:900px){.vm-orb{width:220px;height:220px}.vm-orb .ring{transform:scale(.79)}.vm-caption{font-size:22px}}
 
 /* Talk: a glass pill with the orb's colours breathing at its edge */
 .today-actions{display:flex;align-items:center;gap:12px}
@@ -608,3 +592,23 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .card:hover{box-shadow:var(--shadow-raise),0 0 0 .5px var(--hairline)}
 .section-title{letter-spacing:-.024em}
 .op-section,#ledger,#news,#coder,#accounts{margin-top:30px}
+
+.coder-step.is-running .coder-step-icon{background:none}
+
+/* The pill: the orb and what the Operator is doing, on glass, where the answer will appear */
+.thinking-pill{display:inline-flex;align-items:center;gap:18px;padding:12px 30px 12px 14px;border-radius:999px;
+  background:var(--glass-pop);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:var(--shadow-pop),inset 0 0 0 .5px var(--hairline)}
+.thinking-pill-label{font:500 22px/1.25 var(--font);letter-spacing:-.01em;white-space:nowrap}
+.vm-thinking{display:flex;justify-content:center;padding:4px 0}
+.vm-state.is-hidden{visibility:hidden}
+.caption-thinking{font-weight:500}
+.convo .orb-button,.mb .convo .orb-button{margin:0}
+.orb-button:focus-visible .ring{outline:2px solid var(--focus);outline-offset:4px;border-radius:50%}
+
+/* Libraries.dev pieces: the ring, the glow's wrapper, the bots, and the wave layer */
+.ring{display:block;line-height:0;border-radius:50%}
+.glow{display:block;width:100%}
+.bot{display:block;flex-shrink:0}
+.worker-bot{margin:0 2px}
+.vm-wave{position:fixed;inset:0;z-index:90;pointer-events:none}

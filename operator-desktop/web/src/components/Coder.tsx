@@ -16,6 +16,7 @@ import { begin } from "../workers";
 import { screenRequest } from "../guard";
 import { useStore } from "../store";
 import { Icon, type IconName } from "./Icon";
+import { Bot, WORKER_BOT } from "./Bots";
 
 type Project = { root: string | null; name: string | null; git: boolean };
 
@@ -56,7 +57,7 @@ function StepRow({ step }: { step: Extract<Step, { kind: "tool" }> }) {
   return (
     <motion.li className={`coder-step is-${step.status}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
       <button type="button" className="coder-step-head" onClick={() => canOpen && setOpen((o) => !o)} aria-expanded={canOpen ? open : undefined} disabled={!canOpen}>
-        <span className="coder-step-icon">{step.status === "running" ? <span className="spinner" aria-hidden="true" /> : <Icon name={TOOL_ICON[step.tool] ?? "sparkle"} />}</span>
+        <span className="coder-step-icon">{step.status === "running" ? <Bot type={WORKER_BOT.coder} state="working" size={22} /> : <Icon name={TOOL_ICON[step.tool] ?? "sparkle"} />}</span>
         <span className="coder-step-label">{step.label}</span>
         <code className="coder-step-target">{step.target}</code>
         {step.delta && (

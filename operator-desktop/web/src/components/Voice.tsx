@@ -1,20 +1,21 @@
 /*
  * The conversation and the composer: the Operator's one place to ask.
  *
- * The conversation is the orb and what it is saying, captions brightening
- * word by word as the Mac speaks. The composer sits beneath it, as in Codex
+ * The conversation is the Operator's ring of light and what it is saying,
+ * captions brightening word by word as the Mac speaks. The composer glows
+ * from its edges while the voice is live (VoiceFx.tsx). The composer sits beneath it, as in Codex
  * or Dia: a growing field, quick asks that each route to a real intent in
  * intents.ts, the model that will answer, and a microphone.
  */
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {expand,forModel,suggest,type Skill,type Source} from "../skills";
-import { Orb } from "./Orb";
 import { Icon } from "./Icon";
 import { useVoice } from "../voice";
 import { useStore } from "../store";
 import { PROVIDERS } from "../agent";
 import { ROLE_CHOICES, TEAM, isRoleChoice, type RoleChoice } from "../team";
+import { Glow, Ring } from "./VoiceFx";
 
 const STATE_LABEL = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" } as const;
 export const TOOL_LABEL: Record<string, string> = {
@@ -47,10 +48,15 @@ function Caption({ text, spoken }: { text: string; spoken: [number, number] | nu
   );
 }
 
+/** What the Operator is doing while it thinks, and who on the team is doing it. */
+function thinkingLabel(v: ReturnType<typeof useVoice>) {
+  const who = v.role ? `${TEAM[v.role].label} · ` : "";
+  return `${who}${v.tool ? TOOL_LABEL[v.tool] ?? "Working" : "Thinking"}…`;
+}
+
 function StateLine() {
   const v = useVoice();
-  const who = v.role ? `${TEAM[v.role].label} · ` : "";
-  const label = v.state === "thinking" && v.tool ? `${who}${TOOL_LABEL[v.tool] ?? "Working"}…` : v.state === "thinking" && who ? `${who}Thinking` : STATE_LABEL[v.state];
+  const label = v.state === "thinking" ? thinkingLabel(v) : STATE_LABEL[v.state];
   return (
     <p className={`state-line is-${v.state}`}>
       <span className="state-dot" aria-hidden="true" />
@@ -101,13 +107,19 @@ export function Conversation({ compact = false }: { compact?: boolean }) {
         aria-label={busy ? "Stop" : "Speak to the Operator"}
         aria-pressed={v.state === "listening"}
       >
-        <Orb state={v.state} level={v.level} pulse={v.pulse} size={compact ? 72 : 136} label={`Operator voice: ${STATE_LABEL[v.state]}`} />
+        <Ring size={compact ? 72 : 128} />
       </button>
       <div className="convo-text">
-        <StateLine />
+        {v.state !== "thinking" && <StateLine />}
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={v.partial ? "partial" : v.caption} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}>
-            {v.partial ? <p className="caption caption-partial">“{v.partial}”</p> : <Caption text={v.caption} spoken={v.spoken} />}
+          <motion.div key={v.partial ? "partial" : v.state === "thinking" ? "thinking" : v.caption} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={spring}>
+            {v.partial ? (
+              <p className="caption caption-partial">“{v.partial}”</p>
+            ) : v.state === "thinking" ? (
+              <p className="caption caption-thinking" role="status"><span className="shimmer">{thinkingLabel(v)}</span></p>
+            ) : (
+              <Caption text={v.caption} spoken={v.spoken} />
+            )}
           </motion.div>
         </AnimatePresence>
         {v.error && <p className="fine state-error" role="alert">{v.error}</p>}
@@ -171,6 +183,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
   };
 
   return (
+    <Glow className="composer-glow">
     <form className={`composer ${compact ? "composer-compact" : ""}`} onSubmit={send}>
       <label htmlFor={compact ? "ask-compact" : "ask"} className="visually-hidden">Ask the Operator or NOSHX</label>
       {note && <p role="alert">{note}</p>}
@@ -246,6 +259,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
     </form>
+    </Glow>
   );
 }
 
