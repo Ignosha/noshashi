@@ -402,12 +402,13 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.minSize = NSSize(width: 820, height: 640)
-        window.backgroundColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.086, alpha: 1)
-        window.appearance = NSAppearance(named: .darkAqua)
+        // No forced appearance: the page carries a light and a dark theme and
+        // follows System Settings, as every first-party Mac app does.
+        window.backgroundColor = .windowBackgroundColor
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.setFrameAutosaveName("OperatorMain")
-        window.contentView = webView
+        window.contentView = OperatorMaterialView(content: webView)
         if !window.setFrameUsingName("OperatorMain") { window.center() }
         window.makeKeyAndOrderFront(nil)
         self.window = window
@@ -452,6 +453,8 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
         statusItem = item
 
         let view = makeWebView(page: page, resources: resources, menubar: true)
+        // The popover already draws a vibrant material; let it show through.
+        view.setValue(false, forKey: "drawsBackground")
         let controller = NSViewController()
         controller.view = view
         let popover = NSPopover()
@@ -459,7 +462,6 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
         popover.contentSize = NSSize(width: 380, height: 620)
         popover.behavior = .transient
         popover.animates = true
-        popover.appearance = NSAppearance(named: .darkAqua)
         self.popover = popover
         menubarView = view
     }
@@ -585,5 +587,57 @@ struct OperatorMain {
         let delegate = OperatorApplicationDelegate()
         application.delegate = delegate
         withExtendedLifetime(delegate) { application.run() }
+    }
+}
+
+/// The window's content: the page laid over a behind-window material, so the
+/// sidebar the page leaves transparent shows the desktop through it, as in
+/// Finder, Mail and Notes. The page paints its own opaque content column.
+final class OperatorMaterialView: NSVisualEffectView {
+    init(content: WKWebView) {
+        super.init(frame: .zero)
+        material = .sidebar
+        blendingMode = .behindWindow
+        state = .followsWindowActiveState
+        content.setValue(false, forKey: "drawsBackground")
+        let strip = WindowDragStrip()
+        for view in [content, strip] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+            content.topAnchor.constraint(equalTo: topAnchor),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor),
+            strip.leadingAnchor.constraint(equalTo: leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: trailingAnchor),
+            strip.topAnchor.constraint(equalTo: topAnchor),
+            strip.heightAnchor.constraint(equalToConstant: 28),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("OperatorMaterialView is created in code only")
+    }
+}
+
+/// A transparent strip along the top of the window, under the traffic lights.
+/// A web view never passes a drag through to the titlebar it sits beneath, so
+/// without this the window could not be moved. The page keeps this strip free
+/// of controls. A double-click does what System Settings says it should.
+final class WindowDragStrip: NSView {
+    override var mouseDownCanMoveWindow: Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        guard event.clickCount == 2 else {
+            window?.performDrag(with: event)
+            return
+        }
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+        case "Minimize": window?.performMiniaturize(nil)
+        case "None": break
+        default: window?.performZoom(nil)
+        }
     }
 }
