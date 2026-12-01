@@ -97,13 +97,13 @@ export const FAMILIES = [
   },
   {
     id: "policy-decision", name: "Policy Decision API", status: "planned",
-    job: "Your written policy (accepted issuers, freeze and clawback tolerance, minimum funded depth, destination rules) applied to the readings above, returning GO, HOLD or NO-GO with a receipt.",
+    job: "Your written policy (accepted issuers, freeze and clawback tolerance, minimum funded depth, destination rules) applied to the readings above, returning GO, HOLD, NO-GO or INSUFFICIENT DATA with a receipt. It never issues a decision on missing evidence.",
     who: "Compliance and payments teams that need one recorded decision per payment.",
     auth: "Planned: a paid key per organization.",
     limits: "Not yet offered.",
     pricing: "Not yet priced. Design partners help set the scope.",
     docs: "/design-partners/",
-    today: "The same adjudication (GO / HOLD / NO-GO with a SHA-256 receipt, against an editable rule set) runs on-device in the NOSHASHI desktop app today. Its inputs are the operational Issuer Risk, Liquidity and Payment Assurance APIs, which you can call now.",
+    today: "The same deterministic policy engine (GO / HOLD / NO-GO / INSUFFICIENT DATA, a SHA-256 receipt, an editable rule set, no model in the decision path) runs on-device in the NOSHASHI desktop app today. Its inputs are the operational Issuer Risk, Liquidity and Payment Assurance APIs, which you can call now.",
     endpoints: [],
   },
   {
