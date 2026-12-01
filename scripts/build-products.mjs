@@ -808,6 +808,7 @@ async function buildConsole(write) {
 .cx-tool{display:block;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;padding:10px 18px;color:var(--muted);cursor:pointer;font:inherit}
 .cx-tool:hover,.cx-tool:focus-visible{color:var(--ink);background:var(--panel,rgba(255,255,255,.03))}
 .cx-tool[aria-current="true"]{color:var(--ink);border-left-color:var(--ink);background:var(--panel,rgba(255,255,255,.04))}
+.cx-tool[aria-current="true"] .cx-tool-p{color:var(--muted)}
 .cx-tool-q{display:block;font-size:14px;line-height:1.35}
 .cx-tool-p{display:block;font:11px "IBM Plex Mono",monospace;margin-top:3px;color:var(--faint,var(--muted))}
 .cx-main{padding:22px clamp(16px,3vw,32px);min-width:0}
