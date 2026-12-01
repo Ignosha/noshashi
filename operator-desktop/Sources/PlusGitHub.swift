@@ -8,6 +8,7 @@ final class GitHubDesk {
     private let paths = [
         "pulls": "pulls?state=open&per_page=20",
         "issues": "issues?state=open&per_page=50",
+        "mainFailures": "actions/runs?branch=main&event=push&status=failure&per_page=30",
         "runs": "actions/runs?per_page=20",
         "releases": "releases?per_page=10"
     ]
@@ -48,7 +49,7 @@ final class GitHubDesk {
             throw OperatorFailure(response.status == 401 ? "github_token" : "github_unavailable")
         }
         let payload = try JSONSerialization.jsonObject(with: response.data)
-        let list = section == "runs" ? (payload as? [String: Any])?["workflow_runs"] : payload
+        let list = (section == "runs" || section == "mainFailures") ? (payload as? [String: Any])?["workflow_runs"] : payload
         guard let rows = list as? [[String: Any]] else { throw OperatorFailure("invalid_response") }
         return ["rows": rows.compactMap { row -> [String: String]? in
             if section == "issues" && row["pull_request"] != nil { return nil }

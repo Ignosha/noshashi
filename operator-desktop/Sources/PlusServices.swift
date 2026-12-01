@@ -16,6 +16,7 @@ final class PlusServices {
         "brief-done", "show-main-window", "ai-config-get", "ai-config-set", "ai-chat", "web-search", "web-read",
         "update-status", "update-check", "update-install",
         "coder-matches-run", "github-config", "github-configure", "github-page",
+        "watch-status", "watch-enable", "watch-account",
         "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
         "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
@@ -104,6 +105,9 @@ final class PlusServices {
         case "github-config": return GitHubDesk.shared.config()
         case "github-configure": return try GitHubDesk.shared.configure()
         case "github-page": return try await GitHubDesk.shared.page(p)
+        case "watch-status": return WatchDesk.shared.status()
+        case "watch-enable": return try await WatchDesk.shared.enable(p["enabled"] as? Bool == true)
+        case "watch-account": return try WatchDesk.shared.account(p)
         case "revenue-history": return RevenueBook.shared.history()
         case "revenue-record": return try RevenueBook.shared.record(p)
         case "stripe-config-get": return RevenueBook.shared.config()
