@@ -24,6 +24,7 @@ import { awaitingReplies } from "./brief";
 import { PROVIDERS } from "./agent";
 import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./components/Sections";
 import { Palette } from "./components/Palette";
+import { OutreachBoard } from "./components/OutreachBoard";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -149,6 +150,7 @@ function Plus() {
             createPortal(
               <>
                 <LeadsLedger />
+                <OutreachBoard />
                 <NewsSection />
                 <CoderSection />
                 <Accounts />

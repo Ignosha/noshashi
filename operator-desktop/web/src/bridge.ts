@@ -10,6 +10,9 @@
  */
 
 export const PLUS_ACTIONS = [
+  "outreach-read",
+  "outreach-choose",
+  "outreach-record",
   "revenue-history",
   "revenue-record",
   "stripe-config-get",
@@ -149,6 +152,8 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  outreach_file: "Choose a readable private contacts.csv under 2 MB.",
+  outreach_history: "This draft or follow-up is already recorded or not due.",
   stripe_not_connected: "Add a read-only Stripe key in Voice & accounts.",
   stripe_key_invalid: "That isn’t a valid restricted Stripe key (rk_live_… or rk_test_…).",
   stripe_key_secret: "That is a full secret key. Use a restricted key with Subscriptions set to Read.",
