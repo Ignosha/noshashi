@@ -385,6 +385,7 @@ final class OperatorApplicationDelegate: NSObject, NSApplicationDelegate, NSWind
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        FounderDigest.shared.start()
         guard let pageURL = Bundle.main.url(forResource: "index", withExtension: "html"),
               let menubarURL = Bundle.main.url(forResource: "menubar", withExtension: "html"),
               let resources = Bundle.main.resourceURL else {

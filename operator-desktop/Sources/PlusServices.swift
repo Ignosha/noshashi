@@ -15,6 +15,7 @@ final class PlusServices {
         "feed-news", "feed-updates", "open-link", "speak", "speak-stop", "listen-start", "listen-stop", "prefs-get", "prefs-set",
         "brief-done", "show-main-window", "ai-config-get", "ai-config-set", "ai-chat", "web-search", "web-read",
         "update-status", "update-check", "update-install",
+        "digest-status", "digest-enable", "digest-build", "digest-connect", "digest-add",
         "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
         "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
@@ -99,6 +100,13 @@ final class PlusServices {
             return prefs()
         case "brief-done": lastBrief = Date(); return ["ok": true]
         case "show-main-window": showMainWindow(); return ["shown": true]
+        case "digest-status": return FounderDigest.shared.status()
+        case "digest-enable": return FounderDigest.shared.setEnabled(p["enabled"] as? Bool == true)
+        case "digest-build": return await FounderDigest.shared.generate()
+        case "digest-connect":
+            try await FounderDigest.shared.connect(p["kind"] as? String == "event" ? .event : .reminder)
+            return await FounderDigest.shared.generate()
+        case "digest-add": return try await FounderDigest.shared.add(p)
         case "revenue-history": return RevenueBook.shared.history()
         case "revenue-record": return try RevenueBook.shared.record(p)
         case "stripe-config-get": return RevenueBook.shared.config()

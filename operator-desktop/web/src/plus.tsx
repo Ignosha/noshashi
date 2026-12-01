@@ -24,6 +24,7 @@ import { awaitingReplies } from "./brief";
 import { PROVIDERS } from "./agent";
 import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./components/Sections";
 import { Palette } from "./components/Palette";
+import { WeeklyDigest } from "./components/WeeklyDigest";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -151,6 +152,7 @@ function Plus() {
                 <LeadsLedger />
                 <NewsSection />
                 <CoderSection />
+                <WeeklyDigest />
                 <Accounts />
               </>,
               sections
