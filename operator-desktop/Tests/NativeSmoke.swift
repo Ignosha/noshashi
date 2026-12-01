@@ -100,6 +100,42 @@ enum NativeSmoke {
             try require(PlusPolicy.validSHA256(PlusPolicy.sha256Hex(Data())) && !PlusPolicy.validSHA256("XYZ"))
             try require(PlusPolicy.codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
             try require(PlusPolicy.query([("q", "a+b c&d")]) == "q=a%2Bb%20c%26d")
+            // Built-in Google client: used only when both values are well formed.
+            let goodID = "123456789012-abcdefghijklmnop0123456789abcdef.apps.googleusercontent.com"
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": goodID, "NOSHASHIGoogleClientSecret": "GOCSPX-abcdefghijklmnop"])?.id == goodID)
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": goodID]) == nil)
+            try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": "evil.example", "NOSHASHIGoogleClientSecret": "GOCSPX-abcdefghijklmnop"]) == nil)
+            try require(PlusPolicy.builtInGoogleClient(nil) == nil)
+            // Stripe: restricted keys only, never a full secret key.
+            try require(PlusPolicy.validRestrictedStripeKey("rk_live_" + String(repeating: "a", count: 24)))
+            try require(PlusPolicy.validRestrictedStripeKey("rk_test_" + String(repeating: "B9", count: 12)))
+            for bad in ["sk_live_" + String(repeating: "a", count: 24), "pk_live_" + String(repeating: "a", count: 24), "rk_live_short", "rk_live_" + String(repeating: "a", count: 24) + "\n", ""] {
+                try require(!PlusPolicy.validRestrictedStripeKey(bad))
+            }
+            try require(PlusPolicy.validStripeID("sub_1ABCdef234") && !PlusPolicy.validStripeID("cus_123456") && !PlusPolicy.validStripeID("sub_1&x=y"))
+            try require(PlusPolicy.validISODate("2026-12-01T08:00:00Z") && PlusPolicy.validISODate("2026-12-01T08:00:00.123Z") && !PlusPolicy.validISODate("yesterday"))
+            // Coder: paths stay inside the chosen folder, through symlinks; never inside .git.
+            let fm = FileManager.default
+            let sandbox = fm.temporaryDirectory.appendingPathComponent("operator-coder-\(UUID().uuidString)", isDirectory: true)
+            let project = sandbox.appendingPathComponent("project", isDirectory: true)
+            try fm.createDirectory(at: project.appendingPathComponent("src"), withIntermediateDirectories: true)
+            try fm.createDirectory(at: project.appendingPathComponent(".git"), withIntermediateDirectories: true)
+            try fm.createSymbolicLink(at: project.appendingPathComponent("escape"), withDestinationURL: sandbox)
+            defer { try? fm.removeItem(at: sandbox) }
+            let root = project.path
+            try require(PlusPolicy.coderPath(root: root, relative: "src/app.ts") != nil)
+            try require(PlusPolicy.coderPath(root: root, relative: "new/dir/file.swift") != nil)
+            try require(PlusPolicy.coderPath(root: root, relative: "") != nil)
+            for bad in ["../outside.txt", "src/../../outside.txt", "/etc/passwd", "~/x", "escape/project-sibling.txt", "escape", "src/\nx", "new/../../x"] {
+                try require(PlusPolicy.coderPath(root: root, relative: bad) == nil)
+            }
+            try require(PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: "src/app.ts")!, root: root))
+            try require(!PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: ".git/config")!, root: root))
+            try require(!PlusPolicy.coderWritable(PlusPolicy.coderPath(root: root, relative: "")!, root: root))
+            try require(PlusPolicy.occurrences(of: "ab", in: "abcab") == 2 && PlusPolicy.occurrences(of: "zz", in: "abc") == 0)
+            let long = String(repeating: "a", count: 1000) + "END"
+            let clipped = PlusPolicy.clip(long, max: 100)
+            try require(clipped.count < 200 && clipped.hasSuffix("END") && clipped.contains("characters cut"))
             print("Native self-test passed (\(checks) checks; no real Keychain or network access)")
             return 0
         } catch {

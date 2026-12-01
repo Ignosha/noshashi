@@ -45,12 +45,88 @@ enum PlusPolicy {
     static let updateHosts: Set<String> = ["api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "github-releases.githubusercontent.com"]
     static let maxUpdateBytes = 80 * 1_048_576
 
+    // Coder
+    static let coderSkipDirs: Set<String> = [".git", "node_modules", ".build", "build", "dist", "DerivedData", ".next", "target", "Pods", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".gradle", "vendor"]
+    static let coderMaxRead = 300_000
+    static let coderMaxOutput = 60_000
+
+    /// A path the Coder may touch: relative, inside the chosen folder after
+    /// every symlink is resolved, including in the parts that do not exist yet.
+    static func coderPath(root: String, relative: String) -> URL? {
+        guard relative.utf8.count <= 1024, relative.isEmpty || singleLine(relative), !relative.hasPrefix("/"), !relative.hasPrefix("~") else { return nil }
+        let base = URL(fileURLWithPath: root, isDirectory: true).standardizedFileURL.resolvingSymlinksInPath()
+        var existing = relative.isEmpty ? base : base.appendingPathComponent(relative).standardizedFileURL
+        var missing: [String] = []
+        let fm = FileManager.default
+        while !fm.fileExists(atPath: existing.path) && existing.pathComponents.count > 1 {
+            missing.insert(existing.lastPathComponent, at: 0)
+            existing.deleteLastPathComponent()
+        }
+        var target = existing.resolvingSymlinksInPath()
+        for part in missing {
+            guard part != ".." && part != "." else { return nil }
+            target.appendPathComponent(part)
+        }
+        let b = base.path
+        guard target.path == b || target.path.hasPrefix(b.hasSuffix("/") ? b : b + "/") else { return nil }
+        return target
+    }
+
+    /// Writable: inside the folder and never inside a .git directory.
+    static func coderWritable(_ url: URL, root: String) -> Bool {
+        let base = URL(fileURLWithPath: root, isDirectory: true).standardizedFileURL.resolvingSymlinksInPath().path
+        guard url.path != base else { return false }
+        return !url.path.dropFirst(base.count).split(separator: "/").contains(".git")
+    }
+
+    /// Non-overlapping occurrences of `needle` (by Unicode scalars, as replacement uses).
+    static func occurrences(of needle: String, in text: String) -> Int {
+        guard !needle.isEmpty else { return 0 }
+        return text.components(separatedBy: needle).count - 1
+    }
+
+    /// Long output keeps its head and its tail, where errors and summaries are.
+    static func clip(_ text: String, max: Int) -> String {
+        guard text.count > max else { return text }
+        let head = text.prefix(max * 2 / 5)
+        let tail = text.suffix(max * 3 / 5)
+        return "\(head)\n… [\(text.count - head.count - tail.count) characters cut] …\n\(tail)"
+    }
+
+    // Stripe (read-only, restricted keys only)
+    static let stripeSubscriptionsURL = "https://api.stripe.com/v1/subscriptions"
+
+    /// Only restricted keys: a full secret key (sk_) could change the account.
+    static func validRestrictedStripeKey(_ value: String) -> Bool {
+        return singleLine(value) && value.range(of: #"^rk_(live|test)_[A-Za-z0-9]{20,200}$"#, options: .regularExpression) != nil
+    }
+
+    static func validStripeID(_ value: String) -> Bool {
+        return singleLine(value) && value.range(of: #"^sub_[A-Za-z0-9]{6,80}$"#, options: .regularExpression) != nil
+    }
+
+    static func validISODate(_ value: String) -> Bool {
+        guard singleLine(value), value.utf8.count <= 40 else { return false }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: value) != nil || ISO8601DateFormatter().date(from: value) != nil
+    }
+
     // MARK: Validation
 
     /// ICU's "$" also matches before a final newline, so every pattern
     /// check first refuses control characters outright.
     static func singleLine(_ value: String) -> Bool {
         return !value.unicodeScalars.contains { $0.value < 32 || $0.value == 127 }
+    }
+
+    /// The OAuth client stamped into Info.plist at build time, if one was:
+    /// it makes sign-in one click. Google treats a desktop app's client
+    /// secret as not confidential; PKCE protects the exchange.
+    static func builtInGoogleClient(_ info: [String: Any]?) -> (id: String, secret: String)? {
+        guard let id = info?["NOSHASHIGoogleClientID"] as? String, let secret = info?["NOSHASHIGoogleClientSecret"] as? String,
+              validClientID(id), validSecret(secret) else { return nil }
+        return (id, secret)
     }
 
     static func validClientID(_ value: String) -> Bool {

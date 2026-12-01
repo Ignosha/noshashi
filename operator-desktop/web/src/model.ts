@@ -74,7 +74,7 @@ export const STAGE_CODES: Record<StageId, string> = {
 export type Stage = { id: StageId; name: string; count: number };
 export type Task = { title: string; kind: string; kindLabel: string; guidance: string; url: string | null; host: string | null; detail: string };
 export type Source = { id: string; name: string; reading: string; tone: "" | "warning" | "error"; lastSuccess: string | null };
-export type Revenue = { value: string | null; state: string; observedAt: string | null };
+export type Revenue = { value: string | null; amount: number | null; state: string; observedAt: string | null };
 export type Desk = {
   observedAt: string | null;
   pendingApprovals: number | null;
@@ -124,8 +124,10 @@ function readRevenue(raw: unknown): Revenue {
   const status = typeof r.status === "string" ? r.status : "";
   const observed = validDate(r.observedAt) ? (r.observedAt as string) : null;
   const fresh = r.connected === true && (status === "fresh_manual_snapshot" || status === "fresh_runtime_snapshot") && r.stale !== true && observed !== null;
+  const value = fresh ? money(r.verifiedMonthlyRevenue) : null;
   return {
-    value: fresh ? money(r.verifiedMonthlyRevenue) : null,
+    value,
+    amount: value ? Number(r.verifiedMonthlyRevenue) : null,
     state: REVENUE_STATES[status] ?? "A current Stripe reading is unavailable.",
     observedAt: observed,
   };

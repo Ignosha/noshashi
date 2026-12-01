@@ -11,10 +11,12 @@ final class PlusServices {
     static let shared = PlusServices()
 
     nonisolated static let actions: Set<String> = [
-        "google-status", "google-connect", "google-disconnect", "calendar-today", "gmail-outreach", "gmail-message", "gmail-draft",
+        "google-status", "google-connect", "google-signin", "google-disconnect", "calendar-today", "gmail-outreach", "gmail-message", "gmail-draft",
         "feed-news", "feed-updates", "open-link", "speak", "speak-stop", "listen-start", "listen-stop", "prefs-get", "prefs-set",
         "brief-done", "show-main-window", "ai-config-get", "ai-config-set", "ai-chat", "web-search", "web-read",
         "update-status", "update-check", "update-install",
+        "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
+        "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
 
     /// Pages that receive events, each with the document it must be showing.
@@ -62,6 +64,10 @@ final class PlusServices {
                                                                 secret: (p["clientSecret"] as? String ?? "").trimmingCharacters(in: .whitespaces))
             broadcast(["type": "google", "connected": true])
             return result
+        case "google-signin":
+            let result = try await GoogleAccount.shared.signIn()
+            broadcast(["type": "google", "connected": true])
+            return result
         case "google-disconnect":
             GoogleAccount.shared.disconnect()
             broadcast(["type": "google", "connected": false])
@@ -93,6 +99,21 @@ final class PlusServices {
             return prefs()
         case "brief-done": lastBrief = Date(); return ["ok": true]
         case "show-main-window": showMainWindow(); return ["shown": true]
+        case "revenue-history": return RevenueBook.shared.history()
+        case "revenue-record": return try RevenueBook.shared.record(p)
+        case "stripe-config-get": return RevenueBook.shared.config()
+        case "stripe-config-set": return try RevenueBook.shared.setKey(p)
+        case "stripe-metrics": return try await RevenueBook.shared.metrics()
+        case "coder-status": return Coder.shared.status()
+        case "coder-open": return Coder.shared.open()
+        case "coder-close": return Coder.shared.close()
+        case "coder-list": return try Coder.shared.list(p)
+        case "coder-read": return try Coder.shared.read(p)
+        case "coder-search": return try Coder.shared.search(p)
+        case "coder-write": return try Coder.shared.write(p)
+        case "coder-edit": return try Coder.shared.edit(p)
+        case "coder-run": return try await Coder.shared.run(p)
+        case "coder-diff": return try await Coder.shared.diff()
         case "ai-config-get": return aiConfig()
         case "ai-config-set": return try setAIConfig(p)
         case "ai-chat": return try await aiChat(p)
@@ -177,11 +198,14 @@ final class PlusServices {
         guard let provider = p["provider"] as? String, let endpoint = PlusPolicy.aiEndpoints[provider].flatMap(URL.init(string:)),
               provider == UserDefaults.standard.string(forKey: "aiProvider"),
               let model = p["model"] as? String, PlusPolicy.validModel(model),
-              let messages = p["messages"] as? [[String: Any]], !messages.isEmpty, messages.count <= 80 else { throw OperatorFailure("ai_not_configured") }
-        var body: [String: Any] = ["model": model, "messages": messages, "temperature": 0.3, "max_tokens": 1200]
+              let messages = p["messages"] as? [[String: Any]], !messages.isEmpty, messages.count <= 240 else { throw OperatorFailure("ai_not_configured") }
+        // The Coder asks for longer answers (whole functions, patches) and a cooler temperature.
+        let maxTokens = min(max(p["maxTokens"] as? Int ?? 1200, 256), 4096)
+        let temperature = min(max(p["temperature"] as? Double ?? 0.3, 0), 1)
+        var body: [String: Any] = ["model": model, "messages": messages, "temperature": temperature, "max_tokens": maxTokens]
         if let tools = p["tools"] as? [[String: Any]], !tools.isEmpty, tools.count <= 30 { body["tools"] = tools; body["tool_choice"] = "auto" }
         let data = try JSON.data(body)
-        guard data.count <= 400_000 else { throw OperatorFailure("ai_invalid_response") }
+        guard data.count <= 1_500_000 else { throw OperatorFailure("ai_invalid_response") }
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.httpBody = data
