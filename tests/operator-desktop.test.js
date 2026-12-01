@@ -234,3 +234,39 @@ describe("the Coder", () => {
     expect(compact(msgs.slice(0, 4), 1_000_000)).toEqual(msgs.slice(0, 4));
   });
 });
+
+import { forecast, progress, readReadings, TARGET } from "../operator-desktop/web/src/revenue.ts";
+
+describe("revenue targets", () => {
+  const day = (n) => new Date(Date.UTC(2026, 10, 1 + n));
+  it("reads the desk's Stripe run rate as a number alongside the formatted value", () => {
+    const desk = readDesk({ dashboard: { observedAt: "2026-12-01T08:00:00Z", stages: [], revenue: { connected: true, status: "fresh_runtime_snapshot", stale: false, observedAt: "2026-12-01T08:00:00Z", verifiedMonthlyRevenue: "1250.00" } }, tasks: [] });
+    expect(desk.revenue.amount).toBe(1250);
+    const stale = readDesk({ dashboard: { revenue: { connected: true, status: "fresh_runtime_snapshot", stale: true, observedAt: "2026-12-01T08:00:00Z", verifiedMonthlyRevenue: "1250.00" } }, tasks: [] });
+    expect(stale.revenue.amount).toBeNull();
+  });
+
+  it("measures progress against the $100,000 planning target", () => {
+    expect(TARGET).toBe(100000);
+    expect(progress(25000)).toBe(0.25);
+    expect(progress(250000)).toBe(1);
+    expect(progress(null)).toBeNull();
+  });
+
+  it("projects only from real readings a week apart, and says so when it cannot", () => {
+    expect(forecast([])).toEqual({ kind: "too-few", needDays: 7 });
+    expect(forecast([{ at: day(0), value: 1000 }, { at: day(3), value: 1100 }])).toEqual({ kind: "too-few", needDays: 4 });
+    expect(forecast([{ at: day(0), value: 2000 }, { at: day(10), value: 1500 }]).kind).toBe("flat");
+    expect(forecast([{ at: day(0), value: 120000 }]).kind).toBe("reached");
+    const f = forecast([{ at: day(0), value: 1000 }, { at: day(10), value: 2000 }], 100000, day(10));
+    expect(f.kind).toBe("days");
+    expect(f.days).toBe(980); // $98,000 left at $100 a day
+    expect(Math.round(f.perMonth)).toBe(3044);
+  });
+
+  it("keeps only well-formed readings, oldest first", () => {
+    const r = readReadings({ readings: [{ at: "2026-11-05T00:00:00Z", value: 2 }, { at: "nope", value: 1 }, { at: "2026-11-01T00:00:00Z", value: 1 }, { at: "2026-11-03T00:00:00Z", value: -5 }] });
+    expect(r.map((x) => x.value)).toEqual([1, 2]);
+    expect(readReadings(null)).toEqual([]);
+  });
+});

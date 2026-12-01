@@ -391,3 +391,30 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .xrpl-health li{display:flex;align-items:center;gap:7px}
 .status-dot.is-nogo{background:var(--nogo)}
 @media (max-width:1080px){.xrpl-stats{grid-template-columns:repeat(3,auto)}}
+
+/* ── Revenue target ───────────────────────────────────────────── */
+.ai-card,.card + .card{margin-top:14px}
+.revenue{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.revenue-main{display:flex;align-items:center;gap:20px}
+.goal-ring{width:128px;height:128px;flex-shrink:0}
+.goal-track{fill:none;stroke:var(--fill-press);stroke-width:11}
+.goal-fill{fill:none;stroke-width:11;stroke-linecap:round}
+.goal-pct{font:700 24px var(--font-display);fill:var(--text);letter-spacing:-.02em}
+.goal-sub{font:500 10.5px var(--font);fill:var(--text-2)}
+.revenue-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.revenue-gap{font-size:13.5px;font-weight:600;margin-top:4px}
+.revenue-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mini-label{font:600 11px/1 var(--font);color:var(--text-2);margin-top:4px}
+.trend{width:100%;height:70px;display:block}
+.trend-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.movement-bars{display:flex;align-items:flex-end;gap:10px;height:72px}
+.movement-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.movement-pair{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.mv-new,.mv-cancel{display:block;width:40%;max-width:14px;height:100%;border-radius:3px 3px 1px 1px;transform-origin:bottom}
+.mv-new{background:var(--accent)}
+.mv-cancel{background:var(--nogo);opacity:.75}
+.movement-month{font-size:10.5px;color:var(--text-3)}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 0;vertical-align:baseline}
+.legend-dot.is-new{background:var(--accent)}
+.legend-dot.is-cancel{background:var(--nogo);margin-left:8px}
+@media (max-width:1080px){.revenue{grid-template-columns:1fr}}

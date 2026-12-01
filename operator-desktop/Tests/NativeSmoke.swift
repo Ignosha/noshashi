@@ -106,6 +106,14 @@ enum NativeSmoke {
             try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": goodID]) == nil)
             try require(PlusPolicy.builtInGoogleClient(["NOSHASHIGoogleClientID": "evil.example", "NOSHASHIGoogleClientSecret": "GOCSPX-abcdefghijklmnop"]) == nil)
             try require(PlusPolicy.builtInGoogleClient(nil) == nil)
+            // Stripe: restricted keys only, never a full secret key.
+            try require(PlusPolicy.validRestrictedStripeKey("rk_live_" + String(repeating: "a", count: 24)))
+            try require(PlusPolicy.validRestrictedStripeKey("rk_test_" + String(repeating: "B9", count: 12)))
+            for bad in ["sk_live_" + String(repeating: "a", count: 24), "pk_live_" + String(repeating: "a", count: 24), "rk_live_short", "rk_live_" + String(repeating: "a", count: 24) + "\n", ""] {
+                try require(!PlusPolicy.validRestrictedStripeKey(bad))
+            }
+            try require(PlusPolicy.validStripeID("sub_1ABCdef234") && !PlusPolicy.validStripeID("cus_123456") && !PlusPolicy.validStripeID("sub_1&x=y"))
+            try require(PlusPolicy.validISODate("2026-12-01T08:00:00Z") && PlusPolicy.validISODate("2026-12-01T08:00:00.123Z") && !PlusPolicy.validISODate("yesterday"))
             // Coder: paths stay inside the chosen folder, through symlinks; never inside .git.
             let fm = FileManager.default
             let sandbox = fm.temporaryDirectory.appendingPathComponent("operator-coder-\(UUID().uuidString)", isDirectory: true)

@@ -10,6 +10,11 @@
  */
 
 export const PLUS_ACTIONS = [
+  "revenue-history",
+  "revenue-record",
+  "stripe-config-get",
+  "stripe-config-set",
+  "stripe-metrics",
   "coder-status",
   "coder-open",
   "coder-close",
@@ -144,6 +149,12 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  stripe_not_connected: "Add a read-only Stripe key in Voice & accounts.",
+  stripe_key_invalid: "That isn’t a valid restricted Stripe key (rk_live_… or rk_test_…).",
+  stripe_key_secret: "That is a full secret key. Use a restricted key with Subscriptions set to Read.",
+  stripe_key_scope: "The key can’t read subscriptions. Set Subscriptions to Read on the restricted key.",
+  stripe_rate_limited: "Stripe is rate limiting requests. Try again in a minute.",
+  stripe_unavailable: "Stripe did not answer.",
   coder_no_folder: "Open a project folder for the Coder first.",
   coder_path_denied: "That path is outside the project folder, or inside .git.",
   coder_not_found: "That file or folder doesn’t exist in the project.",

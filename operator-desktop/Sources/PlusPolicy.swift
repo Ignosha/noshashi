@@ -93,6 +93,25 @@ enum PlusPolicy {
         return "\(head)\n… [\(text.count - head.count - tail.count) characters cut] …\n\(tail)"
     }
 
+    // Stripe (read-only, restricted keys only)
+    static let stripeSubscriptionsURL = "https://api.stripe.com/v1/subscriptions"
+
+    /// Only restricted keys: a full secret key (sk_) could change the account.
+    static func validRestrictedStripeKey(_ value: String) -> Bool {
+        return singleLine(value) && value.range(of: #"^rk_(live|test)_[A-Za-z0-9]{20,200}$"#, options: .regularExpression) != nil
+    }
+
+    static func validStripeID(_ value: String) -> Bool {
+        return singleLine(value) && value.range(of: #"^sub_[A-Za-z0-9]{6,80}$"#, options: .regularExpression) != nil
+    }
+
+    static func validISODate(_ value: String) -> Bool {
+        guard singleLine(value), value.utf8.count <= 40 else { return false }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: value) != nil || ISO8601DateFormatter().date(from: value) != nil
+    }
+
     // MARK: Validation
 
     /// ICU's "$" also matches before a final newline, so every pattern

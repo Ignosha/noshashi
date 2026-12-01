@@ -24,6 +24,7 @@ import { PipelineBar } from "./Pipeline";
 import { Approvals, Composer, Conversation } from "./Voice";
 import { Icon, type IconName } from "./Icon";
 import { XrplLive } from "./XrplLive";
+import { RevenueTargets, StripeKeyCard } from "./Revenue";
 
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -246,6 +247,9 @@ export function Today() {
         </DayCard>
         <DayCard icon="box" title="What shipped">
           <Shipped />
+        </DayCard>
+        <DayCard icon="card" title="Revenue target" className="span-3">
+          <RevenueTargets />
         </DayCard>
         <DayCard icon="globe" title="XRP Ledger · live" className="span-3">
           <XrplLive native={s.native} />
@@ -525,6 +529,7 @@ export function Accounts() {
           </div>
         </article>
       </div>
+      <StripeKeyCard />
       <AiSettings />
     </section>
   );
