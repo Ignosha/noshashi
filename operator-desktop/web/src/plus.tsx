@@ -29,6 +29,7 @@ import { Watchlist } from "./components/Watchlist";
 import { Workers } from "./components/Workers";
 import { OutreachBoard } from "./components/OutreachBoard";
 import { WeeklyDigest } from "./components/WeeklyDigest";
+import { Memory } from "./components/Memory";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -163,6 +164,7 @@ function Plus() {
                 <Watchlist />
                 <WeeklyDigest />
                 <Accounts />
+                <Memory />
               </>,
               sections
             )}
