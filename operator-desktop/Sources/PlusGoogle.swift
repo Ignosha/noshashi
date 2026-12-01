@@ -189,7 +189,13 @@ final class GoogleAccount {
         let events = (object["items"] as? [[String: Any]] ?? []).prefix(25).map { item -> [String: Any] in
             var out: [String: Any] = [:]
             for key in keep { if let v = item[key] { out[key] = v } }
-            // Only how many attend, never who.
+            let participants = item["attendees"] as? [[String: Any]] ?? []
+            out["guests"] = participants.prefix(50).compactMap { guest -> String? in
+                guard guest["self"] as? Bool != true, guest["resource"] as? Bool != true,
+                      guest["responseStatus"] as? String != "declined", let email = guest["email"] as? String,
+                      PlusPolicy.validEmail(email) else { return nil }
+                return email.lowercased()
+            }
             out["attendees"] = Array(repeating: 0, count: min((item["attendees"] as? [Any])?.count ?? 0, 999))
             return out
         }
