@@ -15,7 +15,8 @@
 # never a stale website. It skips only when EVERY changed file is known
 # not to reach the site. The site build (scripts/build-site.mjs) reads
 # templates/, site/, api/, docs/api/, CHANGELOG.md, SECURITY.md and three
-# JSON files under src/lib, and none of those is on the list. Anything
+# JSON files under src/lib. Browser builds also import shared components and
+# TypeScript under src/lib. Changes to shared sources must rebuild the site. Anything
 # unlisted, or a diff that cannot be computed, builds.
 
 base="${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}"
@@ -25,7 +26,7 @@ changed=$(git diff --name-only "$base" HEAD 2>/dev/null) || exit 1
 # or a manual redeploy): always build it.
 [ -z "$changed" ] && exit 1
 
-app_only='^(\.claude/|outreach/|src-tauri/|src/components/|src/App\.tsx$|src/main\.tsx$|src/lib/.*\.tsx?$|src/.*__tests__/|tests/|\.github/|supabase/|frontend/|backend/|index\.html$|vite\.config\.mts$|vite\.noshx\.ts$|docs/IOS\.md$|HANDOFF\.md$|scripts/i18n-wip/|scripts/learn-videos/|scripts/noshx-model/|deploy/app-preview/|scripts/ad/)'
+app_only='^(\.claude/|outreach/|src-tauri/|src/App\.tsx$|src/main\.tsx$|src/.*__tests__/|tests/|\.github/|supabase/|frontend/|backend/|index\.html$|vite\.config\.mts$|vite\.noshx\.ts$|docs/IOS\.md$|HANDOFF\.md$|scripts/i18n-wip/|scripts/learn-videos/|scripts/noshx-model/|deploy/app-preview/|scripts/ad/)'
 
 if printf '%s\n' "$changed" | grep -qvE "$app_only"; then
   exit 1

@@ -26,6 +26,26 @@ describe("the website's Content-Security-Policy", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
   });
+  it('explicitly permits newsroom players on both root spellings while isolating risk tools', () => {
+    const rules = JSON.parse(readFileSync('vercel.json', 'utf8')).headers;
+    // Vercel's named optional wildcard did not match /intelligence/ in production.
+    for (const source of ['/intelligence', '/intelligence/(.*)']) {
+      const rule = rules.find(r => r.source === source);
+      expect(rule).toBeDefined();
+      expect(rule.headers.find(h => h.key === 'Content-Security-Policy').value).toBe(`${csp}; frame-src https://www.youtube-nocookie.com`);
+    }
+    expect(csp).not.toContain('youtube');
+  });
+});
+
+describe("the Academy course's policy", () => {
+  it("loads local caption blobs without loosening script or framing restrictions", () => {
+    const rules = JSON.parse(readFileSync("vercel.json", "utf8")).headers;
+    const course = rules.find(h => h.source === "/academy/app/(.*)").headers.find(h => h.key === "Content-Security-Policy").value;
+    expect(course).toBe(`${csp}; media-src 'self' blob:`);
+    expect(rules.findIndex(h => h.source === "/academy/app/(.*)")).toBeGreaterThan(rules.findIndex(h => h.source === "/(.*)"));
+    expect(rules.findIndex(h => h.source === "/academy/app/(.*)")).toBeLessThan(rules.findIndex(h => h.source === "/academy/app/workstation/(.*)"));
+  });
 });
 
 describe("the Academy lab workstation's policy", () => {

@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="dark light">
 <title>Pricing — NOSHASHI</title>
 <meta name="description" content="Free for a single address. $749/month for a desk. $4,000/month for a regulated institution. Compliance state and exit liquidity read from the same validated ledger, in the same second.">
-<link rel="canonical" href="https://noshashi.app/pricing/">
+<link rel="canonical" href="https://www.noshashi.app/pricing/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://noshashi.app/pricing/">
+<meta property="og:url" content="https://www.noshashi.app/pricing/">
 <meta property="og:title" content="NOSHASHI — Pricing">
 <meta property="og:description" content="Two questions, one answer, one ledger read. Free, Pro at $749/month, Institutional at $4,000/month.">
 <meta name="twitter:card" content="summary_large_image">
@@ -107,7 +107,7 @@
      columns — the comparison is genuinely three-way — but changes what
      a column *is*: a bezel plate, a machined edge, a spec list on
      hairlines, and corner ticks doing the job the 10px radius did. */
-  .price{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);align-items:stretch}
+  .price{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:stretch}
   .tier{display:flex;flex-direction:column;position:relative}
   .tier.focus{border-color:color-mix(in srgb,var(--brand) 50%,var(--rule))}
   .tier .body{padding:18px 16px 16px;display:flex;flex-direction:column;flex:1}
@@ -184,13 +184,17 @@
   @media (max-width:1180px){ .nav-links{gap:15px} .nav-links a{font-size:11.5px} }
   @media (max-width:1010px){ .nav-links{gap:11px} .nav-links a{font-size:11px} .nav-links a.btn{padding:8px 12px} }
   /* Must match the menu breakpoint in /assets/modules.css. */
-  @media (max-width:760px){ .nav-links a:not(.btn){display:none} }
+  /* Same widths as the shared header (core.css, modules.css): the page has its own header styles. */
+  @media (max-width:1500px){ .nav-links a.wide{display:none} }
+  @media (max-width:1220px){ .nav-links a.optional{display:none} }
+  @media (max-width:1050px){ .nav-links a:not(.btn){display:none} }
   @media (max-width:900px){
     .price,.trust{grid-template-columns:1fr}
     .hero{padding:56px 0 32px}
     section{padding:44px 0}
   }
   @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+</style>
 <style id="noshashi-tier-comparison">
     .tier-compare{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);overflow-x:auto;background:color-mix(in srgb,var(--surface) 55%,transparent)}
     .tier-compare table{min-width:1080px;width:100%;border-collapse:collapse;table-layout:fixed}
@@ -217,9 +221,9 @@
     .tier-compare .tier-link{display:inline-flex;margin-top:8px;color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
     .tier-compare .tier-link:hover{color:var(--tele)}
     @media(max-width:760px){.tier-compare{margin-right:calc((100vw - var(--shell))/2 * -1);margin-left:calc((100vw - var(--shell))/2 * -1);padding-left:4vw;padding-right:4vw}.tier-compare th,.tier-compare td{padding:12px 10px}}
-  </style></style>
+  </style>
 <link rel="stylesheet" href="/assets/accent.css" data-skin-last>
-</head>
+<link rel="stylesheet" href="/assets/research-refinement.css"></head>
 <body>
 
 <header>
@@ -230,13 +234,13 @@
         <span>NOSHASHI</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="/platform/">Platform</a>
-        <a href="/solutions/">Solutions</a>
-        <a href="/institutional-demo/">Demo</a>
+        <a href="/products/">Products</a>
+        <a href="/research/">Research</a>
+        <a href="/console/">Console</a>
+        <a href="/developers/" class="optional">Developers</a>
         <a href="/#public" class="optional">Free tools</a>
-        <a href="/resources/">Resources</a>
         <a href="/pricing/" aria-current="page">Pricing</a>
-        <a href="/about/" class="optional">About</a>
+        <a href="/about/" class="optional wide">Company</a>
         <a class="btn ghost" href="/contact/?topic=institutions">Request a demo</a>
         <a class="btn" href="/app/">Open workspace</a>
       </nav>
@@ -286,14 +290,14 @@
     </div>
   </section><!-- NOSHASHI-EVALUATION-STATUS --><section class="evaluation-status" aria-label="Availability and evaluation limits">
   <div class="panel"><p class="eyebrow">BETA · CURRENT AVAILABILITY</p><p>Public issuer, payment and funded-depth tools are available without an account. Paid desktop and API capabilities are beta; Institutional, Enterprise and Strategic Infrastructure require an agreed contract and scope.</p>
-  <p>SSO, uptime SLAs with service credits and dedicated environments are planned, not offered today. No completed independent security assessment or security certification is claimed. Desktop installers are not OS code-signed or notarised; updater signatures are separate.</p>
+  <p>SSO, uptime SLAs with service credits and dedicated environments are planned, not offered today. No completed independent security assessment or security certification is claimed. The repository documents unsigned beta installers. OS code-signing and notarization of a given release require separate verification; updater signatures are separate.</p>
   <p><a href="/institutional-demo/">Try the working demo</a> · <a href="/design-partners/#apply">Request a scoped pilot</a> · <a href="/trust/">Read the trust limits</a></p></div>
 </section><!-- /NOSHASHI-EVALUATION-STATUS --><section id="plans">
     <div class="kicker-block">
       <p class="eyebrow">01 / Plans</p>
       <h2>Pick the plan that fits your team</h2>
       <p>
-        Free to try. Pro for a desk. Institutional for regulated teams. Enterprise and
+        Free to try. Developer APIs from $299/month per API. Pro for a desk. Institutional for regulated teams. Enterprise and
         Strategic for large operations. Every feature is listed in the
         <a href="#compare">comparison table</a> below.
       </p>
@@ -339,6 +343,19 @@
         </div>
       </article>
 
+      <article class="tier gauge" id="developer-apis">
+        <div class="bezel"><span class="id">API</span><span class="name">DEVELOPER APIs</span></div>
+        <div class="body">
+          <p class="fig">$299</p>
+          <p class="per">starting price per API / month</p>
+          <p class="who">Choose the workflow you want to build. Each plan is billed separately.</p>
+          <p><a href="/marketplace/#plans"><strong>Scan a wallet fleet</strong></a><br>
+            Rippling Exposure Starter checks up to 25 wallets per scan.</p>
+          <p><a href="/marketplace/#stablecoin-plans"><strong>Reconcile stablecoin payments</strong></a><br>
+            Stablecoin Desk Builder checks up to 25 payments per reconciliation and includes evidence reports.</p>
+        </div>
+      </article>
+
       <!-- PRO — self-serve, Stripe Checkout. -->
       <article class="tier focus gauge">
         <div class="bezel">
@@ -359,7 +376,7 @@
           <li>Multiple wallets, with alerts if an issuer freezes you</li>
           <li>Saved decisions (10,000) and your own policy rules</li>
           <li>Incident response: trace stolen funds hop by hop</li>
-          <li>5,000 API checks a month · next-business-day support</li>
+          <li>5,000 API checks a month · priority support; response scope agreed separately</li>
         </ul>
         <div class="act">
           <form class="checkout-form" action="/api/create-checkout-session" method="post">
@@ -418,8 +435,17 @@
       </article>
 
     </div>
-    <p class="terms" style="margin-top:22px">Need one report rather than a plan? The <a href="/evidence-report/">Ledger Evidence Report</a> starts at $950 for a single issuer:
-       issuer controls, who can move each wallet, and funded depth, read from validated mainnet and emailed automatically, once, quarterly or monthly.</p>
+    <article class="tier gauge" id="private-vpc">
+      <div class="bezel"><span class="name">Enterprise / Private VPC</span></div>
+      <div class="body">
+        <p class="fig">From $75,000/year</p>
+        <p class="who">Proposed annual license for a Private Compliance Node in your VPC. Start with a scoped technical evaluation.</p>
+        <p>Architecture review covers private rippled RPCs, network isolation and customer-operated storage. Custom service levels and white-label certificates are options for scoping. Availability and delivery depend on a signed agreement.</p>
+        <a class="ibtn ghost" href="/contact/?topic=institutions">Request a private deployment evaluation</a>
+      </div>
+    </article>
+    <p class="terms" style="margin-top:22px">Need one report rather than a plan? <a href="/evidence-report/">Ledger reports</a> start at $250 for an issuer's full history; the
+       Ledger Evidence Report on a single issuer is $950: issuer controls, who can move each wallet, and funded depth, read from validated mainnet and emailed automatically, once, quarterly or monthly.</p>
   </section><!-- NOSHASHI-TIER-COMPARISON -->
   <section id="compare" class="tier-comparison">
     <div class="kicker-block">
@@ -429,6 +455,7 @@
       <p>The free web tools answer individual issuer, payment and funded-depth questions and let you inspect the evidence. Free desktop checks and CSV exports remain available. Pro adds portfolios, alerts, custom policies, persistent history and 5,000 API verifications a month. Institutional adds shared controls, audit records, webhooks and 100,000 API verifications; an MSA is required. Public API endpoints remain free separately from paid Compliance API capacity.</p>
       <p>Audit exports use SHA-256 digests. They detect changes against the recorded hash; they are not digital signatures, publisher authentication or independent verification of ledger proofs.</p>
     </div>
+    <div class="rf-plan-guide"><p class="ed-kicker">Plan selection / retain the detailed specification below</p><h3>Start with the review you need.</h3><div class="rf-table-wrap" role="region" aria-label="Plan selection guide" tabindex="0"><table class="rf-table"><caption>Prices and allowances remain in the existing comparison below. A commercial entitlement is not proof that a planned capability is available.</caption><thead><tr><th scope="col">Plan</th><th scope="col">Evaluation focus</th><th scope="col">Access route</th></tr></thead><tbody><tr><th scope="row">Free</th><td>Individual public investigations; local desktop checks and CSV exports</td><td><a href="/institutional-demo/">Explore Platform</a></td></tr><tr><th scope="row">Pro</th><td>Individual recurring reviews, portfolios, policies and history</td><td>Existing self-serve checkout</td></tr><tr><th scope="row">Institutional</th><td>Team review and governance requirements; MSA required</td><td><a href="/contact/?topic=institutions">Request Institutional Demo</a></td></tr><tr><th scope="row">Enterprise / Strategic</th><td>Agreed implementation, capacity and scope; review readiness first</td><td><a href="/docs/enterprise/">Review Documentation</a></td></tr></tbody></table></div></div>
     <div class="tier-compare">
       <table>
         <caption><span data-i18n="pricing.comparison.caption">Commercial, intelligence and infrastructure entitlements. Contracted scope is confirmed during architecture review; no live integration or certification is implied.</span></caption>
@@ -493,10 +520,11 @@
 <footer>
   <div class="shell foot">
     <nav class="foot-map" aria-label="Site map">
-      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
       <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
-      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a></div>
-      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guide/">Plain-language guide</a><a href="/news/">Newsroom</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
+      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
+      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guide/">Plain-language guide</a><a href="/intelligence/">Intelligence &amp; briefs</a><a href="/news/">External headlines</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
       <div class="foot-group"><p class="foot-h">Company</p><a href="/about/">About</a><a href="/design-partners/">Design partners</a><a href="/partners/">Partner programs</a><a href="/contact/">Contact</a><a href="/brief/">Product brief</a><a href="/trust/">Trust &amp; security</a><a href="/legal/">Legal &amp; accessibility</a><a href="https://github.com/Ignosha/noshashi" rel="noopener">GitHub</a></div>
     </nav>
     <p class="mono foot-legal">© 2026 NOSHASHI Labs · Read-only XRPL intelligence · No custody, no keys, no signing · Independent: not affiliated with Ripple or the XRPL Foundation. "XRP" names the asset only.</p>

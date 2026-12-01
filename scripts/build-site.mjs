@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import { renderReleaseRecord } from "../api/_lib/release-catalog.js";
+import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanGuide } from "../api/_lib/research-refinement.js";
+import { buildTerminal, TERMINAL_PAGES } from "./build-terminal.mjs";
+import { buildRLUSD, RLUSD_PAGES } from "./build-rlusd.mjs";
+import { buildStablecoins, STABLECOIN_PAGES } from "./build-stablecoins.mjs";
+import { buildNewsroom, NEWSROOM_PAGES } from "./build-newsroom.mjs";
 import { capturedView } from "../site/assets/desk-experience-core.mjs";
 /*
  * Renders the public site.
@@ -57,6 +63,9 @@ import { buildReport, REPORT_PAGES } from "./build-report.mjs";
 import { buildBrief, BRIEF_PAGES } from "./build-brief.mjs";
 import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
+import { buildProducts, PRODUCT_SALES_PAGES } from "./build-products.mjs";
+import { buildSettlementDesk, SETTLEMENT_PAGES } from "./build-settlement-desk.mjs";
+import { buildPaymentPortal, PORTAL_PAGES } from "./build-payment-portal.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = path.join(ROOT, "site");
@@ -99,6 +108,9 @@ async function buildHome({ news, market, feed, status, release }) {
   const shots = JSON.parse(await readFile(path.join(SITE, "assets/shots/manifest.json"), "utf8").catch(() => "null"));
 
   const slots = {
+    PILLARS: renderPillars(),
+    RESEARCHCASE: renderResearchCase(),
+    OPERATIONAL: renderOperationalStatus(release) + renderReleaseRecord(feed.releaseCatalog),
     ORIGIN: ORIGIN,
     HEADER: renderHeader("home"),
     FOOTER: renderFooter(),
@@ -281,10 +293,8 @@ async function buildStatus({ feed, status }) {
 
   const body = `<div class="page-head">
   <p class="eyebrow">Status &amp; mission log</p>
-  <h1>What is running, and what changed</h1>
-  <p>The board reports the systems NOSHASHI actually operates. The log below it carries every
-     release, maintenance window and incident. A release only appears once CI has produced an
-     artifact, so the log is a record of builds rather than a list of announcements.</p>
+  <h1>Recorded notices, releases and verification limits</h1>
+  <p>The board summarizes repository notices, not measured uptime. GitHub release records and historical development notes remain separate kinds of evidence; neither verifies runtime health.</p>
 </div>
 
 ${notice}
@@ -294,8 +304,7 @@ ${notice}
   <div style="margin-top:14px">
     ${renderBoard(status)}
   </div>
-  <p class="micro">The desktop application reads public XRPL nodes directly from your machine.
-     Nothing on this board can stop it working — an outage here affects this website only.</p>
+  <p class="micro">The desktop app has local and hosted workflows. Public nodes, accounts and paid services can fail independently; this notice board does not probe those dependencies.</p>
 </section>
 
 <section>
@@ -338,21 +347,21 @@ ${notice}
   await write("status/index.html", renderPage({
     title: "Status and mission log · NOSHASHI",
     description:
-      "Live operational status for noshashi.app, plus the full mission log: every release, maintenance window and incident, with the CI build behind each one.",
+      "Repository notices and release evidence for NOSHASHI. This board is not an uptime monitor or a runtime verification.",
     path: "/status/",
     current: "status",
-    body,
+    body: renderReleaseRecord(feed.releaseCatalog) + body,
     structured: [breadcrumb("Status", "/status/")],
   }));
 }
 
 /* ── /progress/ ───────────────────────────────────────────────────── */
 async function buildProgress({ feed, release, releases }) {
-  const shipped = releases.length;
+  const shipped = feed.releaseCatalog?.publishedCount ?? 0;
   const rail = renderRail([
-    { label: "CURRENT BUILD", value: release?.tag || "—", note: "Beta channel, unsigned, built by CI." },
-    { label: "RELEASES SHIPPED", value: String(shipped), note: `Since ${isoDate("2026-08-29T00:00:00Z")}, every one from a public commit.` },
-    { label: "TESTS PASSING", value: "1,200+", note: "Across the app, the API and the website. Run with npm test." },
+    { label: "CURRENT BUILD", value: release?.tag || "—", note: "Latest downloadable artifact; beta evaluation. Signing and runtime verification require separate evidence." },
+    { label: "RELEASE RECORDS", value: String(shipped), note: "Published desktop records in this source window; not independently verified builds." },
+    { label: "TEST EVIDENCE", value: "CI", note: "Inspect the exact commit’s CI results; this page does not run tests." },
     { label: "ACCOUNTS REQUIRED", value: "0", note: "Public tools and the browser workspace need no account. Organization features use hosted accounts." },
   ]);
 
@@ -459,7 +468,7 @@ async function buildProgress({ feed, release, releases }) {
       "An honest build state for NOSHASHI: shipped capabilities with the releases that prove them, work in progress, and what has not been started.",
     path: "/progress/",
     current: "progress",
-    body,
+    body: renderReleaseRecord(feed.releaseCatalog) + body,
     structured: [breadcrumb("Progress", "/progress/")],
   }));
 }
@@ -860,6 +869,31 @@ async function buildCertificate() {
     out.hidden=false;
   }
 
+  /* Multi-Purpose Tokens (XLS-33) carry their powers on each issuance,
+     not on the issuer's account, so they are read separately
+     (/api/mpt-authority) and listed after the certificate. An issuer
+     with no MPTs shows nothing here. */
+  function renderMpt(reply){
+    var list=(reply&&reply.issuances)||[];
+    if(!list.length)return;
+    var html='<div class="cert-verdict unknown" style="margin-top:14px"><p class="tag">Multi-Purpose Tokens · '+list.length+'</p>'+
+      '<p>MPTs this account has issued. Each MPT carries its own powers, fixed when it was created. '+esc(reply.key_control&&reply.key_control.summary||"")+'</p>'+
+      '<p class="cert-meta">LEDGER '+esc(String(reply.ledger_index))+'</p></div><div class="cert-checks">';
+    for(var i=0;i<list.length;i++){
+      var m=list[i];
+      var kept=m.retained_powers||[];
+      html+='<div class="cert-check"><span class="mark '+(kept.length?"warn":"pass")+'">'+(kept.length?"FINDING":"CLEAR")+'</span>'+
+        '<h3 translate="no">'+esc(m.name||m.mpt_issuance_id)+'</h3><p>';
+      for(var j=0;j<m.powers.length;j++)html+=esc(m.powers[j].means)+' ';
+      html+=(m.locked_now?'Holders are locked right now. ':'')+
+        'Issued '+esc(m.outstanding)+(m.maximum?' of a maximum '+esc(m.maximum):'')+
+        (m.transfer_fee_percent?'; transfer fee '+esc(String(m.transfer_fee_percent))+'%':'')+'.</p>'+
+        '<code translate="no">'+esc(m.mpt_issuance_id)+'</code></div>';
+    }
+    out.insertAdjacentHTML("beforeend",html+'</div>');
+    out.hidden=false;
+  }
+
   form.addEventListener("submit",function(event){
     event.preventDefault();
     var issuer=(input.value||"").trim();
@@ -880,6 +914,12 @@ async function buildCertificate() {
         render(result.body);
       })
       .catch(function(){say("Could not reach the server. Try again shortly.","bad");})
+      .then(function(){
+        return fetch("/api/mpt-authority?issuer="+encodeURIComponent(issuer))
+          .then(function(r){return r.ok?r.json():null;})
+          .then(renderMpt)
+          .catch(function(){});
+      })
       .finally(function(){button.disabled=false;});
   });
 
@@ -908,6 +948,216 @@ async function buildCertificate() {
         name: "NOSHASHI authority certificate",
         applicationCategory: "FinanceApplication",
         url: `${ORIGIN}/certificate/`,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+    ],
+    scripts: script,
+  }));
+}
+
+/* ── /stellar/ ────────────────────────────────────────────────────── */
+/*
+ * The authority certificate for Stellar issuers: the same question as
+ * /certificate/, asked of the network where tokenized funds and
+ * stablecoins such as Circle's USDC are issued. Reads Horizon through
+ * /api/stellar/authority. Same verdict wording, same CLEAR / FINDING
+ * marks, same rule that an unknown verdict renders as "not established",
+ * never as an allegation.
+ */
+async function buildStellarCertificate() {
+  const body = `<div class="page-head">
+  <p class="eyebrow">Free · no account · Stellar</p>
+  <h1>What can a Stellar issuer still do to it?</h1>
+  <p>Enter a Stellar issuing account. NOSHASHI reads it from Horizon, the Stellar network's
+     public API, and reports the authority that issuer has kept: whether it can freeze a
+     holder, whether it can claw balances back, whether it decides who may hold, and whether
+     one key can act alone.</p>
+</div>
+
+<section>
+  <form class="cert-form" id="cert-form" novalidate>
+    <div class="form-field">
+      <label for="issuer">Issuing account</label>
+      <input id="issuer" name="issuer" type="text" spellcheck="false" autocomplete="off"
+             placeholder="G…" maxlength="56" required>
+    </div>
+    <div class="form-field">
+      <label for="asset">Asset code <em style="font-style:normal;color:var(--faint)">optional</em></label>
+      <input id="asset" name="asset" type="text" spellcheck="false" autocomplete="off"
+             placeholder="USDC" maxlength="12">
+    </div>
+    <div class="cert-actions">
+      <button class="btn" type="submit" id="cert-run">Read the network</button>
+    </div>
+    <p class="form-status" id="cert-status" role="status" aria-live="polite"></p>
+  </form>
+
+  <div id="cert-out" hidden></div>
+
+  <div class="grid g2" style="margin-top:34px">
+    <div class="panel">
+      <p class="num">HOW STELLAR DIFFERS</p>
+      <p>On Stellar an issuer's powers are account flags. <strong>AUTH_REVOCABLE</strong> lets it
+         freeze a holder, <strong>AUTH_CLAWBACK_ENABLED</strong> lets it take balances back, and
+         <strong>AUTH_REQUIRED</strong> makes it approve every holder. Only
+         <strong>AUTH_IMMUTABLE</strong> locks them for good. While it is clear, signers who reach the
+         high threshold can switch a power back on, so a flag that is clear today is not reported
+         as surrendered.</p>
+    </div>
+    <div class="panel">
+      <p class="num">WHAT THIS IS NOT</p>
+      <p><strong>It is not a score</strong> and <strong>it is not a legal finding.</strong> It reports
+         ledger facts at the stated ledger. Whether an asset is decentralised, or is a security, is
+         for regulators applying statutory criteria. Holder counts are Horizon's count of
+         authorized trust lines, which includes lines with a zero balance.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <p class="num">THE DIGEST</p>
+    <p>Every certificate carries a SHA-256 digest over the verdict, the issuer, the network, the
+       asset it was scoped to, <strong>the ledger sequence</strong>, the source and <strong>the
+       rule-set version</strong>, with every check and its result, computed exactly as on the
+       <a href="/certificate/">XRP Ledger certificate</a>. The same issuer at a later ledger is a
+       different assertion and does not share the digest.</p>
+  </div>
+</section>`;
+
+  const head = `<style>
+.cert-form{display:grid;gap:14px;max-width:620px;margin-bottom:26px}
+.cert-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cert-verdict{border:1px solid var(--rule);border-radius:var(--r);padding:22px 24px;margin-bottom:14px}
+.cert-verdict .tag{font:10px "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase}
+.cert-verdict h2{font-size:18px;margin:8px 0 8px;letter-spacing:-.02em;
+  font-family:"IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.cert-verdict p{color:var(--muted);font-size:13.5px;line-height:1.62;max-width:72ch}
+.cert-verdict.go{border-left:3px solid var(--go)} .cert-verdict.go .tag{color:var(--go)}
+.cert-verdict.hold{border-left:3px solid var(--hold)} .cert-verdict.hold .tag{color:var(--hold)}
+.cert-verdict.unknown{border-left:3px solid var(--muted)} .cert-verdict.unknown .tag{color:var(--muted)}
+.cert-verdict.nogo{border-left:3px solid var(--nogo)} .cert-verdict.nogo .tag{color:var(--nogo)}
+.cert-meta{font:10.5px "IBM Plex Mono",monospace;color:var(--faint);
+  font-variant-numeric:tabular-nums;margin-top:12px;word-break:break-all;line-height:1.7}
+.cert-checks{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+  border-radius:var(--r);overflow:hidden}
+.cert-check{background:var(--surface);padding:16px 20px;display:grid;
+  grid-template-columns:72px 1fr;gap:4px 14px;align-items:start}
+.cert-check .mark{font:10px "IBM Plex Mono",monospace;letter-spacing:.14em;padding-top:2px}
+.cert-check .mark.pass{color:var(--go)} .cert-check .mark.warn{color:var(--hold)}
+.cert-check .mark.block{color:var(--nogo)}
+.cert-check h3{font-size:13.5px;margin:0;letter-spacing:-.01em}
+.cert-check p{grid-column:2;color:var(--muted);font-size:12.5px;line-height:1.6;margin:0;max-width:78ch}
+.cert-check code{grid-column:2;font-size:10px;color:var(--faint);letter-spacing:.1em}
+@media(max-width:560px){.cert-check{grid-template-columns:1fr}
+  .cert-check p,.cert-check code{grid-column:1}}
+</style>`;
+
+  const script = `<script>
+(function(){
+  var form=document.getElementById("cert-form");
+  if(!form)return;
+  var status=document.getElementById("cert-status");
+  var out=document.getElementById("cert-out");
+  var button=document.getElementById("cert-run");
+  var input=document.getElementById("issuer");
+  var assetInput=document.getElementById("asset");
+
+  function say(text,tone){status.textContent=text;status.setAttribute("data-tone",tone||"");}
+  function esc(v){return String(v).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function data(text){
+    return esc(text).replace(/(^|[^A-Z0-9])(G[A-Z2-7]{55})(?![A-Z0-9])/g,
+      function(m,pre,a){return pre+'<span translate="no">'+a+'</span>';});
+  }
+
+  /* Same wording as the XRP Ledger certificate (and
+     AUTHORITY_VERDICT_COPY in src/lib/desk/authority.ts). */
+  var COPY={
+    "go":{cls:"go",tag:"No unilateral authority found",
+      text:"On the checks run, no single party was found able to freeze, claw back, gate or unilaterally sign for this issuance at this ledger. This describes the authority observed, not the conduct of whoever holds it."},
+    "hold":{cls:"hold",tag:"Authority retained, constrained",
+      text:"No single party can act alone, but the issuer has kept powers that bear on a holder: a freeze or clawback it can use or switch back on, or approval over who may hold."},
+    "no-go":{cls:"nogo",tag:"Unilateral authority present",
+      text:"A single party can act on this issuance without anyone's agreement, or the issuer could not be read well enough to say otherwise. Either way a holder's balance is not solely in the holder's control."},
+    "insufficient-data":{cls:"unknown",tag:"Not established",
+      text:"A source needed to reach a conclusion could not be read at this ledger, and no blocking finding was established without it. This is a statement about the reading, not about the issuer: it is not a clearance, and it is not an allegation."}
+  };
+
+  function render(cert){
+    var copy=COPY[cert.verdict]||COPY["insufficient-data"];
+    var a=cert.asset;
+    var html='<div class="cert-verdict '+copy.cls+'">'+
+      '<p class="tag">'+esc(copy.tag)+'</p>'+
+      '<h2 translate="no">'+esc(cert.issuer)+'</h2>'+
+      '<p>'+esc(copy.text)+'</p>'+
+      '<p class="cert-meta">STELLAR LEDGER '+esc(String(cert.ledgerIndex))+
+        (a?' · <span translate="no">'+esc(a.code)+'</span> · '+esc(Number(a.trustLinesAuthorized).toLocaleString())+' AUTHORIZED TRUST LINES':'')+
+        (cert.homeDomain?' · <span translate="no">'+esc(cert.homeDomain)+'</span>':'')+
+        ' · READ <span translate="no">'+esc(new Date(cert.evaluatedAt).toLocaleString())+'</span>'+
+        ' · SOURCE HORIZON'+
+        (cert.rulesVersion?' · RULES v'+esc(String(cert.rulesVersion)):'')+
+        '<br>DIGEST <span translate="no">'+esc(cert.digest)+'</span></p>'+
+      '</div><div class="cert-checks">';
+    for(var i=0;i<cert.checks.length;i++){
+      var c=cert.checks[i];
+      var mark=c.passed?"pass":(c.severity==="block"?"block":"warn");
+      html+='<div class="cert-check">'+
+        '<span class="mark '+mark+'">'+(c.passed?"CLEAR":"FINDING")+'</span>'+
+        '<h3>'+data(c.label)+'</h3>'+
+        '<p>'+data(c.detail)+'</p>'+
+        '<code>'+esc(c.id)+'</code>'+
+      '</div>';
+    }
+    out.innerHTML=html+'</div>';
+    out.hidden=false;
+  }
+
+  form.addEventListener("submit",function(event){
+    event.preventDefault();
+    var issuer=(input.value||"").trim().toUpperCase();
+    var asset=(assetInput.value||"").trim();
+    if(!issuer){say("Enter an issuing account.","bad");return;}
+    if(!/^G[A-Z2-7]{55}$/.test(issuer)){
+      say("That is not a Stellar account ID. They are 56 characters and begin with G.","bad");return;
+    }
+    if(asset&&!/^[A-Za-z0-9]{1,12}$/.test(asset)){say("An asset code is 1 to 12 letters or digits.","bad");return;}
+    button.disabled=true;
+    out.hidden=true;
+    say("Reading the Stellar network…","busy");
+    fetch("/api/stellar/authority?issuer="+encodeURIComponent(issuer)+(asset?"&asset="+encodeURIComponent(asset):""))
+      .then(function(r){return r.json().then(function(b){return {ok:r.ok,body:b};});})
+      .then(function(result){
+        if(!result.ok){say(result.body.error||"That could not be read.","bad");return;}
+        say("");
+        render(result.body);
+      })
+      .catch(function(){say("Could not reach the server. Try again shortly.","bad");})
+      .finally(function(){button.disabled=false;});
+  });
+
+  /* Deep link: /stellar/?issuer=G…&asset=CODE runs on load. */
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get("asset"))assetInput.value=q.get("asset");
+    if(q.get("issuer")){input.value=q.get("issuer");form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event("submit",{cancelable:true}));}
+  }catch(e){}
+})();
+</script>`;
+
+  await write("stellar/index.html", renderPage({
+    title: "Stellar authority certificate — what a Stellar issuer can still do to your asset",
+    description:
+      "Free, no account. Read from the Stellar network whether an issuer can freeze holders, "
+      + "claw balances back, decide who may hold, or act with a single key. Not a score, not a legal finding.",
+    path: "/stellar/",
+    body,
+    head,
+    structured: [
+      breadcrumb("Stellar authority certificate", "/stellar/"),
+      {
+        "@type": "WebApplication",
+        name: "NOSHASHI Stellar authority certificate",
+        applicationCategory: "FinanceApplication",
+        url: `${ORIGIN}/stellar/`,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
     ],
@@ -1165,7 +1415,7 @@ async function buildAuthConfirmed() {
 .conf ol{margin:14px 0 0 18px;line-height:1.8}
 .conf .bad{border-left:3px solid var(--nogo);padding-left:12px}
 </style>`;
-  const body = `<section class="conf"><div class="panel" id="conf-ok"><p class="eyebrow">ACCOUNT</p><h1>Your email is confirmed.</h1><p>Your NOSHASHI account is ready. Signing in happens in the desktop app, not on this website.</p><ol><li>Open the NOSHASHI app.</li><li>Go to <strong>Account</strong> and press <strong>Sign in</strong>.</li><li>Use the email and password you just registered.</li></ol><p style="margin-top:16px"><a class="btn" href="/#download">Download NOSHASHI</a> <a class="btn ghost" href="/contact/">Need help?</a></p></div>
+  const body = `<section class="conf"><div class="panel" id="conf-ok"><p class="eyebrow">ACCOUNT</p><h1>Check your email confirmation.</h1><p>Confirmation-link handling does not independently verify your account state. Use the desktop Account screen, or the separate Payment Review developer portal where applicable. Public tools do not require sign-in. See <a href="/docs/accounts/">accounts and access</a>.</p><ol><li>Open the NOSHASHI app.</li><li>Go to <strong>Account</strong> and press <strong>Sign in</strong>.</li><li>Use the email and password you just registered.</li></ol><p style="margin-top:16px"><a class="btn" href="/#download">Download NOSHASHI</a> <a class="btn ghost" href="/contact/">Need help?</a></p></div>
 <div class="panel bad" id="conf-bad" hidden><p class="eyebrow">ACCOUNT</p><h1>This link did not work.</h1><p id="conf-why">The link has expired or was already used.</p><p>Open the NOSHASHI app, go to <strong>Account</strong>, and sign in. If your address still needs confirming, create the account again or use <strong>Email me a one-time code instead</strong> to get a fresh link.</p><p style="margin-top:16px"><a class="btn ghost" href="/contact/">Contact support</a></p></div></section>`;
   const script = `<script>
 (function(){
@@ -1194,7 +1444,7 @@ async function buildAuthConfirmed() {
 /* ── institutional product pages ─────────────────────────────────── */
 const EVALUATION_STATUS = `<section class="evaluation-status" aria-label="Availability and evaluation limits">
   <div class="panel"><p class="eyebrow">BETA · CURRENT AVAILABILITY</p><p>Public issuer, payment and funded-depth tools are available without an account. Paid desktop and API capabilities are beta; Institutional, Enterprise and Strategic Infrastructure require an agreed contract and scope.</p>
-  <p>SSO, uptime SLAs with service credits and dedicated environments are planned, not offered today. No completed independent security assessment or security certification is claimed. Desktop installers are not OS code-signed or notarised; updater signatures are separate.</p>
+  <p>SSO, uptime SLAs with service credits and dedicated environments are planned, not offered today. No completed independent security assessment or security certification is claimed. The repository documents unsigned beta installers. OS code-signing and notarization of a given release require separate verification; updater signatures are separate.</p>
   <p><a href="/institutional-demo/">Try the working demo</a> · <a href="/design-partners/#apply">Request a scoped pilot</a> · <a href="/trust/">Read the trust limits</a></p></div>
 </section>`;
 
@@ -1204,7 +1454,7 @@ const PRODUCT_PAGES = [
   ["strategic-infrastructure", "strategic", "NOSHASHI STRATEGIC INFRASTRUCTURE", "Build on NOSHASHI's XRPL data.", "Plug our ledger readings, alerts and evidence into your own systems.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Enterprise, plus:</h2><ul class="proof-list"><li>High-volume API and event feeds</li><li>HMAC-authenticated webhooks and bulk exports</li><li>Custom data formats and retention</li><li>Account takeover alerts</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>An architecture review.</h2><p>We map what you need, then propose a contract. From $250,000 a year.</p><ul class="proof-list"><li>Evidence travels with every result</li><li>Scope written down before you commit</li></ul></div></div></section><section><div class="panel"><h2>Talk to us.</h2><p><a class="btn" href="mailto:partnerships@noshashi.app">Build with NOSHASHI</a></p></div></section>`],
   // The verbs are the edge function's own list (reference.json), not a
   // roadmap: an endpoint named here is one that answers today.
-  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
+  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
 ];
 
 async function buildPricingEnhancement() {
@@ -1263,7 +1513,12 @@ async function buildPricingEnhancement() {
     @media(max-width:900px){.price{grid-template-columns:1fr;overflow-x:visible}.price .tier{min-width:0}}
     @media(max-width:760px){.tier-compare{margin-right:calc((100vw - var(--shell))/2 * -1);margin-left:calc((100vw - var(--shell))/2 * -1);padding-left:4vw;padding-right:4vw}.tier-compare th,.tier-compare td{padding:12px 10px}}
   </style>`;
-  if (!html.includes("id=\"noshashi-tier-comparison\"")) html = html.replace("</style>", `${css}</style>`);
+  // The block used to be injected before the first </style>, which nested it inside the page's
+  // own stylesheet. Close that stylesheet first and keep the block, unchanged, in the same place,
+  // so the cascade (and the page's look) stays as it was.
+  const nested = html.match(/(<style id="noshashi-tier-comparison">[\s\S]*?<\/style>)<\/style>/);
+  if (nested) html = html.replace(nested[0], `</style>\n${nested[1]}`);
+  else if (!html.includes('id="noshashi-tier-comparison"')) html = html.replace("</head>", `${css}\n</head>`);
   // Rules added after the committed page first received the block above.
   const soonRule = '.tier-compare .soon{color:var(--hold);font-family:"IBM Plex Mono",monospace;font-size:12px}';
   if (!html.includes(".tier-compare .soon{")) html = html.replace(".tier-compare .no{color:var(--faint)}", `.tier-compare .no{color:var(--faint)}\n    ${soonRule}`);
@@ -1326,6 +1581,7 @@ async function buildPricingEnhancement() {
       <p>The free web tools answer individual issuer, payment and funded-depth questions and let you inspect the evidence. Free desktop checks and CSV exports remain available. Pro adds portfolios, alerts, custom policies, persistent history and 5,000 API verifications a month. Institutional adds shared controls, audit records, webhooks and 100,000 API verifications; an MSA is required. Public API endpoints remain free separately from paid Compliance API capacity.</p>
       <p>Audit exports use SHA-256 digests. They detect changes against the recorded hash; they are not digital signatures, publisher authentication or independent verification of ledger proofs.</p>
     </div>
+    ${renderPlanGuide()}
     <div class="tier-compare">
       <table>
         <caption>Commercial, intelligence and infrastructure entitlements. Contracted scope is confirmed during architecture review; no live integration or certification is implied.</caption>
@@ -1423,7 +1679,7 @@ async function buildPricingEnhancement() {
   // Same six destinations and the same footer map as every other page.
   // The page keeps its own header styles, so only the links are swapped.
   const navLinks = NAV.map((item) =>
-    `<a href="${item.href}"${item.optional ? ' class="optional"' : ""}${item.href === "/pricing/" ? ' aria-current="page"' : ""}>${item.label}</a>`
+    `<a href="${item.href}"${item.optional || item.wide ? ` class="${[item.optional && "optional", item.wide && "wide"].filter(Boolean).join(" ")}"` : ""}${item.href === "/pricing/" ? ' aria-current="page"' : ""}>${item.label}</a>`
   ).join("\n        ");
   html = html.replace(/<nav class="nav-links" aria-label="Primary">[\s\S]*?<\/nav>\n    <\/nav>/,
     `<nav class="nav-links" aria-label="Primary">\n        ${navLinks}\n        <a class="btn ghost" href="/contact/?topic=institutions">Request a demo</a>\n        <a class="btn" href="/app/">Open workspace</a>\n      </nav>\n    </nav>`);
@@ -1432,6 +1688,7 @@ async function buildPricingEnhancement() {
   if (!html.includes(footStyle)) html = html.replace('<link rel="stylesheet" href="/assets/modules.css">', `<link rel="stylesheet" href="/assets/modules.css">\n${footStyle}`);
   const accent = '<link rel="stylesheet" href="/assets/accent.css">\n<script src="/assets/accent.js"></script>';
   if (!html.includes('href="/assets/accent.css"')) html = html.replace(footStyle, `${footStyle}\n${accent}`);
+  if (!html.includes('/assets/research-refinement.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/research-refinement.css"></head>');
   await write("pricing/index.html", html);
 }
 
@@ -1504,7 +1761,7 @@ async function buildMisread() {
  * src/lib/trust/__tests__/boundary.test.ts checks against the code. The
  * page adds layout and nothing else: no claim is written here.
  */
-async function buildTrust() {
+async function buildTrust(feed) {
   const t = JSON.parse(await readFile(path.join(ROOT, "src/lib/trust/boundary.json"), "utf8"));
   const stages = t.stages
     .map(
@@ -1523,6 +1780,8 @@ async function buildTrust() {
 
   const content = `
 ${EVALUATION_STATUS}
+${renderReleaseRecord(feed.releaseCatalog)}
+<section><div class="panel"><p class="eyebrow">Verification boundary</p><p>Repository source demonstrates implementation, not deployment health, a completed independent audit or successful customer onboarding. Public reads depend on third-party nodes. Account and organization runtime availability is not established by this review. <a href="/docs/accounts/">Accounts, TOTP and enterprise identity scope</a>. Production secret configuration is not inspected here.</p></div></section>
 <section><div class="grid g2 trust-bounds">${bounds}</div></section>
 <section><div class="section-head"><p class="eyebrow">01 / Data path</p><h2>From the ledger to the receipt.</h2><p>Every verdict follows this path. Open a stage to see what happens there and where it is implemented.</p></div>
   <ol class="trust-path qa">${stages}</ol></section>
@@ -1560,7 +1819,7 @@ ${EVALUATION_STATUS}
  * their facts live in api/_lib/docs.js and src/lib/docs/reference.json;
  * this only reads the repository's own documents and writes the pages.
  */
-async function buildDocs() {
+async function buildDocs(feed) {
   const readRepo = (p) => readFile(path.join(ROOT, p), "utf8");
   const [api, webhooks, security, changelog, siteFunctions, migrations] = await Promise.all([
     readRepo("docs/api/COMPLIANCE_API.md"),
@@ -1600,8 +1859,8 @@ async function buildDocs() {
     description: "NOSHASHI documentation, generated from the implementation: architecture, XRPL data, analysis engines, AI, policies, evidence, receipts, API, webhooks, security, enterprise, troubleshooting and release notes.",
     path: "/docs/",
     head,
-    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, from the code.</h1><p>Every rule, verb, event, role and screen listed in these pages is read from the implementation when the site is built, and a test fails when the two disagree.</p></div>
-<section><div class="docs-grid">${sections.map((s) => `<a href="/docs/${s.slug}/"><p class="eyebrow">${esc(s.title)}</p><p>${esc(s.intro)}</p></a>`).join("")}</div></section>`,
+    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, from the code.</h1><p>These pages describe repository implementation and source snapshots. Automated checks cover selected claims; code presence does not establish deployed configuration, successful onboarding or independent assurance.</p></div>
+<section>${renderReleaseRecord(feed.releaseCatalog)}<div class="docs-grid">${sections.map((s) => `<a href="/docs/${s.slug}/"><p class="eyebrow">${esc(s.title)}</p><p>${esc(s.intro)}</p></a>`).join("")}</div></section>`,
     structured: [breadcrumb("Documentation", "/docs/")],
   }));
 
@@ -1612,7 +1871,7 @@ async function buildDocs() {
       path: `/docs/${section.slug}/`,
       head,
       body: `<div class="page-head"><p class="eyebrow"><a href="/docs/">DOCUMENTATION</a></p><h1>${esc(section.title)}</h1><p>${esc(section.intro)}</p></div>
-<section class="docs">${nav(section.slug)}<article class="doc-body">${section.body}
+<section class="docs">${nav(section.slug)}<article class="doc-body">${section.slug === "release-notes" ? renderReleaseRecord(feed.releaseCatalog) : ""}${section.body}
 <p class="doc-src mono">Generated from ${section.sources.map((p) => `<a href="https://github.com/Ignosha/noshashi/tree/main/${esc(p)}">${esc(p)}</a>`).join(" · ")}</p></article></section>`,
       structured: [breadcrumb(section.title, `/docs/${section.slug}/`)],
     }));
@@ -1621,17 +1880,28 @@ async function buildDocs() {
 }
 
 /* ── sitemap ──────────────────────────────────────────────────────── */
-async function buildSitemap(docs = [], tokenPages = []) {
+async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) {
   const pages = [
     ["/", "daily", "1.0"],
     ["/news/", "hourly", "0.9"],
+    ...NEWSROOM_PAGES,
+    ...TERMINAL_PAGES,
+    ...RLUSD_PAGES,
+    ...STABLECOIN_PAGES,
+    ...intelligencePages,
     // High priority deliberately: this is the page the product is
     // argued from, and the only one that answers a question for
     // somebody who will never install anything.
     ["/certificate/", "weekly", "0.9"],
+    ["/stellar/", "weekly", "0.8"],
     ...TOOL_PAGES,
     ...TOKEN_INDEX_PAGES,
     ...PARTNER_PAGES,
+    ...PRODUCT_SALES_PAGES,
+    ["/continuity-v2/", "monthly", "0.8"],
+    ["/continuity-v2/guide/", "monthly", "0.7"],
+    ...PORTAL_PAGES,
+    ...SETTLEMENT_PAGES,
     ...tokenPages,
     ...REPORT_PAGES,
     ...BRIEF_PAGES,
@@ -1705,6 +1975,7 @@ async function main() {
 
   const status = deriveStatus(feed.entries);
   const release = feed.latestRelease;
+  await write("data/releases.json", JSON.stringify(feed.releaseCatalog || null, null, 2));
   const releases = feed.entries.filter((e) => e.kind === "release");
 
   log(
@@ -1730,9 +2001,11 @@ async function main() {
   await buildProgress({ feed, release, releases });
   await buildContact();
   await buildCertificate();
+  await buildStellarCertificate();
   await buildTools(write);
   const tokenPages = await buildTokens(write);
   await buildPartners(write);
+  await buildProducts(write);
   await buildReport(write);
   await buildBrief(write);
   await buildProtection();
@@ -1742,12 +2015,18 @@ async function main() {
   for (const page of PRODUCT_PAGES) await buildProductPage(page);
   await buildRedesignPages(write);
   await buildWorkspace(write, { release });
+  await buildPaymentPortal(write);
+  await buildSettlementDesk(write);
+  await buildTerminal(write);
+  await buildRLUSD(write);
+  await buildStablecoins(write);
   await buildTutorial(write, { site: SITE });
   await buildAcademy(write);
-  await buildTrust();
+  await buildTrust(feed);
   await buildMisread();
-  const docs = await buildDocs();
-  await buildSitemap(docs, tokenPages);
+  const docs = await buildDocs(feed);
+  const intelligencePages = await buildNewsroom(write);
+  await buildSitemap(docs, tokenPages, intelligencePages);
   await buildRobots();
   // Last: every page, generated or committed, loses its inline scripts so
   // the CSP can be script-src 'self' (scripts/inline-scripts.mjs).

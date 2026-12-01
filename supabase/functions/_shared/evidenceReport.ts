@@ -12,13 +12,18 @@
  * finding, and a fact that could not be read is never shown as a pass.
  */
 
-export type Tier = "issuer" | "standard" | "quarterly" | "audit" | "test";
+export type Tier = "issuer" | "standard" | "quarterly" | "audit" | "verified" | "listing" | "history" | "test";
 
 export const TIERS: Record<Tier, { name: string; cents: number; cadence: "once" | "quarterly" | "monthly"; limits: { issuers: number; wallets: number; books: number } }> = {
   issuer: { name: "Issuer check", cents: 95_000, cadence: "once", limits: { issuers: 1, wallets: 3, books: 1 } },
   standard: { name: "Standard", cents: 250_000, cadence: "once", limits: { issuers: 3, wallets: 10, books: 3 } },
   quarterly: { name: "Quarterly", cents: 750_000, cadence: "quarterly", limits: { issuers: 3, wallets: 10, books: 3 } },
   audit: { name: "Audit support", cents: 1_500_000, cadence: "monthly", limits: { issuers: 6, wallets: 10, books: 6 } },
+  // Sold as a $49 monthly subscription, never as a one-off: each paid
+  // invoice is one order of this tier, so a month's report is one delivery.
+  verified: { name: "Verified Issuer", cents: 4_900, cadence: "once", limits: { issuers: 1, wallets: 3, books: 1 } },
+  listing: { name: "Listing review", cents: 75_000, cadence: "once", limits: { issuers: 1, wallets: 3, books: 1 } },
+  history: { name: "Issuer history", cents: 25_000, cadence: "once", limits: { issuers: 1, wallets: 0, books: 0 } },
   // Not sold: a Standard report at Stripe's minimum charge, so the owner can
   // test a real card payment end to end. The checkout only offers it when
   // EVIDENCE_TEST_EMAIL is set, and locks the receipt to that address.
@@ -26,6 +31,9 @@ export const TIERS: Record<Tier, { name: string; cents: number; cadence: "once" 
 };
 
 export const SITE = "https://www.noshashi.app";
+
+/** Tiers whose report includes the issuer's authority history. */
+export const HISTORY_TIERS: ReadonlySet<Tier> = new Set<Tier>(["listing", "history"]);
 
 const DAY = 86_400_000;
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -89,10 +97,18 @@ export function currencyLabel(code: string): string {
 
 export type Scope = { issuers: string[]; wallets: string[]; books: string[] };
 
+export type Kind = "issuer" | "mpt" | "history" | "treasury" | "book";
+
 /** The public requests a report is built from, relative to SITE. */
-export function requestsFor(scope: Scope, periodEnd: string | null): { kind: "issuer" | "treasury" | "book"; subject: string; path: string }[] {
-  const out: { kind: "issuer" | "treasury" | "book"; subject: string; path: string }[] = [];
+export function requestsFor(scope: Scope, periodEnd: string | null, tier?: Tier): { kind: Kind; subject: string; path: string }[] {
+  const out: { kind: Kind; subject: string; path: string }[] = [];
   for (const issuer of scope.issuers) out.push({ kind: "issuer", subject: issuer, path: `/api/authority?issuer=${encodeURIComponent(issuer)}&walk=1` });
+  // Multi-Purpose Tokens carry their own powers on each issuance; an
+  // issuer with none returns an empty list and the report says nothing.
+  for (const issuer of scope.issuers) out.push({ kind: "mpt", subject: issuer, path: `/api/mpt-authority?issuer=${encodeURIComponent(issuer)}` });
+  if (tier && HISTORY_TIERS.has(tier)) {
+    for (const issuer of scope.issuers) out.push({ kind: "history", subject: issuer, path: `/api/issuer-history?issuer=${encodeURIComponent(issuer)}` });
+  }
   if (scope.wallets.length) {
     out.push({
       kind: "treasury",
@@ -109,7 +125,7 @@ export function requestsFor(scope: Scope, periodEnd: string | null): { kind: "is
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
-export type Source = { kind: "issuer" | "treasury" | "book"; subject: string; request: string; reply?: Any; error?: string };
+export type Source = { kind: Kind; subject: string; request: string; reply?: Any; error?: string };
 
 const pct = (r: unknown) => (typeof r === "number" && Number.isFinite(r) ? `${(r * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%` : "—");
 const num = (v: unknown, d = 2) => {
@@ -161,7 +177,7 @@ export function findings(sources: Source[]): string[] {
   const out: string[] = [];
   for (const s of sources) {
     if (s.error) {
-      const what = s.kind === "issuer" ? `the issuing account ${short(s.subject)}` : s.kind === "book" ? `the ${s.subject.split(".")[0]} order book` : "the treasury wallets";
+      const what = s.kind === "issuer" ? `the issuing account ${short(s.subject)}` : s.kind === "mpt" ? `the Multi-Purpose Tokens of ${short(s.subject)}` : s.kind === "history" ? `the history of issuer ${short(s.subject)}` : s.kind === "book" ? `the ${s.subject.split(".")[0]} order book` : "the treasury wallets";
       out.push(`We could not read ${what} from the XRP Ledger, so this report makes no statement about it.`);
       continue;
     }
@@ -171,6 +187,19 @@ export function findings(sources: Source[]): string[] {
         if (c.state === "INSUFFICIENT_DATA" || c.passed) continue;
         out.push(`${CHECK_WORDS[c.id]?.fails ?? `${c.label}: does not hold. ${c.detail}`} (Issuer ${short(s.subject)}, ledger ${num(r.ledgerIndex, 0)}.)`);
       }
+    } else if (s.kind === "mpt") {
+      const words: Record<string, string> = { CAN_CLAWBACK: "take tokens back from holders", CAN_LOCK: "freeze holders", REQUIRE_AUTH: "decide who may hold it" };
+      for (const m of r.issuances ?? []) {
+        const name = m.name ?? short(String(m.mpt_issuance_id ?? ""));
+        const kept = (m.retained_powers ?? []).map((p: string) => words[p]).filter(Boolean);
+        if (m.locked_now) out.push(`Holders of the MPT ${name} are locked right now (issuer ${short(s.subject)}).`);
+        if (kept.length) out.push(`The issuer of the MPT ${name} can still ${kept.length > 1 ? `${kept.slice(0, -1).join(", ")} and ${kept[kept.length - 1]}` : kept[0]}.`);
+      }
+    } else if (s.kind === "history") {
+      const t = r.tally ?? {};
+      if (t.freezes) out.push(`Issuer ${short(s.subject)} has frozen a holder's balance ${t.freezes} time${t.freezes === 1 ? "" : "s"}.`);
+      if (t.clawbacks) out.push(`Issuer ${short(s.subject)} has clawed back holders' tokens ${t.clawbacks} time${t.clawbacks === 1 ? "" : "s"}.`);
+      if (r.coverage && r.coverage.complete === false) out.push(`Issuer ${short(s.subject)} has a long transaction history; not all of it was read, so its history section may be incomplete.`);
     } else if (s.kind === "treasury") {
       for (const w of r.wallets ?? []) {
         if (!w.found) out.push(`Wallet ${short(w.address)} does not exist on the ledger at ledger ${num(r.ledger?.index, 0)}.`);
@@ -227,9 +256,11 @@ export type ReportInput = {
 export function reportModel(input: ReportInput): ReportModel {
   const { scope, periodEnd, sources } = input;
   const issuers = sources.filter((s) => s.kind === "issuer");
+  const histories = sources.filter((s) => s.kind === "history");
+  const mpts = sources.filter((s) => s.kind === "mpt" && (s.error || (s.reply?.issuances ?? []).length));
   const treasury = sources.find((s) => s.kind === "treasury");
   const books = sources.filter((s) => s.kind === "book");
-  const ledgers = sources.map((s) => s.reply?.ledgerIndex ?? s.reply?.ledger?.index ?? s.reply?.ledger_index).filter((v) => typeof v === "number");
+  const ledgers = sources.filter((s) => s.kind !== "history" && s.kind !== "mpt").map((s) => s.reply?.ledgerIndex ?? s.reply?.ledger?.index ?? s.reply?.ledger_index).filter((v) => typeof v === "number");
   const counted = [
     scope.issuers.length && `${scope.issuers.length} issuing account${scope.issuers.length > 1 ? "s" : ""}`,
     scope.wallets.length && `${scope.wallets.length} treasury wallet${scope.wallets.length > 1 ? "s" : ""}`,
@@ -280,6 +311,72 @@ export function reportModel(input: ReportInput): ReportModel {
       });
       blocks.push({ type: "para", small: true, text: `Full address ${s.subject}. Read at ledger ${num(r.ledgerIndex, 0)}.` });
     }
+  }
+
+  for (const s of mpts) {
+    if (s === mpts[0]) {
+      blocks.push({ type: "heading", text: `${++n}. Multi-Purpose Tokens` });
+      blocks.push({ type: "para", text: "Multi-Purpose Tokens (MPTs) are the XRP Ledger's newer token type. Each one carries its own powers, fixed when it was created, so each is listed on its own." });
+    }
+    blocks.push({ type: "subheading", text: `Issuer ${short(s.subject)}` });
+    if (s.error) {
+      blocks.push({ type: "para", text: `Its MPTs could not be read (${s.error}). Nothing about them is shown as safe.` });
+      continue;
+    }
+    const r = s.reply;
+    blocks.push({
+      type: "table",
+      columns: [
+        { label: "Token", width: 0.22 },
+        { label: "Take back", width: 0.13 },
+        { label: "Freeze", width: 0.13 },
+        { label: "Approval to hold", width: 0.16 },
+        { label: "Issued", width: 0.36, align: "right" },
+      ],
+      rows: (r.issuances ?? []).map((m: Any) => {
+        const has = (id: string) => (m.retained_powers ?? []).includes(id);
+        const yn = (id: string) => (has(id) ? "Yes" : "No");
+        return {
+          cells: [m.name ?? short(String(m.mpt_issuance_id ?? "")), yn("CAN_CLAWBACK"), yn("CAN_LOCK"), yn("REQUIRE_AUTH"), `${m.maximum ? `${m.outstanding} of ${m.maximum}` : String(m.outstanding)}${m.locked_amount && m.locked_amount !== "0" ? ` (${m.locked_amount} in escrow)` : ""}`],
+          tones: [null, has("CAN_CLAWBACK") ? "warn" : "good", has("CAN_LOCK") ? "warn" : "good", has("REQUIRE_AUTH") ? "warn" : "good", null],
+        };
+      }),
+    });
+    blocks.push({ type: "para", small: true, text: `${r.key_control?.summary ?? ""} MPT IDs: ${(r.issuances ?? []).map((m: Any) => m.mpt_issuance_id).join(", ")}. Read at ledger ${num(r.ledger_index, 0)}.`.trim() });
+  }
+
+  for (const s of histories) {
+    if (s === histories[0]) {
+      blocks.push({ type: "heading", text: `${++n}. What the issuer has done` });
+      blocks.push({ type: "para", text: "Every time the issuer itself froze or unfroze a holder, took tokens back, changed its keys or signers, or changed its own powers. Read from validated ledgers; only transactions the issuer sent and that succeeded are listed." });
+    }
+    blocks.push({ type: "subheading", text: `Issuer ${short(s.subject)}` });
+    if (s.error) {
+      blocks.push({ type: "para", text: `This history could not be read (${s.error}). No statement is made about what the issuer has done.` });
+      continue;
+    }
+    const r = s.reply;
+    const t = r.tally ?? {};
+    blocks.push({ type: "facts", rows: [["Holders frozen", num(t.freezes, 0)], ["Clawbacks", num(t.clawbacks, 0)], ["Key or signer changes", num(t.key_changes, 0)], ["Changes to its powers", num(t.power_changes, 0)]] });
+    const events = (r.events ?? []) as Any[];
+    if (events.length) {
+      blocks.push({
+        type: "table",
+        columns: [
+          { label: "Date (UTC)", width: 0.18 },
+          { label: "What happened", width: 0.62 },
+          { label: "Ledger", width: 0.2, align: "right" },
+        ],
+        rows: events.slice(-40).map((e) => ({
+          cells: [e.date ? String(e.date).slice(0, 10) : "—", String(e.summary), num(e.ledger_index, 0)],
+          tones: [null, e.severity === "power_used" ? "bad" : e.severity === "key_change" ? "warn" : null, null],
+        })),
+      });
+      if (events.length > 40) blocks.push({ type: "para", small: true, text: `The ${events.length - 40} earlier events are in the evidence file.` });
+    } else {
+      blocks.push({ type: "para", text: "No authority change by the issuer was found in the transactions read." });
+    }
+    blocks.push({ type: "para", small: true, text: `${r.coverage?.note ?? ""} ${r.coverage?.transactions_read ? `${num(r.coverage.transactions_read, 0)} transactions read.` : ""}`.trim() });
   }
 
   if (treasury) {
@@ -430,50 +527,57 @@ export function emailText(e: EmailInput): string {
 }
 
 /**
- * The same letter as HTML, in noshashi.app's look: the dark green ground,
- * a raised panel, the flower mark, mono labels and one lime button. Laid
- * out with tables and inline styles, because that is what mail clients
- * render; every cell states its own colours so a client's own theme
- * cannot paint dark text on the dark ground.
+ * The same letter as HTML, in the Ledger Desk style (DESIGN.md): graphite
+ * ground, warm off-white ink, Instrument Serif for the one headline,
+ * Inter for reading text, IBM Plex Mono for labels and the fingerprint,
+ * hairline rules, square corners and the ringed N monogram. Laid out with
+ * tables and inline styles, because that is what mail clients render;
+ * every cell states its own colours so a client's own theme cannot paint
+ * dark text on the dark ground. One link: the verification button.
  */
 export function emailHtml(e: EmailInput): string {
   const verify = `${SITE}/evidence-report/verify/?digest=${e.digest}`;
-  const sans = "'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+  const c = { ground: "#10100F", surface: "#151514", ink: "#E9E6DC", muted: "#A9A69E", faint: "#99968F", rule: "#3D3C38" };
+  const serif = "'Instrument Serif',Georgia,'Times New Roman',serif";
+  const sans = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const mono = "'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace";
-  const body = `font-family:${sans};color:#E8EEF8;font-size:15px;line-height:1.65`;
-  const label = `font-family:${mono};font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#7A89A6`;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>Your Ledger Evidence Report</title></head>
-<body style="margin:0;padding:0;background:#070B14">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070B14"><tr><td align="center" style="padding:32px 12px;background:#070B14">
+  const text = `font-family:${sans};font-size:15px;line-height:1.65`;
+  const label = `font-family:${mono};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${c.faint}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>Your Ledger Evidence Report</title></head>
+<body style="margin:0;padding:0;background:${c.ground}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.ground}"><tr><td align="center" style="padding:32px 16px;background:${c.ground}">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
-<tr><td style="padding:0 4px 22px;background:#070B14">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="padding-right:10px;background:#070B14"><img src="${SITE}/assets/flower-mark-64.png" width="26" height="26" alt="" style="display:block;border:0"></td>
-<td style="font-family:${sans};font-size:14px;font-weight:600;letter-spacing:3px;color:#E8EEF8;background:#070B14">NOSHASHI</td>
+<tr><td style="padding:0 0 20px;background:${c.ground}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="52" style="width:52px;padding-right:12px;background:${c.ground}"><img src="${SITE}/assets/ledger-mark-180.png" width="40" height="40" alt="NOSHASHI" style="display:block;border:0;width:40px;height:40px"></td>
+<td style="font-family:${serif};font-size:22px;letter-spacing:.04em;color:${c.ink};background:${c.ground}">NOSHASHI</td>
+<td align="right" style="${label};background:${c.ground}">Evidence report</td>
 </tr></table></td></tr>
-<tr><td style="background:#0D1424;border:1px solid #22304A;border-radius:10px;padding:34px 32px 30px;${body}">
-<div style="width:40px;height:2px;background:#4C8DFF;margin:0 0 18px;font-size:0;line-height:0">&nbsp;</div>
-<div style="${label};margin:0 0 8px">Ledger Evidence Report</div>
-<div style="font-family:${sans};font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.4px;color:#E8EEF8;margin:0 0 22px">${e.organization ? `Prepared for ${escHtml(e.organization)}` : "Your report is ready"}</div>
-<p style="margin:0 0 14px;color:#E8EEF8">Hello,</p>
-<p style="margin:0 0 20px;color:#A6B2C8">Your Ledger Evidence Report is attached as a PDF${e.periodEnd ? `, with treasury holdings as at ${escHtml(fmtDate(`${e.periodEnd}T12:00:00Z`))}` : ""}, with a light copy for printing. Every statement in it was read directly from the XRP Ledger and is stamped with the ledger it came from.</p>
-<div style="${label};margin:0 0 10px">What stood out</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px">${e.findings
+<tr><td style="border-top:1px solid ${c.ink};height:1px;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="border-top:1px solid ${c.rule};padding:28px 0 6px;background:${c.ground};${text};color:${c.ink}">
+<div style="${label};margin:0 0 10px">Ledger Evidence Report &middot; ${escHtml(e.reference)}</div>
+<div style="font-family:${serif};font-size:34px;line-height:1.12;letter-spacing:-.01em;color:${c.ink};margin:0 0 22px">${e.organization ? `Prepared for ${escHtml(e.organization)}` : "Your report is ready"}</div>
+<p style="margin:0 0 14px;color:${c.ink}">Hello,</p>
+<p style="margin:0 0 22px;color:${c.muted}">Your Ledger Evidence Report is attached as a PDF${e.periodEnd ? `, with treasury holdings as at ${escHtml(fmtDate(`${e.periodEnd}T12:00:00Z`))}` : ""}, with a light copy for printing. Every statement in it was read directly from the XRP Ledger and is stamped with the ledger it came from.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.surface};border:1px solid ${c.rule};border-radius:2px;margin:0 0 22px">
+<tr><td style="height:2px;background:${c.ink};font-size:0;line-height:2px">&nbsp;</td></tr>
+<tr><td style="padding:20px 22px 10px;background:${c.surface}"><div style="${label};margin:0 0 12px">What stood out</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${e.findings
     .map(
-      (f) =>
-        `<tr><td valign="top" style="width:18px;padding:7px 0 0;background:#0D1424"><div style="width:6px;height:6px;background:#4C8DFF;font-size:0;line-height:0">&nbsp;</div></td><td style="padding:0 0 10px;font-family:${sans};font-size:14.5px;line-height:1.6;color:#E8EEF8;background:#0D1424">${escHtml(f)}</td></tr>`,
+      (f, i) =>
+        `<tr><td valign="top" width="34" style="width:34px;padding:9px 0;font-family:${mono};font-size:11px;letter-spacing:1px;color:${c.faint};border-top:1px solid ${c.rule};background:${c.surface}">${String(i + 1).padStart(2, "0")}</td><td style="padding:8px 0 10px;font-family:${sans};font-size:14.5px;line-height:1.6;color:${c.ink};border-top:1px solid ${c.rule};background:${c.surface}">${escHtml(f)}</td></tr>`,
     )
-    .join("")}</table>
-<p style="margin:0 0 20px;color:#A6B2C8">The last attachment is the evidence file: every reply the XRP Ledger gave us, exactly as received. Anyone, your auditor included, can confirm the report is genuine and unchanged from its fingerprint.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr><td style="background:#4C8DFF;border-radius:10px">
-<a href="${escHtml(verify)}" style="display:inline-block;padding:12px 22px;font-family:${sans};font-size:14px;font-weight:600;color:#070B14;text-decoration:none">Verify this report</a></td></tr></table>
-<p style="margin:0 0 14px;color:#A6B2C8">If anything in the report raises a question, just reply to this email.</p>
-<p style="margin:0;color:#E8EEF8">Kind regards,<br>Joshua Edmond<br><span style="color:#7A89A6">Founder, NOSHASHI</span></p>
+    .join("")}</table></td></tr></table>
+<p style="margin:0 0 20px;color:${c.muted}">The last attachment is the evidence file: every reply the XRP Ledger gave us, exactly as received. Anyone, your auditor included, can confirm the report is genuine and unchanged from its fingerprint.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr><td style="background:${c.ink};border-radius:2px">
+<a href="${escHtml(verify)}" style="display:inline-block;padding:12px 24px;font-family:${mono};font-size:12px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:${c.ground};text-decoration:none">Verify this report &rarr;</a></td></tr></table>
+<p style="margin:0 0 14px;color:${c.muted}">If anything in the report raises a question, just reply to this email.</p>
+<p style="margin:0 0 8px;color:${c.ink}">Kind regards,<br>Joshua Edmond<br><span style="color:${c.faint}">Founder, NOSHASHI</span></p>
 </td></tr>
-<tr><td style="padding:20px 6px 0;background:#070B14">
-<div style="${label};font-size:9.5px;margin:0 0 6px">Report ${escHtml(e.reference)} · ${escHtml(TIERS[e.tier].name)} plan</div>
-<div style="font-family:${mono};font-size:10.5px;color:#7A89A6;word-break:break-all;margin:0 0 10px">${escHtml(e.digest)}</div>
-<div style="font-family:${sans};font-size:11.5px;line-height:1.6;color:#7A89A6">A record of public XRP Ledger facts at the ledger numbers stated. Not an audit opinion, valuation, investment advice or legal finding. NOSHASHI · Read-only XRPL intelligence · No custody, no keys, no signing.</div>
+<tr><td style="border-top:1px solid ${c.rule};padding:20px 0 0;background:${c.ground}">
+<div style="${label};font-size:9.5px;margin:0 0 6px">Report ${escHtml(e.reference)} &middot; ${escHtml(TIERS[e.tier].name)} plan &middot; SHA-256</div>
+<div style="font-family:${mono};font-size:11px;color:${c.muted};word-break:break-all;margin:0 0 12px">${escHtml(e.digest)}</div>
+<div style="font-family:${sans};font-size:11.5px;line-height:1.6;color:${c.faint}">A record of public XRP Ledger facts at the ledger numbers stated. Not an audit opinion, valuation, investment advice or legal finding. NOSHASHI &middot; Read-only XRPL evidence &middot; No custody, no keys, no signing.</div>
 </td></tr>
 </table></td></tr></table></body></html>`;
 }

@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>NOSHASHI · Issuer controls, payments and funded depth</title>
+<title>NOSHASHI · Intelligence for every ledger decision</title>
 <meta name="description" content="Read-only XRP Ledger analysis for treasury, custody and operations: inspect issuer controls, verify delivered payments and compare funded order-book depth, with evidence you can inspect.">
 <link rel="canonical" href="https://www.noshashi.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.noshashi.app/">
 <meta property="og:site_name" content="NOSHASHI">
-<meta property="og:title" content="NOSHASHI · Decentralized Intelligence">
-<meta property="og:description" content="Live signals, deterministic rules and verifiable evidence for the XRP Ledger. Read-only: nothing is ever signed.">
+<meta property="og:title" content="NOSHASHI · Intelligence for every ledger decision">
+<meta property="og:description" content="Verify XRPL payments, investigate issuers and funded depth, and review configurable policies with traceable evidence. Read-only beta.">
 <meta property="og:image" content="https://www.noshashi.app/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="NOSHASHI: XRPL asset intelligence over the live ASCII ledger field">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="NOSHASHI · Decentralized Intelligence">
-<meta name="twitter:description" content="Live signals, deterministic rules and verifiable evidence for the XRP Ledger.">
+<meta name="twitter:title" content="NOSHASHI · Intelligence for every ledger decision">
+<meta name="twitter:description" content="Payment evidence, issuer controls and funded-depth research for XRPL operations. Read-only beta.">
 <meta name="twitter:image" content="https://www.noshashi.app/assets/og-card.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
@@ -565,6 +565,11 @@
   @media (max-width:1100px){
     .nav-links a.optional{display:none}
   }
+  /* Measured 2026-11-19: with About shown the row overflowed from 1220 down
+     to 1110 (by up to 56px), so About goes first, as on every other page. */
+  @media (max-width:1240px){
+    .nav-links a.wide{display:none}
+  }
   @media (max-width:1010px){
     .nav-links{gap:2px}
     .nav-links a{font-size:10px}
@@ -575,7 +580,7 @@
   /* Must match the menu breakpoint in site/assets/modules.css. If these
      two disagree, the band between them has the links hidden and no menu
      button to replace them — no navigation at all. */
-  @media (max-width:760px){
+  @media (max-width:1050px){
     .nav-links a:not(.btn){display:none}
   }
 
@@ -1670,9 +1675,28 @@
   @media (min-width:640px){.rh-legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}}
   .rh-depthc{height:clamp(270px,26vw,350px);cursor:crosshair}
   .rh-dp-sum{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--faint);font-variant-numeric:tabular-nums}
+  /* ── Vendor & research (2026-11-20) ─────────────────────────────── */
+  .vx-flow{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule)}
+  .vx-flow li{padding:18px 22px 4px 0;font-size:14px;line-height:1.6;color:var(--muted)}
+  .vx-flow li+li{padding-left:22px;border-left:1px solid var(--rule)}
+  .vx-flow span,.vx-c span,.vx-n span{display:block;font:11px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .vx-flow b,.vx-c b,.vx-n b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:22px;line-height:1.2;color:var(--ink);margin-bottom:6px}
+  .vx-actions{margin:22px 0 0;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .continuity-video{margin:20px 0 0;border:1px solid var(--rule);background:var(--ground)}
+  .continuity-video video{display:block;width:100%;aspect-ratio:8/5;object-fit:contain;background:#121211}
+  .continuity-video figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--rule);color:var(--muted);font-size:13px}
+  .vx-cards,.vx-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:18px;border-top:1px solid var(--rule)}
+  .vx-c,.vx-n{display:block;padding:18px 20px 20px 0;color:var(--muted);font-size:13.5px;line-height:1.6;text-decoration:none;border-bottom:1px solid var(--rule)}
+  .vx-c:hover b,.vx-n:hover b,.vx-c:focus-visible b,.vx-n:focus-visible b{text-decoration:underline;text-underline-offset:4px}
+  .vx-cards > a:not(:nth-child(3n+1)),.vx-notes > a:not(:nth-child(3n+1)){padding-left:20px;border-left:1px solid var(--rule)}
+  @media (max-width:900px){.vx-flow,.vx-cards,.vx-notes{grid-template-columns:1fr}
+    .vx-flow li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}
+    .vx-cards > a:not(:nth-child(3n+1)),.vx-notes > a:not(:nth-child(3n+1)){padding-left:0;border-left:0}}
 </style>
 <link rel="stylesheet" href="/assets/desk-editorial.css">
 <link rel="stylesheet" href="/assets/desk-experience.css?v=20261101-first-use">
+<link rel="stylesheet" href="/assets/research-refinement.css">
+<script type="module" src="/assets/research-case.js"></script>
 </head>
 <body data-ledger-editorial data-ledger-experience>
 <div class="garden-bg">
@@ -1683,13 +1707,13 @@
   <div class="shell nav">
     <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
     <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link" href="/platform/"><span data-i18n="nav.platform">Platform</span></a>
-      <a class="nav-link" href="/solutions/"><span data-i18n="nav.solutions">Solutions</span></a>
-      <a class="nav-link" href="/institutional-demo/"><span data-i18n="nav.demo2">Demo</span></a>
+      <a class="nav-link" href="/products/">Products</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/console/">Console</a>
+      <a class="nav-link optional" href="/developers/">Developers</a>
       <a class="nav-link optional" href="/#public"><span data-i18n="nav.tools">Free tools</span></a>
-      <a class="nav-link" href="/resources/"><span data-i18n="nav.resources">Resources</span></a>
       <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
-      <a class="nav-link optional wide" href="/about/"><span data-i18n="nav.about">About</span></a>
+      <a class="nav-link optional wide" href="/about/">Company</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
         <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
       </button>
@@ -1711,12 +1735,13 @@
 
     <div class="rh-title lx-hero">
       <div class="rh-title-text">
-        <p class="rh-title-k"><span class="lx-overline-rule" aria-hidden="true"></span>XRPL analysis for treasury, custody &amp; operations</p>
-        <h1 class="lx-headline">The ledger<br>is public.<br><em>Look closer.</em></h1>
-        <p class="rh-title-dek">Inspect issuer controls before accepting an asset. Verify what a payment delivered. Check funded order-book depth before sizing a trade. NOSHASHI turns validated XRP Ledger replies into findings and receipts you can inspect.</p>
-        <p class="rh-title-cta"><a class="rh-btn lg" href="#lx-investigate">Try issuer controls <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/institutional-demo/">Institutional demo <span aria-hidden="true">→</span></a></p>
-        <p class="rh-title-fine">Free public tools · No account or wallet connection · Read-only beta</p>
-        <div class="lx-hero-bottom"><span>Issuer controls · Payments · Funded depth</span><a href="#lx-investigate" aria-label="Scroll to the live issuer investigation">Scroll to investigate <span aria-hidden="true">↓</span></a></div>
+        <p class="rh-title-k"><span class="lx-overline-rule" aria-hidden="true"></span>Featured workflow / XRP Ledger payment review</p>
+        <h1 class="lx-headline rf-headline">NOSHASHI:<br><em>Continuity</em></h1>
+        <p class="rh-title-dek">Review a recorded XRP Ledger payment, inspect issuer controls, and see how a changed payment condition affects the review. Export an evidence receipt you can verify.</p>
+        <p class="rh-title-cta"><a class="rh-btn lg" href="/continuity-rehearsal/continuity/demo/index.html">Try the browser demo <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/downloads/noshashi-continuity-browser.zip" download>Download demo ZIP</a></p>
+        <p class="rh-title-fine">Free browser demo · No account or wallet required · No signing, custody or transaction submission</p>
+        <p class="rf-quiet-links"><a href="#continuity-walkthrough">Watch the walkthrough</a><a href="/continuity-v2/guide/">Developer &amp; demo guide</a><a href="/continuity-v2/">About Continuity V2</a><a href="/design-partners/#partner-form">Discuss a pilot</a></p>
+        <div class="lx-hero-bottom"><span>01 / Continuity · 02 / Products · 03 / Research · 04 / Evidence</span><a href="#continuity-walkthrough">See the workflow <span aria-hidden="true">↓</span></a></div>
       </div>
       <figure class="rh-emblem ed-seal lx-machine" aria-labelledby="rh-em-c">
         <div class="ed-seal-meta"><span>Fig. 01 / Inside the reading</span><span>Exploratory instrument</span></div>
@@ -1739,7 +1764,24 @@
       </figure>
     </div>
 
-    <nav class="ed-index" aria-label="Explore the ledger desk"><span>Inside the desk</span><a href="#lx-investigate">Investigate</a><a href="#rh-t1">Compare issuers</a><a href="#public">Three workflows</a><a href="#pilot">Evaluate with us →</a></nav>
+    <nav class="ed-index" aria-label="Explore the ledger desk"><span>Inside the desk</span><a href="#continuity-walkthrough">Continuity</a><a href="#vx-products">Products</a><a href="#vx-research">Research</a><a href="#lx-investigate">Investigate</a><a href="#rh-t1">Compare issuers</a><a href="#public">Three workflows</a><a href="#research-case">Sample case file</a><a href="#operational-status">Product status</a><a href="#pilot">Evaluate with us →</a></nav>
+    <section class="rh-sec" id="continuity-walkthrough" aria-labelledby="continuity-walkthrough-title">
+      <div class="lx-section-heading"><div><p class="ed-kicker">Continuity / Product walkthrough</p><h2 id="continuity-walkthrough-title">A payment.<br><em>Evidence you can keep.</em></h2></div><p>See a historical payment review, a receipt digest check and a simulated destination tag change. Then run the same steps yourself.</p></div>
+      <figure class="continuity-video">
+        <video controls playsinline preload="none" poster="/assets/continuity-rehearsal/poster.webp" aria-label="NOSHASHI Continuity walkthrough">
+          <source src="/assets/continuity-rehearsal/walkthrough.mp4" type="video/mp4">
+          <track kind="captions" src="/assets/continuity-rehearsal/walkthrough.vtt" srclang="en" label="English" default>
+          <a href="/assets/continuity-rehearsal/walkthrough.mp4">Download the walkthrough video</a>
+        </video>
+        <figcaption><span>Recorded browser walkthrough · Historical ledger evidence and simulated handoff</span><a class="lx-inline-link" href="/continuity-v2/guide/">Read the walkthrough →</a></figcaption>
+      </figure>
+      <div class="vx-cards">
+        <a class="vx-c" href="/continuity-rehearsal/continuity/demo/index.html"><b>Review a payment</b>Run the guided historical case and export the evidence receipt.</a>
+        <a class="vx-c" href="#lx-investigate"><b>Inspect issuer controls</b>Read freeze and authorization settings for a public issuer.</a>
+        <a class="vx-c" href="/continuity/"><b>Reconcile a deposit</b>Compare an issued-token payment with the credits posted in your books.</a>
+      </div>
+    </section>
+    <section class="rf-pillars" id="research-pillars" aria-labelledby="rf-pillars-title"><h2 class="rf-sr-only" id="rf-pillars-title">Three ways to work with NOSHASHI</h2><article><p class="ed-kicker">01 / VERIFY</p><h3>What arrived?</h3><p>Inspect delivered amounts, transaction results and ledger-scoped payment evidence.</p><a class="lx-inline-link" href="/delivered/">Verify a payment →</a></article><article><p class="ed-kicker">02 / INVESTIGATE</p><h3>What needs scrutiny?</h3><p>Examine issuer permissions and funded depth. Keep counterparty identity and coverage limits explicit.</p><a class="lx-inline-link" href="#lx-investigate">Investigate an issuer →</a></article><article><p class="ed-kicker">03 / DECIDE</p><h3>What does your policy require?</h3><p>Review configurable rules, limits and GO / HOLD / NO-GO findings. A policy check is not legal clearance.</p><a class="lx-inline-link" href="/docs/policies/">Review policy documentation →</a></article><article><p class="ed-kicker">04 / PROVE</p><h3>What supports the decision?</h3><p>Preserve observations, source references, rules and unknowns in a reviewable evidence record. A hash is not a signature.</p><a class="lx-inline-link" href="/docs/receipts/">Review evidence and receipts →</a></article></section>
 
     <section class="lx-investigation" id="lx-investigate" aria-labelledby="lx-investigate-title">
       <div class="lx-section-heading"><div><p class="ed-kicker">01 / Try the instrument</p><h2 id="lx-investigate-title">Start with one issuer.<br><em>Keep the evidence.</em></h2></div><p>Choose a public issuer. Read its controls.<br>Verify the record in your browser.</p></div>
@@ -1762,6 +1804,40 @@
       </div>
     </section>
   </section>
+
+  <section class="rh-sec vx-feature" id="vx-featured" aria-labelledby="vx-feature-t">
+    <div class="lx-section-heading"><div><p class="ed-kicker">Continuity / Deposit reconciliation</p><h2 id="vx-feature-t">Was that deposit<br><em>credited exactly once?</em></h2></div><p>Continuity checks one issued-token deposit against the credits your system posted for it. Two Mainnet servers on one side, your own books on the other, and a plain answer in the middle.</p></div>
+    <ol class="vx-flow">
+      <li><span>01 / The ledger</span><b>Read the deposit twice</b>Fetched from s1 and s2.ripple.com. The replies must match: validated, successful, the same delivered amount, token and issuer.</li>
+      <li><span>02 / Your books</span><b>Read what you credited</b>From your export, or a read-only SQLite view through the open-source adapter on your own machine. Your records never leave it.</li>
+      <li><span>03 / The answer</span><b>Exactly once, or why not</b>Right issuer, the amount actually delivered, one credit. A short delivery, a foreign issuer, a duplicate or a missing credit is named.</li>
+    </ol>
+    <p class="vx-actions"><a class="rh-btn" href="/continuity/">Try the rehearsal <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="lx-inline-link" href="https://github.com/Ignosha/noshashi/tree/main/tools/continuity">Run it next to your database →</a></p>
+  </section>
+
+  <section class="rh-sec" id="vx-products" aria-labelledby="vx-products-t">
+    <p class="ed-kicker">Products / Read-only, with a receipt for every answer</p><h2 class="rh-h2 rh-h2-plain" id="vx-products-t">Built from the research. Sold on what it does.</h2>
+    <div class="vx-cards">
+      <a class="vx-c" href="/rippling/"><span>New · API</span><b>Rippling Exposure</b>Which balances anyone's payment can swap between an account's own trust lines, and the unsigned fixes.</a>
+      <a class="vx-c" href="/presign-guard/"><span>Self-hosted</span><b>Pre-Sign Guard</b>APPROVE, REJECT or RETRY before an XRPL transaction is signed, on Fireblocks or any signer.</a>
+      <a class="vx-c" href="/watch/"><span>Alerts</span><b>Issuer Watch</b>An email the moment an issuer turns on a freeze, enables clawback or changes its keys.</a>
+      <a class="vx-c" href="/evidence-report/"><span>Evidence</span><b>Ledger Evidence Report</b>Issuer controls, treasury and real depth in a PDF anyone can verify by its fingerprint.</a>
+      <a class="vx-c" href="/listing-review/"><span>Exchanges</span><b>Listing review</b>The issuer, supply and liquidity of a token, reviewed before you list it.</a>
+      <a class="vx-c" href="/developers/"><span>Developers</span><b>Compliance &amp; Asset Risk APIs</b>Screening, authority and settlement checks as JSON, each with a ledger index and receipt.</a>
+    </div>
+    <p class="vx-actions"><a class="lx-inline-link" href="/products/">Every product, with prices →</a></p>
+  </section>
+
+  <section class="rh-sec" id="vx-research" aria-labelledby="vx-research-t">
+    <p class="ed-kicker">Research / Measured on Mainnet, dated, repeatable</p><h2 class="rh-h2 rh-h2-plain" id="vx-research-t">The ledger can be misread. We publish where.</h2>
+    <div class="vx-notes">
+      <a class="vx-n" href="/rippling/#research"><span>20 Nov 2026 · Rippling</span><b>Five of twelve sampled USD holders could have a balance swapped between their own lines.</b>Holding a currency on several open lines is not exposure on its own; room to receive is what makes it so.</a>
+      <a class="vx-n" href="/misread/"><span>Field guide</span><b>The ledger can be misread.</b>Partial payments, lookalike tickers and advertised depth: what a quick reading gets wrong.</a>
+      <a class="vx-n" href="/research/"><span>Findings</span><b>Every published finding</b>Each with its ledger index, method and the limits of what it shows.</a>
+    </div>
+  </section>
+
+  <section class="rh-sec rf-case" id="research-case" aria-labelledby="rf-case-title"><div class="lx-section-heading"><div><p class="ed-kicker">CASE FILE / XRPL-001 · SIMULATED</p><h2 id="rf-case-title">From a payment<br><em>to a reviewable finding.</em></h2></div><p>Six steps through one synthetic investigation. Every amount, issuer, ledger reference and decision below is simulated.</p></div><div class="rf-case-bar"><span class="rf-label">TEACHING EXAMPLE / NO LIVE DATA</span><label for="rf-scenario">Sample case <select id="rf-scenario" disabled><option value="review">Matched amount / issuer review</option><option value="short">Underpayment / exception</option><option value="unknown">Missing evidence / unresolved</option></select></label></div><p class="rf-case-context">Example expectation: 1,000 SIM-USD. Example policy: amount must match; retained freeze requires review. These are teaching rules, not regulatory thresholds.</p><div class="rf-case-grid"><ol class="rf-timeline"><li><details data-case-step="0" open><summary><span class="rf-step-id">01</span>Transaction received<b data-case-status="0">SAMPLE</b></summary><p class="rf-label" data-case-evidence="0">SIMULATED/TX-001 · expected 1000 SIM-USD</p><p data-case-finding="0">A synthetic payment enters the case file. No real wallet or transaction is represented.</p></details></li><li><details data-case-step="1"><summary><span class="rf-step-id">02</span>Delivered amount checked<b data-case-status="1">MATCH</b></summary><p class="rf-label" data-case-evidence="1">Delivered 1000 / expected 1000 SIM-USD</p><p data-case-finding="1">Compare the actual delivered field with the expectation. Missing evidence stays unknown.</p></details></li><li><details data-case-step="2"><summary><span class="rf-step-id">03</span>Issuer authority examined<b data-case-status="2">REVIEW</b></summary><p class="rf-label" data-case-evidence="2">Freeze retained · simulated issuer</p><p data-case-finding="2">A retained permission is a control to investigate, not proof of reserves, misconduct or investment quality.</p></details></li><li><details data-case-step="3"><summary><span class="rf-step-id">04</span>Liquidity conditions assessed<b data-case-status="3">SAMPLE</b></summary><p class="rf-label" data-case-evidence="3">Quoted 5000 / funded 1500 SIM-USD</p><p data-case-finding="3">Quoted offers and funded depth differ. Even funded depth is a snapshot, not an execution promise.</p></details></li><li><details data-case-step="4"><summary><span class="rf-step-id">05</span>Example policy evaluated<b data-case-status="4">HOLD</b></summary><p class="rf-label" data-case-evidence="4">EXAMPLE-ONLY · amount match + retained-freeze review</p><p data-case-finding="4">Sample amount matches; retained issuer freeze requires human review under this example policy. Travel Rule and legal compliance are not evaluated.</p></details></li><li><details data-case-step="5"><summary><span class="rf-step-id">06</span>Evidence report generated<b data-case-status="5">SIMULATED</b></summary><p class="rf-label" data-case-evidence="5">Local JSON report · sample findings and limitations</p><p data-case-finding="5">Keep expectations, observations, unknowns and the example decision together. Export stays in your browser.</p></details></li></ol><aside class="rf-case-result" aria-label="Sample research finding"><p class="ed-kicker">Finding / simulated</p><strong id="rf-decision">HOLD</strong><p id="rf-reason">Sample amount matches; retained issuer freeze requires human review under this example policy.</p><dl><div><dt>Evidence class</dt><dd>SIMULATED</dd></div><div><dt>Real policy changed</dt><dd>No</dd></div><div><dt>Legal compliance</dt><dd>Not evaluated</dd></div></dl><p class="rf-label" id="rf-progress" role="status" aria-live="polite">Open each step to inspect the example.</p><div class="rf-case-actions" hidden id="rf-controls"><button class="rh-btn ghost" type="button" id="rf-next">Next step →</button><button class="rh-btn ghost" type="button" id="rf-reset">Reset</button></div><button class="rh-btn ghost" type="button" id="rf-export" disabled>Download simulated report</button><p class="lx-micro" id="rf-export-status" role="status">JavaScript enables case selection and local export. All six steps remain readable without it.</p></aside></div><p class="lx-micro">This walkthrough does not run the production policy engine or contact a ledger. Continue with a real public case in the <a href="/institutional-demo/">institutional demo</a>. Receipts in the real tools are hashes, not digital signatures.</p></section>
 
   <section class="rh-sec" aria-labelledby="rh-t1">
     <h2 class="rh-h2" id="rh-t1"><span>Table 1.</span> Compare issuer controls</h2>
@@ -1786,9 +1862,9 @@
   <section class="rh-sec lx-use-cases" id="public" aria-labelledby="rh-x">
     <p class="ed-kicker">Three core workflows</p><h2 class="rh-h2 rh-h2-plain" id="rh-x">Know what you are accepting.</h2>
     <div class="lx-case-grid">
-      <article><p class="ed-kicker">01 / Asset review</p><h3>Who can freeze it?</h3><p>For custody and treasury teams: inspect an issuer’s freeze, authorisation and signing powers before accepting an asset.</p><a class="lx-inline-link" href="#lx-investigate">Read issuer controls →</a></article>
-      <article><p class="ed-kicker">02 / Payment operations</p><h3>What actually arrived?</h3><p>For settlement and exchange operations: check the validated delivered amount, including partial payments, before crediting a transfer.</p><a class="lx-inline-link" href="/delivered/">Verify a payment →</a></article>
-      <article id="rh-f1"><p class="ed-kicker">03 / Trade sizing</p><h3>What could fill?</h3><p>For dealing and liquidity teams: compare quoted offers with the depth their owners can fund at the ledger read. This is a reading, not an execution guarantee.</p><a class="lx-inline-link" href="/book-health/">Inspect funded depth →</a></article>
+      <article><p class="ed-kicker">01 / Asset review</p><h3>Who can freeze it?</h3><dl class="rf-use-case"><div><dt>Problem</dt><dd>Exchanges and asset issuers need a clear view of retained controls.</dd></div><div><dt>Analysis</dt><dd>Inspect freeze, authorization and signing powers.</dd></div><div><dt>Evidence</dt><dd>Ledger-scoped issuer settings and coverage limits.</dd></div><div><dt>Decision</dt><dd>Escalate the controls your acceptance policy requires.</dd></div></dl><a class="lx-inline-link" href="#lx-investigate">Read issuer controls →</a></article>
+      <article><p class="ed-kicker">02 / Payment operations</p><h3>What actually arrived?</h3><dl class="rf-use-case"><div><dt>Problem</dt><dd>Banks and payment providers need to reconcile what arrived.</dd></div><div><dt>Analysis</dt><dd>Compare the expectation with delivered_amount.</dd></div><div><dt>Evidence</dt><dd>Transaction result, destination and delivered asset/amount.</dd></div><div><dt>Decision</dt><dd>Review a discrepancy before your crediting decision.</dd></div></dl><a class="lx-inline-link" href="/delivered/">Verify a payment →</a><br><a class="lx-inline-link" href="/settlement-desk/">Compare an invoice →</a></article>
+      <article id="rh-f1"><p class="ed-kicker">03 / Trade sizing</p><h3>What could fill?</h3><dl class="rf-use-case"><div><dt>Problem</dt><dd>Treasury, compliance and risk teams need context before acting.</dd></div><div><dt>Analysis</dt><dd>Inspect funded depth and configurable policy findings.</dd></div><div><dt>Evidence</dt><dd>Source snapshot, rule scope and explicit unknowns.</dd></div><div><dt>Decision</dt><dd>Apply your review limits; neither depth nor a policy result guarantees execution or compliance.</dd></div></dl><a class="lx-inline-link" href="/book-health/">Inspect funded depth →</a></article>
     </div>
     <p class="lx-micro">Try all three in the <a href="/institutional-demo/">guided institutional demo</a>, or open the <a href="/app/issuer/">workspace</a>. Public-node access can fail; unreadable data remains unknown.</p>
   </section>
@@ -1808,19 +1884,108 @@
   </section>
   <section class="rh-sec lx-trust" aria-labelledby="lx-trust-title">
     <p class="ed-kicker">Trust / Scope and limits</p><h2 class="rh-h2 rh-h2-plain" id="lx-trust-title">Evidence you can inspect. Limits you can see.</h2>
+    <div class="rf-status" id="operational-status"><p class="ed-kicker">Operational record / source-linked scope</p><div class="rf-table-wrap" role="region" aria-label="Product readiness and evidence" tabindex="0"><table class="rf-table"><caption>Release metadata is a build-time snapshot. Documentation is evidence of recorded scope, not an independent runtime or security assessment.</caption><thead><tr><th scope="col">Surface</th><th scope="col">Recorded status</th><th scope="col">Evidence / limitation</th></tr></thead><tbody><tr><th scope="row">Public investigations</th><td>READ-ONLY BETA</td><td><a href="/institutional-demo/">Issuer controls, delivered payments, funded depth</a>. Public-node reads can be unavailable.</td></tr><tr><th scope="row">Latest published desktop release</th><td><a href="https://github.com/Ignosha/noshashi/releases/tag/v1.0.27">v1.0.27</a> · <time datetime="2026-11-04T02:41:45Z">2026-11-04 UTC</time></td><td>Published artifacts do not prove installation success, compatibility or production readiness.</td></tr><tr><th scope="row">Security review</th><td>NOT INDEPENDENTLY VERIFIED</td><td><a href="/trust/">No completed independent assessment established by the reviewed repository.</a></td></tr><tr><th scope="row">OS signing / notarization</th><td>DOCUMENTED UNSIGNED BETA</td><td><a href="https://github.com/Ignosha/noshashi/blob/main/docs/RELEASE_SIGNING.md">Signing documentation</a>. Actual release signing/notarization not independently checked here; updater signatures are separate.</td></tr><tr><th scope="row">Environments</th><td>WEB / DESKTOP ARTIFACTS</td><td>Browser public tools. macOS Intel/Apple Silicon, Windows and Linux release artifacts; physical Monterey validation is not established here.</td></tr><tr><th scope="row">Enterprise scope</th><td>CONTRACT / READINESS REVIEW</td><td>SSO, uptime SLAs and dedicated environments remain planned. Confirm delivered scope before contracting.</td></tr><tr><th scope="row">Experimental scope</th><td>LIMITED / EXPLICITLY SCOPED</td><td><a href="/intelligence/rlusd/">RLUSD snapshots and session-only change checks</a>; no claim of persistent supply history or hosted supply alerts.</td></tr></tbody></table></div></div><details class="release-record"><summary>Release evidence / v1.0.27 · beta evaluation</summary><p>One build-time snapshot from <a href="https://github.com/Ignosha/noshashi/releases">GitHub release records</a>. Source checked: 2026-11-20T22:10:17.072Z.</p><div class="table-scroll" role="region" aria-label="Desktop release evidence" tabindex="0"><table><thead><tr><th scope="col">Question</th><th scope="col">Recorded evidence</th></tr></thead><tbody><tr><th scope="row">Latest published desktop release</th><td><a href="https://github.com/Ignosha/noshashi/releases/tag/v1.0.27">v1.0.27</a> · 2026-11-04 UTC</td></tr><tr><th scope="row">Latest downloadable, non-prerelease build</th><td><a href="https://github.com/Ignosha/noshashi/releases/tag/v1.0.27">v1.0.27</a> · 2026-11-04 UTC</td></tr><tr><th scope="row">GitHub non-prerelease tag</th><td><a href="https://github.com/Ignosha/noshashi/releases/tag/v1.0.27">v1.0.27</a> · 2026-11-04 UTC. Product status remains beta; a tag does not establish production readiness.</td></tr><tr><th scope="row">Development prerelease</th><td>None present in this source reading</td></tr><tr><th scope="row">Latest macOS installer artifacts</th><td><a href="https://github.com/Ignosha/noshashi/releases/tag/v1.0.27">v1.0.27</a> · 2026-11-04 UTC. Artifact availability only.</td></tr><tr><th scope="row">Verified macOS execution / OS signing / notarization</th><td>UNKNOWN — not established by release metadata. Updater signature files are separate. <a href="https://github.com/Ignosha/noshashi/blob/main/docs/RELEASE_SIGNING.md">Signing scope</a>.</td></tr></tbody></table></div><p>Older version numbers in the historical changelog are not current download recommendations. See <a href="/#download">available downloads</a>. No independent security assessment or physical Monterey compatibility is established by this snapshot.</p></details>
     <div class="lx-case-grid">
       <article><h3>Read-only beta</h3><p>NOSHASHI reads public ledger replies. It does not hold keys or submit transactions. Findings name the ledger and rules; public nodes are trusted data sources, not independently verified validator proofs. Reserves, redemption and legal identity require separate diligence.</p></article>
-      <article><h3>Integrity is specific</h3><p>A SHA-256 hash detects changes to a record; it does not authenticate its author. An audit trail records activity; it is not a security assessment. Desktop updater packages have digital signatures, while the OS installers are not code-signed or notarised.</p></article>
-      <article><h3>Enterprise scope is agreed</h3><p>SSO, uptime SLAs and dedicated environments remain planned, not currently available. No independent security assessment or certification has been completed. Confirm requirements and available scope before starting a pilot.</p><a class="lx-inline-link" href="/trust/">Read the trust and beta details →</a></article>
+      <article><h3>Integrity is specific</h3><p>A SHA-256 hash detects changes to a record; it does not authenticate its author. An audit trail records activity; it is not a security assessment. Updater signature assets are published separately from OS code signing. The repository documents unsigned beta installers; signing and notarization of each release need independent verification.</p></article>
+      <article><h3>Enterprise scope is agreed</h3><p>SSO, uptime SLAs and dedicated environments remain planned, not currently available. No completed independent security assessment or certification is established by the reviewed repository. Confirm requirements and available scope before starting a pilot.</p><a class="lx-inline-link" href="/trust/">Read the trust and beta details →</a></article>
     </div>
   </section>
   <section class="lx-invitation" id="pilot" aria-labelledby="lx-invite-title"><div><p class="ed-kicker">Evaluation / A scoped pilot</p><h2 id="lx-invite-title">Bring one workflow.<br><em>Agree what success means.</em></h2></div><div><p>Review an issuer, reconcile a payment or examine funded depth with us. Agree the sample, deliverables and acceptance criteria before work starts.</p><ol><li>Choose the addresses, transactions and review period.</li><li>Agree an evidence pack and a walkthrough of discrepancies.</li><li>Measure review time, evidence completeness or discrepancies identified against your own baseline.</li></ol><a class="rh-btn" href="/contact/?topic=institutions">Request a scoped pilot <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="lx-inline-link" href="/design-partners/#apply">Join the beta evaluation →</a><p class="lx-micro">No promised savings or outcomes. Scope, fees and any contract terms are agreed separately. <a href="/institutional-demo/#feedback">Already testing? Send feedback</a>.</p></div></section>
   <nav class="lx-supporting" aria-label="Explore NOSHASHI resources"><a href="/academy/">Academy</a><a href="/docs/">Documentation</a><a href="/research/">Research</a><a href="/partners/">Partnerships</a><a href="/tutorial/">Getting started</a><a href="/misread/">Common reading mistakes</a></nav>
-  <details class="lx-support-details" id="download"><summary>Download the desktop app · macOS, Windows &amp; Linux</summary><div><p class="lx-micro">Read-only beta. Installers are not OS code-signed or notarised; your operating system may warn. Updater signatures and record hashes serve different purposes. <a href="/trust/">Read the limitations</a>.</p><div class="download-note">
+  <details class="lx-support-details" id="download"><summary>Download the desktop app · macOS, Windows &amp; Linux</summary><div><p class="lx-micro">Read-only beta. Installers are not OS code-signed or notarised; your operating system may warn. Updater signatures and record hashes serve different purposes. <a href="/trust/">Read the limitations</a>.</p><div class="release-rail" aria-label="Current release metadata">
+      <div class="release-cell">
+        <span class="label" data-i18n="release.channel.label">CURRENT CHANNEL</span>
+        <strong>Beta · v1.0.27</strong>
+      </div>
+      <div class="release-cell">
+        <span class="label" data-i18n="release.released.label">RELEASED</span>
+        <strong class="mono">2026-11-04</strong>
+      </div>
+      <div class="release-cell">
+        <span class="label" data-i18n="release.source.label">SOURCE</span>
+        <strong class="mono">GitHub Releases</strong>
+      </div>
+      <div class="release-cell">
+        <span class="label" data-i18n="release.integrity.label">INTEGRITY</span>
+        <strong class="live" data-i18n="release.integrity.value">SHA-256 where provided</strong>
+      </div>
+    </div>
+
+    <div class="platforms">
+      <div class="plat ready">
+        <span class="cap"></span>
+        <div class="phead">
+          <div>
+            <p class="pname">macOS</p>
+            <p class="pver">11 Big Sur or later</p>
+          </div>
+          <span class="availability" data-channel="beta" data-i18n="release.beta">BETA</span>
+        </div>
+        <p class="pver">Apple silicon and Intel built separately</p>
+        <a class="btn" href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_aarch64.dmg">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download .dmg · Apple silicon · 4.6 MB · v1.0.27</span>
+        </a>
+        <div class="hashline">
+          <p class="phash mono" translate="no">ddfefc24a6ce300684705e37afcf7ff27cb2237b12fbd18e9af2eb0b1bd47a5f</p>
+          <button class="copyhash" type="button" data-copy="ddfefc24a6ce300684705e37afcf7ff27cb2237b12fbd18e9af2eb0b1bd47a5f" data-i18n="release.copy">COPY</button>
+        </div>
+        <p class="phash"><a href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_x64.dmg">Intel build (.dmg)</a> — 4.8 MB, sha256 <span class="mono" translate="no">41cb2077…5b7e8862</span>. Not notarised, so Gatekeeper will warn: right-click › Open.</p>
+      </div>
+      <div class="plat ready">
+        <span class="cap"></span>
+        <div class="phead">
+          <div>
+            <p class="pname">Windows</p>
+            <p class="pver">10 and 11 · x64</p>
+          </div>
+          <span class="availability" data-channel="beta" data-i18n="release.beta">BETA</span>
+        </div>
+        <p class="pver">Built on a Windows runner</p>
+        <a class="btn" href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_x64-setup.exe">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download .exe · 3.3 MB · v1.0.27</span>
+        </a>
+        <div class="hashline">
+          <p class="phash mono" translate="no">0c6b040cd033f490d79c96903a440112fddb767e6df39cba655aa66ce4847a14</p>
+          <button class="copyhash" type="button" data-copy="0c6b040cd033f490d79c96903a440112fddb767e6df39cba655aa66ce4847a14" data-i18n="release.copy">COPY</button>
+        </div>
+        <p class="phash"><a href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_x64_en-US.msi">Deploying it? The .msi</a> — 4.1 MB, sha256 <span class="mono" translate="no">c73add31…5956db35</span>. Neither build is code-signed, so SmartScreen will warn.</p>
+      </div>
+      <div class="plat ready">
+        <span class="cap"></span>
+        <div class="phead">
+          <div>
+            <p class="pname">Linux</p>
+            <p class="pver">x64 · .deb, .rpm, .AppImage</p>
+          </div>
+          <span class="availability" data-channel="beta" data-i18n="release.beta">BETA</span>
+        </div>
+        <p class="pver">Choose the package for your environment</p>
+        <a class="btn" href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_amd64.deb">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Download .deb · 4.5 MB · v1.0.27</span>
+        </a>
+        <div class="hashline">
+          <p class="phash mono" translate="no">5cc1dac3de32e2d3147698e19cca3e585fb8f82a8036a2f6782c6328b17a662e</p>
+          <button class="copyhash" type="button" data-copy="5cc1dac3de32e2d3147698e19cca3e585fb8f82a8036a2f6782c6328b17a662e" data-i18n="release.copy">COPY</button>
+        </div>
+        <p class="phash"><a href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI-1.0.27-1.x86_64.rpm">.rpm</a> — 4.5 MB, sha256 <span class="mono" translate="no">d7e46b02…bd41aabe</span> and <a href="https://github.com/Ignosha/noshashi/releases/download/v1.0.27/NOSHASHI_1.0.27_amd64.AppImage">.AppImage</a> — 83 MB, sha256 <span class="mono" translate="no">2553d7a1…54ed7155</span>. The AppImage is large because it carries its own WebKitGTK; the .deb uses yours.</p>
+      </div>
+    </div>
+    <div class="download-note">
       <span class="signal" aria-hidden="true"></span>
-      <span><strong style="color:var(--ink)">Release list unavailable.</strong> The build artifacts are
-      published on GitHub; this page could not reach the releases API when it was generated.
-      <a href="https://github.com/Ignosha/noshashi/releases" rel="noopener">Open the releases page →</a></span>
+      <span><strong style="color:var(--ink)" data-i18n="release.operator">Operator note.</strong> Every build on this page is a
+        <strong style="color:var(--hold)" data-i18n="release.beta">beta</strong>, including version 1.x. The repository documents unsigned beta installers; current OS signing and notarization require separate verification.
+        SHA-256 checks detect a changed download when compared with the published value; they do not authenticate the publisher. The in-app updater separately verifies minisign signatures against its bundled public key.
+        Follow your institution's software admission process before deployment.</span>
     </div></div></details>
   <details class="lx-support-details" id="questions"><summary>Common questions</summary><div><div class="qa">
     <details>
@@ -1837,7 +2002,7 @@
     </details>
     <details>
       <summary>Do I need an account?</summary>
-      <div class="answer">The public web tools, institutional demo and browser workspace need no account. The desktop app can also read public ledger data without one. Paid entitlements, shared organization features and API access use the app&#39;s account and hosted services; billing runs through Stripe.<br><br><a href="/trust/">Security posture →</a></div>
+      <div class="answer">The public web tools, institutional demo and browser workspace need no account. The desktop app can also read public ledger data without one. Paid entitlements and shared organization features use the hosted Supabase account. The Payment Review developer portal is a separate signed-in browser surface; public API reads remain unauthenticated. Password/OTP/TOTP clients exist, but provider configuration and customer onboarding require separate runtime verification. Billing runs through Stripe.<br><br><a href="/trust/">Security posture →</a></div>
     </details>
     <details>
       <summary>macOS or Windows blocks the app — is that expected?</summary>
@@ -1874,15 +2039,22 @@
       <p class="form-status" id="subscribe-status" role="status" aria-live="polite"></p>
     </form>
   </div></section>
+<section class="shell" style="padding:40px 0;border-top:1px solid var(--rule)">
+<p class="eyebrow">NOSHASHI Intelligence</p>
+<h2 style="font:400 clamp(32px,4vw,48px)/1.15 'Instrument Serif',Georgia,serif;margin:14px 0">From news to risk. From data to decisions.</h2>
+<p style="max-width:62ch;color:var(--muted)">A source-first editorial desk for institutional developments, public XRPL evidence and clear limits. Articles require review before publication.</p>
+<p style="margin-top:18px"><a href="/intelligence/">Explore the Intelligence desk ↗</a> · <a href="/progress/">Follow product updates ↗</a></p>
+</section>
 </main>
 
 <footer>
   <div class="shell foot">
     <nav class="foot-map" aria-label="Site map">
-      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
       <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
-      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a></div>
-      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guide/">Plain-language guide</a><a href="/news/">Newsroom</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
+      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
+      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guide/">Plain-language guide</a><a href="/intelligence/">Intelligence &amp; briefs</a><a href="/news/">External headlines</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
       <div class="foot-group"><p class="foot-h">Company</p><a href="/about/">About</a><a href="/design-partners/">Design partners</a><a href="/partners/">Partner programs</a><a href="/contact/">Contact</a><a href="/brief/">Product brief</a><a href="/trust/">Trust &amp; security</a><a href="/legal/">Legal &amp; accessibility</a><a href="https://github.com/Ignosha/noshashi" rel="noopener">GitHub</a></div>
     </nav>
     <p class="mono foot-legal">© 2026 NOSHASHI Labs · Read-only XRPL intelligence · No custody, no keys, no signing · Independent: not affiliated with Ripple or the XRPL Foundation. "XRP" names the asset only.</p>
@@ -1890,6 +2062,7 @@
 </footer>
 </div>
 
+<script src="/assets/continuity-v2.js" defer></script>
 <script src="/assets/chart.js" defer></script>
 <script src="/assets/i18n.js" defer></script>
 <script src="/assets/nav.js" defer></script>
@@ -1905,7 +2078,7 @@
 <script type="application/json" id="lx-shot-data">{"network":"XRPL mainnet","source":"NOSHASHI desktop app (web build)","shots":[{"name":"overview","alt":"NOSHASHI desktop app overview, connected to XRPL mainnet, showing how much of the Bitstamp USD order book can actually fill.","ledger":108046506,"captured_at":"2026-11-01T13:54:55.765Z"},{"name":"verification","alt":"Verification screen: a 1,000 XRP settlement to Bitstamp's account evaluated against a rule profile, with the verdict and its reasons.","ledger":108046508,"captured_at":"2026-11-01T13:55:04.960Z"},{"name":"audit","alt":"Audit trail screen: an account's validated payment history with delivered amounts and counterparty screening.","ledger":108046511,"captured_at":"2026-11-01T13:55:16.453Z"},{"name":"address","alt":"Address check: what an XRPL account is, who controls it and what it can do, read from the ledger.","ledger":108046514,"captured_at":"2026-11-01T13:55:27.522Z"},{"name":"learn","alt":"Learn screen: hands-on labs that walk through the real screens with mainnet data, plus short explainers.","ledger":108046515,"captured_at":"2026-11-01T13:55:30.461Z"},{"name":"control","alt":"Mission Control: live XRPL mainnet telemetry, ledger by ledger.","ledger":108046522,"captured_at":"2026-11-01T13:55:56.819Z"},{"name":"domains","alt":"Domain Grid: every permissioned domain on XRPL mainnet and the credentials each requires.","ledger":108046523,"captured_at":"2026-11-01T13:56:02.867Z"},{"name":"security","alt":"Security Center: an account check showing how an XRPL account can be taken over, read from the ledger.","ledger":108046525,"captured_at":"2026-11-01T13:56:07.868Z"},{"name":"sync","alt":"Ledger Sync: what four public XRPL nodes each report, side by side.","ledger":108046528,"captured_at":"2026-11-01T13:56:20.829Z"}]}</script>
 <script type="module" src="/assets/desk-experience.mjs?v=20261101-first-use"></script>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@context":"https://schema.org","@type":"Organization","name":"NOSHASHI Labs","url":"https://www.noshashi.app/","logo":"https://www.noshashi.app/assets/ledger-mark-512.png","description":"Compliance and market-intelligence tooling for the XRP Ledger. Reads validated ledger state and returns a GO, HOLD or NO-GO verdict with the evidence attached.","sameAs":["https://github.com/Ignosha/noshashi"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"support@noshashi.app"},{"@type":"ContactPoint","contactType":"sales","email":"institutions@noshashi.app"}]},{"@type":"SoftwareApplication","name":"NOSHASHI","applicationCategory":"FinanceApplication","operatingSystem":"macOS, Windows, Linux","releaseNotes":"https://github.com/Ignosha/noshashi/releases","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"749","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"749","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Institutional","price":"4000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"4000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Enterprise","price":"10000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"10000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Strategic Infrastructure","price":"20833","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"20833","priceCurrency":"USD","unitCode":"MON"}}],"url":"https://www.noshashi.app/"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does NOSHASHI do?","acceptedAnswer":{"@type":"Answer","text":"NOSHASHI reads validated XRP Ledger state and answers two questions from it at the same moment: whether a transfer is permitted under the rules you configured, and whether you could actually exit the position. It returns a GO, HOLD or NO-GO verdict with the evidence attached. It is informational tooling — it never holds, signs or moves an asset."}},{"@type":"Question","name":"What does it cost?","acceptedAnswer":{"@type":"Answer","text":"The console is free forever, including unlimited GO/HOLD/NO-GO checks, live mainnet telemetry and 10 address checks a month. Pro is $749 per seat per month and adds unlimited address checks, exit-liquidity and freeze-rights analysis, the persistent adjudication ledger and 5,000 API verifications. Institutional is $4,000 a month and adds Travel Rule scoping, SHA-256 audit export, offline adjudication and 100,000 API verifications."}},{"@type":"Question","name":"Is this production-ready?","acceptedAnswer":{"@type":"Answer","text":"No — every build on this site is labelled BETA. The 1.x version number does not change the beta status: the binaries are not OS code-signed or notarised yet, and the release pipeline is still being hardened. Treat it as an evaluation build: verify the SHA-256, run it through your own software admission process, and do not make it the sole basis of a decision carrying legal consequence."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"The public web tools, institutional demo and browser workspace need no account. The desktop app can also read public ledger data without one. Paid entitlements, shared organization features and API access use the app's account and hosted services; billing runs through Stripe."}},{"@type":"Question","name":"macOS or Windows blocks the app — is that expected?","acceptedAnswer":{"@type":"Answer","text":"Yes. The builds are not code-signed or notarised while the release pipeline is being hardened, so macOS reports an unidentified developer and Windows SmartScreen warns. On macOS, right-click the app and choose Open the first time. Compare the download with the SHA-256 published on the release. A matching hash detects changed bytes against that reference; it does not authenticate the publisher. The in-app updater separately checks minisign signatures against the bundled public key."}},{"@type":"Question","name":"Can it move my funds?","acceptedAnswer":{"@type":"Answer","text":"No, and it cannot be made to. NOSHASHI has no signing path and no custody: it reads ledger state and reports on it. It is not a bank, broker-dealer, money services business, money transmitter, qualified custodian or registered investment adviser, and nothing it produces is legal, regulatory, tax or investment advice."}},{"@type":"Question","name":"What data do you collect?","acceptedAnswer":{"@type":"Answer","text":"Public ledger servers receive the queries you ask them to read. Hosted services keep account, subscription and organization data when you use those features; contact and update forms also transmit the information you submit. AI questions stay local only when you choose a local model; a configured hosted provider receives the attached context. API secrets use the OS keychain, and typefaces are self-hosted."}},{"@type":"Question","name":"How do billing, cancellation and refunds work?","acceptedAnswer":{"@type":"Answer","text":"Payments run entirely through Stripe — no card data ever reaches NOSHASHI. Subscriptions renew automatically until cancelled and can be cancelled at any time, taking effect at the end of the period already paid for. A first charge is fully refundable within 14 days if no paid capability was used."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@context":"https://schema.org","@type":"Organization","name":"NOSHASHI Labs","url":"https://www.noshashi.app/","logo":"https://www.noshashi.app/assets/ledger-mark-512.png","description":"Compliance and market-intelligence tooling for the XRP Ledger. Reads validated ledger state and returns a GO, HOLD or NO-GO verdict with the evidence attached.","sameAs":["https://github.com/Ignosha/noshashi"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"support@noshashi.app"},{"@type":"ContactPoint","contactType":"sales","email":"institutions@noshashi.app"}]},{"@type":"SoftwareApplication","name":"NOSHASHI","applicationCategory":"FinanceApplication","operatingSystem":"macOS, Windows, Linux","softwareVersion":"v1.0.27","releaseNotes":"https://github.com/Ignosha/noshashi/releases","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"749","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"749","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Institutional","price":"4000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"4000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Enterprise","price":"10000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"10000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Strategic Infrastructure","price":"20833","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"20833","priceCurrency":"USD","unitCode":"MON"}}],"url":"https://www.noshashi.app/"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does NOSHASHI do?","acceptedAnswer":{"@type":"Answer","text":"NOSHASHI reads validated XRP Ledger state and answers two questions from it at the same moment: whether a transfer is permitted under the rules you configured, and whether you could actually exit the position. It returns a GO, HOLD or NO-GO verdict with the evidence attached. It is informational tooling — it never holds, signs or moves an asset."}},{"@type":"Question","name":"What does it cost?","acceptedAnswer":{"@type":"Answer","text":"The console is free forever, including unlimited GO/HOLD/NO-GO checks, live mainnet telemetry and 10 address checks a month. Pro is $749 per seat per month and adds unlimited address checks, exit-liquidity and freeze-rights analysis, the persistent adjudication ledger and 5,000 API verifications. Institutional is $4,000 a month and adds Travel Rule scoping, SHA-256 audit export, offline adjudication and 100,000 API verifications."}},{"@type":"Question","name":"Is this production-ready?","acceptedAnswer":{"@type":"Answer","text":"No — every build on this site is labelled BETA. The 1.x version number does not change the beta status: the binaries are not OS code-signed or notarised yet, and the release pipeline is still being hardened. Treat it as an evaluation build: verify the SHA-256, run it through your own software admission process, and do not make it the sole basis of a decision carrying legal consequence."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"The public web tools, institutional demo and browser workspace need no account. The desktop app can also read public ledger data without one. Paid entitlements and shared organization features use the hosted Supabase account. The Payment Review developer portal is a separate signed-in browser surface; public API reads remain unauthenticated. Password/OTP/TOTP clients exist, but provider configuration and customer onboarding require separate runtime verification. Billing runs through Stripe."}},{"@type":"Question","name":"macOS or Windows blocks the app — is that expected?","acceptedAnswer":{"@type":"Answer","text":"Yes. The builds are not code-signed or notarised while the release pipeline is being hardened, so macOS reports an unidentified developer and Windows SmartScreen warns. On macOS, right-click the app and choose Open the first time. Compare the download with the SHA-256 published on the release. A matching hash detects changed bytes against that reference; it does not authenticate the publisher. The in-app updater separately checks minisign signatures against the bundled public key."}},{"@type":"Question","name":"Can it move my funds?","acceptedAnswer":{"@type":"Answer","text":"No, and it cannot be made to. NOSHASHI has no signing path and no custody: it reads ledger state and reports on it. It is not a bank, broker-dealer, money services business, money transmitter, qualified custodian or registered investment adviser, and nothing it produces is legal, regulatory, tax or investment advice."}},{"@type":"Question","name":"What data do you collect?","acceptedAnswer":{"@type":"Answer","text":"Public ledger servers receive the queries you ask them to read. Hosted services keep account, subscription and organization data when you use those features; contact and update forms also transmit the information you submit. AI questions stay local only when you choose a local model; a configured hosted provider receives the attached context. API secrets use the OS keychain, and typefaces are self-hosted."}},{"@type":"Question","name":"How do billing, cancellation and refunds work?","acceptedAnswer":{"@type":"Answer","text":"Payments run entirely through Stripe — no card data ever reaches NOSHASHI. Subscriptions renew automatically until cancelled and can be cancelled at any time, taking effect at the end of the period already paid for. A first charge is fully refundable within 14 days if no paid capability was used."}}]}]}</script>
 <script src="/assets/inline/9ceaf21e1ab3c8a6331c.js"></script>
 </body>
 </html>

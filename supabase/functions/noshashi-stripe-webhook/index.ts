@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { TIERS, type Tier, schedule } from "../_shared/evidenceReport.ts";
+import { reviewBillingRisk } from "../_shared/paymentReviewBillingEvents.ts";
 
 /**
  * noshashi-stripe-webhook — Stripe is the source of truth for billing;
@@ -323,7 +324,83 @@ Deno.serve(async (request: Request) => {
     await db.rpc("evidence_reports_kick");
   };
 
+  /**
+   * One month of a Verified Issuer subscription: each paid invoice is one
+   * order of the "verified" tier, built and emailed like any other report.
+   * Idempotent on the invoice id, which takes the place of a session id.
+   */
+  // deno-lint-ignore no-explicit-any
+  const recordVerifiedInvoice = async (invoice: any, subscription: any) => {
+    const meta = subscription?.metadata ?? {};
+    const email = String(invoice.customer_email ?? "").trim();
+    if (!email || Number(invoice.amount_paid) < TIERS.verified.cents) {
+      console.error("VERIFIED ISSUER INVOICE NOT RECORDED", { invoice: invoice.id, amount_paid: invoice.amount_paid, hasEmail: Boolean(email) });
+      return;
+    }
+    const split = (v: unknown) => String(v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    const created = new Date(Number(invoice.created) * 1000 || Date.now());
+    const reference = `NVI-${created.toISOString().slice(0, 10).replaceAll("-", "")}-${String(invoice.id).slice(-6).toUpperCase()}`;
+    const { error } = await db
+      .from("evidence_report_orders")
+      .upsert(
+        {
+          reference,
+          stripe_session_id: invoice.id,
+          tier: "verified",
+          email,
+          organization: String(meta.organization ?? "").trim() || null,
+          issuers: split(meta.issuers).slice(0, 1),
+          wallets: split(meta.wallets).slice(0, TIERS.verified.limits.wallets),
+          books: split(meta.books).slice(0, TIERS.verified.limits.books),
+          period_end: null,
+          amount_cents: Number(invoice.amount_paid),
+          currency: String(invoice.currency ?? "usd"),
+        },
+        { onConflict: "stripe_session_id", ignoreDuplicates: true },
+      );
+    if (error) throw error;
+    const orderId = (await db.from("evidence_report_orders").select("id").eq("stripe_session_id", invoice.id).maybeSingle()).data?.id;
+    if (!orderId) throw new Error(`verified issuer order for ${invoice.id} was not written`);
+    const rows = schedule("verified", created, null).map((d, i) => ({ order_id: orderId, seq: i + 1, period_end: d.period_end, due_on: d.due_on }));
+    const { error: scheduleError } = await db.from("evidence_report_deliveries").upsert(rows, { onConflict: "order_id,seq", ignoreDuplicates: true });
+    if (scheduleError) throw scheduleError;
+    await db.rpc("evidence_reports_kick");
+  };
+
+  /**
+   * Issuer Watch: a paid subscription to the issuer alerts, delivered by
+   * email. The checkout carries the issuer on the subscription's metadata;
+   * the buyer's email comes from the completed session. Only an active (or
+   * trialing) subscription keeps the alert switched on.
+   */
+  const WATCH_MONTHLY_CENTS = 1_900;
+  const ISSUER_RE = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
+  // deno-lint-ignore no-explicit-any
+  const recordWatch = async (session: any) => {
+    const meta = session.metadata ?? {};
+    const issuer = String(meta.issuer ?? "");
+    const email = String(session.customer_details?.email ?? "").trim().toLowerCase();
+    const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+    if (!ISSUER_RE.test(issuer) || !email || !subscriptionId || Number(session.amount_total ?? WATCH_MONTHLY_CENTS) < WATCH_MONTHLY_CENTS) {
+      console.error("ISSUER WATCH NOT RECORDED", { session: session.id, issuerOk: ISSUER_RE.test(issuer), hasEmail: Boolean(email) });
+      return;
+    }
+    const { error } = await db.from("issuer_alert_subscriptions").upsert(
+      { issuer, channel: "email", target: email, active: true, failures: 0, stripe_subscription_id: subscriptionId, label: String(meta.label ?? "").slice(0, 60) || null },
+      { onConflict: "issuer,channel,target" },
+    );
+    if (error) throw error;
+  };
+
   try {
+    if (await reviewBillingRisk(db, event, async (chargeId) => {
+      if (!/^ch_[A-Za-z0-9]+$/.test(chargeId) || !STRIPE_SECRET_KEY) throw new Error('Cannot reconcile billing risk event.');
+      const response=await fetch(`https://api.stripe.com/v1/charges/${encodeURIComponent(chargeId)}`, {
+        headers:{Authorization:`Bearer ${STRIPE_SECRET_KEY}`},signal:AbortSignal.timeout(10000),
+      });
+      if(!response.ok)throw new Error('Could not reconcile Stripe charge.');
+      return await response.json();
+    })) return new Response('ok',{status:200});
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
@@ -333,6 +410,15 @@ Deno.serve(async (request: Request) => {
         // so it is recorded here and stops.
         if (session.metadata?.product === "evidence_report") {
           await recordEvidenceOrder(session);
+          break;
+        }
+        // A Verified Issuer subscription grants nothing in the app either.
+        // Its reports come from invoice.paid below, one per month.
+        if (session.metadata?.product === "verified_issuer") break;
+        // Rippling API access is issued and reconciled by the operator.
+        if (session.metadata?.product === "rippling_api") break;
+        if (session.metadata?.product === "issuer_watch") {
+          await recordWatch(session);
           break;
         }
         let accountId = session.metadata?.account_id ?? session.client_reference_id;
@@ -375,6 +461,12 @@ Deno.serve(async (request: Request) => {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
+        if (subscription.metadata?.product === "issuer_watch") {
+          const live = subscription.status === "active" || subscription.status === "trialing";
+          const { error } = await db.from("issuer_alert_subscriptions").update({ active: live }).eq("stripe_subscription_id", subscription.id);
+          if (error) throw error;
+          break;
+        }
         const accountId = subscription.metadata?.account_id;
         if (!accountId) break;
 
@@ -411,15 +503,27 @@ Deno.serve(async (request: Request) => {
         break;
       }
 
+      case "invoice.paid":
       case "invoice.payment_failed": {
         const invoice = event.data.object;
-        const accountId = invoice.subscription_details?.metadata?.account_id
-          ?? invoice.parent?.subscription_details?.metadata?.account_id;
-        if (accountId) {
-          await db
-            .from("subscriptions")
-            .update({ status: "past_due", updated_at: new Date().toISOString() })
-            .eq("account_id", accountId);
+        const subscriptionId=invoice.parent?.subscription_details?.subscription ?? invoice.subscription;
+        if (typeof subscriptionId==='string') {
+          if(!STRIPE_SECRET_KEY)throw new Error('Cannot reconcile invoice subscription.');
+          const response=await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,{
+            headers:{Authorization:`Bearer ${STRIPE_SECRET_KEY}`},signal:AbortSignal.timeout(10000),
+          });
+          if(!response.ok)throw new Error('Could not reconcile current subscription.');
+          const subscription=await response.json();
+          if (["issuer_watch", "rippling_api"].includes(subscription.metadata?.product)) break;
+          if (subscription.metadata?.product === "verified_issuer") {
+            if (event.type === "invoice.paid") await recordVerifiedInvoice(invoice, subscription);
+            break;
+          }
+          const {error}=await db.from('subscriptions').update({
+            status:subscription.status,current_period_end:resolvePeriodEnd(subscription),
+            updated_at:new Date().toISOString(),
+          }).eq('stripe_subscription_id',subscriptionId);
+          if(error)throw error;
         }
         break;
       }

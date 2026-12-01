@@ -150,12 +150,32 @@ async function buildAlerts(write) {
       <div class="tool-snip">/check r…
 /watch r…
 /unwatch r…
+/guard r…
+/unguard r…
 /list</div>
       <p class="tool-note" id="tg-link">The bot reads only public ledger state. It never asks for
          keys, seeds or balances. Anyone who asks for those in its name is not NOSHASHI.</p>
     </div>
   </div>
   <div id="alert-out" hidden></div>
+  <div class="panel" style="margin-top:14px" id="treasury-guard"><p class="num">TREASURY GUARD · HOSTED</p>
+    <h2>Watch a treasury wallet, even with the app closed.</h2>
+    <p>Treasury Guard in the desktop app watches while the app is open. This keeps watching on our
+       servers: within about five minutes of any validated transaction a wallet signs (money out,
+       offers, trust lines, settings, signing keys), anything done to it (a freeze or clawback), or an
+       incoming payment of 1 XRP or more or any token, your channel gets a message. Read-only: an
+       address is all it needs. Free for up to 3 wallets per channel.</p>
+    <form class="tool-form" id="wallet-form" novalidate style="margin:8px 0 0">
+      <div class="form-field"><label for="wallet-address">Treasury wallet to watch</label>
+        <input id="wallet-address" type="text" spellcheck="false" autocomplete="off" placeholder="r…" maxlength="40" required></div>
+      <div class="form-field"><label for="wallet-webhook">Discord channel webhook URL</label>
+        <input id="wallet-webhook" type="url" spellcheck="false" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" required></div>
+      <button class="btn" type="submit" id="wallet-go">Watch this wallet</button>
+      <p class="form-status" id="wallet-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="tool-note">On Telegram, send the bot <span class="mono">/guard r…</span> and
+       <span class="mono">/unguard r…</span>. Incoming XRP under 1 XRP is left out: that is where
+       phishing dust arrives.</p></div>
   <div class="panel" style="margin-top:14px"><p class="num">WHAT COUNTS AS A CHANGE</p>
     <p>Global freeze on or off. Clawback enabled. Regular key set, changed or removed. Signer list or
        quorum changed. Master key disabled or re-enabled. Permissioned holding switched on or off.
@@ -209,12 +229,35 @@ async function buildAlerts(write) {
       .catch(function(){say(status,"Could not reach the server. Try again shortly.","bad");})
       .finally(function(){go.disabled=false;});
   });
+
+  var wform=document.getElementById("wallet-form"); if(!wform)return;
+  var wallet=document.getElementById("wallet-address"), whook=document.getElementById("wallet-webhook");
+  var wstatus=document.getElementById("wallet-status"), wgo=document.getElementById("wallet-go");
+  try{var wpre=new URLSearchParams(location.search).get("wallet");if(wpre&&ADDRESS.test(wpre))wallet.value=wpre;}catch(e){}
+  wform.addEventListener("submit",function(e){
+    e.preventDefault();
+    var a=(wallet.value||"").trim(), w=(whook.value||"").trim();
+    if(!ADDRESS.test(a)){say(wstatus,"That is not an XRP Ledger classic address. They begin with r.","bad");return;}
+    if(!HOOK.test(w)){say(wstatus,"Paste the whole Discord webhook URL. It starts with https://discord.com/api/webhooks/.","bad");return;}
+    wgo.disabled=true; say(wstatus,"Reading the wallet and sending a confirmation to your channel…","busy");
+    fetch(API+"/wallet-subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({wallet:a,discord_webhook:w})})
+      .then(function(r){return r.json().then(function(b){return {ok:r.ok,b:b};});})
+      .then(function(x){
+        if(!x.ok){say(wstatus,x.b.message||"That did not work.","bad");return;}
+        say(wstatus,"");
+        whook.value="";
+        show("<h2>Watching wallet <span translate=\\"no\\">"+esc(a)+"</span></h2>"+
+          "<p>A confirmation was posted to your channel. Transactions from ledger "+esc(x.b.ledger_index)+" on are posted there within about five minutes of validating.</p>");
+      })
+      .catch(function(){say(wstatus,"Could not reach the server. Try again shortly.","bad");})
+      .finally(function(){wgo.disabled=false;});
+  });
 })();
 </script>`;
 
   await write("alerts/index.html", renderPage({
-    title: "Issuer alerts — Discord and Telegram, when an XRPL issuer's powers change",
-    description: "Free alerts when an XRP Ledger issuer turns on a freeze, enables clawback, changes its signing keys or signer list, or raises its transfer fee. Read every five minutes from validated ledger state.",
+    title: "Issuer and treasury alerts — Discord and Telegram, from the XRP Ledger",
+    description: "Free alerts when an XRP Ledger issuer turns on a freeze, enables clawback, changes its signing keys or signer list, or raises its transfer fee, and when a watched treasury wallet transacts. Read every five minutes from validated ledger state.",
     path: "/alerts/",
     head: TOOL_CSS,
     body,
@@ -508,7 +551,9 @@ async function buildBookHealth(write) {
   function pct(r){if(r===null||r===undefined)return "—";var p=r*100;return '<span class="'+(r<0.5?"bh-low":"")+'">'+p.toLocaleString("en-US",{maximumFractionDigits:1})+'%</span><span class="bh-bar" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></span>';}
   function get(q){return fetch("/api/book-health"+q).then(function(r){return r.json().then(function(b){if(!r.ok)throw new Error(b.error||"unreadable");return b;});});}
   get("").then(function(b){
-    say(status,"Ledger "+n(b.ledger_index)+" · closed "+b.close_time.replace("T"," ").replace(".000Z"," UTC"),"");
+    var closed=typeof b.close_time==="string"?Date.parse(b.close_time):NaN, read=typeof b.read_at==="string"?Date.parse(b.read_at):NaN;
+    var freshness=!isFinite(closed)||!isFinite(read)||closed>Date.now()+60000?"UNKNOWN freshness":Date.now()-Math.min(closed,read)>300000?"STALE snapshot — refresh required":"Public-node snapshot";
+    say(status,freshness+" · Ledger "+n(b.ledger_index)+" · closed "+(isFinite(closed)?new Date(closed).toISOString():"unknown")+" · source /api/book-health · read "+(isFinite(read)?new Date(read).toISOString():"unknown"),freshness.indexOf("STALE")===0?"bad":"");
     var h='<div class="tool-scroll"><table class="tool-table"><thead><tr><th>Book</th><th class="num">Price (per XRP)</th><th class="num">Ask quoted</th><th class="num">Ask funded</th><th class="num">Ask funded share</th><th class="num">Bid funded share</th><th>AMM pool (not counted)</th></tr></thead><tbody>';
     b.books.forEach(function(k){
       var a=k.amm, price=k.mid_xrp_per_unit?1/k.mid_xrp_per_unit:null, cur=esc(k.currency_label);
