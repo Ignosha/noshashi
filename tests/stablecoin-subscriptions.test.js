@@ -89,6 +89,13 @@ describe("automatic Stablecoin Desk keys", () => {
     });
   });
 
+  it("returns a marketplace buyer to the marketplace to claim", () => {
+    const form = Object.fromEntries(stablecoinCheckoutForm("team", "https://www.noshashi.app", "marketplace"));
+    expect(form.success_url).toBe("https://www.noshashi.app/marketplace/?checkout=stablecoin#claim={CHECKOUT_SESSION_ID}");
+    expect(form.cancel_url).toBe("https://www.noshashi.app/marketplace/#stablecoin-plans");
+    expect(form["line_items[0][price_data][unit_amount]"]).toBe("125000");
+  });
+
   it("lets an issued key into paid routes, and keeps hand-issued keys working", async () => {
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
     const stripe = vi.fn(async (url) => ok(String(url).includes("/checkout/") ? session : subscription));
