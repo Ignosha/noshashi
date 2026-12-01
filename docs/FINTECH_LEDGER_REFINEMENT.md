@@ -2,11 +2,13 @@
 
 Review branch based on main `9832c5d` (Commercial Platform Evolution, #243).
 
-The circular emblem, existing fonts, editorial hierarchy and Ledger identity remain. A scoped stylesheet introduces warm paper and graphite surfaces, restrained brass selection cues, crisp table rules and compact controls. No new packages, decorative assets or financial values were added.
+The circular emblem, existing font families and Ledger identity remain. The owner’s follow-up restores the original near-black, graphite and silver palette, with the neutral paper light theme. Financial state colors remain reserved for actual signals. A scoped stylesheet adds crisp table rules and compact controls. No new packages or financial values were added.
 
 The Console now opens with a compact heading, optional onboarding and credentials disclosures, a grouped workspace list and an investigation reading guide. On a first phone visit the list is collapsed so the form is immediately accessible; an explicit saved choice wins thereafter. The command palette, credential storage and public examples retain their existing behavior. Phone inputs use 16px text to avoid automatic input zoom.
 
-The homepage keeps the original explanatory diagram and Continuity workflow. API discovery uses a compact family index and more readable contract tables. Pricing uses the shared header and saved theme without changing its plans, amounts or billing actions. Policy Decision stays planned on this branch: the independent API PR is not included.
+The homepage blends a wide framed composition and sans-serif/italic headline with the original circular seal and Continuity workflow. The owner supplied [Cirform by Ronald Olsen / Awsmd](https://dribbble.com/shots/26684193-Cirform-AI-Finance-Website) as a layout and motion reference. Its media, text, branding and example figures are not included. The original SVG reading paths map to the existing Authority, Liquidity and Evidence controls and tool links, including on phones. Path emphasis responds to selection; a short hover/focus transition respects reduced motion. This illustration explicitly shows no financial data.
+
+API discovery uses a compact family index and more readable contract tables. Pricing uses the shared header and saved theme without changing its plans, amounts or billing actions. Policy Decision stays planned on this branch: the independent API PR is not included.
 
 ## Verification
 
@@ -14,12 +16,12 @@ The homepage keeps the original explanatory diagram and Continuity workflow. API
 - `npm run site:build`: completed, including portal, account and Continuity browser packaging. Public source reads were permitted; no production deployment was requested.
 - `npx tsc --noEmit`: completed without errors.
 - `node scripts/check-continuity-site.mjs`: homepage and narrow-window static checks passed.
-- `CHROMIUM_PATH=/usr/bin/chromium node scripts/check-fintech-refinement.mjs`: checks built pages at 320, 390, 768, 1024 and 1440px in both themes, no horizontal overflow or JavaScript exceptions, saved theme, Console palette, public example, keyboard disclosure, phone menu and persisted workspace visibility. No financial API or billing action is submitted by this script.
+- `CHROMIUM_PATH=/usr/bin/chromium node scripts/check-fintech-refinement.mjs`: checks built pages at 320, 390, 768, 1024 and 1440px in both themes, no horizontal overflow or JavaScript exceptions, saved theme, keyboard-operated reading paths and tool links, Console palette, public example, keyboard disclosure, phone menu and persisted workspace visibility. No financial API or billing action is submitted by this script.
 
 Screenshots and detailed browser/accessibility outputs are review artifacts outside git. Axe-core 4.10.3 reported zero violations in 32 scans: homepage, Console, APIs, pricing, developers, documentation, research and support, in both themes at 390px and 1440px. It ran outside the repository, with no dependency added. Automated scans are bounded evidence, not a claim of full WCAG conformance. Existing deterministic calculations, server authorization, billing and production configuration were not changed or newly certified by this visual review.
 
 ## Reverting
 
-This refinement is isolated in its own commit and PR. If it is merged and the owner requests a revert, revert that commit (or the PR merge commit) with a new commit and review it. Do not reset main or force-push. Before merging, closing this draft leaves the current production design in place. No database, billing or migration rollback is required.
+This refinement is isolated in its own PR. If it is merged and the owner requests a revert, revert the PR merge commit with a new commit and review it. Do not reset main or force-push. Before merging, closing this draft leaves the current production design in place. No database, billing or migration rollback is required.
 
 Generated HTML is excluded except the intentionally updated homepage. Source templates and shared shell reproduce the refinement during the normal site build.

@@ -22,6 +22,16 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${route} overflow at ${width}`);
         assert.equal(await page.locator('body[data-fintech-refinement]').count(), 1);
         assert.deepEqual(errors, [], route + ' browser errors');
+        if (route === '/') {
+          assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
+          for (const [index, href] of [[0, '/certificate/'], [1, '/book-health/'], [2, '/evidence-report/']]) {
+            await page.locator(`[data-lx-layer="${index}"]`).focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await page.getAttribute(`[data-lx-layer="${index}"]`, 'aria-pressed'), 'true');
+            assert.equal(await page.locator('[data-lx-plane][data-active]').getAttribute('data-lx-plane'), String(index));
+            assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
+          }
+        }
         if (route === '/console/') {
           await page.locator('#themeToggle').click();
           assert.equal(await page.getAttribute('html', 'data-theme'), theme === 'light' ? 'dark' : 'light');
