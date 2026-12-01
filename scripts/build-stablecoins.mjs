@@ -178,12 +178,21 @@ export async function buildStablecoins(write) {
 
   <section class="scd-bench" id="plans" aria-labelledby="plans-title">
     <header><p class="scd-kicker">12 / PLANS</p><h2 id="plans-title">Start free.<br><em>Pay when it runs your workflow.</em></h2>
-    <p>Keys are issued after the first invoice is paid. Cancel any month.</p></header>
+    <p>Pay by card and your API key appears here as soon as Stripe confirms payment. It works for as long as the subscription is active; cancel any month. Invoice and bank transfer are available too.</p></header>
+    <div class="scd-claim" id="scd-claim" hidden>
+      <p class="scd-kicker">YOUR API KEY</p>
+      <p id="scd-claim-status" role="status" aria-live="polite"></p>
+      <button type="button" class="scd-button" id="scd-claim-button" hidden>Show my API key</button>
+      <label id="scd-key-label" hidden>Copy it now and keep it private. It is not shown again on another device.<input id="scd-key" type="password" readonly autocomplete="off" spellcheck="false"></label>
+      <div class="scd-receipt"><button type="button" id="scd-key-reveal" hidden>Reveal</button><button type="button" id="scd-key-copy" hidden>Copy key</button></div>
+      <pre id="scd-key-example" hidden></pre>
+    </div>
+    <p class="scd-meta" id="scd-checkout-status" role="status" aria-live="polite"></p>
     <div class="scd-plans">${plans.map(([id, who, items]) => {
       const p = STABLECOIN_PLANS[id];
       const cta = id === "free"
         ? `<a class="scd-link" href="#controls">Start reading →</a>`
-        : `<a class="scd-button${id === "team" ? "" : " scd-ghost"}" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${p.label} plan`)}">Order ${esc(p.label)}</a>`;
+        : `<button type="button" class="scd-button${id === "team" ? "" : " scd-ghost"}" data-scd-checkout="${id}" hidden>Buy ${esc(p.label)} by card</button><a class="scd-link" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${p.label} plan`)}">Or request an invoice</a>`;
       return `<article class="scd-plan${id === "team" ? " scd-plan-lead" : ""}"><p class="scd-kicker">${esc(p.label.toUpperCase())}</p><p class="scd-price">${p.monthly_usd ? `${usd(p.monthly_usd)}<span>/month</span>` : "Free"}</p><p>${who}</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>${cta}</article>`;
     }).join("")}</div>
   </section>

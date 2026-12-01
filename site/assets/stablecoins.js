@@ -384,3 +384,106 @@ $("reconcile-form").addEventListener("submit", (e) => {
   e.preventDefault();
   reconcile(new FormData(e.currentTarget).get("rows") ?? "", $("reconcile-out"), e.currentTarget.querySelector("button"));
 });
+
+/* 12 — buying a plan and claiming the key */
+const CHECKOUT = "/api/create-checkout-session";
+const sandbox = new URLSearchParams(location.search).get("sandbox") === "1";
+const buyButtons = [...document.querySelectorAll("[data-scd-checkout]")];
+const CLAIM_KEY = "noshashi.stablecoin.claim";
+
+async function checkoutAvailable() {
+  try {
+    const r = await fetch(`${CHECKOUT}?product=stablecoin-api`, { cache: "no-store" });
+    if (!r.ok) return;
+    const { cardCheckout, sandboxCheckout } = await r.json();
+    if (sandbox ? sandboxCheckout !== true : cardCheckout !== true) return;
+    for (const b of buyButtons) {
+      if (sandbox) b.textContent = b.textContent.replace(/^Buy /, "Test ");
+      b.hidden = false;
+    }
+    if (sandbox) $("scd-checkout-status").textContent = "Stripe sandbox checkout. Use a Stripe test card.";
+  } catch { /* invoice ordering stays available */ }
+}
+
+for (const b of buyButtons) b.addEventListener("click", async () => {
+  buyButtons.forEach((x) => { x.disabled = true; });
+  $("scd-checkout-status").textContent = "Opening Stripe checkout…";
+  try {
+    const r = await fetch(CHECKOUT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ product: "stablecoin-api", plan: b.dataset.scdCheckout, sandbox }),
+    });
+    if (!r.ok) throw new Error("Checkout unavailable");
+    const url = new URL((await r.json()).url);
+    if (url.origin !== "https://checkout.stripe.com") throw new Error("Unexpected checkout URL");
+    location.assign(url.href);
+  } catch {
+    $("scd-checkout-status").textContent = "Card checkout could not open. Retry, or request an invoice.";
+    buyButtons.forEach((x) => { x.disabled = false; });
+  }
+});
+
+let claimSession = new URLSearchParams(location.hash.slice(1)).get("claim");
+try {
+  if (new URLSearchParams(location.search).get("checkout") === "submitted" && claimSession) {
+    sessionStorage.setItem(CLAIM_KEY, claimSession);
+    history.replaceState(null, "", `${location.pathname}#plans`);
+  } else {
+    claimSession = sessionStorage.getItem(CLAIM_KEY);
+  }
+} catch { /* without tab storage the fragment stays for a refresh */ }
+
+async function claim() {
+  const st = $("scd-claim-status"), btn = $("scd-claim-button");
+  btn.hidden = true;
+  st.textContent = "Confirming payment with Stripe…";
+  // Stripe can take a few seconds to mark a new subscription paid.
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    try {
+      const r = await fetch(CHECKOUT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ product: "stablecoin-key-claim", sessionId: claimSession }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (r.ok && typeof body.key === "string") {
+        const field = $("scd-key");
+        field.value = body.key;
+        for (const id of ["scd-key-label", "scd-key-reveal", "scd-key-copy", "scd-key-example"]) $(id).hidden = false;
+        $("scd-key-example").textContent = `curl -H 'Authorization: Bearer <your key>' \\\n  'https://www.noshashi.app/api/v1/stablecoin/report?asset=rlusd'`;
+        st.textContent = `Payment confirmed. Your ${STABLE_PLANS[body.plan] ?? body.plan} key is ready.`;
+        return;
+      }
+      if (r.status !== 403 || attempt === 6) throw new Error(body.error || "The key could not be issued yet.");
+    } catch (e) {
+      if (attempt === 6) { st.textContent = `${e.message} If you were charged, email institutions@noshashi.app with your receipt.`; btn.hidden = false; return; }
+    }
+    await new Promise((ok) => setTimeout(ok, 2500));
+  }
+}
+const STABLE_PLANS = { builder: "Builder", team: "Team", institution: "Institution" };
+
+if (claimSession) {
+  $("scd-claim").hidden = false;
+  $("scd-claim").scrollIntoView();
+  $("scd-claim-button").addEventListener("click", claim);
+  $("scd-key-reveal").addEventListener("click", () => {
+    const f = $("scd-key");
+    f.type = f.type === "password" ? "text" : "password";
+    $("scd-key-reveal").textContent = f.type === "password" ? "Reveal" : "Hide";
+  });
+  $("scd-key-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("scd-key").value);
+      $("scd-claim-status").textContent = "Copied. Store it somewhere safe; it is your access to the paid API.";
+      try { sessionStorage.removeItem(CLAIM_KEY); } catch { /* copied regardless */ }
+    } catch {
+      $("scd-key").type = "text";
+      $("scd-key").select();
+      $("scd-claim-status").textContent = "Copy did not work here. The key is selected: copy it by hand.";
+    }
+  });
+  claim();
+}
+checkoutAvailable();
