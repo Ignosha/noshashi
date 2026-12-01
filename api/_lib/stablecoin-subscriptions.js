@@ -55,8 +55,14 @@ function activePlan(subscription, id, mode) {
   return PAID_PLANS.includes(plan) ? plan : null;
 }
 
-/** The Stripe Checkout form for one paid plan. Prices come from STABLECOIN_PLANS. */
-export function stablecoinCheckoutForm(planId, origin) {
+/**
+ * The Stripe Checkout form for one paid plan. Prices come from STABLECOIN_PLANS.
+ * `from` is the page the buyer started on; they return there to see the key.
+ */
+export function stablecoinCheckoutForm(planId, origin, from = "stablecoins") {
+  const back = from === "marketplace"
+    ? { success: `${origin}/marketplace/?checkout=stablecoin#claim={CHECKOUT_SESSION_ID}`, cancel: `${origin}/marketplace/#stablecoin-plans` }
+    : { success: `${origin}/stablecoins/?checkout=submitted#claim={CHECKOUT_SESSION_ID}`, cancel: `${origin}/stablecoins/#plans` };
   const plan = STABLECOIN_PLANS[planId];
   return new URLSearchParams({
     mode: "subscription",
@@ -71,8 +77,8 @@ export function stablecoinCheckoutForm(planId, origin) {
     "metadata[stablecoin_plan]": planId,
     "subscription_data[metadata][product]": PRODUCT,
     "subscription_data[metadata][stablecoin_plan]": planId,
-    success_url: `${origin}/stablecoins/?checkout=submitted#claim={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/stablecoins/#plans`,
+    success_url: back.success,
+    cancel_url: back.cancel,
     "custom_text[submit][message]": "Billed monthly in USD. Your API key appears on the next page as soon as Stripe confirms payment. For billing or cancellation, email institutions@noshashi.app.",
   });
 }

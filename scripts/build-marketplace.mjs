@@ -122,6 +122,15 @@ export async function buildMarketplace(write) {
 <section id="stablecoin-plans" class="mp-section" aria-labelledby="stablecoin-plans-title">
   <h2 id="stablecoin-plans-title">Stablecoin Desk API plans</h2>
   <p>The free tier covers every read endpoint at ${STABLECOIN_PLANS.free.per_minute} requests a minute. Paid keys add reconciliation, evidence reports and month-end holder statements for RLUSD and USDC. Pay by card and the key is issued on the spot.</p>
+  <div id="mp-coin-checkout-return" class="panel mp-form" hidden>
+    <h3>Your Stablecoin Desk API key</h3>
+    <p id="mp-coin-key-status" role="status"></p>
+    <button type="button" class="btn ghost" id="mp-coin-key-claim" hidden>Claim API key</button>
+    <label for="mp-coin-issued-key" id="mp-coin-issued-key-label" hidden>Copy and save your API key securely</label>
+    <input id="mp-coin-issued-key" type="password" readonly autocomplete="off" spellcheck="false" hidden>
+    <button type="button" class="btn ghost" id="mp-coin-key-copy" hidden>Copy API key</button>
+  </div>
+  <p id="mp-coin-checkout-status" role="status"></p>
   <div class="mp-grid mp-plans">${coinPlans.map(([id, plan]) => `
     <article class="panel">
       <h3>${plan.label}</h3>
@@ -132,7 +141,7 @@ export async function buildMarketplace(write) {
         <li>${plan.reconcile} payments per reconciliation</li>
         <li>Evidence reports and holder statements</li>
       </ul>
-      <a class="btn" href="/stablecoins/#plans">Buy ${plan.label}</a>
+      <button class="btn" type="button" data-mp-coin-checkout="${id}" hidden>Buy ${plan.label} by card</button>
       <a class="btn ghost" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${plan.label} plan`)}">Request ${plan.label} invoice</a>
     </article>`).join("")}</div>
   <p><a href="/stablecoins/">Open the Stablecoin Desk workspace and API reference</a></p>
