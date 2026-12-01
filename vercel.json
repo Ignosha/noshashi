@@ -156,6 +156,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/v1/policy/decide", "destination": "/api/tools?tool=v1/policy/decide" },
     { "source": "/api/v1/signer-quorum", "destination": "/api/tools?tool=v1/signer-quorum" },
     { "source": "/api/v1/ticket-capacity", "destination": "/api/tools?tool=v1/ticket-capacity" },
     { "source": "/api/v1/destination-preflight", "destination": "/api/tools?tool=v1/destination-preflight" },

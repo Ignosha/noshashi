@@ -136,3 +136,52 @@ canonical form. Runtime parity tests hold all three equal.
 `src/lib/__tests__/` and `src/lib/desk/__tests__/` cover every rule, the
 verdict order, the five states, policy hashing, the rule sheet, and replay,
 using recorded mainnet replies.
+
+## Public Policy Decision API — first contract
+
+`POST /api/v1/policy/decide` exposes the existing account/credential/reserve
+reference-profile rules. The canonical rules remain in
+`src/lib/policy.ts`. `scripts/build-policy-engine.mjs` compiles the server runtime
+to `api/_lib/policy-engine.js`; an exact byte-for-byte regeneration test fails
+if the artifact drifts. No second rule implementation is maintained. Type
+declarations follow the original source. Desktop code, bundles and historical
+receipt canonicalization remain unchanged.
+
+The owner selected exposing this existing engine first rather than adding new
+financial rules in the same change. Destination-preflight, issuer-risk,
+delivered-payment and liquidity adapters, custom institutional policies and
+organization policy activation are **not** part of this endpoint. The earlier
+marketplace description of these as current engine inputs was inaccurate.
+
+The request takes a public `account`, positive `amount_xrp`, built-in `profile`
+and optional `ledger_index`. The server reads the validated ledger, pins every
+account, credential and FeeSettings request to its hash, bounds credential
+pagination, and supplies live reserve values rather than protocol defaults.
+Callers cannot inject account facts, policy checks, credentials or source URLs.
+
+This API requires all evidence before evaluating: missing/unvalidated/mismatched
+or truncated evidence returns `INSUFFICIENT DATA`, even if some known fact would
+block. This admission gate does not change the desktop's documented historical
+blocking-first ordering. Reference-profile credential matching is not verification
+of an issuer's legal identity or off-ledger KYC.
+
+Reports include reasons, missing evidence, ledger index/hash and close date,
+normalized public evidence, source endpoints, the exact profile and a SHA-256
+receipt over sorted-key canonical JSON of the full report without `receipt`.
+The web receipt contract is distinct from the frozen historical desktop receipt.
+A digest proves byte integrity against that reference, not author identity or
+independently verified consensus. The route stores no response data and makes no
+billing, database, signing or transaction-submission calls.
+
+The generated API guide is `/developers/policy-decision/`. Rate and pagination
+constants come directly from `api/_lib/policy-decision.js`. The 10/minute limit
+uses the existing in-memory limiter per caller/warm instance, not a distributed
+institutional quota. Capture only this public example with:
+
+```sh
+API_BASE=http://localhost:4323 node scripts/capture-api-examples.mjs --only=policy-decision
+```
+
+`tests/fixtures/policy-genesis-mainnet.json` is real public mainnet evidence
+recorded on 2026-12-01, with source, ledger and capture date. Negative-path tests
+alter responses only inside tests; they are never published as ledger evidence.
