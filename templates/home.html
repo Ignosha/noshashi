@@ -1696,6 +1696,7 @@
 <link rel="stylesheet" href="/assets/desk-editorial.css">
 <link rel="stylesheet" href="/assets/desk-experience.css?v=20261101-first-use">
 <link rel="stylesheet" href="/assets/research-refinement.css">
+<link rel="stylesheet" href="/assets/assurance.css">
 <script type="module" src="/assets/research-case.js"></script>
 </head>
 <body data-ledger-editorial data-ledger-experience>
@@ -1717,13 +1718,14 @@
 
     <div class="rh-title lx-hero">
       <div class="rh-title-text">
-        <p class="rh-title-k"><span class="lx-overline-rule" aria-hidden="true"></span>Featured workflow / XRP Ledger payment review</p>
-        <h1 class="lx-headline rf-headline">NOSHASHI:<br><em>Continuity</em></h1>
-        <p class="rh-title-dek">Review a recorded XRP Ledger payment, inspect issuer controls, and see how a changed payment condition affects the review. Export an evidence receipt you can verify.</p>
-        <p class="rh-title-cta"><a class="rh-btn lg" href="/continuity-rehearsal/continuity/demo/index.html">Try the browser demo <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/downloads/noshashi-continuity-browser.zip" download>Download demo ZIP</a></p>
-        <p class="rh-title-fine">Free browser demo · No account or wallet required · No signing, custody or transaction submission</p>
-        <p class="rf-quiet-links"><a href="#continuity-walkthrough">Watch the walkthrough</a><a href="/continuity-v2/guide/">Developer &amp; demo guide</a><a href="/continuity-v2/">About Continuity V2</a><a href="/design-partners/#partner-form">Discuss a pilot</a></p>
-        <div class="lx-hero-bottom"><span>01 / Continuity · 02 / Products · 03 / Research · 04 / Evidence</span><a href="#continuity-walkthrough">See the workflow <span aria-hidden="true">↓</span></a></div>
+        <p class="rh-title-k"><span class="lx-overline-rule" aria-hidden="true"></span>NOSHASHI Labs / Payment assurance for the XRP Ledger</p>
+        <h1 class="lx-headline rf-headline">The assurance layer<br>for <em>ledger payments.</em></h1>
+        <p class="rh-title-dek">Before a payment, NOSHASHI checks whether the asset meets your policy and whether there is liquidity that can actually fill. After it, NOSHASHI shows what the recipient received. Every answer names the validated ledger it was read from, so an auditor can reproduce it.</p>
+        <p class="rh-title-cta"><a class="rh-btn lg" href="/console/">Open the Console <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/marketplace/">Browse the APIs</a></p>
+        <p class="rh-title-fine">Public checks are free · No account or wallet required · No signing, custody or transaction submission</p>
+        <p class="rf-feature" data-featured-workflow="continuity"><span class="rf-feature-k">Featured workflow / NOSHASHI: <em>Continuity</em></span><a href="/continuity-rehearsal/continuity/demo/index.html">Try the browser demo</a><a href="/downloads/noshashi-continuity-browser.zip" download>Download demo ZIP</a><a href="/continuity-v2/">About Continuity V2</a></p>
+        <p class="rf-quiet-links"><a href="/pricing/">Pricing</a><a href="/docs/">Documentation</a><a href="/design-partners/#partner-form">Discuss a pilot</a></p>
+        <div class="lx-hero-bottom"><span>01 / Before payment · 02 / After payment · 03 / Exceptions · 04 / Audit</span><a href="#four-questions">The four questions <span aria-hidden="true">↓</span></a></div>
       </div>
       <figure class="rh-emblem ed-seal lx-machine" aria-labelledby="rh-em-c">
         <div class="ed-seal-meta"><span>Fig. 01 / Inside the reading</span><span>Exploratory instrument</span></div>
@@ -1746,7 +1748,35 @@
       </figure>
     </div>
 
-    <nav class="ed-index" aria-label="Explore the ledger desk"><span>Inside the desk</span><a href="#continuity-walkthrough">Continuity</a><a href="#vx-products">Products</a><a href="#vx-research">Research</a><a href="#lx-investigate">Investigate</a><a href="#rh-t1">Compare issuers</a><a href="#public">Three workflows</a><a href="#research-case">Sample case file</a><a href="#operational-status">Product status</a><a href="#pilot">Evaluate with us →</a></nav>
+    <nav class="ed-index" aria-label="Explore the ledger desk"><span>Inside the desk</span><a href="#four-questions">Four questions</a><a href="#continuity-walkthrough">Continuity</a><a href="#vx-products">Products</a><a href="#vx-research">Research</a><a href="#lx-investigate">Investigate</a><a href="#rh-t1">Compare issuers</a><a href="#public">Three workflows</a><a href="#research-case">Sample case file</a><a href="#operational-status">Product status</a><a href="#pilot">Evaluate with us →</a></nav>
+
+    <section class="rh-sec fq" id="four-questions" aria-labelledby="fq-title">
+      <div class="lx-section-heading"><div><p class="ed-kicker">The decision layer / Four operational questions</p><h2 id="fq-title">One question for each moment<br><em>a payment can go wrong.</em></h2></div>
+        <p class="fq-lede">A block explorer shows what happened. NOSHASHI answers what a payments, treasury or compliance team has to decide, and keeps the evidence. Each answer below is a working API and a Console workspace.</p></div>
+      <ol class="fq-list">
+        <li class="fq-item"><p class="fq-when"><span>01</span>Before payment</p>
+          <h3 class="fq-q">Is this asset acceptable under our policy, and can the size actually fill?</h3>
+          <p class="fq-a">Who still holds the power to freeze, claw back or reissue, and how much of the order book and AMM can deliver, discounted to offers their owners can fund.</p>
+          <p class="fq-apis"><a href="/marketplace/#issuer-risk">Issuer Risk</a><a href="/marketplace/#liquidity">Funded Liquidity &amp; Slippage</a><a href="/marketplace/#payment-assurance">Destination Preflight</a></p>
+          <a class="fq-go" href="/console/#risk">Check an asset in the Console <span aria-hidden="true">→</span></a></li>
+        <li class="fq-item"><p class="fq-when"><span>02</span>After payment</p>
+          <h3 class="fq-q">Did the intended recipient receive the approved amount?</h3>
+          <p class="fq-a">What was delivered against what was requested. A payment with the partial-payment flag can succeed having delivered a fraction of its stated amount.</p>
+          <p class="fq-apis"><a href="/marketplace/#payment-assurance">Payment Assurance</a><a href="/marketplace/#stablecoins">Stablecoin Payment Check</a></p>
+          <a class="fq-go" href="/console/#receipt">Verify a payment in the Console <span aria-hidden="true">→</span></a></li>
+        <li class="fq-item"><p class="fq-when"><span>03</span>During exceptions</p>
+          <h3 class="fq-q">What went wrong, and what needs investigating?</h3>
+          <p class="fq-a">Short or partial deliveries, balances exposed through rippling, lookalike tokens and issuer key or power changes, each with the transaction or ledger that shows it.</p>
+          <p class="fq-apis"><a href="/marketplace/#payment-assurance">Payment Review</a><a href="/marketplace/#issuer-risk">Issuer Events</a><a href="/marketplace/#stablecoins">Lookalike Scan</a></p>
+          <a class="fq-go" href="/console/#rippling">Investigate in the Console <span aria-hidden="true">→</span></a></li>
+        <li class="fq-item"><p class="fq-when"><span>04</span>During audits</p>
+          <h3 class="fq-q">Can we reproduce the evidence behind each decision?</h3>
+          <p class="fq-a">Readings stamped with the validated ledger index, SHA-256 receipts over the exact response, and month-end statements an auditor can re-run.</p>
+          <p class="fq-apis"><a href="/marketplace/#audit-evidence">Audit Evidence</a><a href="/evidence-report/">Ledger Evidence Report</a></p>
+          <a class="fq-go" href="/console/#evidence">Open evidence in the Console <span aria-hidden="true">→</span></a></li>
+      </ol>
+      <p class="fq-note">Read-only. NOSHASHI never signs, holds keys or submits transactions. Readings are facts from validated XRP Ledger state, not legal, compliance or investment advice.</p>
+    </section>
     <section class="rh-sec" id="continuity-walkthrough" aria-labelledby="continuity-walkthrough-title">
       <div class="lx-section-heading"><div><p class="ed-kicker">Continuity / Product walkthrough</p><h2 id="continuity-walkthrough-title">A payment.<br><em>Evidence you can keep.</em></h2></div><p>See a historical payment review, a receipt digest check and a simulated destination tag change. Then run the same steps yourself.</p></div>
       <figure class="continuity-video">
@@ -1853,7 +1883,7 @@
   <section class="lx-product" aria-labelledby="lx-product-title">
     <div class="lx-section-heading"><div><p class="ed-kicker">The workstation / Recorded product views</p><h2 id="lx-product-title">A closer look<br><em>at the desk.</em></h2></div><p>See how findings, rules and source readings fit together. These are recorded desktop views, with capture dates and ledger references.</p></div>
     <div class="lx-product-grid"><div><div class="lx-tour-controls" role="group" aria-label="Explore recorded desktop views"><button type="button" data-lx-view="verification" aria-pressed="true" aria-controls="lx-product-image lx-product-caption"><span>01 / Evaluate</span><strong>Every rule. Every reason.</strong><span>See the decision and the checks that produced it.</span></button><button type="button" data-lx-view="audit" aria-pressed="false" aria-controls="lx-product-image lx-product-caption"><span>02 / Investigate</span><strong>Follow what actually arrived.</strong><span>Inspect validated payment history and delivered amounts.</span></button><button type="button" data-lx-view="sync" aria-pressed="false" aria-controls="lx-product-image lx-product-caption"><span>03 / Compare</span><strong>Check the sources themselves.</strong><span>Read named public nodes side by side.</span></button></div><a class="ed-text-link" href="/institutional-demo/">Try the live workflows <span aria-hidden="true">→</span></a></div>
-      <figure class="lx-workstation"><div class="lx-windowbar"><span><i></i><i></i><i></i></span><span data-lx-window-title>Verification / Recorded desktop view</span><button type="button" class="lx-zoom" data-lx-zoom hidden aria-label="Enlarge the recorded desktop screenshot">Expand <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></button></div><img id="lx-product-image" src="<!--SLOT:SHOTTOURSRC-->" width="1440" height="900" loading="lazy" alt="Recorded NOSHASHI verification screen showing a settlement decision and the rules evaluated."><figcaption id="lx-product-caption"><!--SLOT:SHOTTOURCAPTION--></figcaption></figure>
+      <figure class="lx-workstation"><div class="lx-windowbar"><span><i></i><i></i><i></i></span><span data-lx-window-title>Verification / Recorded desktop view</span><button type="button" class="lx-zoom" data-lx-zoom hidden aria-label="Expand the recorded desktop screenshot">Expand <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></button></div><img id="lx-product-image" src="<!--SLOT:SHOTTOURSRC-->" width="1440" height="900" loading="lazy" alt="Recorded NOSHASHI verification screen showing a settlement decision and the rules evaluated."><figcaption id="lx-product-caption"><!--SLOT:SHOTTOURCAPTION--></figcaption></figure>
     </div>
   </section>
 

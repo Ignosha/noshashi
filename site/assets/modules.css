@@ -535,6 +535,14 @@
 @media (min-width:1051px){
   .nav-panel{display:none}
 }
+/* Re-swept 2026-12-01 for the seven-destination bar (Console, APIs,
+ * Pricing, Developers, Documentation, Research, Support): between 1051
+ * and 1140 the bar overflowed by up to 66px with both buttons shown.
+ * "Request a demo" goes first: Support reaches the same contact page,
+ * and the menu panel repeats both buttons below 1050. */
+@media (max-width:1200px) and (min-width:1051px){
+  header .nav-links a.btn.ghost{display:none}
+}
 @media (prefers-reduced-motion:reduce){
   .nav-menu-bars::before,.nav-menu-bars::after{transition:none}
 }

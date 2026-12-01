@@ -43,7 +43,7 @@ import { getNews } from "../api/_lib/news.js";
 import { getMarket } from "../api/_lib/market.js";
 import { getProjectFeed, deriveStatus } from "../api/_lib/project-feed.js";
 import { ENTRIES as KB } from "../api/_lib/kb.js";
-import { renderPage, renderHeader, renderFooter, NAV, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
+import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
 import { renderMisread } from "../api/_lib/misread.js";
 import { docsSections } from "../api/_lib/docs.js";
 import { esc, isoDate, ago } from "../api/_lib/html.js";
@@ -1682,7 +1682,10 @@ async function buildPricingEnhancement() {
     `<a href="${item.href}"${item.optional || item.wide ? ` class="${[item.optional && "optional", item.wide && "wide"].filter(Boolean).join(" ")}"` : ""}${item.href === "/pricing/" ? ' aria-current="page"' : ""}>${item.label}</a>`
   ).join("\n        ");
   html = html.replace(/<nav class="nav-links" aria-label="Primary">[\s\S]*?<\/nav>\n    <\/nav>/,
-    `<nav class="nav-links" aria-label="Primary">\n        ${navLinks}\n        <a class="btn ghost" href="/contact/?topic=institutions">Request a demo</a>\n        <a class="btn" href="/app/">Open workspace</a>\n      </nav>\n    </nav>`);
+    `<nav class="nav-links" aria-label="Primary">\n        ${navLinks}\n        <a class="btn ghost" href="${NAV_ACTIONS.secondary.href}">${NAV_ACTIONS.secondary.label}</a>\n        <a class="btn" href="${NAV_ACTIONS.primary.href}">${NAV_ACTIONS.primary.label}</a>\n      </nav>\n    </nav>`);
+  // The page predates the circular emblem; it carried an older N glyph.
+  // Same mark as every other page, from the same generated source.
+  html = html.replace(/(<a class="brand" href="\/">\s*)<svg class="brand-mark"[\s\S]*?<\/svg>/, `$1${MARK}`);
   html = html.replace(/<footer>[\s\S]*?<\/footer>/, renderFooter());
   const footStyle = '<link rel="stylesheet" href="/assets/core-footer.css">';
   if (!html.includes(footStyle)) html = html.replace('<link rel="stylesheet" href="/assets/modules.css">', `<link rel="stylesheet" href="/assets/modules.css">\n${footStyle}`);
@@ -1711,6 +1714,22 @@ async function buildProductPage([path, current, eyebrow, title, intro, content])
  * interpreters. A test keeps that file identical to what the code
  * produces, so nothing on this page is written by hand except the frame.
  */
+/*
+ * Research predates the shared shell and carried only a wordmark and a
+ * "back" link, so from the findings a reader had no route to the Console,
+ * the APIs or pricing. The page stays hand-written; the build gives it the
+ * shared header, the phone menu and the theme switch, and is idempotent:
+ * it rewrites only the header and adds each script once.
+ */
+async function buildResearchShell() {
+  const file = path.join(SITE, "research/index.html");
+  let html = await readFile(file, "utf8");
+  html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("research"));
+  if (!html.includes('src="/assets/nav.js"')) html = html.replace('<script src="/assets/i18n.js" defer></script>', '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
+  if (!html.includes("data-theme-toggle-script")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-theme-toggle-script>")}\n</body>`);
+  await write("research/index.html", html);
+}
+
 async function buildMisread() {
   const cases = JSON.parse(await readFile(path.join(ROOT, "src/lib/learn/misread.rendered.json"), "utf8"));
   const ref = (c) =>
@@ -2024,6 +2043,7 @@ async function main() {
   await buildAcademy(write);
   await buildTrust(feed);
   await buildMisread();
+  await buildResearchShell();
   const docs = await buildDocs(feed);
   const intelligencePages = await buildNewsroom(write);
   await buildSitemap(docs, tokenPages, intelligencePages);
