@@ -98,6 +98,22 @@ final class RevenueBook {
         ]
     }
 
+    func subscriptionEvents() async throws -> [[String:String]] {
+        guard let data = keyItem.load(), let key = String(data: data, encoding: .utf8),
+              PlusPolicy.validRestrictedStripeKey(key) else { throw OperatorFailure("stripe_not_connected") }
+        let query = PlusPolicy.query([("types[]","customer.subscription.created"), ("types[]","customer.subscription.deleted"), ("limit","100")])
+        var request = URLRequest(url: URL(string: "https://api.stripe.com/v1/events?" + query)!)
+        request.httpMethod = "GET"
+        request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        let response = try await BoundedFetch.run(request, maxBytes: 4194304)
+        guard response.status == 200 else { throw OperatorFailure("stripe_key_scope") }
+        let json = try JSON.object(response.data)
+        return (json["data"] as? [[String:Any]] ?? []).compactMap { event in
+            guard let id = event["id"] as? String, let type = event["type"] as? String else { return nil }
+            return ["id":id, "text":type == "customer.subscription.created" ? "New subscription" : "Cancelled subscription"]
+        }
+    }
+
     /// Pages through /v1/subscriptions with GET only; at most 10 pages of 100.
     private func list(_ key: String, _ query: [(String, String)]) async throws -> (items: [[String: Any]], truncated: Bool) {
         var items: [[String: Any]] = []

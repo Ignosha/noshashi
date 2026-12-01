@@ -25,6 +25,7 @@ import { PROVIDERS } from "./agent";
 import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./components/Sections";
 import { Palette } from "./components/Palette";
 import { GitHubSection } from "./components/GitHub";
+import { Watchlist } from "./components/Watchlist";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -154,6 +155,7 @@ function Plus() {
                 <NewsSection />
                 <GitHubSection onFix={(branch, sha) => { setTarget({ branch, sha }); jump("coder"); }} />
                 <CoderSection target={target} clearTarget={() => setTarget(null)} />
+                <Watchlist />
                 <Accounts />
               </>,
               sections
