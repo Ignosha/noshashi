@@ -11,7 +11,9 @@ const download = "/downloads/noshashi-continuity-browser.zip";
 for (const page of [template, html]) {
   assert.match(page, /class="rh-title lx-hero"/);
   assert.match(page, /class="lx-headline rf-headline"/);
-  assert.match(page, /NOSHASHI:<br><em>Continuity<\/em>/);
+  // The hero now states the platform (payment assurance); Continuity stays
+  // the featured workflow inside it, with its demo, download and guide.
+  assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);
   assert.match(page, /href="\/continuity-v2\/"/);
   assert.match(page, /href="\/design-partners\/#partner-form"/);
   assert.match(page, /No signing, custody or transaction submission/);

@@ -29,3 +29,9 @@
   .fq-item,.fq-item + .fq-item{padding:20px 0;border-left:0}
   .fq-item + .fq-item{border-top:1px solid var(--rule)}}
 @media (prefers-reduced-motion:reduce){.fq-go span{transition:none}}
+
+/* The featured workflow inside the hero: Continuity, one line, its three links. */
+.rf-feature{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--rule);font-size:13.5px}
+.rf-feature-k{font:11px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rf-feature-k em{font:italic 400 15px/1 "Instrument Serif",Georgia,serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.rf-feature a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
