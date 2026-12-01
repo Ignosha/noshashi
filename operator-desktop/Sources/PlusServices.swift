@@ -17,6 +17,7 @@ final class PlusServices {
         "update-status", "update-check", "update-install",
         "coder-matches-run", "github-config", "github-configure", "github-page",
         "watch-status", "watch-enable", "watch-account",
+        "outreach-read", "outreach-choose", "outreach-record",
         "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
         "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
@@ -108,6 +109,9 @@ final class PlusServices {
         case "watch-status": return WatchDesk.shared.status()
         case "watch-enable": return try await WatchDesk.shared.enable(p["enabled"] as? Bool == true)
         case "watch-account": return try WatchDesk.shared.account(p)
+        case "outreach-read": return try OutreachBoard.shared.read(choose: false)
+        case "outreach-choose": return try OutreachBoard.shared.read(choose: true)
+        case "outreach-record": return try OutreachBoard.shared.record(p)
         case "revenue-history": return RevenueBook.shared.history()
         case "revenue-record": return try RevenueBook.shared.record(p)
         case "stripe-config-get": return RevenueBook.shared.config()

@@ -27,6 +27,7 @@ import { Palette } from "./components/Palette";
 import { GitHubSection } from "./components/GitHub";
 import { Watchlist } from "./components/Watchlist";
 import { Workers } from "./components/Workers";
+import { OutreachBoard } from "./components/OutreachBoard";
 import { CoderSection } from "./components/Coder";
 
 const w = window as unknown as Record<string, unknown>;
@@ -154,6 +155,7 @@ function Plus() {
               <>
                 <Workers />
                 <LeadsLedger />
+                <OutreachBoard />
                 <NewsSection />
                 <GitHubSection onFix={(branch, sha) => { setTarget({ branch, sha }); jump("coder"); }} />
                 <CoderSection target={target} clearTarget={() => setTarget(null)} />
