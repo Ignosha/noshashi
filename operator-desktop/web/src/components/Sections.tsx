@@ -23,6 +23,7 @@ import { useVoice } from "../voice";
 import { PipelineBar } from "./Pipeline";
 import { Approvals, Composer, Conversation } from "./Voice";
 import { Icon, type IconName } from "./Icon";
+import { MeetingPrep } from "./MeetingPrep";
 import { XrplLive } from "./XrplLive";
 import { RevenueTargets, StripeKeyCard } from "./Revenue";
 
@@ -232,6 +233,7 @@ export function Today() {
         <Composer />
       </motion.div>
 
+      <MeetingPrep />
       <motion.div className="day-grid" initial={still ? false : "hidden"} animate="shown" transition={{ staggerChildren: 0.06, delayChildren: 0.25 }}>
         <DayCard icon="calendar" title="Next meeting">
           {!google ? <Unconnected what="Calendar is not connected." to="accounts" action="Connect Google" /> : s.meetings.error ? <p className="day-empty state-error">{s.meetings.error}</p> : <NextMeeting meetings={s.meetings.value ?? []} />}
