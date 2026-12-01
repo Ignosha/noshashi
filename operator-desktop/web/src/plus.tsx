@@ -24,6 +24,7 @@ import { awaitingReplies } from "./brief";
 import { PROVIDERS } from "./agent";
 import { Accounts, DraftSheet, LeadsLedger, NewsSection, Today, jump } from "./components/Sections";
 import { Palette } from "./components/Palette";
+import { VoiceMode } from "./components/VoiceMode";
 import { GitHubSection } from "./components/GitHub";
 import { Watchlist } from "./components/Watchlist";
 import { Workers } from "./components/Workers";
@@ -170,6 +171,7 @@ function Plus() {
             )}
           <DraftSheet />
           <Palette />
+          <VoiceMode />
           <Chrome />
         </VoiceProvider>
       </StoreProvider>
@@ -266,3 +268,26 @@ document.addEventListener("pointermove", (event) => {
   card.style.setProperty("--mx", `${event.clientX - r.left}px`);
   card.style.setProperty("--my", `${event.clientY - r.top}px`);
 }, { passive: true });
+
+// Sections drift up into place the first time they scroll into view.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+  const reveal = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in");
+      reveal.unobserve(entry.target);
+    }
+  }, { root: $("scroller"), rootMargin: "0px 0px -8% 0px", threshold: 0.04 });
+  const watch = () => {
+    for (const el of document.querySelectorAll<HTMLElement>("#plus-sections > section, #desk > section, #desk > .two-column")) {
+      if (el.dataset.reveal) continue;
+      el.dataset.reveal = "1";
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight) continue; // already on screen: no entrance
+      el.classList.add("reveal");
+      reveal.observe(el);
+    }
+  };
+  setTimeout(watch, 600);
+  new MutationObserver(() => watch()).observe(document.body, { childList: true, subtree: true });
+}

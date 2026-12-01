@@ -17,7 +17,7 @@ import { PROVIDERS } from "../agent";
 import { ROLE_CHOICES, TEAM, isRoleChoice, type RoleChoice } from "../team";
 
 const STATE_LABEL = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" } as const;
-const TOOL_LABEL: Record<string, string> = {
+export const TOOL_LABEL: Record<string, string> = {
   get_brief: "Building your brief", list_meetings: "Reading your calendar", list_outreach: "Reading outreach in Gmail", read_message: "Opening the message",
   draft_reply: "Writing a draft", pipeline: "Reading the pipeline", review_queue: "Reading the review queue", xrp_news: "Reading the newsroom",
   noshashi_updates: "Reading NOSHASHI updates", ask_noshx: "Asking NOSHX", web_search: "Searching the web", read_webpage: "Reading a web page",
