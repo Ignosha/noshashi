@@ -43,7 +43,7 @@ import { getNews } from "../api/_lib/news.js";
 import { getMarket } from "../api/_lib/market.js";
 import { getProjectFeed, deriveStatus } from "../api/_lib/project-feed.js";
 import { ENTRIES as KB } from "../api/_lib/kb.js";
-import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
+import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_BOOT, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
 import { renderMisread } from "../api/_lib/misread.js";
 import { docsSections } from "../api/_lib/docs.js";
 import { esc, isoDate, ago } from "../api/_lib/html.js";
@@ -1692,6 +1692,11 @@ async function buildPricingEnhancement() {
   const accent = '<link rel="stylesheet" href="/assets/accent.css">\n<script src="/assets/accent.js"></script>';
   if (!html.includes('href="/assets/accent.css"')) html = html.replace(footStyle, `${footStyle}\n${accent}`);
   if (!html.includes('/assets/research-refinement.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/research-refinement.css"></head>');
+  html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="pricing">');
+  html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("pricing"));
+  if (!html.includes("data-fintech-theme-boot")) html = html.replace("</head>", `${THEME_BOOT.replace("<script>", "<script data-fintech-theme-boot>")}\n</head>`);
+  if (!html.includes("data-fintech-theme-toggle")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-fintech-theme-toggle>")}\n</body>`);
+  if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
   await write("pricing/index.html", html);
 }
 

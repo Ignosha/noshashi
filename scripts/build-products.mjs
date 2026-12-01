@@ -890,20 +890,22 @@ async function buildConsole(write) {
   .nx-form{grid-template-columns:1fr}
   .cx-steps{grid-template-columns:1fr}.cx-steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
 </style>`;
-  const body = `<div class="page-head">
-  <p class="eyebrow">NOSHASHI Console · XRPL Mainnet · read-only</p>
-  <h1>Ask the ledger a question. Get a plain answer.</h1>
-  <p>Workspaces for each moment a payment can go wrong: before it is sent, after it settles, when something looks wrong, and when an
-     auditor asks. Each answer is read live from a validated ledger, explained in plain language, and carries a receipt your browser
-     checks. The JSON and the command your engineers need are underneath. Nothing here can sign, move funds or see a private key.</p>
-  <p class="pv-note">New here? <a href="/tutorials/#i4-api-console">Watch the console tutorial</a>.</p>
-  <ol class="cx-steps">
-    <li><b>1 · Pick a question</b>Grouped by what you are responsible for: your holdings, your token, markets, treasury, payments.</li>
-    <li><b>2 · Enter a public address</b>Or press “Use an example” to load a well-known public account.</li>
-    <li><b>3 · Read the answer</b>A verdict, the key facts, what it means, and a receipt you can keep.</li>
-  </ol>
+  const body = `<div class="page-head ft-console-head">
+  <div><p class="eyebrow">NOSHASHI Console / Read-only instruments</p>
+  <h1>Your ledger workspace.</h1>
+  <p>Investigate payments, issuer controls and funded liquidity. Inspect the source, keep the evidence.</p></div>
+  <a class="ft-text-link" href="/docs/api/">API reference <span aria-hidden="true">↗</span></a>
 </div>
-<section>
+<details class="ft-console-intro"><summary>New to the Console? Start here</summary>
+  <ol class="cx-steps">
+    <li><b>1 · Choose a workspace</b>Before payment, after settlement, exceptions or audit.</li>
+    <li><b>2 · Enter a public address</b>Use your subject, or load the existing public example. No keys or signing.</li>
+    <li><b>3 · Inspect the evidence</b>Read the findings, source context, JSON and receipt.</li>
+  </ol>
+  <p class="pv-note"><a href="/tutorials/#i4-api-console">Watch the Console tutorial</a>.</p>
+</details>
+<section class="ft-console-workspace">
+<details class="ft-credentials"><summary>API credentials <span>Optional / paid fleet and issuer scans</span></summary>
   <div class="cx-keybar">
     <div><label class="cx-label" for="cx-key">Paid Rippling key (optional, only for fleet and issuer scans)</label>
       <input id="cx-key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_rip_…"></div>
@@ -911,6 +913,7 @@ async function buildConsole(write) {
   </div>
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
 
+</details>
   <div class="cx-bar">
     <p class="cx-ledger" id="cx-ledger" data-state="connecting" role="status" aria-live="off" style="margin:0">
       <span>XRPL Mainnet</span><span>Validated ledger <b id="cx-ledger-index">—</b></span><span id="cx-ledger-age">connecting…</span><span id="cx-ledger-src"></span></p>
@@ -937,11 +940,17 @@ async function buildConsole(write) {
       <p id="cx-explain"></p>
       <p class="pv-note"><b>Who uses it:</b> <span id="cx-who"></span></p>
       <p class="pv-note" id="cx-keynote" hidden>Needs a paid plan. <a href="/rippling/#plans">See the plans</a>.</p>
+      <div class="ft-investigation-input">
       <form class="cx-form" id="cx-form" novalidate>
         <div id="cx-fields" class="cx-form" style="margin:0"></div>
         <div class="cx-actions"><button class="btn" id="cx-run" type="submit">Run it</button>
           <button class="btn ghost" type="button" id="cx-example">Use an example</button></div>
       </form>
+      <aside class="ft-reading-guide" aria-label="Investigation discipline"><p class="ft-overline">READ / REVIEW / RETAIN</p><dl>
+        <div><dt>01 / Subject</dt><dd>Public ledger addresses. Keep credentials out of investigation fields.</dd></div>
+        <div><dt>02 / Source</dt><dd>Inspect the report’s ledger context and coverage before relying on a finding.</dd></div>
+        <div><dt>03 / Evidence</dt><dd>A receipt checks record integrity. Public nodes remain trusted sources.</dd></div>
+      </dl></aside></div>
       <div id="cx-custom" hidden></div>
       <p id="cx-status" role="status" class="pv-note" style="margin-top:10px"></p>
       <noscript><p class="pv-note">The console needs JavaScript. Every endpoint is also documented on <a href="/developers/">Developers</a>.</p></noscript>

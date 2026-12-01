@@ -494,7 +494,9 @@
     // Collapsible sidebar, remembered per browser.
     var app = document.querySelector(".cx"), fold = $("cx-fold");
     function setFold(on) { app.toggleAttribute("data-collapsed", on); fold.setAttribute("aria-expanded", on ? "false" : "true"); fold.textContent = on ? "Show workspaces" : "Hide workspaces"; try { localStorage.setItem("nsh-cx-fold", on ? "1" : "0"); } catch (e) {} }
-    var folded = false; try { folded = localStorage.getItem("nsh-cx-fold") === "1"; } catch (e) {}
+    // Keep the investigation visible on a first phone visit; honor saved choices.
+    var folded = window.matchMedia("(max-width: 860px)").matches;
+    try { var savedFold = localStorage.getItem("nsh-cx-fold"); if (savedFold !== null) folded = savedFold === "1"; } catch (e) {}
     setFold(folded); fold.addEventListener("click", function () { setFold(!app.hasAttribute("data-collapsed")); });
     // Command palette.
     $("cx-palette-open").addEventListener("click", openPalette);
