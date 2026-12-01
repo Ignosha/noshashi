@@ -15,6 +15,7 @@ final class PlusServices {
         "feed-news", "feed-updates", "open-link", "speak", "speak-stop", "listen-start", "listen-stop", "prefs-get", "prefs-set",
         "brief-done", "show-main-window", "ai-config-get", "ai-config-set", "ai-chat", "web-search", "web-read",
         "update-status", "update-check", "update-install",
+        "coder-matches-run", "github-config", "github-configure", "github-page",
         "revenue-history", "revenue-record", "stripe-config-get", "stripe-config-set", "stripe-metrics",
         "coder-status", "coder-open", "coder-close", "coder-list", "coder-read", "coder-search", "coder-write", "coder-edit", "coder-run", "coder-diff",
     ]
@@ -99,6 +100,10 @@ final class PlusServices {
             return prefs()
         case "brief-done": lastBrief = Date(); return ["ok": true]
         case "show-main-window": showMainWindow(); return ["shown": true]
+        case "coder-matches-run": return try await Coder.shared.matchesRun(p)
+        case "github-config": return GitHubDesk.shared.config()
+        case "github-configure": return try GitHubDesk.shared.configure()
+        case "github-page": return try await GitHubDesk.shared.page(p)
         case "revenue-history": return RevenueBook.shared.history()
         case "revenue-record": return try RevenueBook.shared.record(p)
         case "stripe-config-get": return RevenueBook.shared.config()

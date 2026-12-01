@@ -78,7 +78,7 @@ function StepRow({ step }: { step: Extract<Step, { kind: "tool" }> }) {
   );
 }
 
-export function CoderSection() {
+export function CoderSection({target, clearTarget}: {target: {branch: string; sha: string} | null; clearTarget: () => void}) {
   const s = useStore();
   const [project, setProject] = useState<Project>({ root: null, name: null, git: false });
   const [steps, setSteps] = useState<Step[]>([]);
@@ -96,6 +96,12 @@ export function CoderSection() {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [steps.length]);
+
+  const [targetError, setTargetError] = useState("");
+  useEffect(() => {
+    setTargetError("");
+    if (target) setTask("Diagnose the failing CI at commit " + target.sha + " and propose a fix.");
+  }, [target]);
 
   const openFolder = async () => {
     const p = (await call("coder-open", {}, 600000).catch(() => null)) as Project | null;
@@ -117,6 +123,12 @@ export function CoderSection() {
     e?.preventDefault();
     const text = task.trim();
     if (!text || running || !project.root || !s.ai.ready || !s.ai.provider) return;
+    if (target) {
+      try {
+        const result = await call<{matches: boolean}>("coder-matches-run", target);
+        if (!result.matches) { setTargetError("Open the worktree at the branch and commit shown above."); return; }
+      } catch (e) { setTargetError(errorText(e)); return; }
+    }
     setTask("");
     setSteps((st) => [...st, { kind: "you", text }]);
     const refusal = screenRequest(text);
@@ -186,6 +198,9 @@ export function CoderSection() {
           )}
         </div>
       </div>
+      {target && <div className="card"><strong>Failing CI</strong> <code>{target.branch} · {target.sha.slice(0, 8)}</code>
+        <button className="text-button" onClick={clearTarget}>Clear target</button>
+        {targetError && <p role="alert">{targetError}</p>}</div>}
       <p className="section-note">
         An engineering agent for one project: it reads, searches, edits, runs your tests and checks its own work. Every file change and every command waits for you in a macOS dialog showing exactly what it will do.
       </p>

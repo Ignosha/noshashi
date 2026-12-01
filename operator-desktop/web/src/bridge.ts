@@ -10,6 +10,10 @@
  */
 
 export const PLUS_ACTIONS = [
+  "coder-matches-run",
+  "github-config",
+  "github-configure",
+  "github-page",
   "revenue-history",
   "revenue-record",
   "stripe-config-get",
@@ -149,6 +153,9 @@ export const ERRORS: Record<string, string> = {
   ai_unavailable: "The AI provider did not answer. If you use Ollama, check it is running.",
   ai_invalid_response: "The AI provider returned something unexpected.",
   web_unavailable: "That page could not be read.",
+  github_token: "Choose a valid fine-grained GitHub token.",
+  github_disconnected: "Connect GitHub to read repository activity.",
+  github_unavailable: "GitHub could not return this list. Check token access and rate limits.",
   stripe_not_connected: "Add a read-only Stripe key in Voice & accounts.",
   stripe_key_invalid: "That isn’t a valid restricted Stripe key (rk_live_… or rk_test_…).",
   stripe_key_secret: "That is a full secret key. Use a restricted key with Subscriptions set to Read.",
