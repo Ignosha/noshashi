@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 import { useVoice } from "../voice";
 import { useStore } from "../store";
 import { PROVIDERS } from "../agent";
+import { ROLE_CHOICES, TEAM, isRoleChoice, type RoleChoice } from "../team";
 
 const STATE_LABEL = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" } as const;
 const TOOL_LABEL: Record<string, string> = {
@@ -47,7 +48,8 @@ function Caption({ text, spoken }: { text: string; spoken: [number, number] | nu
 
 function StateLine() {
   const v = useVoice();
-  const label = v.state === "thinking" && v.tool ? `${TOOL_LABEL[v.tool] ?? "Working"}…` : STATE_LABEL[v.state];
+  const who = v.role ? `${TEAM[v.role].label} · ` : "";
+  const label = v.state === "thinking" && v.tool ? `${who}${TOOL_LABEL[v.tool] ?? "Working"}…` : v.state === "thinking" && who ? `${who}Thinking` : STATE_LABEL[v.state];
   return (
     <p className={`state-line is-${v.state}`}>
       <span className="state-dot" aria-hidden="true" />
@@ -98,7 +100,7 @@ export function Conversation({ compact = false }: { compact?: boolean }) {
         aria-label={busy ? "Stop" : "Speak to the Operator"}
         aria-pressed={v.state === "listening"}
       >
-        <Orb state={v.state} level={v.level} pulse={v.pulse} size={compact ? 64 : 104} label={`Operator voice: ${STATE_LABEL[v.state]}`} />
+        <Orb state={v.state} level={v.level} pulse={v.pulse} size={compact ? 72 : 136} label={`Operator voice: ${STATE_LABEL[v.state]}`} />
       </button>
       <div className="convo-text">
         <StateLine />
@@ -117,6 +119,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
   const v = useVoice();
   const s = useStore();
   const [text, setText] = useState("");
+  const [role, setRole] = useState<RoleChoice>("auto");
   const field = useRef<HTMLTextAreaElement>(null);
   const busy = v.state !== "idle";
   const model = s.ai.ready && s.ai.provider ? `${PROVIDERS[s.ai.provider].label} · ${s.ai.model}` : "NOSHX Core";
@@ -142,7 +145,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
     const q = text.trim();
     if (!q || !s.native) return;
     setText("");
-    void v.ask(q);
+    void v.ask(q, { role });
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e as unknown as FormEvent);
@@ -179,6 +182,14 @@ export function Composer({ compact = false }: { compact?: boolean }) {
           <Icon name="sparkle" />
           <span>{model}</span>
         </span>
+        {s.ai.ready && (
+          <label className="team-select" title="Who answers: Auto picks a specialist from what you ask">
+            <span className="visually-hidden">Who answers</span>
+            <select value={role} onChange={(e) => isRoleChoice(e.target.value) && setRole(e.target.value)}>
+              {ROLE_CHOICES.map((r) => <option key={r} value={r}>{r === "auto" ? "Team · Auto" : TEAM[r].label}</option>)}
+            </select>
+          </label>
+        )}
         <span className="composer-hint" aria-hidden="true">Return to send · Shift-Return for a new line</span>
         <button type="button" className={`round-button ${v.state === "listening" ? "is-live" : ""}`} onClick={() => (busy ? v.stop() : v.listen())} disabled={!s.native} aria-label={busy ? "Stop" : "Speak instead"} title={busy ? "Stop" : "Speak instead"}>
           <Icon name={busy ? "stop" : "mic"} />

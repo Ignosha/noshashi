@@ -54,4 +54,4 @@ Every merge to `main` that changes `operator-desktop/` is built by `.github/work
 
 ### Building
 
-`build-mac.sh` builds the add-on from `web/` first (`npm ci` at the repository root once), then the app. The add-on's logic tests run in the repository suite (`tests/operator-desktop.test.js`); `--native-self-test` covers the native policies. Third-party notices: `THIRD_PARTY.md` (Bencho sounds, Kokonut UI split-flap, both MIT).
+`build-mac.sh` builds the add-on from `web/` first (`npm ci` at the repository root once), then the app. The add-on's logic tests run in the repository suite (`tests/operator-desktop.test.js`); `--native-self-test` covers the native policies. Third-party notices: `THIRD_PARTY.md` (Bencho sounds, MIT).
