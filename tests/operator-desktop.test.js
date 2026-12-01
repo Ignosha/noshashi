@@ -147,3 +147,36 @@ describe("the agent", () => {
     expect(isProvider("groq") && isProvider("ollama") && !isProvider("toString")).toBe(true);
   });
 });
+
+import { pickRole, resolveRole, speakable, TEAM, isRoleChoice } from "../operator-desktop/web/src/team.ts";
+
+describe("the Operator's team", () => {
+  it("routes a request to the specialist it calls for", () => {
+    expect(pickRole("Why does this TypeScript function throw an exception?")).toBe("engineer");
+    expect(pickRole("Tighten the layout and typography of the pricing page")).toBe("designer");
+    expect(pickRole("How should we set pricing for institutional customers?")).toBe("advisor");
+    expect(pickRole("Research which banks announced XRPL stablecoin pilots")).toBe("researcher");
+    expect(pickRole("Brief me")).toBe("operator");
+    expect(resolveRole("advisor", "fix this bug")).toBe("advisor");
+    expect(resolveRole("auto", "fix this bug")).toBe("engineer");
+    expect(isRoleChoice("engineer")).toBe(true);
+    expect(isRoleChoice("hacker")).toBe(false);
+  });
+
+  it("gives specialists their brief and a written answer; the Operator stays spoken and brief", () => {
+    const op = systemPrompt(NOW);
+    expect(op).toContain("Your answer is read aloud");
+    const eng = systemPrompt(NOW, "engineer");
+    expect(eng).toContain(TEAM.engineer.brief);
+    expect(eng).toContain("only its first sentence is read aloud");
+    expect(eng).not.toContain("Your answer is read aloud");
+    expect(systemPrompt(NOW, "advisor")).toContain("not a lawyer, accountant or licensed financial adviser");
+    // The safeguards apply to every specialist.
+    for (const r of ["engineer", "designer", "advisor", "researcher"]) expect(systemPrompt(NOW, r)).toContain("You cannot send email");
+  });
+
+  it("reads aloud only a specialist's first sentence, never its code", () => {
+    expect(speakable("Use a Map keyed by id. ```ts\nconst m = new Map()\n``` Then iterate.")).toBe("Use a Map keyed by id.");
+    expect(speakable("```js\nx()\n```\nThe fix is to await the promise before returning it.")).toBe("The fix is to await the promise before returning it.");
+  });
+});

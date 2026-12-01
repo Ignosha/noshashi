@@ -11,13 +11,14 @@ private final class MemoryTokenStore: OperatorTokenStore {
 enum NativeSmoke {
     static func run() -> Int32 {
         var checks = 0
-        func require(_ condition: @autoclosure () throws -> Bool) throws {
-            guard try condition() else { throw OperatorFailure("native_self_test_failed") }
+        // Each check carries its line, so a failure in CI names the rule that broke.
+        func require(_ condition: @autoclosure () throws -> Bool, line: UInt = #line) throws {
+            guard try condition() else { throw OperatorFailure("check at NativeSmoke.swift:\(line)") }
             checks += 1
         }
-        func requireReject(_ body: () throws -> Void) throws {
+        func requireReject(line: UInt = #line, _ body: () throws -> Void) throws {
             do { try body() } catch { checks += 1; return }
-            throw OperatorFailure("native_self_test_failed")
+            throw OperatorFailure("rejection expected at NativeSmoke.swift:\(line)")
         }
         do {
             let token = String(repeating: "A", count: 64)
@@ -79,6 +80,8 @@ enum NativeSmoke {
             try require(PlusPolicy.encodeHeader("Réunion") == "=?UTF-8?B?" + Data("Réunion".utf8).base64EncodedString() + "?=")
             try requireReject { _ = try PlusPolicy.draftMessage(to: "ada@example.com", subject: "Hi\r\nBcc: everyone@example.com", body: "x", inReplyTo: nil, references: nil) }
             try requireReject { _ = try PlusPolicy.draftMessage(to: "a@b.co\nCc: c@d.co", subject: "Hi", body: "x", inReplyTo: nil, references: nil) }
+            try requireReject { _ = try PlusPolicy.draftMessage(to: "ada@example.com", subject: "Hi\nBcc: x@y.z", body: "x", inReplyTo: nil, references: nil) }
+            try requireReject { _ = try PlusPolicy.draftMessage(to: "ada@example.com", subject: "Hi\rBcc: x@y.z", body: "x", inReplyTo: nil, references: nil) }
             try requireReject { _ = try PlusPolicy.draftMessage(to: "ada@example.com", subject: "Hi", body: "  \n ", inReplyTo: nil, references: nil) }
             try requireReject { _ = try PlusPolicy.draftMessage(to: "ada@example.com", subject: "Hi", body: "x", inReplyTo: "<a>\r\nBcc: x", references: nil) }
             try require(PlusPolicy.trimQuoted("Sounds good.\n\nOn Mon, Ada wrote:\n> earlier") == "Sounds good.\n")
@@ -100,7 +103,8 @@ enum NativeSmoke {
             print("Native self-test passed (\(checks) checks; no real Keychain or network access)")
             return 0
         } catch {
-            print("Native self-test failed")
+            let where_ = (error as? OperatorFailure)?.code ?? "an unexpected error: \(error)"
+            print("Native self-test failed after \(checks) passing checks: \(where_)")
             return 1
         }
     }

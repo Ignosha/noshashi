@@ -16,6 +16,7 @@ import type { Thread } from "./model";
 import { Budget, describe, NEEDS_APPROVAL, screenRequest, type Activity } from "./guard";
 import { formatSearch, htmlToText, runAgent, spoken as toSpeech, systemPrompt, toolSchema, untrusted, type ChatMessage } from "./agent";
 import { useStore } from "./store";
+import { resolveRole, speakable, type Role, type RoleChoice } from "./team";
 import type { OrbState } from "./components/Orb";
 import { play } from "./vendor/bencho-sounds";
 
@@ -44,7 +45,10 @@ type Voice = {
   error: string | null;
   listen: () => void;
   stop: () => void;
-  ask: (text: string) => Promise<void>;
+  /** `role` picks a specialist; "auto" or none lets the request decide. */
+  ask: (text: string, opts?: { role?: RoleChoice }) => Promise<void>;
+  /** The specialist answering now, while the Operator thinks or speaks. */
+  role: Role | null;
   brief: () => Promise<void>;
   readThread: (t: Thread) => Promise<void>;
   startDraft: (t: Thread, body?: string) => void;
@@ -80,6 +84,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   // The conversation with the AI, kept short so free tiers stay fast.
   const history = useRef<ChatMessage[]>([]);
   const [tool, setTool] = useState<string | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const approvalSeq = useRef(0);
@@ -97,14 +102,14 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
     }
   }, []);
 
-  const say = useCallback(async (text: string, links?: Exchange["links"]) => {
+  const say = useCallback(async (text: string, links?: Exchange["links"], speech?: string) => {
     setLog((l) => [...l.slice(-30), { from: "operator", text, links }]);
     setCaption(text);
     setSpoken(null);
     if (!storeRef.current.native) return setState("idle");
     setState("speaking");
     try {
-      await call("speak", { text: text.slice(0, 4000) });
+      await call("speak", { text: (speech ?? text).slice(0, 4000) });
     } catch (e) {
       setError(errorText(e));
       setState("idle");
@@ -269,11 +274,12 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   );
 
   const think = useCallback(
-    async (text: string) => {
+    async (text: string, role: Role) => {
       const s = storeRef.current;
       setState("thinking");
+      setRole(role === "operator" ? null : role);
       budget.current = new Budget();
-      const base: ChatMessage[] = [{ role: "system", content: systemPrompt(new Date()) }, ...history.current.slice(-12), { role: "user", content: text }];
+      const base: ChatMessage[] = [{ role: "system", content: systemPrompt(new Date(), role) }, ...history.current.slice(-12), { role: "user", content: text }];
       try {
         const { text: answer, messages } = await runAgent(
           base,
@@ -285,9 +291,12 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
         history.current = [...history.current, { role: "user" as const, content: text }, { role: "assistant" as const, content: answer }].slice(-12);
         void messages;
         setTool(null);
-        await say(toSpeech(answer));
+        if (role === "operator") await say(toSpeech(answer));
+        else await say(answer.trim(), undefined, speakable(answer));
+        setRole(null);
       } catch (e) {
         setTool(null);
+        setRole(null);
         await say(errorText(e));
       }
     },
@@ -295,7 +304,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
   );
 
   const ask = useCallback(
-    async (input: string) => {
+    async (input: string, opts?: { role?: RoleChoice }) => {
       const text = input.trim();
       if (!text) return;
       setError(null);
@@ -308,7 +317,7 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
         logActivity("request", refusal.category, "blocked");
         return say(refusal.reason);
       }
-      if (s.ai.ready) return think(text);
+      if (s.ai.ready) return think(text, resolveRole(opts?.role, text));
       const threads = s.threads.value ?? [];
       switch (intent.kind) {
         case "brief":
@@ -424,12 +433,12 @@ export function VoiceProvider({ children, handlesBrief = false }: { children: Re
 
   const value = useMemo<Voice>(
     () => ({
-      state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft,
+      state, tool, role, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft,
       editDraft: (patch) => setDraft((d) => (d ? { ...d, ...patch, saved: false } : d)),
       saveDraft,
       closeDraft: () => setDraft(null),
     }),
-    [state, tool, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft, saveDraft]
+    [state, tool, role, level, pulse, caption, spoken, partial, log, draft, approvals, activity, decide, error, listen, stop, ask, brief, readThread, startDraft, saveDraft]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
