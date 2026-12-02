@@ -8,6 +8,7 @@ const intro = byId("vm-intro");
 const status = byId("vm-status");
 const workspace = byId("vm-workspace");
 const fullscreen = byId("vm-fullscreen");
+const capture = byId("vm-capture");
 const assets = "/assets/linux-vm/";
 let guest;
 let generation = 0;
@@ -18,6 +19,7 @@ function showState(state, message) {
   status.textContent = message;
   start.disabled = state !== "off";
   reset.disabled = state !== "ready";
+  capture.hidden = state !== "ready" || !screen.requestPointerLock;
   fullscreen.hidden = !document.fullscreenEnabled || state === "off";
   stop.disabled = state === "off" || state === "stopping";
   screen.hidden = state === "off";
@@ -28,6 +30,7 @@ async function shutDown(message = "Powered off") {
   generation++;
   clearTimeout(bootTimeout);
   bootMenu?.disconnect();
+  if (document.pointerLockElement === screen) document.exitPointerLock();
   const previous = guest;
   guest = undefined;
   showState("stopping", "Shutting down…");
@@ -113,4 +116,14 @@ fullscreen.addEventListener("click", async () => {
 });
 document.addEventListener("fullscreenchange", () => {
   fullscreen.textContent = document.fullscreenElement === workspace ? "Exit full screen" : "Full screen";
+});
+
+capture.addEventListener("click", () => {
+  screen.focus();
+  Promise.resolve(screen.requestPointerLock()).catch(() => {
+    status.textContent = "Mouse capture unavailable. You can still use the display.";
+  });
+});
+document.addEventListener("pointerlockchange", () => {
+  capture.textContent = document.pointerLockElement === screen ? "Mouse captured · Esc to release" : "Capture mouse";
 });
