@@ -51,6 +51,10 @@ It reuses actual TOOLS, validation, routes, authorization and limits. No OS shel
 
 `node scripts/check-console-workstation.mjs` passed, including unsupported commands, credential rejection, literal text, input preservation, invalid address validation, keyboard tabs, closing instruments and a delayed transport-error response while switching tools. The HTTP 503 fixture is a declared failure test, not fabricated financial evidence.
 
+## Public reporting citation
+
+The owner approved a Research-page record after sharing https://cryptonews.net/news/altcoins/33763846/. The original is https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/ (17 November 2026). Its NOSHASHI link resolves to https://www.noshashi.app/book-health/ and it cites dated inputs. The build now adds one “Referenced in reporting” section on `/research/`, with a direct original-source link. This is editorial data attribution, not proof of a customer, partnership, endorsement or software integration. Do not add a partner logo or alter the approved homepage. The article does not establish how the author discovered the product.
+
 ## Commercial proposal prepared
 
 Read `docs/COMMERCIAL_PILOT_STRUCTURE.md` for the concrete pilot-first proposal, then annual service billed monthly or paid upfront. Include scope, included usage, support boundaries, measurable success criteria, pilot-to-contract review and any proposed pilot credit. These are proposals, not accepted agreements or live plans.

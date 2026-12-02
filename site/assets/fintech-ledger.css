@@ -371,3 +371,8 @@ body[data-fintech-page="contact"] .form-grid .btn{border-radius:999px}
 .cx-instrument-about{margin:10px 0 20px;font-size:12px}
 .cx-instrument-about summary{cursor:pointer;color:var(--muted);padding-block:8px}
 @media(max-width:360px){.cx-os-brand{min-width:0;flex-basis:100%}.cx-os-brand span{display:none}.cx-os-header{gap:5px}.cx-mode-tabs{margin-right:auto}body[data-fintech-page="console"] .ft-console-head{padding-top:16px;padding-bottom:20px}body[data-fintech-page="console"] .ft-console-head h1{font-size:30px}}
+
+.ft-research-citation{border-block:1px solid var(--rule);padding:32px 0;margin:0 0 48px;max-width:900px}
+.ft-research-citation h2{font:400 clamp(25px,4vw,36px)/1.2 "Instrument Serif",Georgia,serif;margin:12px 0}
+.ft-research-citation p{line-height:1.75;max-width:72ch}
+.ft-research-citation>a{display:inline-block;margin:8px 0;text-underline-offset:5px}

@@ -1734,6 +1734,14 @@ async function buildResearchShell() {
   html = html.replace('<h1>What the ledger says when you actually read it.</h1>', '<h1>What the ledger says <em>when you actually read it.</em></h1>');
   html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="research" data-fintech-landing>');
   if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
+  const citation = `<section class="ft-research-citation" aria-labelledby="reporting-title" data-reporting-citation>
+    <p class="eyebrow">Referenced in reporting / <time datetime="2026-11-17">17 November 2026</time></p>
+    <h2 id="reporting-title">NOSHASHI data, in context.</h2>
+    <p>CryptoSlate cited NOSHASHI’s XRP/RLUSD liquidity measurements and linked to the underlying dated inputs in its market analysis.</p>
+    <a href="https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/">Read the CryptoSlate analysis <span aria-hidden="true">↗</span></a>
+    <p class="pv-note">An editorial citation, not a customer, partnership or endorsement. The article’s execution estimates are modeled outcomes, not completed trades.</p>
+  </section>`;
+  if (!html.includes("data-reporting-citation")) html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
   if (!html.includes('src="/assets/nav.js"')) html = html.replace('<script src="/assets/i18n.js" defer></script>', '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
   if (!html.includes("data-theme-toggle-script")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-theme-toggle-script>")}\n</body>`);
   await write("research/index.html", html);

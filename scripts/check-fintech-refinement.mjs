@@ -63,6 +63,11 @@ try {
             assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
           }
         }
+        if (route === '/research/') {
+          assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
+          assert.match(await page.locator('[data-reporting-citation]').innerText(), /CryptoSlate cited NOSHASHI/);
+          assert.equal(await page.locator('[data-reporting-citation] a').getAttribute('href'), 'https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/');
+        }
         if (route === '/console/') {
           await page.locator('#themeToggle').click();
           assert.equal(await page.getAttribute('html', 'data-theme'), theme === 'light' ? 'dark' : 'light');
