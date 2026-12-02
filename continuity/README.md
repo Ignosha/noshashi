@@ -86,3 +86,5 @@ The standard CI workflow compiled the native Intel macOS Tauri application **wit
 - Vercel development preview deployed successfully: https://noshashi-13idss1mb-ignoshas-projects.vercel.app/ (not production).
 - The homepage uses the original Ledger Desk hero layout for Continuity V2; visual and accessibility QA remain unverified.
 - No evidence yet of a signed DMG, notarization, physical Intel Mac launch, independent security review or institutional enforcement readiness.
+
+The settlement check leaves the destination-tag requirement unknown when account flags are missing or malformed. Only a numeric unsigned 32-bit flag field can establish the requirement.
