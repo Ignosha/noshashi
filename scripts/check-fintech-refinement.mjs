@@ -23,6 +23,17 @@ try {
         assert.equal(await page.locator('body[data-fintech-refinement]').count(), 1);
         assert.deepEqual(errors, [], route + ' browser errors');
         if (route === '/') {
+          assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
+          assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
+          await page.locator('.ft-ripple-asset').evaluate(el => el.decode());
+          assert.equal(await page.locator('.ft-ripple-asset').evaluate(el => el.naturalWidth), 1400, 'original ripple asset loads');
+          assert.equal(await page.evaluate(() => {
+            const hero = document.querySelector('.lx-hero');
+            return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
+          }), true, 'status and detailed content follow the hero');
+          await page.locator('.lx-hero a[href="#explore"]').click();
+          assert.equal(new URL(page.url()).hash, '#explore');
+          assert.equal(await page.locator('#explore a[href="/marketplace/"]').innerText(), 'Use enterprise APIs');
           assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
           assert.equal(await page.locator('.lx-machine image').count(), 0, 'hero illustration does not embed the emblem');
           for (const [index, href] of [[0, '/certificate/'], [1, '/book-health/'], [2, '/evidence-report/']]) {
