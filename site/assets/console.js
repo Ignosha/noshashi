@@ -173,6 +173,50 @@
           facts: [["Status", b.status], ["Delivered amount", amount], ["Result", b.transaction_result], ["Sender", b.sender], ["Destination", b.destination], ["Destination tag", b.destination_tag == null ? "None" : b.destination_tag], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"]],
           meaning: "Credit the delivered amount, not the Amount the sender wrote. A payment with the partial-payment flag can succeed having delivered much less." };
       } },
+    { id: "intent", group: "After payment", q: "Did this payment match what we expected?", name: "Payment intent check",
+      plan: "Free · 10 a minute", who: "Accounts receivable, treasury and payment operations matching a payment to an invoice or instruction.",
+      explain: "Compares what you expected (recipient, tag, sender, asset, amount) with one validated transaction. Your expectation is your own assertion: only the transaction hash is sent to the ledger node. Each field shows what you asserted, what the ledger shows and whether they match.",
+      fields: [{ k: "hash", hash: true, label: "Transaction hash (64 characters)", ex: SAMPLE_PAYMENT },
+        { k: "destination", addr: true, label: "Expected recipient address", ex: "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh" },
+        { k: "amount", label: "Expected amount (decimal, no separators)", ex: "90.64648" },
+        { k: "currency", label: "Asset: XRP, or the token code (e.g. RLUSD)", ex: "XRP" },
+        { k: "issuer", label: "Token issuer address (tokens only)", ex: "" },
+        { k: "tag", label: "Expected destination tag (blank = none expected)", ex: "100251420" },
+        { k: "source", label: "Expected sender address (optional)", ex: "r97KeayHuEsDwyU1yPBVtMLLoQr79QcRFe" },
+        { k: "reference", label: "Your reference (optional; kept out of the ledger request)", ex: "console-example" }],
+      req: function (v) {
+        var cur = String(v.currency || "XRP").trim(), asset;
+        if (/^xrp$/i.test(cur)) asset = { kind: "xrp" };
+        else {
+          // Codes longer than three characters travel as 40-hex on the ledger.
+          if (cur.length > 3 && cur.length <= 20 && !/^[0-9A-Fa-f]{40}$/.test(cur)) {
+            var hex = ""; for (var i = 0; i < cur.length; i++) hex += ("0" + cur.charCodeAt(i).toString(16)).slice(-2);
+            cur = (hex + "0".repeat(40)).slice(0, 40).toUpperCase();
+          }
+          asset = { kind: "issued", currency: cur, issuer: v.issuer };
+        }
+        var exp = { invoice_id: v.reference || "console-check", destination: v.destination, expected_amount: v.amount, asset: asset };
+        if (v.tag !== "") exp.destination_tag = /^\d{1,10}$/.test(v.tag) ? Number(v.tag) : v.tag;
+        if (v.source) exp.source = v.source;
+        return { url: "/api/settlement-check", method: "POST", body: { transaction_hash: v.hash, expectation: exp } };
+      },
+      read: function (b) {
+        var NAMES = { destination: "Recipient", destination_tag: "Destination tag", source: "Sender", asset: "Asset", amount: "Amount" };
+        var RESULT = { MATCH: "Matches", MISMATCH: "Does not match", NOT_ASSERTED: "Not asserted", NOT_EVALUATED: "Not evaluated", UNAVAILABLE: "Ledger evidence unavailable" };
+        function show(v) { return v == null ? "none" : typeof v === "object" ? (v.kind === "xrp" ? "XRP" : ccy(v.currency) + " (issuer " + short(v.issuer) + ")") : ADDRESS.test(String(v)) ? short(v) : String(v); }
+        var o = b.observed || {}, f = b.findings || [];
+        var verdict = b.status === "MATCHED" ? "MATCHED" : b.status === "EXCEPTION" ? "EXCEPTION" : "INSUFFICIENT DATA";
+        var facts = (b.checks || []).map(function (r) {
+          // A match shows the value once; anything else shows both sides. Full values are in the JSON.
+          var detail = r.result === "MATCH" ? " · " + show(r.observed) : r.result === "NOT_ASSERTED" ? (r.observed == null ? "" : " · ledger: " + show(r.observed)) : " · expected " + show(r.asserted) + (r.observed == null ? "" : " · ledger: " + show(r.observed));
+          return [NAMES[r.field] || r.field, (RESULT[r.result] || r.result) + detail];
+        });
+        facts = facts.concat([["Findings", f.join(", ") || "None"], ["Transaction result", o.transaction_result], ["Partial-payment flag", o.partial_payment_flag == null ? "" : o.partial_payment_flag ? "Set" : "Not set"], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"], ["Ledger closed", o.ledger_close_time || ""]]);
+        return { verdict: verdict, tone: verdict === "MATCHED" ? "good" : verdict === "EXCEPTION" ? "bad" : "warn",
+          headline: verdict === "MATCHED" ? "The validated payment matches every field you asserted." : verdict === "EXCEPTION" ? "The ledger differs from your expectation: " + f.join(", ") + "." : "Insufficient ledger evidence (" + (f[0] || "unavailable") + "). No match or mismatch is concluded.",
+          facts: facts,
+          meaning: "Your expectation is an assertion you supplied; the ledger side comes from one validated transaction read from a public node, using the delivered amount, not the Amount the sender wrote. A match is not legal settlement, authorization or compliance." };
+      } },
     { id: "verify", group: "Audit", q: "Is this saved answer genuine and unaltered?", name: "Receipt check", custom: "verify", fields: [],
       plan: "Free · runs in your browser", who: "Auditors, and anyone filing a NOSHASHI answer as evidence.",
       explain: "Paste a NOSHASHI API response. Its SHA-256 receipt is recomputed in this browser from the response itself. Nothing is sent anywhere." },
@@ -330,6 +374,7 @@
   var lastAnswer = null;
   var chat = [];
   var SUGGEST = [
+    [/invoice|expected|match(ed|es)? (the )?(payment|invoice)|reconcil/i, "intent"],
     [/rlusd|usdc|stablecoin|clawback/i, "coin-controls"], [/deliver|partial|receipt|deposit|credited|hash/i, "receipt"],
     [/destination tag|tag|preflight|before (i |we )?send/i, "preflight"], [/depth|liquidity|slippage|order book|amm|fill/i, "book"],
     [/issuer|freeze|token safe|list(ing)?/i, "risk"], [/rippl/i, "rippling"], [/treasury|signer|quorum|multisig/i, "treasury"],
