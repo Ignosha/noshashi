@@ -1,0 +1,50 @@
+name: Windows EV evaluation artifacts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    environment: release-signing
+    runs-on: [self-hosted, Windows, X64, noshashi-ev]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - name: Configure the hardware-backed signer
+        shell: pwsh
+        env:
+          THUMBPRINT: ${{ vars.WINDOWS_EV_THUMBPRINT }}
+          TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:THUMBPRINT -notmatch '^[a-fA-F0-9]{40}$') { throw 'Set the expected EV certificate thumbprint.' }
+          $cert = Get-Item "Cert:\CurrentUser\My\$env:THUMBPRINT"
+          if (!$cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date)) { throw 'EV signing identity unavailable.' }
+          if (([uri]$env:TIMESTAMP_URL).Scheme -ne 'https') { throw 'HTTPS timestamp URL required.' }
+          @{bundle=@{windows=@{certificateThumbprint=$cert.Thumbprint;digestAlgorithm='sha256';timestampUrl=$env:TIMESTAMP_URL}}} |
+            ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 ev-config.json
+      - run: npm ci
+      - name: Build signed installers
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri -- build --config ev-config.json --bundles msi,nsis
+      - name: Verify publisher and timestamp before export
+        shell: pwsh
+        env:
+          THUMBPRINT: ${{ vars.WINDOWS_EV_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem src-tauri/target/release/bundle/msi/*.msi,src-tauri/target/release/bundle/nsis/*.exe)
+          if ($files.Count -lt 2) { throw 'Missing installer.' }
+          foreach ($file in $files) {
+            $sig = Get-AuthenticodeSignature $file.FullName
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $env:THUMBPRINT -or !$sig.TimeStamperCertificate) { throw "Signature verification failed: $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-windows-ev-installers
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe

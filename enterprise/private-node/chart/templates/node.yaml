@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: verify
+          image: {{ required "Supply your built image by digest" .Values.image | quote }}
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - secretRef: {name: {{ required "Supply a tenant configuration Secret" .Values.secretName | quote }}}
+          env:
+            - {name: NOSHASHI_PRIVATE_RPC_ONLY, value: "true"}
+            - {name: NOSHASHI_XRPL_NETWORK, value: {{ .Values.network | quote }}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {port: 8000, path: /noshashi-verify}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  type: ClusterIP
+  selector: {app: {{ .Release.Name }}}
+  ports: [{port: 8000, targetPort: 8000}]

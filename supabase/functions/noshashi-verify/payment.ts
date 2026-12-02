@@ -801,9 +801,9 @@ export function endpoints(network: Network): Endpoint[] {
 }
 
 /** One endpoint per operator, in allowlist order, at most `n`. */
-export function independent(network: Network, n: number): Endpoint[] {
+export function independent(network: Network, n: number, sources = endpoints(network)): Endpoint[] {
   const out: Endpoint[] = [];
-  for (const e of endpoints(network)) if (out.length < n && !out.some((o) => o.operator === e.operator)) out.push(e);
+  for (const e of sources) if (out.length < n && !out.some((o) => o.operator === e.operator)) out.push(e);
   return out;
 }
 
@@ -935,18 +935,20 @@ export async function readSources(
   network: Network,
   dualSource: boolean,
   limits: Limits = LIMITS,
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetch,
+  sources = endpoints(network)
 ): Promise<{ reads: SourceRead[]; stats: FetchStats[] }> {
   const reads: SourceRead[] = [];
   const stats: FetchStats[] = [];
   if (dualSource) {
-    for (const r of await Promise.all(independent(network, 2).map((e) => fetchTx(e, hash, limits, fetcher)))) {
+    if (independent(network, 2, sources).length < 2) throw new Error("Two independent RPC operators are required");
+    for (const r of await Promise.all(independent(network, 2, sources).map((e) => fetchTx(e, hash, limits, fetcher)))) {
       reads.push(r.read);
       stats.push(r.stats);
     }
     return { reads, stats };
   }
-  for (const e of endpoints(network)) {
+  for (const e of sources) {
     const r = await fetchTx(e, hash, limits, fetcher);
     reads.push(r.read);
     stats.push(r.stats);

@@ -35,6 +35,7 @@ import {
   summariseTransaction,
   type ReadVerb,
 } from "./read.ts";
+import { selectNetwork, simulate } from "./network.ts";
 import * as payment from "./payment.ts";
 
 /**
@@ -68,6 +69,17 @@ const PUBLISHED_RIPPLE_HTTP = [
   "https://s1.ripple.com:51234/",
   "https://s2.ripple.com:51234/",
 ];
+
+function rpcSources(network: payment.Network): payment.Endpoint[] {
+  const value = Deno.env.get("NOSHASHI_" + network.toUpperCase() + "_RPC");
+  if (value) {
+    const url = new URL(value);
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid RPC configuration");
+    return [{ name: "configured-rpc", operator: "deployment", url: url.href }];
+  }
+  if (Deno.env.get("NOSHASHI_PRIVATE_RPC_ONLY") === "true") throw new Error("Private RPC required for " + network);
+  return payment.endpoints(network);
+}
 
 const ADDRESS_RE = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
 
@@ -107,6 +119,7 @@ const TIER_LIMITS: Record<string, { perSecond: number; perMinute: number }> = {
  */
 const VERBS: Record<string, string> = {
   "": "POST — adjudicate a settlement. verify scope, one credit.",
+  "sandbox/simulate": "POST { scenario } on testnet: freeze_review, global_freeze or missing_credential. Synthetic, unbilled.",
   "authority/check":
     "POST — re-derive an authority certificate's digest from its own body. Free, unauthenticated, reads nothing.",
   "receipts/{digest}":
@@ -488,13 +501,18 @@ async function rippleRpc(
    * nodes keep different amounts of history: s1 answers txnNotFound for
    * an old transaction that full-history s2 holds.
    */
-  tryNextOn: string[] = []
+  tryNextOn: string[] = [],
+  network: payment.Network = "mainnet"
 ): Promise<Record<string, any>> {
   let lastError: Error | null = null;
-  for (const endpoint of PUBLISHED_RIPPLE_HTTP) {
+  const endpoints = network === "mainnet" && !Deno.env.get("NOSHASHI_MAINNET_RPC") && Deno.env.get("NOSHASHI_PRIVATE_RPC_ONLY") !== "true"
+    ? PUBLISHED_RIPPLE_HTTP : rpcSources(network).map(source => source.url);
+  for (const endpoint of endpoints) {
     try {
       const response = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(12_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ method: command, params: [params] }),
       });
@@ -532,12 +550,12 @@ async function rippleRpc(
   throw lastError ?? new Error("Ledger unreachable");
 }
 
-async function fetchLedgerAccount(subject: string) {
+async function fetchLedgerAccount(subject: string, network: payment.Network = "mainnet") {
   try {
     const result = await rippleRpc("account_info", {
       account: subject,
       ledger_index: "validated",
-    });
+    }, [], network);
     const data = (result.account_data ?? {}) as Record<string, any>;
     return {
       address: subject,
@@ -568,16 +586,17 @@ async function fetchLedgerAccount(subject: string) {
   }
 }
 
-async function fetchLedgerCredentials(subject: string): Promise<Array<Record<string, unknown>>> {
+async function fetchLedgerCredentials(subject: string, network: payment.Network = "mainnet"): Promise<Array<Record<string, unknown>>> {
   try {
     const result = await rippleRpc("account_objects", {
       account: subject,
       ledger_index: "validated",
       type: "credential",
       limit: 100,
-    });
+    }, [], network);
     return (result.account_objects ?? []) as Array<Record<string, unknown>>;
-  } catch {
+  } catch (error) {
+    if (network === "testnet" || Deno.env.get("NOSHASHI_PRIVATE_RPC_ONLY") === "true") throw error;
     return []; // a node without the Credentials amendment has no registry — honest empty answer
   }
 }
@@ -825,12 +844,28 @@ async function handle(request: Request, requestId: string): Promise<Response> {
    * adjudication and always has been, so it stays exactly where it is —
    * every integration already points at it.
    */
-  const verb = new URL(request.url).pathname
+  const verb = new URL(request.url).pathname.replace(/^\/functions\/v1\//, "/")
     .replace(/^\/+|\/+$/g, "")
     .split("/")
     .slice(1)
     .join("/");
 
+  const header = request.headers.get("X-XRPL-Network");
+  const network = selectNetwork(header, undefined, Deno.env.get("NOSHASHI_XRPL_NETWORK"));
+  if (!network) return json(400, { error: "invalid_network" }, requestId);
+  if (verb === "sandbox/simulate") {
+    if (method !== "POST") return json(405, { error: "method_not_allowed" }, requestId, { Allow: "POST" });
+    if (network !== "testnet") return json(400, { error: "testnet_required" }, requestId);
+    const admitted = await admit(request, requestId, "verify");
+    if (admitted instanceof Response) return admitted;
+    if (admitted.expired || !admitted.features.includes("compliance_api")) return json(403, { error: "entitlement_required" }, requestId);
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json(413, { error: "payload_too_large" }, requestId);
+    let scenario;
+    try { scenario = JSON.parse(raw)?.scenario; } catch { return json(400, { error: "invalid_json" }, requestId); }
+    const result = simulate(scenario);
+    return result ? json(200, result, requestId) : json(400, { error: "unknown_scenario" }, requestId);
+  }
   if (verb === "authority/check") {
     return await checkAuthorityCertificate(request, requestId);
   }
@@ -849,7 +884,7 @@ async function handle(request: Request, requestId: string): Promise<Response> {
     );
   }
   if (read) {
-    return await handleRead(request, requestId, read);
+    return await handleRead(request, requestId, read, network);
   }
   if (verb) {
     return json(
@@ -999,6 +1034,15 @@ async function handle(request: Request, requestId: string): Promise<Response> {
       { error: "entitlement_expired", message: "Entitlement has expired. Renew to continue." },
       requestId
     );
+  }
+
+  if (network === "testnet") {
+    try {
+      const [account, credentials] = await Promise.all([fetchLedgerAccount(subject, network), fetchLedgerCredentials(subject, network)]);
+      const evaluation = evaluatePolicy({ account, credentials, domain, amountXrp });
+      const checks = evaluation.checks.map(check => ({ ...check, label: check.label.replace("mainnet", "testnet"), detail: check.detail.replace("mainnet", "testnet") }));
+      return json(200, { network, evaluation_only: true, synthetic: false, verdict: evaluation.verdict, domain: domain.code, subject, amount_xrp: amountXrp, checks, evaluated_at: evaluation.evaluatedAt }, requestId);
+    } catch { return json(502, { error: "testnet_unavailable" }, requestId); }
   }
 
   /* 6. Idempotent retry. --------------------------------------------- */
@@ -1306,7 +1350,7 @@ async function admit(request: Request, requestId: string, scope: RequiredScope):
  * a receipt. Each analysis states the ledger it was read from; a fact the
  * ledger did not return is null, never a default.
  */
-async function handleRead(request: Request, requestId: string, verb: ReadVerb): Promise<Response> {
+async function handleRead(request: Request, requestId: string, verb: ReadVerb, network: payment.Network): Promise<Response> {
   const method = request.method.toUpperCase();
   const expected = verb.kind === "receipt" ? "GET" : "POST";
   if (method !== expected) {
@@ -1401,7 +1445,7 @@ async function handleRead(request: Request, requestId: string, verb: ReadVerb): 
   }
 
   const readAt = new Date().toISOString();
-  const source = "XRPL mainnet, validated ledger, read live from the public rippled servers";
+  const source = "XRPL " + network + ", read from configured rippled servers";
 
   try {
     if (verb.kind === "transaction") {
@@ -1409,7 +1453,7 @@ async function handleRead(request: Request, requestId: string, verb: ReadVerb): 
       if (!hash) {
         return json(400, { error: "invalid_hash", message: "hash must be a 64-character hexadecimal transaction hash." }, requestId);
       }
-      const result = await rippleRpc("tx", { transaction: hash, binary: false }, ["txnNotFound"]);
+      const result = await rippleRpc("tx", { transaction: hash, binary: false }, ["txnNotFound"], network);
       return json(200, { ...summariseTransaction(result), source, read_at: readAt }, requestId, headers);
     }
 
@@ -1424,7 +1468,7 @@ async function handleRead(request: Request, requestId: string, verb: ReadVerb): 
     }
 
     if (verb.kind === "issuer") {
-      const result = await rippleRpc("account_info", { account: address, ledger_index: "validated" });
+      const result = await rippleRpc("account_info", { account: address, ledger_index: "validated" }, [], network);
       const ledgerIndex = result.ledger_index === undefined ? null : Number(result.ledger_index);
       return json(
         200,
@@ -1435,12 +1479,12 @@ async function handleRead(request: Request, requestId: string, verb: ReadVerb): 
     }
 
     const [info, credentials, server] = await Promise.all([
-      rippleRpc("account_info", { account: address, ledger_index: "validated" }).catch((error) => {
+      rippleRpc("account_info", { account: address, ledger_index: "validated" }, [], network).catch((error) => {
         if (error instanceof RippledError && error.code === "actNotFound") return null;
         throw error;
       }),
-      fetchLedgerCredentials(address),
-      rippleRpc("server_info", {}).catch(() => null),
+      fetchLedgerCredentials(address, network),
+      rippleRpc("server_info", {}, [], network).catch(() => null),
     ]);
     return json(
       200,
@@ -1897,7 +1941,7 @@ async function handlePaymentVerify(request: Request, requestId: string): Promise
   if (!hash) {
     return json(400, { error: "invalid_hash", message: "hash is a transaction hash: exactly 64 hexadecimal characters." }, requestId);
   }
-  const network = body.network === undefined ? "mainnet" : body.network;
+  const network = selectNetwork(request.headers.get("X-XRPL-Network"), body.network, Deno.env.get("NOSHASHI_XRPL_NETWORK"));
   if (network !== "mainnet" && network !== "testnet") {
     return json(400, { error: "invalid_network", message: 'network is "mainnet" or "testnet".' }, requestId);
   }
@@ -1995,7 +2039,7 @@ async function handlePaymentVerify(request: Request, requestId: string): Promise
       return data ? String(data.invoice_id) : null;
     };
 
-    const { reads, stats } = await payment.readSources(hash, network, dualSource);
+    const { reads, stats } = await payment.readSources(hash, network, dualSource, payment.LIMITS, fetch, rpcSources(network));
     if (!reads.some((r) => r.status !== "failed")) await refund("no_source_answered");
 
     const decideWith = (prior: string | null) =>
