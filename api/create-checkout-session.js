@@ -296,7 +296,7 @@ function ripplingCheckoutMode(env = process.env) {
   return env.RIPPLING_CARD_CHECKOUT === "true" ? ripplingBillingMode(env) : null;
 }
 
-function ripplingForm(planId, origin) {
+function ripplingForm(planId, origin, consoleReturn) {
   const plan = RIPPLING_PLANS[planId];
   return new URLSearchParams({
     mode: "subscription",
@@ -311,8 +311,8 @@ function ripplingForm(planId, origin) {
     "metadata[rippling_plan]": planId,
     "subscription_data[metadata][product]": "rippling_api",
     "subscription_data[metadata][rippling_plan]": planId,
-    "success_url": `${origin}/marketplace/?checkout=submitted#claim={CHECKOUT_SESSION_ID}`,
-    "cancel_url": `${origin}/marketplace/#plans`,
+    "success_url": `${origin}${consoleReturn ? "/console/" : "/marketplace/"}?checkout=submitted#claim={CHECKOUT_SESSION_ID}`,
+    "cancel_url": `${origin}${consoleReturn ? "/console/#rippling-batch" : "/marketplace/#plans"}`,
     "custom_text[submit][message]": "Billed monthly in USD. Return to NOSHASHI after checkout to claim your API key. For billing or cancellation, email institutions@noshashi.app.",
   });
 }
@@ -325,7 +325,13 @@ export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.product === "rippling-api") {
     res.setHeader("Cache-Control", "no-store");
     const mode = ripplingCheckoutMode();
-    return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
+    return res.status(200).json({
+      cardCheckout: mode === "live",
+      sandboxCheckout: mode === "test",
+      ...(req.query.from === "console" && { plans: Object.entries(RIPPLING_PLANS).filter(([, plan]) => plan.batch > 0).map(([id, plan]) => ({
+        id, label: plan.label, monthlyUsd: plan.monthly_usd, issuerScans: plan.issuer_holders > 0,
+      })) }),
+    });
   }
   if (req.method === "GET" && req.query?.product === "stablecoin-api") {
     res.setHeader("Cache-Control", "no-store");
@@ -413,7 +419,7 @@ export default async function handler(req, res) {
       return fail(503, "Online checkout is unavailable. Request an invoice from the marketplace.", { reason: "rippling_invoice_only" });
     }
     return startCheckout(
-      ripplingForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin),
+      ripplingForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin, body.from === "console"),
       { product: "rippling-api", plan: body.plan },
     );
   }
