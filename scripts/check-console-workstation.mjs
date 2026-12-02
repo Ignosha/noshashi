@@ -19,10 +19,11 @@ try {
   assert.match(await output.innerText(),/valid XRPL address/);
   const requests=[]; page.on('request',r=>{if(r.url().includes('/api/'))requests.push(r.url());});
   await command('curl https://example.com'); await command('set account seed private');
+  await command('set account nsh_live_test_only_rejected');
   await command('<img src=x onerror=alert(1)>');
   assert.match(await output.innerText(),/Credential-like input rejected/);
   assert.equal(await output.locator('img').count(),0); assert.equal(requests.length,0,'Unsupported/credential commands cannot issue requests');
-  assert.doesNotMatch(await output.innerText(),/set account seed private/);
+  assert.doesNotMatch(await output.innerText(),/set account seed private|nsh_live_test_only_rejected/);
   await command('clear'); assert.equal(await output.innerText(),'');
   await command('report'); assert.match(await output.innerText(),/No response recorded/);
   // Explicit transport-error fixture, never a fabricated financial finding.

@@ -525,7 +525,7 @@
 
   function terminalCommand(raw) {
     // No unknown input is echoed or retained; credentials never enter command history.
-    if (/\b(?:seed|secret|private|bearer|password|api[_ -]?key)\b|\bs[1-9A-HJ-NP-Za-km-z]{20,}\b|\bsk_[A-Za-z0-9_]+/i.test(raw)) {
+    if (/\b(?:seed|secret|private|bearer|password|api[_ -]?key)\b|\bs[1-9A-HJ-NP-Za-km-z]{20,}\b|\b(?:sk_|nsh_(?:live|test)_)[A-Za-z0-9_-]+/i.test(raw)) {
       terminalLine("Credential-like input rejected. Use public ledger inputs only."); return;
     }
     var parts = raw.trim().split(/\s+/), command = parts.shift().toLowerCase();

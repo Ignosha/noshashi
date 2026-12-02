@@ -40,7 +40,7 @@ API discovery uses a compact family index and more readable contract tables. Pri
 
 An actual terminal request through the existing public rippling endpoint returned HTTP 200, verdict CLEAR, ledger 108707339 on 2026-12-02. This is one observed response, not a guarantee about future ledger state or availability.
 
-Screenshots and browser/accessibility outputs are review artifacts outside git. Axe-core 4.10.3 reported zero violations in 36 scans: all main navigation pages plus beta, in both themes at 390px and 1440px. Axe runs outside the repository, with no dependency added. Automated scans are bounded evidence, not a claim of full WCAG conformance. Existing deterministic calculations, server authorization, billing and production configuration were not changed or newly certified by this visual review.
+Screenshots and browser/accessibility outputs are review artifacts outside git. Axe-core 4.10.3 reported zero violations in 36 page scans plus four additional terminal-panel scans: all main navigation pages plus beta, in both themes at 390px and 1440px. Axe runs outside the repository, with no dependency added. Automated scans are bounded evidence, not a claim of full WCAG conformance. Existing deterministic calculations, server authorization, billing and production configuration were not changed or newly certified by this visual review.
 
 ## Reverting
 
