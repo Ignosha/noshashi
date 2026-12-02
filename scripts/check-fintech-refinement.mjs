@@ -24,6 +24,7 @@ try {
         assert.deepEqual(errors, [], route + ' browser errors');
         if (route === '/') {
           assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
+          assert.equal(await page.locator('.lx-machine image').count(), 0, 'hero illustration does not embed the emblem');
           for (const [index, href] of [[0, '/certificate/'], [1, '/book-health/'], [2, '/evidence-report/']]) {
             await page.locator(`[data-lx-layer="${index}"]`).focus();
             await page.keyboard.press('Enter');

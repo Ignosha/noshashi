@@ -1732,18 +1732,41 @@
         <div class="ed-seal-meta"><span>NOSHASHI / Assurance instrument</span><span>Select a reading</span></div>
         <div class="ed-seal-stage lx-machine-stage">
           <svg viewBox="0 0 560 410" role="img" aria-labelledby="lx-machine-title">
-            <title id="lx-machine-title">Three explanatory paths connect issuer authority, funded liquidity and audit evidence. Select a reading below to highlight its path and open the corresponding tool. This is not live financial data.</title>
-            <g class="lx-machine-layer ft-signal-route" data-lx-plane="0" data-active><path class="ft-signal-track" d="M20 60C180 60 175 200 330 200C430 200 450 70 550 30"/><path class="ft-signal-line" d="M20 60C180 60 175 200 330 200C430 200 450 70 550 30"/><path class="ft-signal-trace" d="M20 60C180 60 175 200 330 200C430 200 450 70 550 30"/><text class="ft-signal-label" x="22" y="38">01 / AUTHORITY</text></g>
-            <g class="lx-machine-layer ft-signal-route" data-lx-plane="1"><path class="ft-signal-track" d="M20 205H330C430 205 455 205 550 205"/><path class="ft-signal-line" d="M20 205H330C430 205 455 205 550 205"/><path class="ft-signal-trace" d="M20 205H330C430 205 455 205 550 205"/><text class="ft-signal-label" x="22" y="183">02 / LIQUIDITY</text></g>
-            <g class="lx-machine-layer ft-signal-route" data-lx-plane="2"><path class="ft-signal-track" d="M20 350C180 350 175 210 330 210C430 210 450 340 550 380"/><path class="ft-signal-line" d="M20 350C180 350 175 210 330 210C430 210 450 340 550 380"/><path class="ft-signal-trace" d="M20 350C180 350 175 210 330 210C430 210 450 340 550 380"/><text class="ft-signal-label" x="22" y="382">03 / EVIDENCE</text></g>
-            <circle class="ft-signal-ring" cx="330" cy="205" r="83"/><circle class="ft-signal-hub" cx="330" cy="205" r="58"/>
-            <image href="/favicon.svg" x="292" y="167" width="76" height="76"/>
+            <title id="lx-machine-title">A conceptual assurance dossier: issuer controls, funded liquidity and payment evidence become inspectable records. Select a reading below to highlight its document and open its tool. No live financial data is shown.</title>
+            <path class="ft-sheet-spine" d="M36 70V336"/>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="0" data-active>
+              <path class="ft-signal-track" d="M36 82H90C122 82 122 80 154 80"/><path class="ft-signal-line" d="M36 82H90C122 82 122 80 154 80"/><path class="ft-signal-trace" d="M36 82H90C122 82 122 80 154 80"/>
+              <rect class="ft-sheet-node" x="30" y="76" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M168 40H492V134H168Z"/>
+              <path class="ft-assurance-sheet" d="M154 28H448L478 58V122H154Z"/><path class="ft-sheet-fold" d="M448 28V58H478"/>
+              <text class="ft-sheet-kicker" x="174" y="52">BEFORE PAYMENT / CONTROLS</text>
+              <text class="ft-sheet-title" x="174" y="80">What can the issuer change?</text>
+              <text class="ft-sheet-caption" x="174" y="105">Authorization · Freeze · Clawback</text>
+            </g>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="1">
+              <path class="ft-signal-track" d="M36 202H116C154 202 154 208 192 208"/><path class="ft-signal-line" d="M36 202H116C154 202 154 208 192 208"/><path class="ft-signal-trace" d="M36 202H116C154 202 154 208 192 208"/>
+              <rect class="ft-sheet-node" x="30" y="196" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M206 163H530V257H206Z"/>
+              <path class="ft-assurance-sheet" d="M192 151H486L516 181V245H192Z"/><path class="ft-sheet-fold" d="M486 151V181H516"/>
+              <text class="ft-sheet-kicker" x="212" y="175">BEFORE PAYMENT / LIQUIDITY</text>
+              <text class="ft-sheet-title" x="212" y="203">What can actually fill?</text>
+              <text class="ft-sheet-caption" x="212" y="228">Quoted offers → Funded depth</text>
+            </g>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="2">
+              <path class="ft-signal-track" d="M36 325H90C122 325 122 326 154 326"/><path class="ft-signal-line" d="M36 325H90C122 325 122 326 154 326"/><path class="ft-signal-trace" d="M36 325H90C122 325 122 326 154 326"/>
+              <rect class="ft-sheet-node" x="30" y="319" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M168 286H492V380H168Z"/>
+              <path class="ft-assurance-sheet" d="M154 274H448L478 304V368H154Z"/><path class="ft-sheet-fold" d="M448 274V304H478"/>
+              <text class="ft-sheet-kicker" x="174" y="298">AFTER PAYMENT / EVIDENCE</text>
+              <text class="ft-sheet-title" x="174" y="326">What reached the recipient?</text>
+              <text class="ft-sheet-caption" x="174" y="351">Delivered amount · Ledger · SHA-256</text>
+            </g>
           </svg>
         </div>
         <div class="lx-layer-controls" role="group" aria-label="Explore the reading layers"><button type="button" data-lx-layer="0" aria-pressed="true" aria-controls="lx-layer-detail"><span>01</span>Authority</button><button type="button" data-lx-layer="1" aria-pressed="false" aria-controls="lx-layer-detail"><span>02</span>Liquidity</button><button type="button" data-lx-layer="2" aria-pressed="false" aria-controls="lx-layer-detail"><span>03</span>Evidence</button></div>
         <div class="lx-layer-detail" id="lx-layer-detail" aria-live="polite"><p data-lx-layer-title>Who still holds the power?</p><span data-lx-layer-copy>Inspect the controls an issuer retains over the assets you hold.</span><a href="/certificate/" data-lx-layer-link>Inspect issuer authority <span aria-hidden="true"><svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></span></a></div>
         <figcaption id="rh-em-c"><span class="ed-signal-dot" aria-hidden="true"></span><span>Issuer controls / liquidity / evidence</span></figcaption>
-        <p class="lx-illustration-note">Explanatory paths. No live financial data.</p>
+        <p class="lx-illustration-note">Conceptual workflow. No live financial data.</p>
       </figure>
     </div>
 
