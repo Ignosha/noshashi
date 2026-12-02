@@ -45,14 +45,17 @@ try {
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
           assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
-          assert.equal(await page.locator('.lx-hero a[href="#explore"]').evaluate(el => getComputedStyle(el).borderRadius), '999px', 'Explore is pill-shaped');
+          const depositCta = page.getByRole('link', { name: 'Try a deposit check' });
+          assert.equal(await depositCta.evaluate(el => getComputedStyle(el).borderRadius), '999px', 'deposit CTA is pill-shaped');
+          assert.equal(await depositCta.getAttribute('href'), '/continuity/');
           assert.equal(await page.evaluate(() => {
             const hero = document.querySelector('.lx-hero');
             return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
           }), true, 'status and detailed content follow the hero');
-          await page.locator('.lx-hero a[href="#explore"]').click();
-          assert.equal(new URL(page.url()).hash, '#explore');
-          assert.equal(await page.locator('#explore a[href="/marketplace/"]').innerText(), 'Use enterprise APIs');
+          await page.locator('.lx-hero a[href="#pilot"]').click();
+          assert.equal(new URL(page.url()).hash, '#pilot');
+          assert.match(await page.locator('#pilot').innerText(), /minutes per case/);
+          assert.equal(await page.locator('#explore a[href="/marketplace/"]').innerText(), 'Explore the APIs');
           assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
           assert.equal(await page.locator('.lx-machine image').count(), 0, 'hero illustration does not embed the emblem');
           for (const [index, href] of [[0, '/certificate/'], [1, '/book-health/'], [2, '/evidence-report/']]) {
@@ -62,6 +65,11 @@ try {
             assert.equal(await page.locator('[data-lx-plane][data-active]').getAttribute('data-lx-plane'), String(index));
             assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
           }
+          await depositCta.click();
+          assert.equal(new URL(page.url()).pathname, '/continuity/');
+          await page.getByRole('button', { name: 'Run checks' }).click();
+          assert.notEqual(await page.locator('#result').innerText(), 'Ready to rehearse.');
+          assert.equal(await page.getByRole('button', { name: 'Export evidence' }).isEnabled(), true);
         }
         if (route === '/research/') {
           assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
