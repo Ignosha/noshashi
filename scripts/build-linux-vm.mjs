@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { buildNoshashiGuest } from "./linux-guest/build-image.mjs";
 const output = new URL("../site/assets/linux-vm/", import.meta.url);
 const npm = new URL("../node_modules/v86/", import.meta.url);
 const bios = "https://raw.githubusercontent.com/copy/v86/3d290f2/bios/";
@@ -36,6 +37,7 @@ export async function buildLinuxVm() {
       await rename(temp, dest);
     }),
   ]);
+  await buildNoshashiGuest(output);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await buildLinuxVm();

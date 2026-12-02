@@ -13,7 +13,6 @@ const assets = "/assets/linux-vm/";
 let guest;
 let generation = 0;
 let bootTimeout;
-let bootMenu;
 
 function showState(state, message) {
   status.textContent = message;
@@ -29,7 +28,6 @@ function showState(state, message) {
 async function shutDown(message = "Powered off") {
   generation++;
   clearTimeout(bootTimeout);
-  bootMenu?.disconnect();
   if (document.pointerLockElement === screen) document.exitPointerLock();
   const previous = guest;
   guest = undefined;
@@ -57,7 +55,9 @@ async function boot() {
       bios: { url: assets + "seabios.bin" },
       vga_bios: { url: assets + "vgabios.bin" },
       cdrom: { url: assets + "tinycore.iso" },
-      boot_order: 0x123,
+      bzimage: { url: assets + "vmlinuz" },
+      initrd: { url: assets + "noshashi-initrd.gz" },
+      cmdline: "loglevel=3 cde host=noshashi",
       memory_size: 256 * 1024 * 1024,
       vga_memory_size: 8 * 1024 * 1024,
       screen_container: screen,
@@ -72,13 +72,6 @@ async function boot() {
       guest.keyboard_set_enabled(document.activeElement === screen);
       guest.mouse_set_enabled(document.activeElement === screen);
       showState("ready", "Starting Linux…");
-      // The pinned ISO normally waits a minute at its default boot menu.
-      bootMenu = new MutationObserver(() => {
-        if (!textDisplay.textContent.includes("BIOS default device boot")) return;
-        bootMenu.disconnect();
-        guest.keyboard_send_scancodes([0x1c, 0x9c]); // Enter, press and release.
-      });
-      bootMenu.observe(textDisplay, { childList: true, subtree: true, characterData: true });
     });
     guest.add_listener("screen-set-size", ([width, height, depth]) => {
       if (session !== generation || !depth || width < 640 || height < 480) return;

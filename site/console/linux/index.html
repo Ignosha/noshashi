@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Linux VM · NOSHASHI Ledger Desk</title>
+<title>NOSHASHI Linux Workstation · Ledger Desk</title>
 <link rel="canonical" href="https://www.noshashi.app/console/linux/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/fonts.css">
@@ -17,8 +17,8 @@
 </header>
 <main>
   <div class="vm-heading">
-    <h1>Linux <em>workstation</em></h1>
-    <p>Boot Tiny Core Linux on this device. Open Terminal or the text editor from the Linux desktop.</p>
+    <h1>NOSHASHI <em>Linux</em></h1>
+    <p>Boot the NOSHASHI guest on this device. It opens a Linux desktop with the Ledger Desk terminal ready to use.</p>
   </div>
   <section class="vm-workspace" id="vm-workspace" aria-label="Virtual machine">
     <div class="vm-toolbar">
@@ -32,7 +32,7 @@
     <div class="vm-stage" id="vm-stage">
       <div class="vm-intro" id="vm-intro">
         <img src="/favicon.svg" width="112" height="112" alt="">
-        <p>About 24 MB on first boot. A keyboard and mouse work best.</p>
+        <p>About 36 MB on first boot. A keyboard and mouse work best.</p>
         <noscript>JavaScript is required to run the virtual machine.</noscript>
       </div>
       <div id="vm-screen" tabindex="0" aria-label="Linux guest display" hidden>
@@ -40,7 +40,7 @@
         <canvas></canvas>
       </div>
     </div>
-    <p class="vm-note">Click the display to type. The terminal icon is at the right end of the Linux dock. The Linux session is offline. Reset and Shut down discard its files.</p>
+    <p class="vm-note">Click the display to type. Enter <code>noshashi demo</code> in the startup terminal to review a repayment shortfall. The Linux session is offline. Reset and Shut down discard its files.</p>
   </section>
   <nav class="vm-links" aria-label="NOSHASHI apps outside the Linux guest">
     <a href="/app/" target="_blank" rel="noopener">Ledger Desk ↗</a>
@@ -48,7 +48,7 @@
     <a href="/console/#intent" target="_blank" rel="noopener">Payment check ↗</a>
     <a href="/docs/api/" target="_blank" rel="noopener">API reference ↗</a>
   </nav>
-  <p class="vm-note">Powered by <a href="https://github.com/copy/v86">v86</a> and <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/">Tiny Core Linux 11</a>. <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/src/">Linux guest source</a> · <a href="https://github.com/copy/v86/tree/3d290f2/bios">Firmware sources</a>.</p>
+  <p class="vm-note">The NOSHASHI guest is based on <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/">Tiny Core Linux 11</a> and runs in <a href="https://github.com/copy/v86">v86</a>. <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/src/">Linux guest source</a> · <a href="https://github.com/copy/v86/tree/3d290f2/bios">Firmware sources</a>.</p>
 </main>
 </body>
 </html>
