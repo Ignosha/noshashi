@@ -1,3 +1,11 @@
+# Current continuation instructions — 2026-12-02
+
+Read [docs/CONTINUATION_HANDOFF.md](docs/CONTINUATION_HANDOFF.md) first for the active commercial refinement, draft PR #245, remaining implementation and owner constraints.
+
+**The dated material below is historical, not current authorization.** Do not execute its reset, deployment, database, billing or outreach instructions. Current owner instructions prohibit those external changes without explicit approval. Contact records stay private and outside git.
+
+---
+
 # Handoff — NOSHASHI master directive
 
 ## Latest (2026-09-25): read this first
