@@ -1698,8 +1698,9 @@
 <link rel="stylesheet" href="/assets/research-refinement.css">
 <link rel="stylesheet" href="/assets/assurance.css">
 <script type="module" src="/assets/research-case.js"></script>
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body data-ledger-editorial data-ledger-experience>
+<body data-ledger-editorial data-ledger-experience data-fintech-refinement data-fintech-page="home">
 <div class="garden-bg">
 </div>
 <div class="layer">
@@ -1728,43 +1729,72 @@
   <!-- Ledger Desk experience: explanatory geometry, user-triggered reads, verifiable records. -->
   <section class="rh" data-garden-field>
     <div class="core core-anchor" data-garden-origin aria-hidden="true"></div>
+    <div class="rh-title lx-hero">
+      <div class="rh-title-text">
+        <p class="rh-title-k">NOSHASHI Labs / Payment assurance for the XRP Ledger</p>
+        <h1 class="lx-headline rf-headline">The assurance layer<br>for <em>ledger payments.</em></h1>
+        <p class="rh-title-dek">Independent tools for payment assurance, issuer intelligence and funded liquidity.</p>
+        <p class="rh-title-cta"><a class="rh-btn lg" href="#explore">Explore <span aria-hidden="true">↓</span></a></p>
+      </div>
+    </div>
+
     <div class="rh-mast">
       <span class="rh-mast-l"><svg class="rh-mastmark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="4" class="f"/></svg>The Ledger Desk</span>
       <span class="rh-mast-c">Ledger connection / <span data-sys-field data-state="connecting">Connecting</span></span>
       <span class="rh-mast-r">Ledger <b data-sys-ledger translate="no">—</b> · <span id="rh-date">—</span></span>
     </div>
 
-    <div class="rh-title lx-hero">
-      <div class="rh-title-text">
-        <p class="rh-title-k"><span class="lx-overline-rule" aria-hidden="true"></span>NOSHASHI Labs / Payment assurance for the XRP Ledger</p>
-        <h1 class="lx-headline rf-headline">The assurance layer<br>for <em>ledger payments.</em></h1>
-        <p class="rh-title-dek">Before a payment, NOSHASHI checks whether the asset meets your policy and whether there is liquidity that can actually fill. After it, NOSHASHI shows what the recipient received. Every answer names the validated ledger it was read from, so an auditor can reproduce it.</p>
-        <p class="rh-title-cta"><a class="rh-btn lg" href="/console/">Open the Console <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/marketplace/">Browse the APIs</a></p>
+    <section class="ft-assurance-overview" id="explore" aria-labelledby="ft-explore-title">
+      <div class="ft-overview-copy">
+        <p class="ed-kicker">Explore / The assurance workspace</p>
+        <h2 id="ft-explore-title">From a ledger reading<br><em>to evidence you can keep.</em></h2>
+        <p class="ft-overview-dek">Read issuer controls. Compare funded liquidity. Verify what the recipient received. Keep the ledger context and SHA-256 receipts behind every investigation.</p>
+        <p class="rh-title-cta"><a class="rh-btn lg" href="/marketplace/">Use enterprise APIs <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/console/">Open the Console</a></p>
         <p class="rh-title-fine">Public checks are free · No account or wallet required · No signing, custody or transaction submission</p>
         <p class="rf-feature" data-featured-workflow="continuity"><span class="rf-feature-k">Featured workflow / NOSHASHI: <em>Continuity</em></span><a href="/continuity-rehearsal/continuity/demo/index.html">Try the browser demo</a><a href="/downloads/noshashi-continuity-browser.zip" download>Download demo ZIP</a><a href="/continuity-v2/">About Continuity V2</a></p>
         <p class="rf-quiet-links"><a href="/pricing/">Pricing</a><a href="/docs/">Documentation</a><a href="/design-partners/#partner-form">Discuss a pilot</a></p>
-        <div class="lx-hero-bottom"><span>01 / Before payment · 02 / After payment · 03 / Exceptions · 04 / Audit</span><a href="#four-questions">The four questions <span aria-hidden="true">↓</span></a></div>
       </div>
       <figure class="rh-emblem ed-seal lx-machine" aria-labelledby="rh-em-c">
-        <div class="ed-seal-meta"><span>Fig. 01 / Inside the reading</span><span>Exploratory instrument</span></div>
+        <div class="ed-seal-meta"><span>NOSHASHI / Assurance instrument</span><span>Select a reading</span></div>
         <div class="ed-seal-stage lx-machine-stage">
-          <svg viewBox="0 0 560 460" role="img" aria-labelledby="lx-machine-title">
-            <title id="lx-machine-title">An explanatory stack of three reading layers: issuer authority, liquidity and evidence. Select a layer using the buttons below.</title>
-            <defs><linearGradient id="lx-plate-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="currentColor" stop-opacity=".8"/><stop offset=".45" stop-color="currentColor" stop-opacity=".15"/><stop offset="1" stop-color="currentColor" stop-opacity=".5"/></linearGradient><pattern id="lx-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 7 0" stroke="currentColor" stroke-width=".5" opacity=".15"/></pattern></defs>
-            <path class="lx-machine-axis" d="M280 24V430M20 275H540"/>
-            <ellipse class="lx-machine-orbit" cx="280" cy="270" rx="244" ry="94"/>
-            <g class="lx-machine-layer" data-lx-plane="2"><path class="lx-plate-side" d="M65 272 280 185 495 272V287L280 374 65 287Z"/><path class="lx-plate" d="M65 272 280 185 495 272 280 359Z"/><path d="M65 272 280 359 495 272" class="lx-plate-edge"/><ellipse cx="280" cy="272" rx="123" ry="47" class="lx-plate-engraving"/><ellipse cx="280" cy="272" rx="98" ry="37" class="lx-plate-engraving"/><text x="280" y="285" text-anchor="middle" class="lx-plate-initial">N</text><text x="94" y="301" class="lx-plate-number">03 / EVIDENCE</text></g>
-            <g class="lx-machine-layer" data-lx-plane="1"><path class="lx-plate-side" d="M65 207 280 120 495 207V222L280 309 65 222Z"/><path class="lx-plate" d="M65 207 280 120 495 207 280 294Z"/><path class="lx-plate-edge" d="M65 207 280 294 495 207"/><path class="lx-plate-engraving" d="M150 211 230 179 230 214 280 194 280 219 363 185M160 225 240 193 240 228 290 208 290 233 373 199"/><text x="94" y="236" class="lx-plate-number">02 / LIQUIDITY</text></g>
-            <g class="lx-machine-layer" data-lx-plane="0" data-active><path class="lx-plate-side" d="M65 142 280 55 495 142V157L280 244 65 157Z"/><path class="lx-plate" d="M65 142 280 55 495 142 280 229Z"/><path class="lx-plate-edge" d="M65 142 280 229 495 142"/><ellipse cx="280" cy="142" rx="107" ry="42" class="lx-plate-engraving"/><ellipse cx="280" cy="142" rx="77" ry="30" class="lx-plate-engraving"/><ellipse cx="280" cy="142" rx="39" ry="15" class="lx-plate-engraving"/><path d="M280 100V184M173 142H387" class="lx-plate-engraving"/><text x="94" y="171" class="lx-plate-number">01 / AUTHORITY</text></g>
-            <path d="M35 395H525" class="lx-machine-axis"/><text x="40" y="418" class="lx-diagram-caption">READ → INTERPRET → VERIFY</text><text x="519" y="418" text-anchor="end" class="lx-diagram-caption">N / XRPL</text>
+          <svg viewBox="0 0 560 410" role="img" aria-labelledby="lx-machine-title">
+            <title id="lx-machine-title">A conceptual assurance dossier: issuer controls, funded liquidity and payment evidence become inspectable records. Select a reading below to highlight its document and open its tool. No live financial data is shown.</title>
+            <path class="ft-sheet-spine" d="M36 70V336"/>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="0" data-active>
+              <path class="ft-signal-track" d="M36 82H90C122 82 122 80 154 80"/><path class="ft-signal-line" d="M36 82H90C122 82 122 80 154 80"/><path class="ft-signal-trace" d="M36 82H90C122 82 122 80 154 80"/>
+              <rect class="ft-sheet-node" x="30" y="76" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M168 40H492V134H168Z"/>
+              <path class="ft-assurance-sheet" d="M154 28H448L478 58V122H154Z"/><path class="ft-sheet-fold" d="M448 28V58H478"/>
+              <text class="ft-sheet-kicker" x="174" y="52">BEFORE PAYMENT / CONTROLS</text>
+              <text class="ft-sheet-title" x="174" y="80">What can the issuer change?</text>
+              <text class="ft-sheet-caption" x="174" y="105">Authorization · Freeze · Clawback</text>
+            </g>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="1">
+              <path class="ft-signal-track" d="M36 202H116C154 202 154 208 192 208"/><path class="ft-signal-line" d="M36 202H116C154 202 154 208 192 208"/><path class="ft-signal-trace" d="M36 202H116C154 202 154 208 192 208"/>
+              <rect class="ft-sheet-node" x="30" y="196" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M206 163H530V257H206Z"/>
+              <path class="ft-assurance-sheet" d="M192 151H486L516 181V245H192Z"/><path class="ft-sheet-fold" d="M486 151V181H516"/>
+              <text class="ft-sheet-kicker" x="212" y="175">BEFORE PAYMENT / LIQUIDITY</text>
+              <text class="ft-sheet-title" x="212" y="203">What can actually fill?</text>
+              <text class="ft-sheet-caption" x="212" y="228">Quoted offers → Funded depth</text>
+            </g>
+            <g class="lx-machine-layer ft-signal-route" data-lx-plane="2">
+              <path class="ft-signal-track" d="M36 325H90C122 325 122 326 154 326"/><path class="ft-signal-line" d="M36 325H90C122 325 122 326 154 326"/><path class="ft-signal-trace" d="M36 325H90C122 325 122 326 154 326"/>
+              <rect class="ft-sheet-node" x="30" y="319" width="12" height="12"/>
+              <path class="ft-sheet-underlay" d="M168 286H492V380H168Z"/>
+              <path class="ft-assurance-sheet" d="M154 274H448L478 304V368H154Z"/><path class="ft-sheet-fold" d="M448 274V304H478"/>
+              <text class="ft-sheet-kicker" x="174" y="298">AFTER PAYMENT / EVIDENCE</text>
+              <text class="ft-sheet-title" x="174" y="326">What reached the recipient?</text>
+              <text class="ft-sheet-caption" x="174" y="351">Delivered amount · Ledger · SHA-256</text>
+            </g>
           </svg>
         </div>
         <div class="lx-layer-controls" role="group" aria-label="Explore the reading layers"><button type="button" data-lx-layer="0" aria-pressed="true" aria-controls="lx-layer-detail"><span>01</span>Authority</button><button type="button" data-lx-layer="1" aria-pressed="false" aria-controls="lx-layer-detail"><span>02</span>Liquidity</button><button type="button" data-lx-layer="2" aria-pressed="false" aria-controls="lx-layer-detail"><span>03</span>Evidence</button></div>
         <div class="lx-layer-detail" id="lx-layer-detail" aria-live="polite"><p data-lx-layer-title>Who still holds the power?</p><span data-lx-layer-copy>Inspect the controls an issuer retains over the assets you hold.</span><a href="/certificate/" data-lx-layer-link>Inspect issuer authority <span aria-hidden="true"><svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></span></a></div>
         <figcaption id="rh-em-c"><span class="ed-signal-dot" aria-hidden="true"></span><span>Issuer controls / liquidity / evidence</span></figcaption>
-        <p class="lx-illustration-note">Explanatory geometry. Not a measured chart.</p>
+        <p class="lx-illustration-note">Conceptual workflow. No live financial data.</p>
       </figure>
-    </div>
+    </section>
 
     <nav class="ed-index" aria-label="Explore the ledger desk"><span>Inside the desk</span><a href="#four-questions">Four questions</a><a href="#continuity-walkthrough">Continuity</a><a href="#vx-products">Products</a><a href="#vx-research">Research</a><a href="#lx-investigate">Investigate</a><a href="#rh-t1">Compare issuers</a><a href="#public">Three workflows</a><a href="#research-case">Sample case file</a><a href="#operational-status">Product status</a><a href="#pilot">Evaluate with us →</a></nav>
 
@@ -2018,6 +2048,7 @@
 <dialog id="lx-image-dialog" class="lx-image-dialog" aria-label="Recorded desktop screenshot"><form method="dialog"><button type="submit" aria-label="Close enlarged screenshot">Close ×</button></form><img alt=""><p class="lx-micro"></p></dialog>
 <script type="application/json" id="lx-shot-data">{"network":"XRPL mainnet","source":"NOSHASHI desktop app (web build)","shots":[{"name":"overview","alt":"NOSHASHI desktop app overview, connected to XRPL mainnet, showing how much of the Bitstamp USD order book can actually fill.","ledger":108702294,"captured_at":"2026-12-01T22:05:38.550Z"},{"name":"verification","alt":"Verification screen: a 1,000 XRP settlement to Bitstamp's account evaluated against a rule profile, with the verdict and its reasons.","ledger":108702296,"captured_at":"2026-12-01T22:05:47.692Z"},{"name":"audit","alt":"Audit trail screen: an account's validated payment history with delivered amounts and counterparty screening.","ledger":108702298,"captured_at":"2026-12-01T22:05:55.499Z"},{"name":"address","alt":"Address check: what an XRPL account is, who controls it and what it can do, read from the ledger.","ledger":108702301,"captured_at":"2026-12-01T22:06:06.612Z"},{"name":"learn","alt":"Learn screen: hands-on labs that walk through the real screens with mainnet data, plus short explainers.","ledger":108702302,"captured_at":"2026-12-01T22:06:09.516Z"},{"name":"control","alt":"Mission Control: live XRPL mainnet telemetry, ledger by ledger.","ledger":108702308,"captured_at":"2026-12-01T22:06:35.705Z"},{"name":"domains","alt":"Domain Grid: every permissioned domain on XRPL mainnet and the credentials each requires.","ledger":108702310,"captured_at":"2026-12-01T22:06:41.650Z"},{"name":"sync","alt":"Ledger Sync: what four public XRPL nodes each report, side by side.","ledger":108702322,"captured_at":"2026-12-01T22:07:25.818Z"}]}</script>
 <script type="module" src="/assets/desk-experience.mjs?v=20261101-first-use"></script>
+<script type="module" src="/assets/halo-interaction.mjs"></script>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@context":"https://schema.org","@type":"Organization","name":"NOSHASHI Labs","url":"https://www.noshashi.app/","logo":"https://www.noshashi.app/assets/ledger-mark-512.png","description":"Compliance and market-intelligence tooling for the XRP Ledger. Reads validated ledger state and returns a GO, HOLD or NO-GO verdict with the evidence attached.","sameAs":["https://github.com/Ignosha/noshashi"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"support@noshashi.app"},{"@type":"ContactPoint","contactType":"sales","email":"institutions@noshashi.app"}]},{"@type":"SoftwareApplication","name":"NOSHASHI","applicationCategory":"FinanceApplication","operatingSystem":"macOS, Windows, Linux","releaseNotes":"https://github.com/Ignosha/noshashi/releases","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro","price":"749","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"749","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Institutional","price":"4000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"4000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Enterprise","price":"10000","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"10000","priceCurrency":"USD","unitCode":"MON"}},{"@type":"Offer","name":"Strategic Infrastructure","price":"20833","priceCurrency":"USD","priceSpecification":{"@type":"UnitPriceSpecification","price":"20833","priceCurrency":"USD","unitCode":"MON"}}],"url":"https://www.noshashi.app/"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does NOSHASHI do?","acceptedAnswer":{"@type":"Answer","text":"NOSHASHI reads validated XRP Ledger state and answers two questions from it at the same moment: whether a transfer is permitted under the rules you configured, and whether you could actually exit the position. It returns a GO, HOLD or NO-GO verdict with the evidence attached. It is informational tooling — it never holds, signs or moves an asset."}},{"@type":"Question","name":"What does it cost?","acceptedAnswer":{"@type":"Answer","text":"The console is free forever, including unlimited GO/HOLD/NO-GO checks, live mainnet telemetry and 10 address checks a month. Pro is $749 per seat per month and adds unlimited address checks, exit-liquidity and freeze-rights analysis, the persistent adjudication ledger and 5,000 API verifications. Institutional is $4,000 a month and adds Travel Rule scoping, SHA-256 audit export, offline adjudication and 100,000 API verifications."}},{"@type":"Question","name":"Is this production-ready?","acceptedAnswer":{"@type":"Answer","text":"No — every build on this site is labelled BETA. The 1.x version number does not change the beta status: the binaries are not OS code-signed or notarised yet, and the release pipeline is still being hardened. Treat it as an evaluation build: verify the SHA-256, run it through your own software admission process, and do not make it the sole basis of a decision carrying legal consequence."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"The public web tools, institutional demo and browser workspace need no account. The desktop app can also read public ledger data without one. Paid entitlements and shared organization features use the hosted Supabase account. The Payment Review developer portal is a separate signed-in browser surface; public API reads remain unauthenticated. Password/OTP/TOTP clients exist, but provider configuration and customer onboarding require separate runtime verification. Billing runs through Stripe."}},{"@type":"Question","name":"macOS or Windows blocks the app — is that expected?","acceptedAnswer":{"@type":"Answer","text":"Yes. The builds are not code-signed or notarised while the release pipeline is being hardened, so macOS reports an unidentified developer and Windows SmartScreen warns. On macOS, right-click the app and choose Open the first time. Compare the download with the SHA-256 published on the release. A matching hash detects changed bytes against that reference; it does not authenticate the publisher. The in-app updater separately checks minisign signatures against the bundled public key."}},{"@type":"Question","name":"Can it move my funds?","acceptedAnswer":{"@type":"Answer","text":"No, and it cannot be made to. NOSHASHI has no signing path and no custody: it reads ledger state and reports on it. It is not a bank, broker-dealer, money services business, money transmitter, qualified custodian or registered investment adviser, and nothing it produces is legal, regulatory, tax or investment advice."}},{"@type":"Question","name":"What data do you collect?","acceptedAnswer":{"@type":"Answer","text":"Public ledger servers receive the queries you ask them to read. Hosted services keep account, subscription and organization data when you use those features; contact and update forms also transmit the information you submit. AI questions stay local only when you choose a local model; a configured hosted provider receives the attached context. API secrets use the OS keychain, and typefaces are self-hosted."}},{"@type":"Question","name":"How do billing, cancellation and refunds work?","acceptedAnswer":{"@type":"Answer","text":"Payments run entirely through Stripe — no card data ever reaches NOSHASHI. Subscriptions renew automatically until cancelled and can be cancelled at any time, taking effect at the end of the period already paid for. A first charge is fully refundable within 14 days if no paid capability was used."}}]}]}</script>
 <script src="/assets/inline/9ceaf21e1ab3c8a6331c.js"></script>

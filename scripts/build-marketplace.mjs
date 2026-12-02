@@ -186,6 +186,32 @@ function renderFamilies(examples) {
 </section>`;
 }
 
+function renderAudience() {
+  const rows = [
+    ["Small teams & builders", "Start with public checks, inspect the JSON and test one workflow before integrating.", "/developers/"],
+    ["Treasury teams", "Review issuer controls, stablecoin delivery and funded depth with source context attached.", "/marketplace/#stablecoins"],
+    ["Exchanges & custodians", "Inspect listing controls, destination requirements and what a payment delivered.", "/marketplace/#payment-assurance"],
+    ["Trading & liquidity desks", "Compare quoted offers with funded liquidity before relying on a displayed market.", "/marketplace/#liquidity"],
+    ["Institutions & audit teams", "Discuss a scoped evaluation of reproducible ledger evidence and review requirements.", "/contact/?topic=institutions"],
+  ];
+  return `<section class="ft-audiences" id="for-teams" aria-labelledby="ft-teams-title"><div><p class="eyebrow">Who it is for</p><h2 id="ft-teams-title">For the people<br><em>behind the decision.</em></h2><p>From one developer to an institutional review team. Choose the workflow you need to investigate.</p><a class="ft-text-link" href="/console/">Open the Console ↗</a></div><ul class="ft-audience-list">${rows.map(([name, use, href]) => `<li><a href="${href}"><div><b>${name}</b><p>${use}</p></div><span aria-hidden="true">↗</span></a></li>`).join("")}</ul></section>`;
+}
+
+function renderCoverage() {
+  return `<nav class="ft-coverage" aria-label="Networks, assets and evidence coverage"><p>Coverage &amp; evidence</p><div class="ft-coverage-marks"><a href="/docs/xrpl-data/">XRP <span>Ledger</span></a><a href="#stablecoins">RLUSD</a><a href="#stablecoins">USDC <span>on XRPL</span></a><a href="/docs/receipts/">SHA-256 <span>receipts</span></a></div></nav>`;
+}
+
+function renderQuestions() {
+  const questions = [
+    ["Can a small team try this without an account?", 'Yes. Start with the public browser checks and free API endpoints. Paid endpoints require the credentials and access shown in their contract. <a href="/console/">Open the Console</a>.'],
+    ["Does NOSHASHI sign or send payments?", "No. These tools read public ledger state. They do not sign, hold keys, submit transactions or execute trades. Never enter a seed or recovery phrase."],
+    ["Which capabilities are available?", "The catalogue marks operational and planned APIs separately. A planned capability is not available for integration. Confirm delivered scope before agreeing a pilot or institutional contract."],
+    ["What does the receipt establish?", 'A SHA-256 receipt checks the integrity of the recorded response. It is not a digital signature or independent verification of consensus, reserves or legal rights. <a href="/docs/receipts/">Read the receipt rules</a>.'],
+    ["How do we evaluate an institutional workflow?", 'Bring one payment, issuer or liquidity review to discuss. Agree the sample, deliverables and acceptance criteria before work starts. <a href="/contact/?topic=institutions">Discuss a scoped evaluation</a>.'],
+  ];
+  return `<section class="ft-faq" id="api-questions" aria-labelledby="ft-faq-title"><div><p class="eyebrow">Questions &amp; answers</p><h2 id="ft-faq-title">Before you<br><em>begin.</em></h2><p>Scope, access and evidence. A few useful things to know.</p><a class="ft-text-link" href="/contact/">Ask a person ↗</a></div><div>${questions.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join("")}</div></section>`;
+}
+
 export async function buildMarketplace(write) {
   let examples = {};
   try { examples = JSON.parse(await readFile(new URL("../data/api-examples.json", import.meta.url), "utf8")).examples ?? {}; } catch { /* no recordings yet: the catalogue renders without them */ }
@@ -217,16 +243,16 @@ export async function buildMarketplace(write) {
   }));
   const body = `<div class="page-head">
   <p class="eyebrow">NOSHASHI · XRPL API products</p>
-  <h1>Payment assurance, risk and liquidity, as APIs.</h1>
+  <h1>Payment assurance, risk and <em>liquidity, as APIs.</em></h1>
   <p>Six API products, each built around a decision a payments, treasury or compliance team has to make. Operational APIs answer from validated XRPL Mainnet today and return a SHA-256 receipt; planned ones are marked as planned. Try any operational endpoint below without an account.</p>
   <nav class="mp-actions" aria-label="Marketplace sections">
     <a class="btn" href="#api-catalog">Browse the six APIs</a>
     <a class="btn ghost" href="#lab">Try an API live</a>
-    <a class="btn ghost" href="#plans">Paid plans from $${Math.min(...plans.map(([, p]) => p.monthly_usd), ...coinPlans.map(([, p]) => p.monthly_usd)).toLocaleString("en-US")}/month</a>
-    <a class="btn ghost" href="/docs/api/">API reference</a>
-    <a class="btn ghost" href="/marketplace/pilot/">Pilot agreement &amp; invoice</a>
   </nav>
+  <p class="ft-context-links"><a href="#for-teams">Who it is for</a><a href="#plans">Paid plans from $${Math.min(...plans.map(([, p]) => p.monthly_usd), ...coinPlans.map(([, p]) => p.monthly_usd)).toLocaleString("en-US")}/month</a><a href="/docs/api/">API reference</a><a href="/beta/">Beta evaluation</a></p>
 </div>
+${renderCoverage()}
+${renderAudience()}
 ${renderFamilies(examples)}
 <section id="plans" class="mp-section" aria-labelledby="plans-title">
   <h2 id="plans-title">Rippling Exposure API plans</h2>
@@ -362,7 +388,8 @@ ${renderFamilies(examples)}
   <p>Tell us which ledger check you want to integrate and how often you need it.</p>
   <div class="mp-actions"><a class="btn" href="/contact/?topic=institutions">Request an integration walkthrough</a><button id="mp-share" class="btn ghost" type="button">Copy marketplace link</button></div>
   <p id="mp-share-status" role="status"></p>
-</section>`;
+</section>
+${renderQuestions()}`;
 
   await write("marketplace/index.html", renderPage({
     title: "XRPL API Marketplace | NOSHASHI",

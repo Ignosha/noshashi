@@ -1,0 +1,107 @@
+// Browser-only presentation checks. Never submits an API check or paid action.
+// Start the built preview first; optionally set CHROMIUM_PATH and PREVIEW_BASE.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const base = process.env.PREVIEW_BASE || 'http://127.0.0.1:4330';
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+let checked = 0;
+try {
+  for (const theme of ['dark', 'light']) {
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+      await context.addInitScript(value => localStorage.setItem('noshashi-theme', value), theme);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      for (const route of ['/', '/console/', '/marketplace/', '/pricing/', '/developers/', '/docs/', '/research/', '/contact/', '/beta/']) {
+        const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(response.status(), 200, route);
+        assert.equal(await page.getAttribute('html', 'data-theme'), theme, route + ' saved theme');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${route} overflow at ${width}`);
+        assert.equal(await page.locator('body[data-fintech-refinement]').count(), 1);
+        assert.deepEqual(errors, [], route + ' browser errors');
+        if (route !== '/') {
+          assert.equal(await page.locator('.lx-hero').count(), 0, 'homepage halo stays exclusive');
+          assert.equal(await page.locator('script[src="/assets/halo-interaction.mjs"]').count(), 0, 'pointer halo is homepage only');
+        }
+        if (route === '/marketplace/') {
+          for (const audience of ['Small teams & builders', 'Treasury teams', 'Exchanges & custodians', 'Trading & liquidity desks', 'Institutions & audit teams']) {
+            assert.ok(await page.locator('#for-teams').innerText().then(text => text.includes(audience)));
+          }
+          const question = page.locator('.ft-faq summary').first();
+          await question.focus(); await page.keyboard.press('Enter');
+          assert.equal(await question.evaluate(el => el.parentElement.open), true, 'FAQ opens with the keyboard');
+          await page.keyboard.press('Enter');
+          assert.equal(await question.evaluate(el => el.parentElement.open), false);
+          assert.equal(await page.locator('.ft-context-links a[href="/beta/"]').count(), 1);
+        }
+        if (route === '/beta/') {
+          for (const href of ['/certificate/', '/delivered/', '/book-health/']) assert.equal(await page.locator(`.ft-beta-workflows a[href="${href}"]`).count(), 1);
+          assert.equal(await page.locator('main form').count(), 0, 'beta uses existing feedback flow without new data collection');
+        }
+        if (route === '/') {
+          assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
+          assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
+          assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
+          assert.equal(await page.locator('.lx-hero a[href="#explore"]').evaluate(el => getComputedStyle(el).borderRadius), '999px', 'Explore is pill-shaped');
+          assert.equal(await page.evaluate(() => {
+            const hero = document.querySelector('.lx-hero');
+            return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
+          }), true, 'status and detailed content follow the hero');
+          await page.locator('.lx-hero a[href="#explore"]').click();
+          assert.equal(new URL(page.url()).hash, '#explore');
+          assert.equal(await page.locator('#explore a[href="/marketplace/"]').innerText(), 'Use enterprise APIs');
+          assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
+          assert.equal(await page.locator('.lx-machine image').count(), 0, 'hero illustration does not embed the emblem');
+          for (const [index, href] of [[0, '/certificate/'], [1, '/book-health/'], [2, '/evidence-report/']]) {
+            await page.locator(`[data-lx-layer="${index}"]`).focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await page.getAttribute(`[data-lx-layer="${index}"]`, 'aria-pressed'), 'true');
+            assert.equal(await page.locator('[data-lx-plane][data-active]').getAttribute('data-lx-plane'), String(index));
+            assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
+          }
+        }
+        if (route === '/research/') {
+          assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
+          assert.match(await page.locator('[data-reporting-citation]').innerText(), /CryptoSlate cited NOSHASHI/);
+          assert.equal(await page.locator('[data-reporting-citation] a').getAttribute('href'), 'https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/');
+        }
+        if (route === '/console/') {
+          await page.locator('#themeToggle').click();
+          assert.equal(await page.getAttribute('html', 'data-theme'), theme === 'light' ? 'dark' : 'light');
+          await page.locator('#themeToggle').click();
+          if (width < 768) {
+            await page.locator('.nav-menu-btn').click();
+            assert.equal(await page.locator('.nav-menu-btn').getAttribute('aria-expanded'), 'true');
+            await page.locator('.nav-menu-btn').click();
+          }
+          await page.locator('.ft-console-intro summary').focus();
+          await page.keyboard.press('Enter');
+          assert.equal(await page.locator('.ft-console-intro').evaluate(el => el.open), true);
+          await page.keyboard.press('Enter');
+        }
+        if (route === '/console/') {
+          const folded = width <= 860;
+          assert.equal(await page.getAttribute('#cx-fold', 'aria-expanded'), String(!folded));
+          assert.ok(await page.locator('#cx-form').evaluate(el => el.getBoundingClientRect().top) < 850, 'controls visible before 850px');
+          await page.locator('#cx-palette-open').click();
+          assert.equal(await page.locator('#cx-palette').evaluate(el => el.open), true);
+          await page.locator('#cx-palette-q').press('Escape');
+          assert.equal(await page.locator('#cx-palette').evaluate(el => el.open), false);
+          await page.locator('#cx-example').click();
+          assert.ok(await page.locator('#cx-fields input').first().inputValue(), 'public example fills the form');
+          await page.locator('#cx-fold').click();
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          assert.equal(await page.getAttribute('#cx-fold', 'aria-expanded'), String(folded), 'workspace choice persists');
+        }
+        checked++;
+      }
+      await context.close();
+    }
+  }
+  console.log(`${checked} page/theme/viewport checks passed; palette, public example and sidebar persistence passed.`);
+} finally {
+  await browser.close();
+}

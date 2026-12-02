@@ -43,7 +43,7 @@ import { getNews } from "../api/_lib/news.js";
 import { getMarket } from "../api/_lib/market.js";
 import { getProjectFeed, deriveStatus } from "../api/_lib/project-feed.js";
 import { ENTRIES as KB } from "../api/_lib/kb.js";
-import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
+import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_BOOT, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
 import { renderMisread } from "../api/_lib/misread.js";
 import { docsSections } from "../api/_lib/docs.js";
 import { esc, isoDate, ago } from "../api/_lib/html.js";
@@ -477,7 +477,7 @@ async function buildProgress({ feed, release, releases }) {
 async function buildContact() {
   const body = `<div class="page-head">
   <p class="eyebrow">Contact</p>
-  <h1>Ask a person</h1>
+  <h1>Ask <em>a person</em></h1>
   <p>No account, no qualification form, no autoresponder sequence. Say what you are trying to work
      out and you will get a straight answer from somebody who built it.</p>
 </div>
@@ -1454,7 +1454,7 @@ const PRODUCT_PAGES = [
   ["strategic-infrastructure", "strategic", "NOSHASHI STRATEGIC INFRASTRUCTURE", "Build on NOSHASHI's XRPL data.", "Plug our ledger readings, alerts and evidence into your own systems.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Enterprise, plus:</h2><ul class="proof-list"><li>High-volume API and event feeds</li><li>HMAC-authenticated webhooks and bulk exports</li><li>Custom data formats and retention</li><li>Account takeover alerts</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>An architecture review.</h2><p>We map what you need, then propose a contract. From $250,000 a year.</p><ul class="proof-list"><li>Evidence travels with every result</li><li>Scope written down before you commit</li></ul></div></div></section><section><div class="panel"><h2>Talk to us.</h2><p><a class="btn" href="mailto:partnerships@noshashi.app">Build with NOSHASHI</a></p></div></section>`],
   // The verbs are the edge function's own list (reference.json), not a
   // roadmap: an endpoint named here is one that answers today.
-  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
+  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a> <a class="btn ghost" href="/beta/">Try beta workflows</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
 ];
 
 async function buildPricingEnhancement() {
@@ -1692,6 +1692,12 @@ async function buildPricingEnhancement() {
   const accent = '<link rel="stylesheet" href="/assets/accent.css">\n<script src="/assets/accent.js"></script>';
   if (!html.includes('href="/assets/accent.css"')) html = html.replace(footStyle, `${footStyle}\n${accent}`);
   if (!html.includes('/assets/research-refinement.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/research-refinement.css"></head>');
+  html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="pricing" data-fintech-landing>');
+  html = html.replace('<h1>Simple plans. Start free.</h1>', '<h1>Simple plans. <em>Start free.</em></h1>');
+  html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("pricing"));
+  if (!html.includes("data-fintech-theme-boot")) html = html.replace("</head>", `${THEME_BOOT.replace("<script>", "<script data-fintech-theme-boot>")}\n</head>`);
+  if (!html.includes("data-fintech-theme-toggle")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-fintech-theme-toggle>")}\n</body>`);
+  if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
   await write("pricing/index.html", html);
 }
 
@@ -1701,7 +1707,7 @@ async function buildProductPage([path, current, eyebrow, title, intro, content])
     description: intro,
     path: `/${path}/`,
     current,
-    body: `<div class="page-head"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${intro}</p></div>${EVALUATION_STATUS}${content}`,
+    body: `<div class="page-head"><p class="eyebrow">${eyebrow}</p><h1>${path === "developers" ? "Programmable <em>institutional intelligence.</em>" : title}</h1><p>${intro}</p></div>${EVALUATION_STATUS}${path === "developers" ? content.replaceAll("<pre>", '<pre tabindex="0" aria-label="API request example">') : content}`,
     structured: [breadcrumb(eyebrow, `/${path}/`)],
   }));
 }
@@ -1725,6 +1731,17 @@ async function buildResearchShell() {
   const file = path.join(SITE, "research/index.html");
   let html = await readFile(file, "utf8");
   html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("research"));
+  html = html.replace('<h1>What the ledger says when you actually read it.</h1>', '<h1>What the ledger says <em>when you actually read it.</em></h1>');
+  html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="research" data-fintech-landing>');
+  if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
+  const citation = `<section class="ft-research-citation" aria-labelledby="reporting-title" data-reporting-citation>
+    <p class="eyebrow">Referenced in reporting / <time datetime="2026-11-17">17 November 2026</time></p>
+    <h2 id="reporting-title">NOSHASHI data, in context.</h2>
+    <p>CryptoSlate cited NOSHASHI’s XRP/RLUSD liquidity measurements and linked to the underlying dated inputs in its market analysis.</p>
+    <a href="https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/">Read the CryptoSlate analysis <span aria-hidden="true">↗</span></a>
+    <p class="pv-note">An editorial citation, not a customer, partnership or endorsement. The article’s execution estimates are modeled outcomes, not completed trades.</p>
+  </section>`;
+  if (!html.includes("data-reporting-citation")) html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
   if (!html.includes('src="/assets/nav.js"')) html = html.replace('<script src="/assets/i18n.js" defer></script>', '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
   if (!html.includes("data-theme-toggle-script")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-theme-toggle-script>")}\n</body>`);
   await write("research/index.html", html);
@@ -1878,7 +1895,7 @@ async function buildDocs(feed) {
     description: "NOSHASHI documentation, generated from the implementation: architecture, XRPL data, analysis engines, AI, policies, evidence, receipts, API, webhooks, security, enterprise, troubleshooting and release notes.",
     path: "/docs/",
     head,
-    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, from the code.</h1><p>These pages describe repository implementation and source snapshots. Automated checks cover selected claims; code presence does not establish deployed configuration, successful onboarding or independent assurance.</p></div>
+    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, <em>from the code.</em></h1><p>These pages describe repository implementation and source snapshots. Automated checks cover selected claims; code presence does not establish deployed configuration, successful onboarding or independent assurance.</p></div>
 <section>${renderReleaseRecord(feed.releaseCatalog)}<div class="docs-grid">${sections.map((s) => `<a href="/docs/${s.slug}/"><p class="eyebrow">${esc(s.title)}</p><p>${esc(s.intro)}</p></a>`).join("")}</div></section>`,
     structured: [breadcrumb("Documentation", "/docs/")],
   }));
