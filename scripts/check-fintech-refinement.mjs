@@ -14,7 +14,7 @@ try {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      for (const route of ['/', '/console/', '/marketplace/', '/pricing/']) {
+      for (const route of ['/', '/console/', '/marketplace/', '/pricing/', '/developers/', '/docs/', '/research/', '/contact/', '/beta/']) {
         const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
         await page.evaluate(() => document.fonts.ready);
         assert.equal(response.status(), 200, route);
@@ -22,6 +22,25 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${route} overflow at ${width}`);
         assert.equal(await page.locator('body[data-fintech-refinement]').count(), 1);
         assert.deepEqual(errors, [], route + ' browser errors');
+        if (route !== '/') {
+          assert.equal(await page.locator('.lx-hero').count(), 0, 'homepage halo stays exclusive');
+          assert.equal(await page.locator('script[src="/assets/halo-interaction.mjs"]').count(), 0, 'pointer halo is homepage only');
+        }
+        if (route === '/marketplace/') {
+          for (const audience of ['Small teams & builders', 'Treasury teams', 'Exchanges & custodians', 'Trading & liquidity desks', 'Institutions & audit teams']) {
+            assert.ok(await page.locator('#for-teams').innerText().then(text => text.includes(audience)));
+          }
+          const question = page.locator('.ft-faq summary').first();
+          await question.focus(); await page.keyboard.press('Enter');
+          assert.equal(await question.evaluate(el => el.parentElement.open), true, 'FAQ opens with the keyboard');
+          await page.keyboard.press('Enter');
+          assert.equal(await question.evaluate(el => el.parentElement.open), false);
+          assert.equal(await page.locator('.ft-context-links a[href="/beta/"]').count(), 1);
+        }
+        if (route === '/beta/') {
+          for (const href of ['/certificate/', '/delivered/', '/book-health/']) assert.equal(await page.locator(`.ft-beta-workflows a[href="${href}"]`).count(), 1);
+          assert.equal(await page.locator('main form').count(), 0, 'beta uses existing feedback flow without new data collection');
+        }
         if (route === '/') {
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');

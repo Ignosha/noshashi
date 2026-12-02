@@ -1,6 +1,6 @@
 # NOSHASHI continuation handoff
 
-Updated 2026-12-02. This document is for the next coding session, including a different assistant if usage runs out. Inspect the actual checkout and PR before acting; this is a work-in-progress checkpoint, not a completion report.
+Updated 2026-12-02. This document is for the next coding session, including a different assistant if usage runs out. Inspect the actual checkout and PR before acting; this is a continuation checkpoint; local verification is recorded below and remote CI must be checked on the final head.
 
 ## Start here
 
@@ -9,10 +9,10 @@ Updated 2026-12-02. This document is for the next coding session, including a di
 - Branch: `feat/fintech-ledger-refinement`.
 - Existing draft PR: https://github.com/Ignosha/noshashi/pull/245.
 - Source base: main `9832c5d`, commercial evolution PR #243.
-- Last code commit when this checkpoint was written: `f1f7f0a1`.
+- See `git log -1` for this checkpoint commit; it follows `8b7c0014` (initial handoff).
 - Policy API work is separate, draft PR #244; do not merge it or copy it into this design branch. Policy Decision remains planned here unless main genuinely changes.
 
-Run `git status --short`, inspect the diff and check the PR state. At this checkpoint, expanded page styling, beta, pointer interaction and initial workstation markup exist as **uncommitted local work**. A remote checkout may not contain those changes yet: verify files rather than assuming this document means they were pushed. Do not discard local changes, reset the branch, amend or force-push. Update this checkpoint when code is committed and verified.
+Run `git status --short`, inspect the diff and check the PR state. Expanded page styling, beta, pointer interaction and the working Console are included with this implementation checkpoint. Verify the final commit exists remotely before switching environments. Do not discard local changes, reset the branch, amend or force-push. Update this checkpoint when code is committed and verified.
 
 ## Owner boundaries
 
@@ -43,19 +43,17 @@ Carry restrained typography, rules, spacing, FAQs and clearer audience paths to 
 - Browser checks: `scripts/check-fintech-refinement.mjs`, `scripts/check-hero-motion.mjs`.
 - `docs/FINTECH_LEDGER_REFINEMENT.md`: current design notes; update its verification section after final Console work.
 
-## Next coding task: finish the Console workstation
+## Console workstation implemented
 
-The owner requested an interactive browser operating-system-style Console with NOSHASHI branding, a list of instruments, graphical workspaces and a working terminal.
+The owner requested a browser operating-system-style Console. `buildConsole` in `scripts/build-products.mjs`, `site/assets/console.js` and `site/assets/fintech-ledger.css` now implement workstation chrome, GUI/Terminal keyboard tabs, selectable/closable open instruments, session-memory public inputs/results and restricted commands: `help`, `tools`, `open`, `fields`, `set`, `example`, `run`, `report`, `gui`, `clear`.
 
-**Incomplete:** `buildConsole` in `scripts/build-products.mjs` contains new workstation markup (GUI/Terminal tabs, open-instrument strip, terminal form/log, footer). The corresponding behavior in `site/assets/console.js` and workstation styling are not implemented at this checkpoint. Do not claim the terminal works or publish inert controls as finished.
+It reuses actual TOOLS, validation, routes, authorization and limits. No OS shell, arbitrary URL fetching, eval, filesystem commands, signing or fund movement. Credential-like input is rejected before echo. Logs are bounded. Custom verification/assistant tools direct users to the GUI. Async results stay with the requested instrument; stale receipt callbacks are guarded. No command history or public evidence is persisted by the new interface.
 
-Implement a restricted command interface reusing actual `TOOLS`, existing field validation and requests. Suggested commands: `help`, `tools`, `open <id>`, `fields`, `set <field> <public value>`, `example`, `run`, `report`, `gui`, `clear`. This is not an OS shell: no eval, arbitrary URLs, filesystem commands, signing or fund movement. Reject secret-looking input before echo/history; never expose the GUI API key. Use textContent, bounded log/history and in-memory public workspace state only. Custom receipt verification and assistant tools may direct users to their existing GUI.
+`node scripts/check-console-workstation.mjs` passed, including unsupported commands, credential rejection, literal text, input preservation, invalid address validation, keyboard tabs, closing instruments and a delayed transport-error response while switching tools. The HTTP 503 fixture is a declared failure test, not fabricated financial evidence.
 
-Use proper tab keyboard/ARIA behavior, real selectable/closable instruments and mobile-accessible controls. Fix result races when switching tools: capture the requested tool, associate results with it, and prevent stale receipt-verification callbacks overwriting the active workspace. Keep actual read-only requests, authorization and limits intact. No fabricated successful responses. Add meaningful tests for command restrictions, credentials, keyboard behavior, workspace switching and real existing form behavior.
+## Commercial proposal prepared
 
-## Commercial proposal requested next
-
-Prepare a concrete pilot-first proposal, then annual service billed monthly or paid upfront. Include scope, included usage, support boundaries, measurable success criteria, pilot-to-contract review and any proposed pilot credit. These are proposals, not accepted agreements or live plans.
+Read `docs/COMMERCIAL_PILOT_STRUCTURE.md` for the concrete pilot-first proposal, then annual service billed monthly or paid upfront. Include scope, included usage, support boundaries, measurable success criteria, pilot-to-contract review and any proposed pilot credit. These are proposals, not accepted agreements or live plans.
 
 The owner's enterprise hypothesis is $300,000–$500,000 per year, including a possible $30,000 monthly option ($360,000 annual revenue before expenses/taxes, not profit). Buyer willingness, costs and support capacity are unvalidated. Do not silently apply a discount or change live billing. Annual upfront payment covers an annual term, not perpetual access. Any actual offer still needs an agreed scope and owner approval.
 
@@ -63,7 +61,7 @@ Research additional APIs separately after the Console. Audit existing settlement
 
 ## Verification and honest status
 
-Pre-workstation logs in `/tmp/noshashi-system-*.log` recorded 2,083 passing unit tests (four skipped), 90 page/theme/viewport checks and 36 axe scans with zero violations. Those checks **predate the incomplete workstation changes** and do not certify the current final state. Re-run relevant checks after completing it; report actual output. Automated axe results do not establish full WCAG conformance.
+Final local workstation logs in `/tmp/noshashi-workstation-*.log` recorded 2,083 passing unit tests (four skipped), 90 page/theme/viewport checks and 36 axe scans with zero violations. These were rerun after workstation implementation. Also passed: build, continuity, terminal behavior and homepage motion. They do not certify production readiness or every device; rerun relevant checks after new changes. Automated axe results do not establish full WCAG conformance.
 
 Commands from repository root:
 
@@ -71,6 +69,7 @@ Commands from repository root:
 npx vitest run
 npm run site:build
 node scripts/check-continuity-site.mjs
+node scripts/check-console-workstation.mjs
 CHROMIUM_PATH=/usr/bin/chromium node scripts/check-fintech-refinement.mjs
 CHROMIUM_PATH=/usr/bin/chromium node scripts/check-hero-motion.mjs
 ```

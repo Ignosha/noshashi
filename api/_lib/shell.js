@@ -302,7 +302,7 @@ ${jsonLd([ORGANIZATION, ...structured])}
 ${head}
 <link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body data-fintech-refinement data-fintech-page="${esc(current || currentFor(path))}">
+<body data-fintech-refinement data-fintech-page="${esc(current || currentFor(path))}"${["/marketplace/", "/developers/", "/docs/", "/contact/", "/beta/"].includes(path) ? " data-fintech-landing" : ""}>
 ${renderHeader(current || currentFor(path))}
 <main class="shell">
 ${body}

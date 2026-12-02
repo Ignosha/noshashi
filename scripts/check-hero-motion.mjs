@@ -38,12 +38,20 @@ try {
     state = await motionState(page);
     assert.ok(state.every((a, i) => a.state === 'paused' && Math.abs(a.time - paused[i].time) < 1), 'leaving freezes the current phase');
     await page.mouse.move(800, 400);
-    await page.waitForTimeout(200);
-    assert.ok((await motionState(page)).every((a, i) => a.time > paused[i].time), 're-entry resumes instead of restarting');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.equal((await motionState(page)).length, 0, 'reduced motion removes the animations');
+    await page.waitForFunction(({ names, paused }) => document.querySelector('.lx-hero').getAnimations({ subtree: true }).filter(a => names.includes(a.animationName)).every(a => a.playState === 'running' && a.currentTime > paused.find(p => p.name === a.animationName).time), { names, paused }, { timeout: 5000 });
+    await page.mouse.move(1100, 400);
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.lx-hero'), '::before').getPropertyValue('--ft-pointer-x')) > 5, null, { timeout: 5000 });
+    await page.mouse.move(350, 400);
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.lx-hero'), '::before').getPropertyValue('--ft-pointer-x')) < -5, null, { timeout: 5000 });
+    await page.mouse.move(10, 20);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.lx-hero'), '::before').getPropertyValue('--ft-pointer-x') === '0.00px', null, { timeout: 5000 });
     await page.locator('.lx-hero a[href="#explore"]').click();
     assert.equal(new URL(page.url()).hash, '#explore');
+    await page.evaluate(() => window.scrollTo({ top: document.querySelector('.lx-hero').getBoundingClientRect().bottom + scrollY + 100, behavior: 'instant' }));
+    await page.waitForFunction(() => document.querySelector('.lx-hero').hasAttribute('data-halo-paused'), null, { timeout: 5000 });
+    assert.ok((await motionState(page)).every(a => a.state === 'paused'), 'off-screen waves pause');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal((await motionState(page)).length, 0, 'reduced motion removes the animations');
     assert.deepEqual(errors, []);
     await context.close();
   }

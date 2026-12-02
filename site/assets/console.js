@@ -187,7 +187,7 @@
 
   function enc(v) { return encodeURIComponent(String(v || "").trim()); }
 
-  var current = null;
+  var current = null, workspaceState = {}, openSpaces = [], renderVersion = 0;
   function keyValue() { return ($("cx-key").value || "").trim(); }
 
   function curlFor(tool, r) {
@@ -204,6 +204,9 @@
   }
 
   function select(id) {
+    if (current && !current.custom) workspaceState[current.id] = Object.assign(workspaceState[current.id] || {}, { inputs: values() });
+    renderVersion++;
+    lastAnswer = null;
     current = TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
     Array.prototype.forEach.call(document.querySelectorAll("[data-cx-tool]"), function (b) { b.setAttribute("aria-current", b.getAttribute("data-cx-tool") === current.id ? "true" : "false"); });
     $("cx-q").textContent = current.q;
@@ -215,6 +218,7 @@
       var lab = el("label", null, f.label); lab.setAttribute("for", "cx-f-" + f.k);
       var inp = el(f.multi ? "textarea" : "input"); inp.id = "cx-f-" + f.k; inp.spellcheck = false; inp.autocomplete = "off";
       if (!f.multi) inp.type = "text";
+      inp.value = ((workspaceState[current.id] || {}).inputs || {})[f.k] || "";
       form.appendChild(lab); form.appendChild(inp);
     });
     $("cx-keynote").hidden = !current.key;
@@ -225,6 +229,10 @@
     if (current.custom === "verify") renderVerify(custom);
     if (current.custom === "noshx") renderNoshx(custom);
     say(current.custom ? "" : current.key && !keyValue() ? "This one needs a paid key (enter it above). Without one you'll see how to get it." : "Fill in the fields, or use the example, then run it.", "");
+    if (openSpaces.indexOf(current.id) < 0) openSpaces.push(current.id);
+    renderSpaces();
+    var saved = workspaceState[current.id];
+    if (saved && saved.result) show(saved.result.r, saved.result.body, saved.result.status);
     try { history.replaceState(null, "", "#" + current.id); } catch (e) {}
   }
 
@@ -233,7 +241,10 @@
   function example() { current.fields.forEach(function (f) { $("cx-f-" + f.k).value = f.ex; }); }
 
   function show(r, body, status) {
+    var version = ++renderVersion;
     var out = $("cx-out"); out.hidden = false;
+    lastAnswer = null;
+    $("cx-receipt-check").textContent = "";
     $("cx-curl").textContent = curlFor(current, r);
     $("cx-json").textContent = JSON.stringify(body, null, 2);
     var facts = $("cx-facts"); facts.textContent = "";
@@ -261,6 +272,7 @@
     if (body.receipt && body.receipt.algorithm === "SHA-256") {
       check.textContent = "Checking the receipt in this browser…";
       verifyReceipt(body).then(function (ok) {
+        if (version !== renderVersion) return;
         check.textContent = ok ? "Receipt verified in this browser: the digest matches this exact answer." : "The receipt does not match this answer. Do not rely on it.";
         check.setAttribute("data-tone", ok ? "good" : "bad");
       });
@@ -453,6 +465,8 @@
 
   function run(e) {
     if (e) e.preventDefault();
+    if (current.custom || $("cx-run").disabled) return;
+    var tool = current;
     var v = values();
     var missing = current.fields.filter(function (f) { return f.addr && !ADDRESS.test(v[f.k]); });
     if (missing.length) { say("Enter a valid XRPL address for “" + missing[0].label + "”. It begins with r.", "bad"); return; }
@@ -468,9 +482,105 @@
     var started = Date.now();
     fetch(r.url, init)
       .then(function (res) { return res.json().catch(function () { return { error: "The answer was not JSON." }; }).then(function (b) { return { s: res.status, b: b }; }); })
-      .then(function (x) { show(r, x.b, x.s); if ((x.s === 429 || x.s === 402) && window.NoshashiUpgrade) window.NoshashiUpgrade.show(x.b); say(x.s < 400 ? "Answered in " + ((Date.now() - started) / 1000).toFixed(1) + " s." : "Refused (" + x.s + ").", x.s < 400 ? "" : "bad"); })
-      .catch(function () { say("The service could not be reached. Nothing was concluded.", "bad"); })
+      .then(function (x) {
+        workspaceState[tool.id] = Object.assign(workspaceState[tool.id] || {}, { inputs: v, result: { r: r, body: x.b, status: x.s } });
+        terminalLine(tool.id + " / HTTP " + x.s + " / " + ((Date.now() - started) / 1000).toFixed(1) + " s. Use report for the response.");
+        if (current !== tool) return;
+        show(r, x.b, x.s);
+        if ((x.s === 429 || x.s === 402) && window.NoshashiUpgrade) window.NoshashiUpgrade.show(x.b);
+        say(x.s < 400 ? "Answered in " + ((Date.now() - started) / 1000).toFixed(1) + " s." : "Refused (" + x.s + ").", x.s < 400 ? "" : "bad");
+      })
+      .catch(function () { terminalLine(tool.id + ": service unavailable. Nothing was concluded."); if (current === tool) say("The service could not be reached. Nothing was concluded.", "bad"); })
       .then(function () { $("cx-run").disabled = false; });
+  }
+
+  function renderSpaces() {
+    var nav = $("cx-open-spaces"); if (!nav) return;
+    nav.textContent = "";
+    openSpaces.forEach(function (id) {
+      var t = TOOLS.filter(function (t) { return t.id === id; })[0];
+      var b = el("button", "cx-space", t.name); b.type = "button";
+      b.setAttribute("aria-current", id === current.id ? "true" : "false");
+      b.addEventListener("click", function () { select(id); }); nav.appendChild(b);
+    });
+    $("cx-active-space").textContent = current.name;
+    $("cx-close-space").disabled = openSpaces.length < 2;
+  }
+
+  function setMode(terminal) {
+    $("cx-gui-panel").hidden = terminal; $("cx-terminal-panel").hidden = !terminal;
+    ["gui", "terminal"].forEach(function (mode) {
+      var active = (mode === "terminal") === terminal, b = $("cx-mode-" + mode);
+      b.setAttribute("aria-selected", String(active)); b.tabIndex = active ? 0 : -1;
+    });
+    if (terminal) $("cx-terminal-input").focus();
+  }
+
+  function terminalLine(message) {
+    var log = $("cx-terminal-output"); if (!log) return;
+    log.appendChild(el("pre", "cx-terminal-line", message));
+    while (log.children.length > 60) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function terminalCommand(raw) {
+    // No unknown input is echoed or retained; credentials never enter command history.
+    if (/\b(?:seed|secret|private|bearer|password|api[_ -]?key)\b|\bs[1-9A-HJ-NP-Za-km-z]{20,}\b|\bsk_[A-Za-z0-9_]+/i.test(raw)) {
+      terminalLine("Credential-like input rejected. Use public ledger inputs only."); return;
+    }
+    var parts = raw.trim().split(/\s+/), command = parts.shift().toLowerCase();
+    var arg = parts.join(" ");
+    if (command === "help") terminalLine("tools · open <id> · fields · set <field> <public value> · example · run · report · gui · clear\nCommands use the same read-only instruments and limits as the GUI. This is not a system shell.");
+    else if (command === "tools") terminalLine(TOOLS.map(function (t) { return t.id + " — " + t.name; }).join("\n"));
+    else if (command === "open") {
+      if (!TOOLS.some(function (t) { return t.id === arg; })) { terminalLine("Unknown instrument. Use tools for supported IDs."); return; }
+      select(arg); terminalLine("Opened " + current.name + ".");
+    } else if (command === "gui") { setMode(false); $("cx-mode-gui").focus(); }
+    else if (command === "clear") $("cx-terminal-output").textContent = "";
+    else if (["fields", "set", "example", "run", "report"].indexOf(command) >= 0) {
+      if (current.custom) { terminalLine("This instrument uses its graphical workspace. Enter gui."); return; }
+      if (command === "fields") terminalLine(current.fields.map(function (f) { return f.k + " — " + f.label; }).join("\n"));
+      if (command === "set") {
+        var field = parts.shift(), value = parts.join(" ");
+        if (!current.fields.some(function (f) { return f.k === field; }) || !value) { terminalLine("Use set <supported field> <public value>. List fields first."); return; }
+        $("cx-f-" + field).value = value; terminalLine("Public field updated: " + field);
+      }
+      if (command === "example") { example(); terminalLine("Existing public example loaded. No request sent."); }
+      if (command === "run") { run(); terminalLine($("cx-status").textContent); }
+      if (command === "report") {
+        var result = (workspaceState[current.id] || {}).result;
+        var json = result ? JSON.stringify(result.body, null, 2) : "No response recorded in this browser session. Run an instrument first.";
+        terminalLine(json.length > 12000 ? json.slice(0, 12000) + "\n[Display truncated. Full response in GUI.]" : json);
+      }
+    } else terminalLine("Unsupported command. Enter help. No system command was executed.");
+  }
+
+  function initWorkstation() {
+    if (!$("cx-terminal-form")) return;
+    ["gui", "terminal"].forEach(function (mode) {
+      var tab = $("cx-mode-" + mode);
+      tab.addEventListener("click", function () { setMode(mode === "terminal"); });
+      tab.addEventListener("keydown", function (e) {
+        if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) < 0) return;
+        e.preventDefault();
+        var next = e.key === "Home" ? "gui" : e.key === "End" ? "terminal" : mode === "gui" ? "terminal" : "gui";
+        setMode(next === "terminal"); $("cx-mode-" + next).focus();
+      });
+    });
+    $("cx-terminal-form").addEventListener("submit", function (e) {
+      e.preventDefault(); var input = $("cx-terminal-input"), raw = input.value; input.value = "";
+      if (raw.trim()) terminalCommand(raw);
+    });
+    $("cx-terminal-help").addEventListener("click", function () { terminalCommand("help"); });
+    $("cx-close-space").addEventListener("click", function () {
+      if (openSpaces.length < 2) return;
+      var closing = current.id;
+      select(openSpaces.filter(function (id) { return id !== closing; })[0]);
+      openSpaces = openSpaces.filter(function (id) { return id !== closing; });
+      delete workspaceState[closing]; renderSpaces();
+      $("cx-open-spaces").querySelector('[aria-current="true"]').focus();
+    });
+    terminalLine("NOSHASHI / read-only workstation\nEnter help to explore supported commands. Never enter credentials.");
   }
 
   function init() {
@@ -511,6 +621,7 @@
     // Live ledger.
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
+    initWorkstation();
     select((location.hash || "").slice(1));
     window.addEventListener("hashchange", function () { var id = (location.hash || "").slice(1); if (!current || id !== current.id) select(id); });
   }
