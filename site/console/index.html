@@ -52,6 +52,7 @@
 .cx-tool{display:block;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;padding:10px 18px;color:var(--muted);cursor:pointer;font:inherit}
 .cx-tool:hover,.cx-tool:focus-visible{color:var(--ink);background:var(--panel,rgba(255,255,255,.03))}
 .cx-tool[aria-current="true"]{color:var(--ink);border-left-color:var(--ink);background:var(--panel,rgba(255,255,255,.04))}
+.cx-tool[aria-current="true"] .cx-tool-p{color:var(--muted)}
 .cx-tool-q{display:block;font-size:14px;line-height:1.35}
 .cx-tool-p{display:block;font:11px "IBM Plex Mono",monospace;margin-top:3px;color:var(--faint,var(--muted))}
 .cx-main{padding:22px clamp(16px,3vw,32px);min-width:0}
@@ -78,45 +79,116 @@
 .cx-steps li{padding:14px 18px 6px 0;color:var(--muted);font-size:13.5px;line-height:1.55}
 .cx-steps li+li{padding-left:18px;border-left:1px solid var(--rule)}
 .cx-steps b{display:block;color:var(--ink);font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:20px;margin-bottom:4px}
+/* The console shell: a status bar with the live ledger, a collapsible
+   workspace list, the command palette and NOSH-X. Ledger Desk vocabulary:
+   hairlines, mono labels, square corners, no glow. */
+.cx-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-top:18px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--r);font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.cx-ledger{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.cx-ledger::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint,var(--muted))}
+.cx-ledger[data-state="live"]::before{background:var(--good,#85C6AD)}
+.cx-ledger[data-state="offline"]::before{background:var(--bad,#EE8790)}
+.cx-ledger[data-state="reconnecting"]::before{background:var(--warn,#D8B474)}
+.cx-ledger b{color:var(--ink);font-weight:500}
+.cx-bar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cx-bar button{font:12px "IBM Plex Mono",monospace;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:7px 10px;cursor:pointer;min-height:32px}
+.cx-bar button:hover,.cx-bar button:focus-visible{border-color:var(--ink)}
+.cx-bar kbd{font:inherit;color:var(--faint,var(--muted));margin-left:6px}
+/* display:grid on the form and the custom panel would otherwise beat [hidden]. */
+.cx [hidden]{display:none!important}
+.cx[data-collapsed]{grid-template-columns:0 1fr}
+.cx[data-collapsed] .cx-side{visibility:hidden;overflow:hidden;border-right:0;padding:0}
+.cx-account{margin:18px 18px 4px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:6px}
+.cx-account a{color:var(--muted);font-size:13px;text-decoration:none}
+.cx-account a:hover,.cx-account a:focus-visible{color:var(--ink);text-decoration:underline}
+.cx-result-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#cx-receipt-check{margin:6px 0 0}
+#cx-receipt-check[data-tone="good"]{color:var(--good,#85C6AD)}
+.cx-verify{min-height:160px}
+#cx-custom{display:grid;gap:10px;max-width:760px;margin-top:16px}
+#cx-custom label{font:12px "IBM Plex Mono",monospace;color:var(--muted)}
+#cx-custom textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:transparent;color:var(--ink);font:12.5px/1.5 "IBM Plex Mono",monospace}
+.nx-note{margin:0;color:var(--faint,var(--muted));font:12px/1.6 "IBM Plex Mono",monospace;border-left:2px solid var(--rule);padding-left:10px}
+.nx-log{display:grid;gap:12px;max-height:420px;overflow:auto;padding:2px 0}
+.nx-log:empty{display:none}
+.nx-msg{border-top:1px solid var(--rule);padding-top:10px}
+.nx-who{margin:0 0 4px;font:11px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--faint,var(--muted))}
+.nx-user .nx-text{color:var(--ink)}
+.nx-text{margin:0 0 8px;line-height:1.6;font-size:14.5px;color:var(--ink);max-width:72ch;white-space:pre-line}
+.nx-assistant .nx-text{color:var(--muted)}
+.nx-actions,.nx-starters{display:flex;flex-wrap:wrap;gap:8px}
+.nx-go,.nx-chip{font:12.5px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:8px 10px;cursor:pointer;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
+.nx-go:hover,.nx-go:focus-visible,.nx-chip:hover,.nx-chip:focus-visible{border-color:var(--ink)}
+.nx-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.cx-palette{position:fixed;inset:0;margin:12vh auto auto;height:fit-content;border:1px solid var(--rule);border-radius:var(--r);background:var(--ground,#10100F);color:var(--ink);padding:0;width:min(640px,calc(100vw - 32px));max-height:min(560px,80vh)}
+.cx-palette::backdrop{background:rgba(0,0,0,.55)}
+.cx-palette input{box-sizing:border-box;width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);padding:16px 18px;font:15px Inter,system-ui,sans-serif;outline:none}
+.cx-palette ul{list-style:none;margin:0;padding:6px;max-height:420px;overflow:auto}
+.cx-pal-item{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:2px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.cx-pal-item[data-active="true"],.cx-pal-item:hover,.cx-pal-item:focus-visible{background:var(--panel,rgba(255,255,255,.05))}
+.cx-pal-label{font-size:14px}.cx-pal-hint{font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+.cx-pal-empty{padding:14px 12px;color:var(--muted);font-size:13px}
+.cx-pal-foot{margin:0;padding:10px 18px;border-top:1px solid var(--rule);font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+@media (prefers-reduced-motion:reduce){.cx *{scroll-behavior:auto}}
 @media (max-width:860px){.cx{grid-template-columns:1fr}.cx-side{border-right:0;border-bottom:1px solid var(--rule)}
+  .cx[data-collapsed]{grid-template-columns:1fr}.cx[data-collapsed] .cx-side{display:none}
+  .nx-form{grid-template-columns:1fr}
   .cx-steps{grid-template-columns:1fr}.cx-steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
-</style>
+</style><link rel="stylesheet" href="/assets/console-desktop.css">
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body>
+<body data-fintech-refinement data-fintech-page="console">
 <header>
   <div class="shell nav">
     <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
     <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link" href="/products/">Products</a>
-      <a class="nav-link" href="/research/">Research</a>
       <a class="nav-link" href="/console/" aria-current="page">Console</a>
-      <a class="nav-link optional" href="/developers/">Developers</a>
-      <a class="nav-link optional" href="/#public"><span data-i18n="nav.tools">Free tools</span></a>
+      <a class="nav-link" href="/marketplace/">APIs</a>
       <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
-      <a class="nav-link optional wide" href="/about/">Company</a>
+      <a class="nav-link" href="/developers/">Developers</a>
+      <a class="nav-link" href="/docs/">Documentation</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/contact/">Support</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
         <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
       </button>
       <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
-      <a class="btn" href="/app/"><span data-i18n="nav.workspace">Open workspace</span></a>
+      <a class="btn" href="/console/"><span data-i18n="nav.console">Open Console</span></a>
     </nav>
   </div>
 </header>
 <main class="shell">
-<div class="page-head">
-  <p class="eyebrow">NOSHASHI API Console · XRPL Mainnet · read-only</p>
-  <h1>Ask the ledger a question. Get a plain answer.</h1>
-  <p>Every NOSHASHI API in one place, without writing code. Pick a question, enter a public address, and read the answer in plain
-     language. The exact JSON and the one-line command your engineers need are underneath. Nothing here can sign, move funds or
-     see a private key.</p>
-  <p class="pv-note">New here? <a href="/tutorials/#i4-api-console">Watch the console tutorial</a>.</p>
-  <ol class="cx-steps">
-    <li><b>1 · Pick a question</b>Grouped by what you are responsible for: your holdings, your token, markets, treasury, payments.</li>
-    <li><b>2 · Enter a public address</b>Or press “Use an example” to load a well-known public account.</li>
-    <li><b>3 · Read the answer</b>A verdict, the key facts, what it means, and a receipt you can keep.</li>
-  </ol>
-</div>
-<section>
+
+<section class="ledger-desktop" id="ledger-desktop" aria-label="NOSHASHI Ledger Desk" data-wallpaper="seal">
+  <div class="desk-system">
+    <button type="button" id="desk-home" aria-label="Show desktop"><img src="/favicon.svg" alt="" width="26" height="26"> <span>NOSHASHI <em>Ledger Desk</em></span></button>
+    <p class="cx-ledger" id="cx-ledger" data-state="connecting" aria-live="off">
+      <span>XRPL Mainnet</span><span>Validated <b id="cx-ledger-index">—</b></span><span id="cx-ledger-age">connecting…</span><span id="cx-ledger-src"></span>
+    </p>
+    <button type="button" id="cx-palette-open" aria-haspopup="dialog"><span>Launch</span> <kbd>⌘/Ctrl K</kbd></button>
+  </div>
+  <div class="desk-stage" id="desk-stage">
+    <div class="desk-wallpaper" aria-hidden="true"></div>
+    <div class="desk-welcome" id="desk-welcome">
+      <p class="desk-kicker">XRPL WORKSTATION</p>
+      <h1>Ledger <em>Desk</em></h1>
+      <p>Verify payments, review issuers, and inspect funded liquidity.</p>
+      <div class="desk-quick">
+        <button type="button" data-desk-tool="intent">Check a payment <span aria-hidden="true">↗</span></button>
+        <button type="button" data-desk-tool="authority">Review an issuer <span aria-hidden="true">↗</span></button>
+      </div>
+      <noscript><p>Enable JavaScript to open the desktop, or read the <a href="/developers/">API documentation</a>.</p></noscript>
+    </div>
+    <div class="desk-boot" id="desk-boot" role="status" hidden><img src="/favicon.svg" width="58" height="58" alt=""><p>Starting Ledger Desk…</p></div>
+    <section class="desk-window" id="desk-tools" data-desk-window="tools" aria-labelledby="desk-title-tools" tabindex="-1" hidden>
+    <header class="desk-titlebar">
+      <h2 id="desk-title-tools"><span aria-hidden="true">▦</span> API Tools</h2>
+      <div class="desk-window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize API Tools">−</button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize API Tools" aria-pressed="false">□</button>
+        <button type="button" data-window-action="close" aria-label="Close API Tools">×</button>
+      </div>
+    </header>
+    <div class="desk-window-body"><details class="ft-credentials"><summary>API credentials <span>Optional / paid fleet and issuer scans</span></summary>
   <div class="cx-keybar">
     <div><label class="cx-label" for="cx-key">Paid Rippling key (optional, only for fleet and issuer scans)</label>
       <input id="cx-key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_rip_…"></div>
@@ -124,19 +196,36 @@
   </div>
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
 
+</details>
+  <button class="desk-fold" type="button" id="cx-fold" aria-controls="cx-side" aria-expanded="true">Hide workspaces</button>
+  <div class="cx-space-strip"><nav id="cx-open-spaces" aria-label="Open instruments"></nav><button type="button" id="cx-close-space" aria-label="Close active instrument">Close</button></div>
   <div class="cx">
-    <nav class="cx-side" id="cx-nav" aria-label="Questions you can ask"></nav>
+    <div class="cx-side" id="cx-side">
+      <nav id="cx-nav" aria-label="Console workspaces"></nav>
+      <div class="cx-account" aria-label="Account">
+        <p class="cx-group" style="margin:0 0 4px">Account</p>
+        <a href="/marketplace/#plans">Plans and API keys</a>
+        <a href="/billing/">Billing</a>
+        <a href="/app/">Ledger Desk workspace</a>
+        <a href="/docs/api/">API reference</a>
+        <a href="/contact/?topic=support">Support</a>
+      </div>
+    </div>
     <div class="cx-main" id="cx-main">
+    <div id="cx-gui-panel">
       <p class="cx-label" id="cx-name">—</p>
       <h2 id="cx-q">Loading the console…</h2>
-      <p id="cx-explain"></p>
-      <p class="pv-note"><b>Who uses it:</b> <span id="cx-who"></span></p>
+      <details class="cx-instrument-about"><summary>About this instrument</summary><p id="cx-explain"></p>
+      <p class="pv-note"><b>Who uses it:</b> <span id="cx-who"></span></p></details>
       <p class="pv-note" id="cx-keynote" hidden>Needs a paid plan. <a href="/rippling/#plans">See the plans</a>.</p>
+      <div class="ft-investigation-input">
       <form class="cx-form" id="cx-form" novalidate>
         <div id="cx-fields" class="cx-form" style="margin:0"></div>
         <div class="cx-actions"><button class="btn" id="cx-run" type="submit">Run it</button>
           <button class="btn ghost" type="button" id="cx-example">Use an example</button></div>
       </form>
+      </div>
+      <div id="cx-custom" hidden></div>
       <p id="cx-status" role="status" class="pv-note" style="margin-top:10px"></p>
       <noscript><p class="pv-note">The console needs JavaScript. Every endpoint is also documented on <a href="/developers/">Developers</a>.</p></noscript>
 
@@ -147,22 +236,122 @@
           <dl class="cx-facts" id="cx-facts"></dl>
           <p class="cx-meaning" id="cx-meaning"></p>
           <p class="pv-note"><code id="cx-receipt"></code></p>
+          <p class="pv-note" id="cx-receipt-check" role="status"></p>
+          <div class="cx-result-actions"><button class="btn ghost" type="button" id="cx-explain-btn">Explain with NOSH-X</button>
+            <span class="pv-note" style="margin:0">An explanation, not part of the ledger reading.</span></div>
         </div>
         <details style="margin-top:16px"><summary>For your engineers: the command</summary>
           <pre class="cx-pre" id="cx-curl"></pre><button class="btn ghost" type="button" id="cx-copy">Copy command</button></details>
         <details style="margin-top:10px"><summary>The full answer (JSON)</summary><pre class="cx-pre" id="cx-json" tabindex="0"></pre></details>
       </div>
     </div>
+    </div>
   </div>
-  <p class="pv-note" style="margin-top:18px">Facts read from validated XRP Ledger state at the ledger index shown, not legal, compliance or investment
-     advice. Public tools are rate limited per visitor. Want this for your team, with your own wallets saved and checked on a schedule?
-     <a href="/contact/?topic=institutions">Talk to us</a>.</p>
+  <p class="desk-tool-footer pv-note"><span id="cx-active-space">Choose an instrument</span> · Read-only validated ledger data</p></div>
+  </section>
+<section class="desk-window" id="desk-terminal" data-desk-window="terminal" aria-labelledby="desk-title-terminal" tabindex="-1" hidden>
+    <header class="desk-titlebar">
+      <h2 id="desk-title-terminal"><span aria-hidden="true">&gt;_</span> Terminal</h2>
+      <div class="desk-window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize Terminal">−</button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize Terminal" aria-pressed="false">□</button>
+        <button type="button" data-window-action="close" aria-label="Close Terminal">×</button>
+      </div>
+    </header>
+    <div class="desk-window-body"><section id="cx-terminal-panel" class="cx-terminal">
+      <div class="cx-terminal-head"><span>NOSHASHI commands / read-only</span><button type="button" id="cx-terminal-help">Help</button></div>
+      <div id="cx-terminal-output" class="cx-terminal-output" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0"></div>
+      <form id="cx-terminal-form" class="cx-terminal-form"><label class="sr-only" for="cx-terminal-input">NOSHASHI command</label><span aria-hidden="true">noshashi &gt;</span><input id="cx-terminal-input" type="text" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help"><button type="submit">Enter</button></form>
+      <p class="cx-terminal-note">Supported NOSHASHI commands only. Public inputs; never enter a seed, private key or API credential.</p>
+    </section></div>
+  </section>
+<section class="desk-window" id="desk-assistant" data-desk-window="assistant" aria-labelledby="desk-title-assistant" tabindex="-1" hidden>
+    <header class="desk-titlebar">
+      <h2 id="desk-title-assistant"><span aria-hidden="true">✧</span> NOSH-X</h2>
+      <div class="desk-window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize NOSH-X">−</button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize NOSH-X" aria-pressed="false">□</button>
+        <button type="button" data-window-action="close" aria-label="Close NOSH-X">×</button>
+      </div>
+    </header>
+    <div class="desk-window-body"><div id="desk-chat" class="desk-app-content"></div></div>
+  </section>
+<section class="desk-window" id="desk-browser" data-desk-window="browser" aria-labelledby="desk-title-browser" tabindex="-1" hidden>
+    <header class="desk-titlebar">
+      <h2 id="desk-title-browser"><span aria-hidden="true">◎</span> Browser</h2>
+      <div class="desk-window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize Browser">−</button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize Browser" aria-pressed="false">□</button>
+        <button type="button" data-window-action="close" aria-label="Close Browser">×</button>
+      </div>
+    </header>
+    <div class="desk-window-body"><div class="desk-app-content">
+    <form id="desk-address-form" class="desk-address">
+      <label class="sr-only" for="desk-address">Page address</label>
+      <input id="desk-address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https:// or /docs/">
+      <button type="submit">Go</button>
+    </form>
+    <nav class="desk-bookmarks" aria-label="Bookmarks">
+      <button type="button" data-bookmark="/docs/">Docs</button>
+      <button type="button" data-bookmark="/docs/api/">API reference</button>
+      <button type="button" data-bookmark="/developers/">Developers</button>
+      <a id="desk-browser-external" target="_blank" rel="noopener noreferrer" hidden>Open full page ↗</a>
+    </nav>
+    <p id="desk-browser-status" role="status">Open NOSHASHI docs here. Other sites open in a new tab.</p>
+    <article id="desk-reader" aria-label="Documentation reader"></article>
+  </div></div>
+  </section>
+<section class="desk-window" id="desk-settings" data-desk-window="settings" aria-labelledby="desk-title-settings" tabindex="-1" hidden>
+    <header class="desk-titlebar">
+      <h2 id="desk-title-settings"><span aria-hidden="true">⚙</span> Settings</h2>
+      <div class="desk-window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize Settings">−</button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize Settings" aria-pressed="false">□</button>
+        <button type="button" data-window-action="close" aria-label="Close Settings">×</button>
+      </div>
+    </header>
+    <div class="desk-window-body"><div class="desk-app-content">
+    <h3>Wallpaper</h3>
+    <fieldset id="desk-wallpapers"><legend class="sr-only">Choose wallpaper</legend>
+      <label><input type="radio" name="desk-wallpaper" value="seal" checked> Ledger seal</label>
+      <label><input type="radio" name="desk-wallpaper" value="grid"> Ledger grid</label>
+      <label><input type="radio" name="desk-wallpaper" value="plain"> Solid</label>
+      <label id="desk-custom-option" hidden><input type="radio" name="desk-wallpaper" value="custom"> Your image</label>
+    </fieldset>
+    <label class="desk-file" for="desk-wallpaper-file">Choose an image <span>JPEG, PNG or WebP, up to 1 MB</span></label>
+    <input id="desk-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp">
+    <p class="pv-note">Wallpaper preferences are saved on this browser. Images stay on your device.</p>
+    <p id="desk-wallpaper-status" role="status"></p>
+  </div></div>
+  </section>
+  </div>
+  <nav class="desk-dock" aria-label="Desktop applications">
+    <button type="button" id="cx-mode-gui" data-desk-launch="tools" aria-controls="desk-tools" aria-expanded="false"><span aria-hidden="true">▦</span> API Tools</button>
+    <button type="button" id="cx-mode-terminal" data-desk-launch="terminal" aria-controls="desk-terminal" aria-expanded="false"><span aria-hidden="true">&gt;_</span> Terminal</button>
+    <button type="button" data-desk-launch="assistant" aria-controls="desk-assistant" aria-expanded="false"><span aria-hidden="true">✧</span> NOSH-X</button>
+    <button type="button" data-desk-launch="browser" aria-controls="desk-browser" aria-expanded="false"><span aria-hidden="true">◎</span> Browser</button>
+    <button type="button" data-desk-launch="settings" aria-controls="desk-settings" aria-expanded="false"><span aria-hidden="true">⚙</span> Settings</button>
+  </nav>
 </section>
+<details class="ft-console-intro"><summary>New to the Console? Start here</summary>
+  <ol class="cx-steps">
+    <li><b>1 · Choose a workspace</b>Before payment, after settlement, exceptions or audit.</li>
+    <li><b>2 · Enter a public address</b>Use your subject, or load the existing public example. No keys or signing.</li>
+    <li><b>3 · Inspect the evidence</b>Read the findings, source context, JSON and receipt.</li>
+  </ol>
+  <p class="pv-note"><a href="/tutorials/#i4-api-console">Watch the Console tutorial</a> · <a href="/beta/">Join beta evaluation</a>.</p>
+</details>
+<dialog class="cx-palette" id="cx-palette" aria-label="Command palette">
+  <label class="sr-only" for="cx-palette-q">Search workspaces and pages</label>
+  <input id="cx-palette-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search workspaces and pages…">
+  <ul id="cx-palette-list"></ul>
+  <p class="cx-pal-foot">↑ ↓ to move · Enter to open · Esc to close</p>
+</dialog>
 </main>
 <footer>
   <div class="shell foot">
     <nav class="foot-map" aria-label="Site map">
-      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/marketplace/">API Marketplace</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/stablecoins/">Stablecoin Desk API · RLUSD</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
       <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
       <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
       <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
@@ -179,6 +368,6 @@
 <script src="/assets/support.js" defer></script>
 <script src="/assets/garden-field.js" defer></script>
 <script src="/assets/inline/399cd11cd933868f64af.js"></script>
-<script src="/assets/upgrade.js"></script><script src="/assets/console.js"></script>
+<script src="/assets/upgrade.js"></script><script src="/assets/console-desktop.js"></script><script src="/assets/console.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { renderConsoleDesktop } from "./console-desktop.mjs";
 /*
  * The pages for three products added on 2026-11-18:
  *
@@ -892,27 +893,7 @@ async function buildConsole(write) {
   .nx-form{grid-template-columns:1fr}
   .cx-steps{grid-template-columns:1fr}.cx-steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
 </style>`;
-  const body = `<div class="page-head ft-console-head">
-  <div><p class="eyebrow">NOSHASHI Console / Read-only instruments</p>
-  <h1>Your <em>ledger workspace.</em></h1>
-  <p>Investigate payments, issuer controls and funded liquidity. Inspect the source, keep the evidence.</p></div>
-  <a class="ft-text-link" href="/docs/api/">API reference <span aria-hidden="true">↗</span></a>
-</div>
-<details class="ft-console-intro"><summary>New to the Console? Start here</summary>
-  <ol class="cx-steps">
-    <li><b>1 · Choose a workspace</b>Before payment, after settlement, exceptions or audit.</li>
-    <li><b>2 · Enter a public address</b>Use your subject, or load the existing public example. No keys or signing.</li>
-    <li><b>3 · Inspect the evidence</b>Read the findings, source context, JSON and receipt.</li>
-  </ol>
-  <p class="pv-note"><a href="/tutorials/#i4-api-console">Watch the Console tutorial</a> · <a href="/beta/">Join beta evaluation</a>.</p>
-</details>
-<section class="ft-console-workspace">
-<div class="cx-desktop" aria-label="NOSHASHI workstation">
-  <div class="cx-os-header"><div class="cx-os-brand"><strong>NOSHASHI</strong> <span>Read-only workstation</span></div>
-    <div class="cx-mode-tabs" role="tablist" aria-label="Workstation view"><button type="button" role="tab" id="cx-mode-gui" aria-selected="true" aria-controls="cx-gui-panel">GUI</button><button type="button" role="tab" id="cx-mode-terminal" aria-selected="false" aria-controls="cx-terminal-panel" tabindex="-1">Terminal</button></div>
-    <button type="button" id="cx-palette-open" class="cx-os-launch" aria-haspopup="dialog" aria-label="Launch an instrument"><span class="cx-launch-label">Launch</span><kbd>⌘K</kbd></button>
-  </div>
-<details class="ft-credentials"><summary>API credentials <span>Optional / paid fleet and issuer scans</span></summary>
+  const tools = `<details class="ft-credentials"><summary>API credentials <span>Optional / paid fleet and issuer scans</span></summary>
   <div class="cx-keybar">
     <div><label class="cx-label" for="cx-key">Paid Rippling key (optional, only for fleet and issuer scans)</label>
       <input id="cx-key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_rip_…"></div>
@@ -921,13 +902,7 @@ async function buildConsole(write) {
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
 
 </details>
-  <div class="cx-bar">
-    <p class="cx-ledger" id="cx-ledger" data-state="connecting" role="status" aria-live="off" style="margin:0">
-      <span>XRPL Mainnet</span><span>Validated ledger <b id="cx-ledger-index">—</b></span><span id="cx-ledger-age">connecting…</span><span id="cx-ledger-src"></span></p>
-    <div class="cx-bar-actions">
-      <button type="button" id="cx-fold" aria-controls="cx-side" aria-expanded="true">Hide workspaces</button>
-    </div>
-  </div>
+  <button class="desk-fold" type="button" id="cx-fold" aria-controls="cx-side" aria-expanded="true">Hide workspaces</button>
   <div class="cx-space-strip"><nav id="cx-open-spaces" aria-label="Open instruments"></nav><button type="button" id="cx-close-space" aria-label="Close active instrument">Close</button></div>
   <div class="cx">
     <div class="cx-side" id="cx-side">
@@ -942,7 +917,7 @@ async function buildConsole(write) {
       </div>
     </div>
     <div class="cx-main" id="cx-main">
-    <div id="cx-gui-panel" role="tabpanel" aria-labelledby="cx-mode-gui">
+    <div id="cx-gui-panel">
       <p class="cx-label" id="cx-name">—</p>
       <h2 id="cx-q">Loading the console…</h2>
       <details class="cx-instrument-about"><summary>About this instrument</summary><p id="cx-explain"></p>
@@ -954,11 +929,7 @@ async function buildConsole(write) {
         <div class="cx-actions"><button class="btn" id="cx-run" type="submit">Run it</button>
           <button class="btn ghost" type="button" id="cx-example">Use an example</button></div>
       </form>
-      <aside class="ft-reading-guide" aria-label="Investigation discipline"><p class="ft-overline">READ / REVIEW / RETAIN</p><dl>
-        <div><dt>01 / Subject</dt><dd>Public ledger addresses. Keep credentials out of investigation fields.</dd></div>
-        <div><dt>02 / Source</dt><dd>Inspect the report’s ledger context and coverage before relying on a finding.</dd></div>
-        <div><dt>03 / Evidence</dt><dd>A receipt checks record integrity. Public nodes remain trusted sources.</dd></div>
-      </dl></aside></div>
+      </div>
       <div id="cx-custom" hidden></div>
       <p id="cx-status" role="status" class="pv-note" style="margin-top:10px"></p>
       <noscript><p class="pv-note">The console needs JavaScript. Every endpoint is also documented on <a href="/developers/">Developers</a>.</p></noscript>
@@ -979,20 +950,25 @@ async function buildConsole(write) {
         <details style="margin-top:10px"><summary>The full answer (JSON)</summary><pre class="cx-pre" id="cx-json" tabindex="0"></pre></details>
       </div>
     </div>
-    <section id="cx-terminal-panel" class="cx-terminal" role="tabpanel" aria-labelledby="cx-mode-terminal" hidden>
+    </div>
+  </div>
+  <p class="desk-tool-footer pv-note"><span id="cx-active-space">Choose an instrument</span> · Read-only validated ledger data</p>`;
+  const terminal = `<section id="cx-terminal-panel" class="cx-terminal">
       <div class="cx-terminal-head"><span>NOSHASHI commands / read-only</span><button type="button" id="cx-terminal-help">Help</button></div>
       <div id="cx-terminal-output" class="cx-terminal-output" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0"></div>
       <form id="cx-terminal-form" class="cx-terminal-form"><label class="sr-only" for="cx-terminal-input">NOSHASHI command</label><span aria-hidden="true">noshashi &gt;</span><input id="cx-terminal-input" type="text" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help"><button type="submit">Enter</button></form>
       <p class="cx-terminal-note">Supported NOSHASHI commands only. Public inputs; never enter a seed, private key or API credential.</p>
-    </section>
-    </div>
-  </div>
-  <div class="cx-os-footer"><span id="cx-active-space">Choose an instrument</span><span>Browser session · No signing or fund movement</span></div>
-</div>
-  <p class="pv-note" style="margin-top:18px">Facts read from validated XRP Ledger state at the ledger index shown, not legal, compliance or investment
-     advice. Public tools are rate limited per visitor. Want this for your team, with your own wallets saved and checked on a schedule?
-     <a href="/contact/?topic=institutions">Talk to us</a>.</p>
-</section>
+    </section>`;
+  const body = `
+${renderConsoleDesktop(tools, terminal)}
+<details class="ft-console-intro"><summary>New to the Console? Start here</summary>
+  <ol class="cx-steps">
+    <li><b>1 · Choose a workspace</b>Before payment, after settlement, exceptions or audit.</li>
+    <li><b>2 · Enter a public address</b>Use your subject, or load the existing public example. No keys or signing.</li>
+    <li><b>3 · Inspect the evidence</b>Read the findings, source context, JSON and receipt.</li>
+  </ol>
+  <p class="pv-note"><a href="/tutorials/#i4-api-console">Watch the Console tutorial</a> · <a href="/beta/">Join beta evaluation</a>.</p>
+</details>
 <dialog class="cx-palette" id="cx-palette" aria-label="Command palette">
   <label class="sr-only" for="cx-palette-q">Search workspaces and pages</label>
   <input id="cx-palette-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search workspaces and pages…">
@@ -1004,9 +980,9 @@ async function buildConsole(write) {
     description: "Every NOSHASHI API in one visual console: rippling exposure, fleet and issuer scans, issuer controls and history, asset risk, real market depth, treasury control and delivered payment amounts. Plain-language answers, the JSON, and the command to reproduce it. Read-only.",
     path: "/console/",
     current: "console",
-    head: CSS + css,
+    head: CSS + css + `<link rel="stylesheet" href="/assets/console-desktop.css">`,
     body,
-    scripts: `<script src="/assets/upgrade.js"></script><script src="/assets/console.js"></script>`,
+    scripts: `<script src="/assets/upgrade.js"></script><script src="/assets/console-desktop.js"></script><script src="/assets/console.js"></script>`,
     structured: [breadcrumb("API Console", "/console/")],
   }));
 }

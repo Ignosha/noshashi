@@ -247,7 +247,12 @@
     return v;
   }
 
-  function select(id) {
+  function select(id, options = {}) {
+    if (id === "noshx") {
+      window.NoshashiDesktop.open("assistant");
+      if (options.updateHash !== false) history.replaceState(null, "", "#noshx");
+      return;
+    }
     if (current && !current.custom) workspaceState[current.id] = Object.assign(workspaceState[current.id] || {}, { inputs: values() });
     renderVersion++;
     lastAnswer = null;
@@ -271,13 +276,13 @@
     $("cx-form").hidden = !!current.custom;
     var custom = $("cx-custom"); custom.textContent = ""; custom.hidden = !current.custom;
     if (current.custom === "verify") renderVerify(custom);
-    if (current.custom === "noshx") renderNoshx(custom);
     say(current.custom ? "" : current.key && !keyValue() ? "This one needs a paid key (enter it above). Without one you'll see how to get it." : "Fill in the fields, or use the example, then run it.", "");
     if (openSpaces.indexOf(current.id) < 0) openSpaces.push(current.id);
     renderSpaces();
     var saved = workspaceState[current.id];
     if (saved && saved.result) show(saved.result.r, saved.result.body, saved.result.status);
-    try { history.replaceState(null, "", "#" + current.id); } catch (e) {}
+    if (options.openWindow !== false) window.NoshashiDesktop.open("tools");
+    if (options.updateHash !== false) history.replaceState(null, "", "#" + current.id);
   }
 
   function say(text, tone) { var s = $("cx-status"); s.textContent = text; s.setAttribute("data-tone", tone || ""); }
@@ -397,9 +402,7 @@
     var note = el("p", "nx-note", "NOSH-X explains and guides. Ledger facts come only from the workspaces, each with its own receipt. Do not paste keys or personal data.");
     root.appendChild(note); root.appendChild(log); root.appendChild(starters); root.appendChild(form);
     chat.forEach(function (m) { paint(m); });
-    if (pendingQuestion) { var q = pendingQuestion; pendingQuestion = null; ask(q); }
   }
-  var pendingQuestion = null;
   function paint(m) {
     var log = $("nx-log"); if (!log) return;
     var item = el("div", "nx-msg nx-" + m.role);
@@ -442,8 +445,9 @@
   }
   function explainLast() {
     if (!lastAnswer) return;
-    pendingQuestion = ("Explain this " + lastAnswer.tool + " result in plain terms and what to check next: " + lastAnswer.verdict + ". " + (lastAnswer.headline || "")).slice(0, 600);
-    select("noshx");
+    var question = ("Explain this " + lastAnswer.tool + " result in plain terms and what to check next: " + lastAnswer.verdict + ". " + (lastAnswer.headline || "")).slice(0, 600);
+    window.NoshashiDesktop.open("assistant");
+    ask(question);
   }
 
   /* ── Command palette (Ctrl/⌘ K) ───────────────────────────────────── */
@@ -456,7 +460,10 @@
     input.focus();
   }
   function paletteItems() {
-    return TOOLS.map(function (t) { return { label: t.q, hint: t.group + " · " + t.name, run: function () { select(t.id); $("cx-main").scrollIntoView({ block: "start" }); } }; })
+    var apps = Array.from(document.querySelectorAll("[data-desk-launch]")).map(function (b) {
+      return { label: b.textContent.trim(), hint: "Desktop application", run: function () { b.click(); } };
+    });
+    return apps.concat(TOOLS.map(function (t) { return { label: t.q, hint: t.group + " · " + t.name, run: function () { select(t.id); } }; }))
       .concat(DESTINATIONS.map(function (d) { return { label: d[0], hint: "Go to " + d[1], run: function () { location.href = d[1]; } }; }));
   }
   function filterPalette() {
@@ -491,7 +498,7 @@
     $("cx-ledger-age").textContent = age < 2 ? "just closed" : age + " s ago";
   }
   function connectLedger(i) {
-    if (i >= LEDGER_SERVERS.length) { $("cx-ledger").setAttribute("data-state", "offline"); $("cx-ledger-src").textContent = "no public server answered · no figure shown"; return; }
+    if (i >= LEDGER_SERVERS.length) { $("cx-ledger").setAttribute("data-state", "offline"); $("cx-ledger-age").textContent = "unavailable"; $("cx-ledger-src").textContent = "no public server answered"; return; }
     var url = LEDGER_SERVERS[i], ws;
     try { ws = new WebSocket(url); } catch (e) { connectLedger(i + 1); return; }
     ledgerSocket = ws; var opened = false;
@@ -552,15 +559,6 @@
     $("cx-close-space").disabled = openSpaces.length < 2;
   }
 
-  function setMode(terminal) {
-    $("cx-gui-panel").hidden = terminal; $("cx-terminal-panel").hidden = !terminal;
-    ["gui", "terminal"].forEach(function (mode) {
-      var active = (mode === "terminal") === terminal, b = $("cx-mode-" + mode);
-      b.setAttribute("aria-selected", String(active)); b.tabIndex = active ? 0 : -1;
-    });
-    if (terminal) $("cx-terminal-input").focus();
-  }
-
   function terminalLine(message) {
     var log = $("cx-terminal-output"); if (!log) return;
     log.appendChild(el("pre", "cx-terminal-line", message));
@@ -579,8 +577,8 @@
     else if (command === "tools") terminalLine(TOOLS.map(function (t) { return t.id + " — " + t.name; }).join("\n"));
     else if (command === "open") {
       if (!TOOLS.some(function (t) { return t.id === arg; })) { terminalLine("Unknown instrument. Use tools for supported IDs."); return; }
-      select(arg); terminalLine("Opened " + current.name + ".");
-    } else if (command === "gui") { setMode(false); $("cx-mode-gui").focus(); }
+      select(arg, { openWindow: false }); terminalLine("Opened " + (arg === "noshx" ? "NOSH-X" : current.name) + ".");
+    } else if (command === "gui") window.NoshashiDesktop.open("tools");
     else if (command === "clear") $("cx-terminal-output").textContent = "";
     else if (["fields", "set", "example", "run", "report"].indexOf(command) >= 0) {
       if (current.custom) { terminalLine("This instrument uses its graphical workspace. Enter gui."); return; }
@@ -601,17 +599,6 @@
   }
 
   function initWorkstation() {
-    if (!$("cx-terminal-form")) return;
-    ["gui", "terminal"].forEach(function (mode) {
-      var tab = $("cx-mode-" + mode);
-      tab.addEventListener("click", function () { setMode(mode === "terminal"); });
-      tab.addEventListener("keydown", function (e) {
-        if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) < 0) return;
-        e.preventDefault();
-        var next = e.key === "Home" ? "gui" : e.key === "End" ? "terminal" : mode === "gui" ? "terminal" : "gui";
-        setMode(next === "terminal"); $("cx-mode-" + next).focus();
-      });
-    });
     $("cx-terminal-form").addEventListener("submit", function (e) {
       e.preventDefault(); var input = $("cx-terminal-input"), raw = input.value; input.value = "";
       if (raw.trim()) terminalCommand(raw);
@@ -620,12 +607,19 @@
     $("cx-close-space").addEventListener("click", function () {
       if (openSpaces.length < 2) return;
       var closing = current.id;
-      select(openSpaces.filter(function (id) { return id !== closing; })[0]);
+      select(openSpaces.filter(function (id) { return id !== closing; })[0], { openWindow: false });
       openSpaces = openSpaces.filter(function (id) { return id !== closing; });
       delete workspaceState[closing]; renderSpaces();
       $("cx-open-spaces").querySelector('[aria-current="true"]').focus();
     });
     terminalLine("NOSHASHI / read-only workstation\nEnter help to explore supported commands. Never enter credentials.");
+    renderNoshx($("desk-chat"));
+    document.querySelectorAll("[data-desk-tool]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        select(button.dataset.deskTool);
+        $("cx-example").focus({ preventScroll: true });
+      });
+    });
   }
 
   function init() {
@@ -667,8 +661,14 @@
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
     initWorkstation();
-    select((location.hash || "").slice(1));
-    window.addEventListener("hashchange", function () { var id = (location.hash || "").slice(1); if (!current || id !== current.id) select(id); });
+    select("", { openWindow: false, updateHash: false });
+    function selectDeepLink() {
+      var id = location.hash.slice(1);
+      if (TOOLS.some(function (t) { return t.id === id; })) select(id, { updateHash: false });
+    }
+    selectDeepLink();
+    window.NoshashiDesktop.ready();
+    window.addEventListener("hashchange", selectDeepLink);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

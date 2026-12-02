@@ -83,6 +83,7 @@ try {
           await page.keyboard.press('Enter');
         }
         if (route === '/console/') {
+          await page.locator('#cx-mode-gui').click();
           const folded = width <= 860;
           assert.equal(await page.getAttribute('#cx-fold', 'aria-expanded'), String(!folded));
           assert.ok(await page.locator('#cx-form').evaluate(el => el.getBoundingClientRect().top) < 850, 'controls visible before 850px');
