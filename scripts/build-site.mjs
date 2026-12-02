@@ -1,3 +1,4 @@
+import { buildLinuxVm } from "./build-linux-vm.mjs";
 #!/usr/bin/env node
 import { renderReleaseRecord } from "../api/_lib/release-catalog.js";
 import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanGuide } from "../api/_lib/research-refinement.js";
@@ -1922,6 +1923,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/news/", "hourly", "0.9"],
     ...NEWSROOM_PAGES,
     ...TERMINAL_PAGES,
+    ["/console/linux/", "monthly", "0.7"],
     ...RLUSD_PAGES,
     ...STABLECOIN_PAGES,
     ...intelligencePages,
@@ -2031,6 +2033,7 @@ async function main() {
     log("WARNING: no release metadata — the download section will link to GitHub instead.");
   }
 
+  await buildLinuxVm();
   await buildHome({ news, market, feed, status, release });
   await buildNews({ news, market });
   await buildStatus({ feed, status });

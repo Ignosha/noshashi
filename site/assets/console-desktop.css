@@ -32,7 +32,7 @@ body[data-fintech-page="console"] main.shell {
   padding: 8px 14px;
   border-bottom: 1px solid var(--desk-rule);
 }
-.desk-system button, .desk-dock button, .desk-dock a, .desk-quick button, .desk-fold,
+.desk-system button, .desk-dock button, .desk-dock a, .desk-quick button, .desk-quick a, .desk-fold,
 .desk-window-controls button, .desk-address button, .desk-bookmarks button {
   background: transparent;
   color: inherit;
@@ -43,7 +43,7 @@ body[data-fintech-page="console"] main.shell {
   text-decoration: none;
   cursor: pointer;
 }
-.desk-system button:hover, .desk-dock button:hover, .desk-dock a:hover, .desk-quick button:hover, .desk-fold:hover,
+.desk-system button:hover, .desk-dock button:hover, .desk-dock a:hover, .desk-quick button:hover, .desk-quick a:hover, .desk-fold:hover,
 .desk-window-controls button:hover, .desk-address button:hover, .desk-bookmarks button:hover {
   border-color: var(--ink);
   background: var(--ft-wash, var(--panel));
@@ -93,7 +93,7 @@ body[data-fintech-page="console"] main.shell {
 .desk-welcome .desk-kicker { font: 11px var(--desk-mono); letter-spacing: .21em; margin-bottom: 18px; }
 [data-wallpaper="custom"] .desk-welcome { background: var(--ground); padding: 26px; }
 .desk-quick { display: flex; flex-wrap: wrap; gap: 8px; }
-.desk-quick button { background: var(--desk-panel); }
+.desk-quick button, .desk-quick a { background: var(--desk-panel); }
 .desk-quick button:first-child { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 .desk-boot { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; z-index: 9; background: var(--ground); font: 12px var(--desk-mono); pointer-events: none; }
 

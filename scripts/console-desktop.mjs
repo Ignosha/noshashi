@@ -69,6 +69,7 @@ export function renderConsoleDesktop(tools, terminal) {
       <div class="desk-quick">
         <button type="button" data-desk-tool="intent">Check a payment <span aria-hidden="true">↗</span></button>
         <button type="button" data-desk-tool="authority">Review an issuer <span aria-hidden="true">↗</span></button>
+        <a href="/console/linux/">Boot Linux VM <span aria-hidden="true">↗</span></a>
       </div>
       <noscript><p>Enable JavaScript to open the desktop, or read the <a href="/developers/">API documentation</a>.</p></noscript>
     </div>

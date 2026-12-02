@@ -451,7 +451,7 @@
   }
 
   /* ── Command palette (Ctrl/⌘ K) ───────────────────────────────────── */
-  var DESTINATIONS = [["API products", "/marketplace/"], ["Pricing", "/pricing/"], ["Documentation", "/docs/"], ["API reference", "/docs/api/"],
+  var DESTINATIONS = [["Boot Linux VM", "/console/linux/"], ["API products", "/marketplace/"], ["Pricing", "/pricing/"], ["Documentation", "/docs/"], ["API reference", "/docs/api/"],
     ["Ledger Desk workspace", "/app/"], ["Research", "/research/"], ["Support", "/contact/?topic=support"], ["Billing", "/billing/"]];
   function openPalette() {
     var dlg = $("cx-palette"); if (!dlg) return;
