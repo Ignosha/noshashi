@@ -1,5 +1,5 @@
-import { buildLinuxVm } from "./build-linux-vm.mjs";
 #!/usr/bin/env node
+import { buildLinuxVm } from "./build-linux-vm.mjs";
 import { renderReleaseRecord } from "../api/_lib/release-catalog.js";
 import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanGuide } from "../api/_lib/research-refinement.js";
 import { buildTerminal, TERMINAL_PAGES } from "./build-terminal.mjs";
