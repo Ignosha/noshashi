@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { evaluationPack } from "../build-settlement-evaluation.mjs";
@@ -46,11 +47,15 @@ function archive(entries) {
 }
 
 export async function buildNoshashiGuest(output) {
-  const [iso, cli, startup, pack] = await Promise.all([
+  const extensions = ["oniguruma.tcz", "jq.tcz", "ncursesw.tcz", "readline.tcz", "sqlite3.tcz", "sqlite3-bin.tcz"];
+  const [iso, cli, startup, pack, wallpaper, packages, emulator] = await Promise.all([
     readFile(new URL("tinycore.iso", output)),
     readFile(new URL("noshashi.sh", import.meta.url)),
     readFile(new URL("start-noshashi.sh", import.meta.url)),
     evaluationPack(),
+    readFile(new URL("../../site/assets/ledger-mark-512.png", import.meta.url)),
+    Promise.all(extensions.map(name => readFile(new URL(name, output)))),
+    readFile(new URL("v86.wasm", output)),
   ]);
   const base = pack.cases[0];
   const expected = { ...base.expectation, invoice_id: "NOSHASHI-LINUX-DEMO", expected_amount: "1000" };
@@ -71,14 +76,21 @@ export async function buildNoshashiGuest(output) {
     [dir, 0o40755, ""],
     ["etc/skel/.X.d", 0o40755, ""],
     ["etc/skel/.X.d/80-noshashi", 0o100755, startup],
+    ["opt/noshashi-apps", 0o40755, ""],
+    ...extensions.map((name, index) => ["opt/noshashi-apps/" + name, 0o100644, packages[index]]),
+    [dir + "/emblem.png", 0o100644, wallpaper],
     ["usr/local/bin/noshashi", 0o100755, cli],
     [dir + "/demo.txt", 0o100644, `\n  NOSHASHI / REPAYMENT CHECK\n  Synthetic example · no real payment\n\n  Due:       ${expected.expected_amount} units\n  Delivered: ${demo.delivered.value} units\n  Shortfall: 200 units\n  Result:    ${demo.status} / ${demo.findings.join(", ")}\n\n`],
     [dir + "/demo.json", 0o100644, JSON.stringify({ scenario: "Synthetic; no actual transaction or ledger read", demo }, null, 2) + "\n"],
     [dir + "/cases.txt", 0o100644, ["demo — synthetic repayment shortfall", ...pack.cases.map(c => c.id + " — " + c.title), "Use noshashi report CASE to inspect a case."].join("\n") + "\n"],
     ...pack.cases.map(c => [dir + "/" + c.id + ".json", 0o100644, JSON.stringify({ scenario: pack.label, source: pack.source, case: c }, null, 2) + "\n"]),
   ]);
+  const kernel = isoFile(iso, ["BOOT", "VMLINUZ.;1"]);
+  const initrd = Buffer.concat([isoFile(iso, ["BOOT", "CORE.GZ;1"]), gzipSync(overlay)]);
+  const revision = createHash("sha256").update(emulator).update(iso).update(initrd).digest("hex").slice(0, 20);
   await Promise.all([
-    writeFile(new URL("vmlinuz", output), isoFile(iso, ["BOOT", "VMLINUZ.;1"])),
-    writeFile(new URL("noshashi-initrd.gz", output), Buffer.concat([isoFile(iso, ["BOOT", "CORE.GZ;1"]), gzipSync(overlay)])),
+    writeFile(new URL("vmlinuz", output), kernel),
+    writeFile(new URL("noshashi-initrd.gz", output), initrd),
+    writeFile(new URL("guest-version.json", output), JSON.stringify({ revision })),
   ]);
 }

@@ -18,8 +18,24 @@
 <main>
   <div class="vm-heading">
     <h1>NOSHASHI <em>Linux</em></h1>
-    <p>Boot the NOSHASHI guest on this device. It opens a Linux desktop with the Ledger Desk terminal ready to use.</p>
+    <p>Boot the NOSHASHI guest on this device. It opens a Linux desktop with the Ledger Desk terminal, SQLite, jq and a text editor.</p>
   </div>
+  <details class="vm-sessions">
+    <summary>Saved sessions</summary>
+    <p class="vm-note">Save an open desktop and its files in this browser. Return on the same device and browser profile to resume. Clearing browser data removes these saves.</p>
+    <div class="vm-session-row">
+      <label for="vm-session-name">Session name</label>
+      <input id="vm-session-name" maxlength="64" placeholder="e.g. XRPL lab">
+      <button id="vm-save" type="button" disabled>Save session</button>
+    </div>
+    <div class="vm-session-row">
+      <label for="vm-session-list">Saved session</label>
+      <select id="vm-session-list" disabled><option value="">Choose a session</option></select>
+      <button id="vm-resume" type="button" disabled>Resume</button>
+      <button id="vm-delete" type="button" disabled>Delete</button>
+    </div>
+    <p class="vm-note" id="vm-session-status" role="status"></p>
+  </details>
   <section class="vm-workspace" id="vm-workspace" aria-label="Virtual machine">
     <div class="vm-toolbar">
       <button id="vm-start" type="button">Boot Linux</button>
@@ -32,7 +48,7 @@
     <div class="vm-stage" id="vm-stage">
       <div class="vm-intro" id="vm-intro">
         <img src="/favicon.svg" width="112" height="112" alt="">
-        <p>About 36 MB on first boot. A keyboard and mouse work best.</p>
+        <p>About 37 MB on first boot. A keyboard and mouse work best.</p>
         <noscript>JavaScript is required to run the virtual machine.</noscript>
       </div>
       <div id="vm-screen" tabindex="0" aria-label="Linux guest display" hidden>
@@ -40,7 +56,7 @@
         <canvas></canvas>
       </div>
     </div>
-    <p class="vm-note">Click the display to type. Enter <code>noshashi demo</code> in the startup terminal to review a repayment shortfall. The Linux session is offline. Reset and Shut down discard its files.</p>
+    <p class="vm-note">Click the display to type. Enter <code>noshashi demo</code> in the startup terminal to review a repayment shortfall. The guest runs offline. Save a session before resetting or closing this page.</p>
   </section>
   <nav class="vm-links" aria-label="NOSHASHI apps outside the Linux guest">
     <a href="/app/" target="_blank" rel="noopener">Ledger Desk ↗</a>
@@ -48,7 +64,7 @@
     <a href="/console/#intent" target="_blank" rel="noopener">Payment check ↗</a>
     <a href="/docs/api/" target="_blank" rel="noopener">API reference ↗</a>
   </nav>
-  <p class="vm-note">The NOSHASHI guest is based on <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/">Tiny Core Linux 11</a> and runs in <a href="https://github.com/copy/v86">v86</a>. <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/src/">Linux guest source</a> · <a href="https://github.com/copy/v86/tree/3d290f2/bios">Firmware sources</a>.</p>
+  <p class="vm-note">The NOSHASHI guest is based on <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/">Tiny Core Linux 11</a> and runs in <a href="https://github.com/copy/v86">v86</a>. <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/release/src/">Linux guest source</a> · <a href="https://github.com/copy/v86/tree/3d290f2/bios">Firmware sources</a> · <a href="https://distro.ibiblio.org/tinycorelinux/11.x/x86/tcz/src/">Guest tool sources</a>.</p>
 </main>
 </body>
 </html>

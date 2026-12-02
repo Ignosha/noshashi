@@ -27,3 +27,12 @@ h1{font:400 clamp(40px,7vw,80px)/1 "Instrument Serif",Georgia,serif;margin:0}
 #vm-screen canvas{image-rendering:pixelated}
 .vm-links{display:flex;gap:16px;flex-wrap:wrap;padding:20px 0 4px;font:12px var(--mono)}
 @media(max-width:640px){.vm-stage{min-height:280px}.vm-heading{margin-top:24px}}
+
+.vm-sessions{margin-bottom:14px;border:1px solid var(--rule);padding:12px;background:var(--surface)}
+.vm-sessions summary{cursor:pointer;font:13px/1.5 var(--mono)}
+.vm-session-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.vm-session-row label{width:110px;font:12px var(--mono)}
+.vm-session-row :is(input,select,button){min-height:38px;padding:6px 10px;color:var(--ink);background:var(--ground);border:1px solid var(--rule);font:inherit}
+.vm-session-row :is(input,select){width:min(240px,100%);font-size:14px}
+.vm-session-row button{font:12px var(--mono);cursor:pointer}
+.vm-session-row button:disabled{opacity:.48;cursor:default}

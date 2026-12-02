@@ -22,10 +22,17 @@ case "${1:-help}" in
       *) printf 'Choose a case with noshashi cases.\n' >&2; exit 2 ;;
     esac
     ;;
+  tools)
+    for tool in sqlite3 jq vi; do
+      if command -v "$tool" >/dev/null; then printf "%s — ready\n" "$tool";
+      else printf "%s — unavailable\n" "$tool"; fi
+    done
+    ;;
   help|--help|-h)
     printf '%s\n' 'noshashi demo          Run the synthetic repayment example' \
       'noshashi cases         List bundled evaluation cases' \
       'noshashi report CASE   Print a bundled report as JSON' \
+      'noshashi tools         Check installed Linux tools' \
       'Live API documentation: https://www.noshashi.app/docs/api/'
     ;;
   *) printf 'Unknown command. Run noshashi help.\n' >&2; exit 2 ;;
