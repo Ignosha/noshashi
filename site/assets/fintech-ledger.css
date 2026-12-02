@@ -46,6 +46,24 @@ body[data-fintech-page="home"] .lx-hero::before,body[data-fintech-page="home"] .
 body[data-fintech-page="home"] .lx-hero::before{width:min(1000px,110%);height:clamp(340px,58vw,560px);background:radial-gradient(ellipse at 50% 50%,transparent 39%,var(--ft-halo) 59%,transparent 74%);filter:blur(16px)}
 body[data-fintech-page="home"] .lx-hero::after{width:min(820px,94%);height:clamp(280px,48vw,460px);left:47%;top:52%;background:radial-gradient(ellipse at 50% 50%,var(--ft-shadow) 26%,transparent 68%);filter:blur(20px)}
 html[data-theme="light"] body[data-fintech-page="home"] .lx-hero{--ft-halo:rgba(65,65,75,.12);--ft-shadow:rgba(255,255,255,.9)}
+/* Cache the soft surfaces and move only transforms/opacity while hovered.
+   Pausing retains the current shape, so leaving/re-entering never snaps. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  body[data-fintech-page="home"] .lx-hero::before{animation:ft-halo-wave 12s ease-in-out infinite;animation-play-state:paused}
+  body[data-fintech-page="home"] .lx-hero::after{animation:ft-shadow-wave 16s ease-in-out infinite;animation-play-state:paused}
+  body[data-fintech-page="home"] .lx-hero:hover::before,body[data-fintech-page="home"] .lx-hero:hover::after{animation-play-state:running;will-change:transform,opacity}
+}
+@keyframes ft-halo-wave{
+  0%,100%{transform:translate(-50%,-50%) rotate(-22deg) scale(1,1) skewX(0)}
+  25%{transform:translate(-48%,-52%) rotate(-17deg) scale(1.035,.96) skewX(2deg)}
+  50%{transform:translate(-51%,-49%) rotate(-24deg) scale(.98,1.045) skewX(-2deg)}
+  75%{transform:translate(-52%,-51%) rotate(-27deg) scale(1.025,.98) skewX(1deg)}
+}
+@keyframes ft-shadow-wave{
+  0%,100%{transform:translate(-50%,-50%) rotate(-22deg) scale(1,1);opacity:1}
+  35%{transform:translate(-52%,-48%) rotate(-28deg) scale(1.045,.96);opacity:.9}
+  70%{transform:translate(-48%,-51%) rotate(-18deg) scale(.98,1.04);opacity:.96}
+}
 body[data-fintech-page="home"] .rh-title-text{min-width:0;position:relative;z-index:1;width:100%;max-width:1000px;margin:0 auto}
 body[data-fintech-page="home"] .rh-title-k{justify-content:center}
 body[data-fintech-page="home"] .lx-headline{font:500 clamp(44px,5.7vw,82px)/1.06 Inter,sans-serif;letter-spacing:-.055em;max-width:none;margin:24px auto 18px}
