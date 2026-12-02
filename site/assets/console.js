@@ -521,6 +521,7 @@
     var headers = { Accept: "application/json" };
     if (current.key && keyValue()) headers.Authorization = "Bearer " + keyValue();
     var init = { method: r.method || "GET", headers: headers };
+    if (headers.Authorization) init.redirect = "error";
     if (r.body) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify(r.body); }
     $("cx-run").disabled = true;
     say("Reading validated XRP Ledger state…", "");
@@ -628,6 +629,98 @@
     terminalLine("NOSHASHI / read-only workstation\nEnter help to explore supported commands. Never enter credentials.");
   }
 
+  function setupBilling() {
+    var endpoint = "/api/create-checkout-session";
+    var buy = $("cx-buy"), claim = $("cx-claim"), status = $("cx-billing-status");
+    var plan = $("cx-plan"), key = $("cx-key"), sandbox = false, session;
+    var storageKey = "nsh-cx-rippling-checkout";
+    var params = new URLSearchParams(location.search);
+    var returned = params.get("checkout") === "submitted" &&
+      new URLSearchParams(location.hash.slice(1)).get("claim");
+    try {
+      if (returned) sessionStorage.setItem(storageKey, returned);
+      session = returned || sessionStorage.getItem(storageKey);
+    } catch (e) { session = returned; }
+    if (returned) history.replaceState(null, "", location.pathname + "#rippling-batch");
+    claim.hidden = !session;
+
+    async function post(body) {
+      var response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        cache: "no-store",
+        redirect: "error",
+        body: JSON.stringify(body),
+      });
+      var result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Checkout is unavailable.");
+      return result;
+    }
+
+    claim.addEventListener("click", async function () {
+      claim.disabled = true;
+      status.textContent = "Verifying payment…";
+      try {
+        var result = await post({ product: "rippling-key-claim", sessionId: session });
+        if (typeof result.key !== "string" || !result.key.startsWith("nsh_rip_sub_")) {
+          throw new Error("A Rippling API key could not be confirmed.");
+        }
+        key.value = result.key;
+        key.dispatchEvent(new Event("input"));
+        claim.hidden = true;
+        session = null;
+        try { sessionStorage.removeItem(storageKey); } catch (e) {}
+        status.textContent = "Payment confirmed. Your Rippling key is connected in this tab. Save it securely if you need it later.";
+        select("rippling-batch");
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        claim.disabled = false;
+      }
+    });
+
+    $("cx-copy-key").addEventListener("click", async function () {
+      if (!keyValue()) { status.textContent = "Enter or claim an API key first."; return; }
+      try {
+        await navigator.clipboard.writeText(keyValue());
+        status.textContent = "API key copied. Store it securely.";
+      } catch (e) {
+        status.textContent = "Clipboard access is unavailable.";
+      }
+    });
+
+    buy.addEventListener("click", async function () {
+      buy.disabled = true;
+      status.textContent = "Opening Stripe checkout…";
+      try {
+        var result = await post({ product: "rippling-api", plan: plan.value, from: "console", sandbox: sandbox });
+        var url = new URL(result.url);
+        if (url.origin !== "https://checkout.stripe.com") throw new Error("Unexpected checkout address.");
+        location.assign(url.href);
+      } catch (error) {
+        status.textContent = error.message;
+        buy.disabled = false;
+      }
+    });
+
+    fetch(endpoint + "?product=rippling-api&from=console", { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : {}; })
+      .then(function (mode) {
+        sandbox = mode.sandboxCheckout === true;
+        if (sandbox) buy.textContent = "Open Stripe test checkout";
+        if ((sandbox || mode.cardCheckout === true) && Array.isArray(mode.plans) && mode.plans.length) {
+          mode.plans.forEach(function (item) {
+            var option = el("option", null, item.label + " · $" + num(item.monthlyUsd) + "/month · " +
+              (item.issuerScans ? "Fleet and issuer scans" : "Fleet scans"));
+            option.value = item.id;
+            plan.appendChild(option);
+          });
+          $("cx-plan-label").hidden = plan.hidden = buy.hidden = false;
+        }
+      })
+      .catch(function () { /* The invoice link remains available. */ });
+  }
+
   function init() {
     var nav = $("cx-nav"), group = null;
     TOOLS.forEach(function (t) {
@@ -644,7 +737,7 @@
     var key = $("cx-key");
     try { key.value = sessionStorage.getItem("nsh-rip-key") || ""; } catch (e) {}
     key.addEventListener("input", function () { try { sessionStorage.setItem("nsh-rip-key", keyValue()); } catch (e) {} });
-    $("cx-forget").addEventListener("click", function () { key.value = ""; try { sessionStorage.removeItem("nsh-rip-key"); } catch (e) {} say("Key removed from this tab.", ""); });
+    $("cx-forget").addEventListener("click", function () { key.value = ""; try { sessionStorage.removeItem("nsh-rip-key"); } catch (e) {} $("cx-billing-status").textContent = "Key removed from this tab."; });
     $("cx-explain-btn").addEventListener("click", explainLast);
     // Collapsible sidebar, remembered per browser.
     var app = document.querySelector(".cx"), fold = $("cx-fold");
@@ -666,6 +759,7 @@
     // Live ledger.
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
+    setupBilling();
     initWorkstation();
     select((location.hash || "").slice(1));
     window.addEventListener("hashchange", function () { var id = (location.hash || "").slice(1); if (!current || id !== current.id) select(id); });

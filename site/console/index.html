@@ -118,11 +118,21 @@
 </div>
 <section>
   <div class="cx-keybar">
-    <div><label class="cx-label" for="cx-key">Paid Rippling key (optional, only for fleet and issuer scans)</label>
+    <div><label class="cx-label" for="cx-key">Already have a Rippling API key?</label>
       <input id="cx-key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_rip_…"></div>
     <button class="btn ghost" type="button" id="cx-forget">Forget key</button>
+    <button class="btn ghost" type="button" id="cx-copy-key">Copy key</button>
   </div>
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
+
+  <div class="cx-actions">
+    <a class="btn ghost" href="/rippling/#plans">See Rippling plans or request an invoice</a>
+    <label for="cx-plan" id="cx-plan-label" hidden>Checkout plan</label>
+    <select id="cx-plan" hidden></select>
+    <button class="btn" type="button" id="cx-buy" hidden>Open Stripe checkout</button>
+    <button class="btn" type="button" id="cx-claim" hidden>Verify payment and connect key</button>
+  </div>
+  <p class="pv-note" id="cx-billing-status" role="status"></p>
 
   <div class="cx">
     <nav class="cx-side" id="cx-nav" aria-label="Questions you can ask"></nav>
