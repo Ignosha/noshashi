@@ -18,7 +18,7 @@ const catalog = [
   { name: "Rippling Exposure", group: "Wallets · single account", description: "Check one wallet for balances linked through trust lines with rippling enabled.", endpoint: "GET /api/v1/rippling", tool: "rippling" },
   { name: "Rippling Fleet", group: "Custody · paid API", description: "Check multiple wallets in one request. Starter covers up to 25 wallets per scan.", endpoint: "POST /api/v1/rippling/batch", href: "#plans", action: "Compare paid plans" },
   { name: "Issuer State", group: "Issuers · ledger evidence", description: "Read an issuer’s AccountRoot and signer list from a validated ledger.", endpoint: "GET /api/issuer-state", tool: "issuer-state" },
-  { name: "Payment Review", group: "Payments · reconciliation", description: "Compare an actual payment with the amount, asset and recipient your team expected.", endpoint: "POST /api/settlement-check", href: "/settlement-desk/", action: "Open settlement check" },
+  { name: "Payment Review", group: "Payments · reconciliation", description: "Compare an actual payment with the recipient, tag, sender, asset and amount your team expected. Queue several in the settlement desk, or check one in the Console.", endpoint: "POST /api/settlement-check", href: "/settlement-desk/", action: "Open settlement check" },
   { name: "Stablecoin Controls", group: "Stablecoins · issuer powers", description: "See whether the RLUSD or USDC issuer can claw back or freeze, and how many signer keys must agree to act.", endpoint: "GET /api/v1/stablecoin/controls", tool: "stablecoin-controls" },
   { name: "Stablecoin Exit Depth", group: "Stablecoins · liquidity", description: "How much RLUSD or USDC the AMM pool and order book can absorb within 0.5%, 1%, 2% and 5% of the reference price.", endpoint: "GET /api/v1/stablecoin/depth", tool: "stablecoin-depth" },
   { name: "Stablecoin Supply Log", group: "Stablecoins · mint and burn", description: "Net change in XRPL supply over 1, 7 and 30 days, read from the issuer's obligations at past ledgers.", endpoint: "GET /api/v1/stablecoin/supply-log", tool: "stablecoin-supply-log" },
@@ -57,7 +57,7 @@ export const FAMILIES = [
     endpoints: [
       ["GET /api/v1/destination-preflight", "Destination tag, deposit authorization and XRP preference, before you send", free, { tool: "destination-preflight" }],
       ["GET /api/v1/payment-receipt", "What a transaction delivered to its destination, with an evidence digest", free, { tool: "payment-receipt" }],
-      ["POST /api/settlement-check", "An actual payment against the amount, asset and recipient you expected", free, { href: "/settlement-desk/" }],
+      ["POST /api/settlement-check", "An actual payment against the recipient, tag, sender, asset and amount you expected, field by field", free, { href: "/console/#intent" }],
       ["GET /api/delivered", "Delivered amounts across an account's recent payments, partial payments flagged", free, { href: "/console/#delivered" }],
       ["GET /api/v1/ticket-capacity", "Whether a planned batch has enough unused Tickets", free, { tool: "ticket-capacity" }],
     ],

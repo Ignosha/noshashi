@@ -1,7 +1,19 @@
-import { createHash } from 'node:crypto';
 import { rippleRpcWithSource } from '../authority.js';
 import { clientKey, take } from '../rate-limit.js';
-import { evaluateSettlement, validateExpectation, HASH } from '../settlement-exceptions.js';
+import { receiptFor } from '../asset-risk-receipt.js';
+import { evaluateSettlement, unresolvedSettlement, validateExpectation, HASH } from '../settlement-exceptions.js';
+
+export const SCHEMA = 'noshashi.settlement-check.v2';
+export const LIMITATION = 'A ledger match does not establish business authorization, legal settlement, compliance or independent consensus verification. The expectation is the caller\'s own assertion; only the observed fields come from the ledger, read from one public node. Receipt is a hash, not a digital signature.';
+// The same canonical form as every other NOSHASHI receipt (and the Console's
+// Receipt check): sorted-key JSON of the whole response, receipt removed.
+const RECEIPT_METHOD = 'SHA-256 of canonical JSON (keys sorted, undefined dropped) of this response without the receipt field';
+
+async function respond(res, report) {
+  const body = { schema: SCHEMA, ...report, limitation: LIMITATION };
+  return res.status(200).json({ ...body, receipt: { algorithm: 'SHA-256', method: RECEIPT_METHOD, digest: await receiptFor(body) } });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -16,13 +28,19 @@ export default async function handler(req, res) {
     if (!input || typeof input.transaction_hash !== 'string' || !HASH.test(input.transaction_hash)) throw new Error('A 64-character transaction hash is required');
     input = { transaction_hash: input.transaction_hash.toUpperCase(), expectation: validateExpectation(input.expectation) };
   } catch (error) { return res.status(400).json({ error: error.message || 'Invalid request' }); }
+  const context = () => ({ network: 'XRPL Mainnet', observed_at: new Date().toISOString() });
+  let read;
   try {
     // Only the public hash goes to the node, never invoice fields.
-    const { result, endpoint } = await rippleRpcWithSource('tx', { transaction: input.transaction_hash, binary: false }, 4000);
-    const report = { ...evaluateSettlement(input.expectation, result, input.transaction_hash), network: 'XRPL Mainnet', observed_at: new Date().toISOString(), source: endpoint, evidence: result };
-    const digest = createHash('sha256').update(JSON.stringify(report)).digest('hex');
-    return res.status(200).json({ ...report, receipt: { algorithm: 'SHA-256', encoding: 'UTF-8 JSON.stringify(report without receipt or limitation)', digest }, limitation: 'A ledger match does not establish business authorization, legal settlement, compliance or independent consensus verification. Receipt is a hash, not a digital signature.' });
-  } catch {
+    read = await rippleRpcWithSource('tx', { transaction: input.transaction_hash, binary: false }, 4000);
+  } catch (error) {
+    // A node without the hash is missing evidence, not a failed payment:
+    // public nodes keep limited history. Record it as UNRESOLVED.
+    if (error?.code === 'txnNotFound') return respond(res, { ...unresolvedSettlement(input.expectation, input.transaction_hash, 'TRANSACTION_NOT_FOUND_ON_QUERIED_NODE'), ...context(), source: null, evidence: null });
     return res.status(503).json({ status: 'UNRESOLVED', error: 'Ledger evidence unavailable. No payment match established; retry later.' });
   }
+  let report;
+  try { report = evaluateSettlement(input.expectation, read.result, input.transaction_hash); }
+  catch { return res.status(503).json({ status: 'UNRESOLVED', error: 'Ledger evidence could not be evaluated. No payment match established.' }); }
+  return respond(res, { ...report, ...context(), source: read.endpoint, evidence: read.result });
 }

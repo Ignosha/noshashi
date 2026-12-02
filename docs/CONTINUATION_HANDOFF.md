@@ -1,6 +1,59 @@
 # NOSHASHI continuation handoff
 
-Updated 2026-12-02. This document is for the next coding session, including a different assistant if usage runs out. Inspect the actual checkout and PR before acting; this is a continuation checkpoint; local verification is recorded below and remote CI must be checked on the final head.
+Updated 2026-12-02 (after PR #245 merged as `1b1d0dc`). This document is for the next coding session, including a different assistant if usage runs out. Inspect the actual checkout and PRs before acting. Status lines below are dated; treat them as history, not authorization.
+
+## Latest task: payment intent check (draft PR on `claude/feature-pricing-recommendation-dp8xke`)
+
+Scope and evidence are in [docs/PAYMENT_INTENT_CHECK.md](PAYMENT_INTENT_CHECK.md).
+
+**What it does.** `POST /api/settlement-check` already compared a payment intent with ledger evidence. It now returns `noshashi.settlement-check.v2`, with:
+- separate caller assertions (`expectation`) and ledger facts (`observed`);
+- a per-field `checks` table (destination, tag, sender, asset, amount);
+- an optional expected sender (`SOURCE_MISMATCH`);
+- the ledger close time;
+- `UNRESOLVED` (insufficient data) when the queried node lacks the transaction;
+- a canonical receipt over the whole response.
+
+**The bug it fixes.** The Console's Receipt check used to report genuine settlement-check answers as altered. It now verifies them.
+
+**Where it appears.** The Console has a new **Payment intent check** workspace (`/console/#intent`, After payment). Its example uses a real mainnet payment: ledger 108,700,562, 90.64648 XRP.
+
+**What is unchanged.** No new endpoint, rate limit, auth, billing or database change. A v1 request without `source` gets the same status and findings.
+
+**Verified 2026-12-02:**
+- vitest 2,096 passed (4 skipped);
+- `site:build`;
+- continuity;
+- console-workstation;
+- fintech-refinement (90 checks);
+- hero-motion;
+- `tsc`, `check:noshx-web` and `check:academy-web`;
+- a live mainnet run through the Console GUI and Terminal (MATCHED, and an UNDERPAYMENT exception), with the receipt verified in the browser and a tampered copy rejected;
+- iPhone 13 width with no overflow.
+
+No fresh axe scan was run: the helper is not in this environment.
+
+**Owner decisions pending.** Review and merge this PR (needs a fresh "merge"). Policy Decision API PR #244 is still a draft, separate and unmerged. Do not copy it.
+
+### Next task (one PR)
+
+Bring the remaining non-canonical receipts onto the shared canonical form:
+- `api/_lib/routes/rippling.js` and `api/_lib/routes/rippling-pro.js` hash `JSON.stringify(report)` without the limitation;
+- `api/_lib/routes/terminal.js` (`sha256`) does the same.
+
+The Console's Receipt check therefore cannot verify them. For each:
+1. Version the receipt.
+2. Use `receiptFor()` from `api/_lib/asset-risk-receipt.js`.
+3. Keep the old digest's documented meaning for receipts already issued.
+4. Add a test that recomputes with the same canonical function the Console uses.
+
+Check paid-key behaviour and rate limits are untouched.
+
+After that, see the "Cross-network expansion" section of `docs/PAYMENT_INTENT_CHECK.md`. Choose a second network only once an evaluator confirms a concrete workflow.
+
+---
+
+## Previous checkpoint (PR #245, merged 2026-12-02)
 
 ## Start here
 
