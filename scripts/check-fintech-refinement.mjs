@@ -25,8 +25,8 @@ try {
         if (route === '/') {
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
-          await page.locator('.ft-ripple-asset').evaluate(el => el.decode());
-          assert.equal(await page.locator('.ft-ripple-asset').evaluate(el => el.naturalWidth), 1400, 'original ripple asset loads');
+          assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
+          assert.equal(await page.locator('.lx-hero a[href="#explore"]').evaluate(el => getComputedStyle(el).borderRadius), '999px', 'Explore is pill-shaped');
           assert.equal(await page.evaluate(() => {
             const hero = document.querySelector('.lx-hero');
             return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
