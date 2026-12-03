@@ -1,6 +1,7 @@
 // Browser-only presentation checks. Never submits an API check or paid action.
 // Start the built preview first; optionally set CHROMIUM_PATH and PREVIEW_BASE.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base = process.env.PREVIEW_BASE || 'http://127.0.0.1:4330';
@@ -67,9 +68,31 @@ try {
           }
           await depositCta.click();
           assert.equal(new URL(page.url()).pathname, '/continuity/');
-          await page.getByRole('button', { name: 'Run checks' }).click();
-          assert.notEqual(await page.locator('#result').innerText(), 'Ready to rehearse.');
-          assert.equal(await page.getByRole('button', { name: 'Export evidence' }).isEnabled(), true);
+          const advanced = page.locator('.ct-advanced');
+          assert.equal(await advanced.evaluate(el => el.open), false);
+          assert.equal(await page.locator('#ct-sample-result').isVisible(), false);
+          const ledgerSockets = [];
+          page.on('websocket', socket => ledgerSockets.push(socket.url()));
+          await page.getByRole('button', { name: 'Run sample deposit check' }).click();
+          assert.equal(await page.locator('#ct-sample-status').innerText(), 'Mismatch: duplicate credit.');
+          assert.equal(await page.locator('#ct-sample-delivered').innerText(), '25 EUR');
+          assert.equal(await page.locator('#ct-sample-credited').innerText(), '50 EUR across 2 credits');
+          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+25 EUR');
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+          const evidencePromise = page.waitForEvent('download');
+          await page.getByRole('button', { name: 'Export sample evidence' }).click();
+          const evidence = await evidencePromise;
+          assert.equal(evidence.suggestedFilename(), 'continuity-sample-evidence.json');
+          const exported = JSON.parse(await readFile(await evidence.path(), 'utf8'));
+          assert.equal(exported.simulated, true);
+          assert.equal(exported.verdict, 'FAIL');
+          assert.equal(exported.comparison.difference, '+25 EUR');
+          assert.deepEqual(ledgerSockets, [], 'sample does not open a ledger connection');
+          await advanced.locator('summary').click();
+          await page.getByRole('button', { name: 'Try corrected sample' }).click();
+          assert.equal(JSON.parse(await page.locator('#result').innerText()).verdict, 'PASS');
+          assert.equal(await page.getByRole('button', { name: 'Export evidence', exact: true }).isEnabled(), true);
+          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+25 EUR', 'advanced inputs do not change the sample');
         }
         if (route === '/research/') {
           assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
