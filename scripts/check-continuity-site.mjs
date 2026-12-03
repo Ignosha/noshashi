@@ -11,8 +11,11 @@ const download = "/downloads/noshashi-continuity-browser.zip";
 for (const page of [template, html]) {
   assert.match(page, /class="rh-title lx-hero"/);
   assert.match(page, /class="lx-headline rf-headline"/);
-  // The hero states the platform; Continuity stays the featured workflow
-  // directly beneath it, with its demo, download and guide.
+  // Reconciliation is the primary action without changing the Ledger Desk hero.
+  assert.match(page, /<h1 class="lx-headline rf-headline">Reconcile XRP Ledger<br><em>payments\.<\/em><\/h1>/);
+  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
+  assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
+  // Keep the separate Continuity demo, download and guide.
   assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);
   assert.match(page, /href="\/continuity-v2\/"/);
   assert.match(page, /href="\/design-partners\/#partner-form"/);
