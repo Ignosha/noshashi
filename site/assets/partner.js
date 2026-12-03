@@ -1,5 +1,5 @@
 /*
- * The design-partner form. Sends through /api/contact as an
+ * The enterprise pilot and design-partner form. Sends through /api/contact as an
  * institutional enquiry, so it reaches the same inbox as every other
  * sales conversation and needs no endpoint of its own.
  */
@@ -31,7 +31,7 @@
         name: name,
         email: email,
         org: org,
-        subject: "Design partner · " + role,
+        subject: "Enterprise pilot · " + role,
         message: "Role: " + role + "\nOrganization: " + org + "\n\nProblem to solve:\n" + problem,
         elapsed: Date.now() - opened,
         company_website: document.getElementById("p_company").value,

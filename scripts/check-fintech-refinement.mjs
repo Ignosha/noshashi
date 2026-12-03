@@ -42,7 +42,17 @@ try {
           for (const href of ['/certificate/', '/delivered/', '/book-health/']) assert.equal(await page.locator(`.ft-beta-workflows a[href="${href}"]`).count(), 1);
           assert.equal(await page.locator('main form').count(), 0, 'beta uses existing feedback flow without new data collection');
         }
+        if (route === '/pricing/') {
+          const privateOffer = page.locator('#private-vpc');
+          assert.match(await privateOffer.innerText(), /Private deployment · proposed/i);
+          assert.match(await privateOffer.innerText(), /\$75,000\/year/);
+          assert.match(await privateOffer.innerText(), /Enterprise platform plan.*\$120,000\/year/);
+          assert.equal(await privateOffer.getByRole('link', { name: 'Request a private deployment evaluation' }).getAttribute('href'), '/design-partners/#apply');
+        }
         if (route === '/') {
+          await page.locator('#buyer-paths').getByRole('link', { name: 'Start free' }).click();
+          assert.equal(new URL(page.url()).hash, '#public');
+          assert.equal(await page.locator('#public').isVisible(), true);
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
           assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
@@ -93,6 +103,31 @@ try {
           assert.equal(JSON.parse(await page.locator('#result').innerText()).verdict, 'PASS');
           assert.equal(await page.getByRole('button', { name: 'Export evidence', exact: true }).isEnabled(), true);
           assert.equal(await page.locator('#ct-sample-difference').innerText(), '+25 EUR', 'advanced inputs do not change the sample');
+          assert.equal(await page.getByRole('link', { name: 'Try free tools' }).getAttribute('href'), '/#public');
+          assert.equal(await page.getByRole('link', { name: 'Explore developer APIs' }).getAttribute('href'), '/marketplace/#for-teams');
+          await page.goto(base + '/');
+          await page.locator('#buyer-paths').getByRole('link', { name: 'Enterprise pilot' }).click();
+          assert.equal(new URL(page.url()).pathname, '/enterprise/');
+          assert.match(await page.locator('main').innerText(), /Enterprise platform plan starts at \$120,000/);
+          await page.getByRole('link', { name: 'Request an enterprise pilot' }).click();
+          assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/design-partners/#apply');
+          const form = page.locator('#partner-form');
+          await form.getByRole('button', { name: 'Request a pilot' }).click();
+          assert.match(await page.locator('#p-status').innerText(), /fill in all five fields/);
+          if (width === 390 && theme === 'dark') {
+            await page.route('**/api/contact', route => route.fulfill({ json: { ok: true } }));
+            await form.getByLabel('Name', {exact:true}).fill('Preview Test');
+            await form.getByLabel('Work email').fill('test@example.com');
+            await form.getByLabel('Organization', {exact:true}).fill('Example QA');
+            await form.getByLabel('Role', {exact:true}).fill('Payments');
+            await form.getByLabel('What would you like to evaluate?').fill('Deposit reconciliation on public cases.');
+            const pending = page.waitForRequest('**/api/contact');
+            await form.getByRole('button', { name: 'Request a pilot' }).click();
+            const payload = (await pending).postDataJSON();
+            assert.equal(payload.topic, 'institutions');
+            assert.equal(payload.subject, 'Enterprise pilot · Payments');
+            await page.waitForFunction(() => document.querySelector('#p-status').dataset.tone === 'good');
+          }
         }
         if (route === '/research/') {
           assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
