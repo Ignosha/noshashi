@@ -5,7 +5,12 @@
  */
 import {UPSTREAMS} from "./autopsy-gateway.mjs";
 import {lookupPinnedAccountRoot} from "./xrpl-account-root-lookup.mjs";
-const account="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+const {
+ NOSHASHI_FREEZE_ACCOUNT: fixtureAccount,
+ NOSHASHI_FREEZE_LEDGER_HASH: fixtureHash,
+} = process.env;
+const requireGlobalFreeze = fixtureAccount !== undefined || fixtureHash !== undefined;
+const account = fixtureAccount ?? "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 async function ledgerHash(){
   const res=await fetch(UPSTREAMS[0].url,{
     method:"POST",redirect:"error",signal:AbortSignal.timeout(4500),
@@ -21,7 +26,10 @@ async function ledgerHash(){
 }
 let result;
 try{
- const hash=await ledgerHash();
+ if(requireGlobalFreeze && (!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/i.test(fixtureAccount ?? "") || !/^[0-9a-f]{64}$/i.test(fixtureHash ?? ""))){
+  throw Error("INVALID_FREEZE_FIXTURE");
+ }
+ const hash=fixtureHash?.toUpperCase() ?? await ledgerHash();
  const evidence=await lookupPinnedAccountRoot({account,ledgerHash:hash});
  result={status:evidence.status,ledgerHash:hash,account,
    requireDestinationTag:evidence.requireDestinationTag,
@@ -33,5 +41,6 @@ try{
  result={status:"UNKNOWN",account,reasonCodes:["LIVE_LEDGER_DIAGNOSTIC_UNAVAILABLE"]};
 }
 console.log(JSON.stringify(result,null,2));
+if(requireGlobalFreeze && (result.status!=="CORROBORATED" || result.globalFreeze!==true)) process.exitCode=1;
 if(result.status!=="CORROBORATED")
  console.log("Live pinned control evidence NOT verified. Do not claim this check passed.");
