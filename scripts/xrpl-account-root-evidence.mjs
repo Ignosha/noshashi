@@ -49,7 +49,7 @@ export function corroboratePinnedAccountRoot(a,b,request){
     return {...base,reasonCodes:["PINNED_ACCOUNT_EVIDENCE_UNAVAILABLE"]};
   if(left.ledgerIndex!==right.ledgerIndex)
     return {...base,reasonCodes:["ACCOUNT_ROOT_LEDGER_INDEX_DISAGREEMENT"]};
-  if(left.requireDestinationTag!==right.requireDestinationTag || left.globalFreeze!==right.globalFreeze || left.requireAuth!==right.requireAuth)
+  if((a?.result??a).account_data.Flags!==(b?.result??b).account_data.Flags)
     return {...base,reasonCodes:["ACCOUNT_ROOT_PROVIDER_DISAGREEMENT"]};
   return {...base,status:"CORROBORATED",ledgerIndex:left.ledgerIndex,
     requireDestinationTag:left.requireDestinationTag,globalFreeze:left.globalFreeze,requireAuth:left.requireAuth};

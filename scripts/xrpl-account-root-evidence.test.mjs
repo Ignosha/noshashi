@@ -65,3 +65,11 @@ test("requires an explicit positive ledger index that agrees across providers", 
  delete other.result.ledger_index;
  assert.deepEqual(parsePinnedAccountRoot(other, request).reasonCodes, ["LEDGER_INDEX_INVALID"]);
 });
+
+test("disagreement on any AccountRoot flag leaves control evidence unknown", () => {
+ const result = corroboratePinnedAccountRoot(response(0), response(0x00800000), request);
+ assert.equal(result.status, "UNKNOWN");
+ assert.deepEqual(result.reasonCodes, ["ACCOUNT_ROOT_PROVIDER_DISAGREEMENT"]);
+ assert.equal(result.globalFreeze, null);
+ assert.equal(result.requireAuth, null);
+});
