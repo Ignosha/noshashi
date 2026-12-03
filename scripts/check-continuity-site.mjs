@@ -13,7 +13,7 @@ for (const page of [template, html]) {
   assert.match(page, /class="lx-headline rf-headline"/);
   // Reconciliation is the primary action without changing the Ledger Desk hero.
   assert.match(page, /<h1 class="lx-headline rf-headline">Reconcile XRP Ledger<br><em>payments\.<\/em><\/h1>/);
-  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
+  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/#case-file">Open a sample case/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
   // Keep the separate Continuity demo, download and guide.
   assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);
