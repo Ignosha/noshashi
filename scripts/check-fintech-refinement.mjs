@@ -56,9 +56,9 @@ try {
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
           assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
-          const depositCta = page.getByRole('link', { name: 'Try a deposit check' });
+          const depositCta = page.getByRole('link', { name: 'Open a sample case' });
           assert.equal(await depositCta.evaluate(el => getComputedStyle(el).borderRadius), '999px', 'deposit CTA is pill-shaped');
-          assert.equal(await depositCta.getAttribute('href'), '/continuity/');
+          assert.equal(await depositCta.getAttribute('href'), '/continuity/#case-file');
           assert.equal(await page.evaluate(() => {
             const hero = document.querySelector('.lx-hero');
             return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -77,18 +77,33 @@ try {
             assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
           }
           await depositCta.click();
-          assert.equal(new URL(page.url()).pathname, '/continuity/');
+          assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/continuity/#case-file');
           const advanced = page.locator('.ct-advanced');
           assert.equal(await advanced.evaluate(el => el.open), false);
           assert.equal(await page.locator('#ct-sample-result').isVisible(), false);
           const ledgerSockets = [];
           page.on('websocket', socket => ledgerSockets.push(socket.url()));
-          await page.getByRole('button', { name: 'Run sample deposit check' }).click();
+          await page.getByRole('button', { name: 'Close the case' }).focus();
+          await page.keyboard.press('Enter');
+          assert.match(await page.locator('#ct-sample-feedback').innerText(), /^Not yet/);
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'ct-sample-status');
+          await page.getByRole('button', { name: 'Start over' }).click();
+          assert.equal(await page.locator('#ct-sample-result').isVisible(), false);
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'ct-sample-run');
+          await page.keyboard.press('Enter');
+          assert.match(await page.locator('#ct-sample-feedback').innerText(), /^Good call/);
           assert.equal(await page.locator('#ct-sample-status').innerText(), 'Mismatch: duplicate credit.');
-          assert.equal(await page.locator('#ct-sample-delivered').innerText(), '25 EUR');
-          assert.equal(await page.locator('#ct-sample-credited').innerText(), '50 EUR across 2 credits');
-          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+25 EUR');
+          assert.equal(await page.locator('#ct-sample-approved').innerText(), '100 RLUSD');
+          assert.equal(await page.locator('#ct-sample-delivered').innerText(), '100 RLUSD');
+          assert.equal(await page.locator('#ct-sample-credited').innerText(), '200 RLUSD across 2 credits');
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+          assert.equal(await page.locator('#ct-sample-entries').isVisible(), false);
+          await page.locator('#ct-sample-evidence summary').focus();
+          assert.equal(await page.getAttribute('html', 'data-theme'), theme);
+          await page.keyboard.press('Enter');
+          assert.deepEqual(await page.locator('#ct-sample-entries li').allTextContents(),
+            ['SIM-CREDIT-01 · 100 RLUSD', 'SIM-CREDIT-02 · 100 RLUSD']);
+          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+100 RLUSD');
           const evidencePromise = page.waitForEvent('download');
           await page.getByRole('button', { name: 'Export sample evidence' }).click();
           const evidence = await evidencePromise;
@@ -96,13 +111,15 @@ try {
           const exported = JSON.parse(await readFile(await evidence.path(), 'utf8'));
           assert.equal(exported.simulated, true);
           assert.equal(exported.verdict, 'FAIL');
-          assert.equal(exported.comparison.difference, '+25 EUR');
+          assert.equal(exported.scenario.reference, 'SIM-RLUSD-001');
+          assert.equal(exported.scenario.credits.length, 2);
+          assert.equal(exported.comparison.difference, '+100 RLUSD');
           assert.deepEqual(ledgerSockets, [], 'sample does not open a ledger connection');
           await advanced.locator('summary').click();
           await page.getByRole('button', { name: 'Try corrected sample' }).click();
           assert.equal(JSON.parse(await page.locator('#result').innerText()).verdict, 'PASS');
           assert.equal(await page.getByRole('button', { name: 'Export evidence', exact: true }).isEnabled(), true);
-          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+25 EUR', 'advanced inputs do not change the sample');
+          assert.equal(await page.locator('#ct-sample-difference').innerText(), '+100 RLUSD', 'advanced inputs do not change the sample');
           assert.equal(await page.getByRole('link', { name: 'Try free tools' }).getAttribute('href'), '/#public');
           assert.equal(await page.getByRole('link', { name: 'Explore developer APIs' }).getAttribute('href'), '/marketplace/#for-teams');
           await page.goto(base + '/');
