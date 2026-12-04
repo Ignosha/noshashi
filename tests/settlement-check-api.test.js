@@ -87,3 +87,59 @@ it.each([-1, null, '1', 1.5])('rejects invalid credit counts before requesting l
   expect(response.code).toBe(400);
   expect(rippleRpcWithSource).not.toHaveBeenCalled();
 });
+
+const creditSnapshot = () => ({
+  transaction_hash: hash, as_of: new Date().toISOString(), complete: true, expected_account_ref: 'opaque-intended',
+  credits: [{ account_ref: 'opaque-intended', amount: '1.000000', asset: { kind: 'xrp' } }],
+});
+
+it('checks credit contents, keeps account references out of the response and correlates retries', async () => {
+  const body = { ...input(), credit_snapshot: creditSnapshot() };
+  const first = res(), retry = res();
+  await depositTriage(req({ body }), first);
+  expect(first.code).toBe(200);
+  expect(first.body.recommendation).toMatchObject({ route: 'no_follow_up', reason: 'LEDGER_AND_REPORTED_CREDIT_MATCH' });
+  expect(first.body.credit_evidence.checks).toEqual(['account', 'asset', 'amount'].map(field => ({ field, matches: true })));
+  expect(JSON.stringify(first.body)).not.toContain('opaque-intended');
+  expect(rippleRpcWithSource).toHaveBeenCalledWith('tx', { transaction: hash, binary: false }, 4000);
+  body.credit_snapshot.credits[0].account_ref = 'different-opaque-ref';
+  await depositTriage(req({ body }), retry);
+  expect(retry.body.recommendation).toMatchObject({ route: 'reconciliation', reason: 'CREDIT_ACCOUNT_MISMATCH' });
+  expect(retry.body.case_key).toBe(first.body.case_key);
+  expect(retry.body.receipt.digest).not.toBe(first.body.receipt.digest);
+  const { receipt, ...payload } = retry.body;
+  expect(receipt.digest).toBe(await receiptFor(payload));
+});
+
+it.each([
+  ['stale', snapshot => { snapshot.as_of = new Date(Date.now() - 360000).toISOString(); }, 'CREDIT_SNAPSHOT_TIME_UNCONFIRMED'],
+  ['future', snapshot => { snapshot.as_of = new Date(Date.now() + 60000).toISOString(); }, 'CREDIT_SNAPSHOT_TIME_UNCONFIRMED'],
+  ['incomplete', snapshot => { snapshot.complete = false; }, 'CREDIT_SNAPSHOT_INCOMPLETE'],
+  ['missing', snapshot => { snapshot.credits = []; }, 'NO_CREDIT_IN_COMPLETE_SNAPSHOT'],
+  ['duplicates', snapshot => { snapshot.credits.push(snapshot.credits[0]); }, 'MULTIPLE_POSTED_CREDITS'],
+  ['amount', snapshot => { snapshot.credits[0].amount = '1.000001'; }, 'CREDIT_AMOUNT_MISMATCH'],
+  ['asset', snapshot => { snapshot.credits[0].asset = { kind: 'issued', currency: 'USD', issuer: sender }; }, 'CREDIT_ASSET_MISMATCH'],
+])('routes a %s credit snapshot to reconciliation', async (_label, alter, reason) => {
+  const response = res(), snapshot = creditSnapshot();
+  alter(snapshot);
+  await depositTriage(req({ body: { ...input(), credit_snapshot: snapshot } }), response);
+  expect(response.body.recommendation).toMatchObject({ route: 'reconciliation', reason });
+});
+
+it('keeps ledger exceptions ahead of apparent matching credit evidence', async () => {
+  const body = { ...input(), credit_snapshot: creditSnapshot() };
+  body.expectation.destination_tag = 0;
+  const response = res();
+  await depositTriage(req({ body }), response);
+  expect(response.body.recommendation.reason).toBe('DESTINATION_TAG_MISMATCH');
+  expect(response.body.credit_evidence.state).toBe('not_evaluated');
+});
+
+it('rejects credit snapshots for another transaction and mutually exclusive count input', async () => {
+  const response = res(), snapshot = creditSnapshot();
+  await depositTriage(req({ body: { ...input(), credit_snapshot: { ...snapshot, transaction_hash: 'B'.repeat(64) } } }), response);
+  expect(response.code).toBe(400);
+  await depositTriage(req({ body: { ...input(), credit_snapshot: snapshot, credit_count: 1 } }), response);
+  expect(response.code).toBe(400);
+  expect(rippleRpcWithSource).not.toHaveBeenCalled();
+});
