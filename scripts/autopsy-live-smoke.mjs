@@ -5,8 +5,8 @@
  */
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { corroborateAutopsy } from "./autopsy-gateway.mjs";
-import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
+import { UPSTREAMS, corroborateAutopsy } from "./autopsy-gateway.mjs";
+import { fetchPinnedTrustLine, lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
 import { reviewCaseWithLedgerControls } from "./case-ledger-controls.mjs";
 import { verifyControlEvidenceAttestation, verifyEvidenceAttestation, verifyEvidenceReceipt } from "./evidence-receipt.mjs";
@@ -129,11 +129,28 @@ assert.equal(requiredAuth.trustLineAuthorized, true);
 assert.equal(requiredAuth.issuerAuthorizationConditionMet, true);
 assert.equal(requiredAuth.authorizationGranted, false);
 
-const { lookupPinnedAccountRoot } = await import("./xrpl-account-root-lookup.mjs");
-const globalFreeze = await lookupPinnedAccountRoot({
-  account: "rwHc31GfWbVMVfPThJ8GfAsAoWDBc6SXJK",
+// BPG XAU retains a nonzero trust-line balance at the globally frozen ledger.
+const frozenAsset = {
+  issuer: "rcoef87SYMJ58NAFx7fNM5frVknmvHsvJ",
+  holder: "r9jYnFWi6btRmUSCmqGroyfA4wo5vfX3cQ",
+  currency: "XAU",
   ledgerHash: "05CC6328ECC920F4145F6A2C56D1575885CF0D4FB8E3D1D600D04ECA1D9087DF",
-});
+};
+const { lookupPinnedAccountRoot } = await import("./xrpl-account-root-lookup.mjs");
+const { corroboratePinnedTrustLine } = await import("./xrpl-trustline-evidence.mjs");
+const [globalFreeze, trustLineReplies] = await Promise.all([
+  lookupPinnedAccountRoot({ account: frozenAsset.issuer, ledgerHash: frozenAsset.ledgerHash }),
+  Promise.all(UPSTREAMS.map(server => fetchPinnedTrustLine(server, frozenAsset))),
+]);
 assert.equal(globalFreeze.status, "CORROBORATED", JSON.stringify(globalFreeze.providerDiagnostics));
 assert.equal(globalFreeze.ledgerIndex, 108763018);
 assert.equal(globalFreeze.globalFreeze, true);
+
+const frozenLine = corroboratePinnedTrustLine(...trustLineReplies, frozenAsset);
+assert.equal(frozenLine.status, "CORROBORATED", JSON.stringify(frozenLine.reasonCodes));
+assert.equal(frozenLine.ledgerIndex, globalFreeze.ledgerIndex);
+for (const { result } of trustLineReplies) {
+  assert.equal(result.node.LowLimit.issuer, frozenAsset.issuer);
+  assert.equal(result.node.Balance.currency, frozenAsset.currency);
+  assert.equal(result.node.Balance.value, "-0.097");
+}
