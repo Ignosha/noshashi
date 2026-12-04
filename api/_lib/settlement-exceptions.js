@@ -25,16 +25,21 @@ export function validateExpectation(input) {
   if (source !== undefined && (typeof source !== 'string' || !isValidClassicAddress(source))) throw new Error('Expected sender must be a valid classic address');
   if (destination_tag !== undefined && (!Number.isInteger(destination_tag) || destination_tag < 0 || destination_tag > 4294967295)) throw new Error('Destination tag must be an unsigned 32-bit integer');
   if (decimal(expected_amount) <= 0n) throw new Error('Expected amount must be positive');
-  if (!asset || !['xrp', 'issued'].includes(asset.kind)) throw new Error('Choose XRP or an issued asset');
+  const normalizedAsset = validatePaymentAsset(asset);
   if (asset.kind === 'xrp' && (expected_amount.split('.')[1] || '').length > 6) throw new Error('XRP supports at most six decimal places');
+  return { invoice_id: invoice_id.trim(), destination, ...(destination_tag === undefined ? {} : { destination_tag }), ...(source === undefined ? {} : { source }), expected_amount, asset: normalizedAsset };
+}
+export function validatePaymentAsset(asset) {
+  if (!asset || !['xrp', 'issued'].includes(asset.kind)) throw new Error('Choose XRP or an issued asset');
   let normalizedAsset = { kind: 'xrp' };
   if (asset.kind === 'issued') {
     if (typeof asset.currency !== 'string' || !/^(?:[A-Za-z0-9?!@#$%^&*<>(){}\[\]|]{3}|[A-Fa-f0-9]{40})$/.test(asset.currency) || asset.currency === 'XRP' || /^0{40}$/.test(asset.currency)) throw new Error('Use the raw issued currency code (not XRP)');
     if (typeof asset.issuer !== 'string' || !isValidClassicAddress(asset.issuer)) throw new Error('Valid issuer required');
     normalizedAsset = { kind: 'issued', currency: currency(asset.currency), issuer: asset.issuer };
   }
-  return { invoice_id: invoice_id.trim(), destination, ...(destination_tag === undefined ? {} : { destination_tag }), ...(source === undefined ? {} : { source }), expected_amount, asset: normalizedAsset };
+  return normalizedAsset;
 }
+
 function delivered(raw) {
   if (typeof raw === 'string' && /^\d{1,30}$/.test(raw)) {
     const padded = raw.padStart(7, '0');
@@ -53,7 +58,12 @@ function closeTime(result, tx) {
   const date = tx.date ?? result.date;
   return Number.isSafeInteger(date) && date >= 0 ? new Date((date + RIPPLE_EPOCH) * 1000).toISOString() : null;
 }
-const sameAsset = (a, b) => a.kind === b.kind && (a.kind === 'xrp' || (a.currency === b.currency && a.issuer === b.issuer));
+export const sameAsset = (a, b) => a.kind === b.kind && (a.kind === 'xrp' || (a.currency === b.currency && a.issuer === b.issuer));
+export function comparePaymentAmounts(left, right) {
+  const a = decimal(left, true);
+  const b = decimal(right, true);
+  return a === b ? 0 : a < b ? -1 : 1;
+}
 // One row per caller assertion. `asserted` is what the caller supplied (never
 // read from the ledger); `observed` is what the validated transaction shows.
 function checksFor(invoice, observed, stage) {
