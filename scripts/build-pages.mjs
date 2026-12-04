@@ -317,6 +317,27 @@ async function buildDesignPartners(write) {
   </div>
 </section>
 
+<section id="pilot-documents" aria-labelledby="pilot-documents-title">
+  <div class="sec-head">
+    <p class="eyebrow">Procurement review</p>
+    <h2 id="pilot-documents-title">Review the pilot before signing.</h2>
+    <p>The proposed $25,000 XRPL deposit pilot covers one workflow, up to 100 historical cases, and 30–45 days from kickoff. Review the scope and draft terms before requesting a pilot.</p>
+  </div>
+  <div class="grid g2">
+    <div class="panel">
+      <h3>Buyer brief</h3>
+      <p>See the inputs, deliverables, and how we would measure time to triage and whether a reviewer can reproduce the findings.</p>
+      <a class="btn ghost" href="/design-partners/xrpl-pilot-brief.md" download>Download the buyer brief (.md)</a>
+    </div>
+    <div class="panel">
+      <h3>Draft pilot agreement</h3>
+      <p>Review proposed responsibilities, data handling, reporting, and closeout terms. Final terms depend on the agreed scope and vendor review.</p>
+      <a class="btn ghost" href="/design-partners/draft-pilot-agreement.md" download>Download the draft agreement (.md)</a>
+    </div>
+  </div>
+  <p class="micro"><a href="/trust/">Trust &amp; security</a> · <a href="/docs/security/">Security documentation</a> · The <a href="/marketplace/pilot/">$1,250 historical payment review</a> is a separate offer.</p>
+</section>
+
 <section id="apply">
   <div class="sec-head"><p class="eyebrow">Enterprise intake</p><h2>Request a scoped pilot.</h2>
     <p>Tell us what you want to test. Use public or redacted examples, not customer records or secrets. Want to see it first? <a href="/institutional-demo/">Try the interactive demo</a>.</p></div>
