@@ -48,3 +48,5 @@ AccountRoot corroboration requires the same full flags value from both providers
 To verify a positive issuer global-freeze observation, run `NOSHASHI_FREEZE_ACCOUNT=<issuer> NOSHASHI_FREEZE_LEDGER_HASH=<validated-hash> node scripts/xrpl-account-root-live-diagnostic.mjs` with the actual public values. Exit zero requires matching pinned observations with global freeze set. Offline tests use synthetic provider responses.
 
 Positive AccountRoot fixture observed December 4, 2026: account `rwHc31GfWbVMVfPThJ8GfAsAoWDBc6SXJK`, validated ledger `108763018`, hash `05CC6328ECC920F4145F6A2C56D1575885CF0D4FB8E3D1D600D04ECA1D9087DF`. InFTF and Honeycluster returned identical flags `0x00440000`, with global freeze set. This fixture establishes account-level control evidence. Issuance of a specific asset remains unverified.
+
+The AccountRoot diagnostic includes the corroborated ledger index and issuer RequireAuth flag in its JSON output. Unknown evidence leaves these values null.

@@ -31,9 +31,10 @@ try{
  }
  const hash=fixtureHash?.toUpperCase() ?? await ledgerHash();
  const evidence=await lookupPinnedAccountRoot({account,ledgerHash:hash});
- result={status:evidence.status,ledgerHash:hash,account,
+ result={status:evidence.status,ledgerHash:hash,ledgerIndex:evidence.ledgerIndex??null,account,
    requireDestinationTag:evidence.requireDestinationTag,
    globalFreeze:evidence.globalFreeze,
+   requireAuth:evidence.requireAuth,
    reasonCodes:evidence.reasonCodes??[],
    providerDiagnostics:evidence.providerDiagnostics??[],
    note:"Two RPC observations; not cryptographic proof of consensus"};

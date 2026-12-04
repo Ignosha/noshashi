@@ -106,6 +106,11 @@ test("strict freeze diagnostic passes only for matching pinned positive response
    NOSHASHI_FREEZE_LEDGER_HASH: ledgerHash }, encoding: "utf8", timeout: 5000 });
   assert.equal(run.error, undefined);
   assert.equal(run.status, expectedExit, run.stdout + run.stderr);
-  assert.ok(run.stdout.includes(JSON.stringify("status") + ": " + JSON.stringify(expectedStatus)));
+  const result = JSON.parse(run.stdout.slice(0, run.stdout.lastIndexOf("}") + 1));
+  assert.equal(result.status, expectedStatus);
+  assert.equal(result.ledgerHash, ledgerHash);
+  assert.equal(result.ledgerIndex, expectedStatus === "CORROBORATED" ? 100 : null);
+  assert.equal(result.globalFreeze, expectedStatus === "CORROBORATED" ? left !== 0 : null);
+  assert.equal(result.requireAuth, expectedStatus === "CORROBORATED" ? false : null);
  }
 });
