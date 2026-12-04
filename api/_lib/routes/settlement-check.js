@@ -2,7 +2,7 @@ import { rippleRpcWithSource } from '../authority.js';
 import { clientKey, take } from '../rate-limit.js';
 import { receiptFor } from '../asset-risk-receipt.js';
 import { evaluateSettlement, unresolvedSettlement, validateExpectation, HASH } from '../settlement-exceptions.js';
-import { triage } from '../../../site/assets/deposit-triage.mjs';
+import { triage } from '../deposit-triage.js';
 
 export const SCHEMA = 'noshashi.settlement-check.v2';
 export const LIMITATION = 'A ledger match does not establish business authorization, legal settlement, compliance or independent consensus verification. The expectation is the caller\'s own assertion; only the observed fields come from the ledger, read from one public node. Receipt is a hash, not a digital signature.';
