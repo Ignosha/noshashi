@@ -44,3 +44,5 @@ At validated ledger 108674259 (hash `1B88A032F6E4FADAA2417CCC827D9BD0E0248842289
 At validated ledger 108674298 (hash `D4F70D049BE0F09BFCEBAFC67942A90CEEACBF0EC214E725CB292F0FD7FA5814`), both providers also reported a positive RequireAuth fixture. Issuer `rDgoZHy4SLPs4jhJZqkyaXX4iEsEUkCAVp` had AccountRoot flags `0x80840000`. Its trust line with `rEjyLAVdnb5KGpemb7M6x9iKWcsXLuMij3` in currency `444C442D32352D5452452D313031362D4D000000` had flags `0x00260000`, including low-side authorization. The smoke test checks the composed condition and requires payment authorization to remain false.
 
 AccountRoot corroboration requires the same full flags value from both providers at the pinned ledger. Any disagreement leaves the destination tag, global freeze, and RequireAuth observations unknown.
+
+To verify a positive issuer global-freeze observation, run `NOSHASHI_FREEZE_ACCOUNT=<issuer> NOSHASHI_FREEZE_LEDGER_HASH=<validated-hash> node scripts/xrpl-account-root-live-diagnostic.mjs` with the actual public values. Exit zero requires matching pinned observations with global freeze set. Offline tests use synthetic provider responses.

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {lookupPinnedAccountRoot} from "./xrpl-account-root-lookup.mjs";
@@ -74,5 +75,37 @@ test("malformed AccountRoot upstream metadata and missing body fail closed",asyn
   assert.deepEqual(r.reasonCodes,["PINNED_ACCOUNT_EVIDENCE_UNAVAILABLE"]);
   assert.deepEqual(r.providerDiagnostics.map(x=>x.reasonCodes[0]),
    ["PROVIDER_REQUEST_FAILED","PROVIDER_REQUEST_FAILED"]);
+ }
+});
+
+test("strict freeze diagnostic passes only for matching pinned positive responses", () => {
+ for (const [left, right, expectedStatus, expectedExit] of [
+  [0x00400000, 0x00400000, "CORROBORATED", 0],
+  [0, 0, "CORROBORATED", 1],
+  [0x00400000, 0, "UNKNOWN", 1],
+ ]) {
+  const preload = `
+   const flags = ${JSON.stringify([left, right])};
+   globalThis.fetch = async (_url, options) => {
+    const request = JSON.parse(options.body);
+    if (request.method !== "account_info" ||
+        request.params[0].ledger_hash !== ${JSON.stringify(ledgerHash)}) {
+      throw new Error("Expected a pinned account_info request");
+    }
+    return new Response(JSON.stringify({ result: {
+      validated: true, ledger_index: 100, ledger_hash: ${JSON.stringify(ledgerHash)},
+      account_data: { LedgerEntryType: "AccountRoot", Account: ${JSON.stringify(account)},
+        Flags: flags.shift() },
+    }}));
+   };
+  `;
+  const run = spawnSync(process.execPath, [
+   "--import", "data:text/javascript;base64," + Buffer.from(preload).toString("base64"),
+   new URL("./xrpl-account-root-live-diagnostic.mjs", import.meta.url).pathname,
+  ], { env: { ...process.env, NOSHASHI_FREEZE_ACCOUNT: account,
+   NOSHASHI_FREEZE_LEDGER_HASH: ledgerHash }, encoding: "utf8", timeout: 5000 });
+  assert.equal(run.error, undefined);
+  assert.equal(run.status, expectedExit, run.stdout + run.stderr);
+  assert.ok(run.stdout.includes(JSON.stringify("status") + ": " + JSON.stringify(expectedStatus)));
  }
 });
