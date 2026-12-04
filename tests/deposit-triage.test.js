@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDepositTriage } from '../scripts/build-deposit-triage.mjs';
-import { replay } from '../site/assets/deposit-triage.mjs';
+import { replay } from '../api/_lib/deposit-triage.js';
 
 async function sample() {
   let pack;
