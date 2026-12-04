@@ -4,7 +4,7 @@ vi.mock('../api/_lib/authority.js', () => ({ rippleRpcWithSource: vi.fn() }));
 vi.mock('../api/_lib/rate-limit.js', () => ({ clientKey: () => 'test', take: vi.fn(() => ({ ok: true })) }));
 import { rippleRpcWithSource } from '../api/_lib/authority.js';
 import { take } from '../api/_lib/rate-limit.js';
-import handler from '../api/_lib/routes/settlement-check.js';
+import handler, { depositTriage } from '../api/_lib/routes/settlement-check.js';
 const hash = 'A'.repeat(64), destination = 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh', sender = 'rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B';
 const input = () => ({ transaction_hash: hash, expectation: { invoice_id: 'PRIVATE-TEST-REFERENCE', destination, expected_amount: '1', asset: { kind: 'xrp' } } });
 const req = patch => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: input(), ...patch });
@@ -53,3 +53,37 @@ it.each([[{ method: 'GET' }, 405], [{ headers: { 'content-type': 'text/plain' } 
 });
 it('honors rate limiting without a ledger request', async () => { take.mockReturnValue({ ok: false, retryAfter: 30 }); const response = res(); await handler(req(), response); expect(response.code).toBe(429); expect(response.headers['Retry-After']).toBe('30'); expect(rippleRpcWithSource).not.toHaveBeenCalled(); });
 it('fails closed without returning upstream errors or private inputs', async () => { rippleRpcWithSource.mockRejectedValue(new Error('sensitive provider error')); const response = res(); await handler(req(), response); expect(response.code).toBe(503); expect(response.body.status).toBe('UNRESOLVED'); expect(JSON.stringify(response.body)).not.toMatch(/sensitive|PRIVATE-TEST/); });
+
+it('returns live deposit routing and includes it in the canonical receipt', async () => {
+  const response = res();
+  await depositTriage(req({ body: { ...input(), credit_count: 0 } }), response);
+  expect(response.code).toBe(200);
+  expect(response.body.schema).toBe('noshashi.deposit-triage-api.v1');
+  expect(response.body.recommendation).toMatchObject({ route: 'reconciliation', reason: 'CREDIT_NOT_REPORTED', credit_count: 0 });
+  expect(rippleRpcWithSource).toHaveBeenCalledWith('tx', { transaction: hash, binary: false }, 4000);
+  const { receipt, ...payload } = response.body;
+  expect(receipt.digest).toBe(await receiptFor(payload));
+});
+
+it('reports a validated tag mismatch without assuming a credit status', async () => {
+  const response = res();
+  const body = input();
+  body.expectation.destination_tag = 0;
+  await depositTriage(req({ body }), response);
+  expect(response.body.recommendation).toMatchObject({ route: 'funding_operations', reason: 'DESTINATION_TAG_MISMATCH', credit: 'unknown' });
+});
+
+it('routes a missing node record to ledger review', async () => {
+  rippleRpcWithSource.mockRejectedValue(Object.assign(new Error('Not found'), { code: 'txnNotFound' }));
+  const response = res();
+  await depositTriage(req(), response);
+  expect(response.code).toBe(200);
+  expect(response.body.recommendation.route).toBe('ledger_review');
+});
+
+it.each([-1, null, '1', 1.5])('rejects invalid credit counts before requesting ledger data', async credit_count => {
+  const response = res();
+  await depositTriage(req({ body: { ...input(), credit_count } }), response);
+  expect(response.code).toBe(400);
+  expect(rippleRpcWithSource).not.toHaveBeenCalled();
+});
