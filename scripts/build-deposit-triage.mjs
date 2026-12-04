@@ -36,6 +36,7 @@ export async function buildDepositTriage(write) {
       <div class="sd-masthead"><a href="/settlement-desk/">NOSHASHI LABS / LEDGER DESK</a><span>DEPOSIT OPERATIONS</span></div>
       <header class="se-hero"><h1>Route a deposit exception.</h1>
       <p>Review what the ledger shows, what the credit record still needs to confirm, and which team should investigate next.</p>
+      <a class="sd-button" href="/settlement-desk/#new-case">Check a live XRPL payment</a>
       <a class="sd-button" href="sample.json" download>Download simulated replay pack</a></header>
       <section class="se-feedback">
         <h2>Review one case or replay a batch</h2>
@@ -53,6 +54,12 @@ export async function buildDepositTriage(write) {
           <button class="sd-button" id="dt-download" type="button" disabled>Download handoff and metrics</button>
           <p id="dt-message" role="status"></p>
         </form>
-      </section><section id="dt-results" class="se-feedback" aria-label="Triage results"></section></div>`,
+      </section><section id="dt-results" class="se-feedback" aria-label="Triage results"></section>
+      <section class="se-feedback" id="api"><h2>Integrate the live API</h2>
+        <p><code>POST /api/v1/deposit-triage</code> reads the supplied transaction hash on XRPL Mainnet and returns the payment findings, routing recommendation and receipt. Send JSON with <code>transaction_hash</code>, the payment <code>expectation</code>, and an optional <code>credit_count</code>.</p>
+        <p>Set <code>expectation</code> to an object with <code>invoice_id</code> (a non-sensitive reference), <code>destination</code> (classic XRPL address), <code>expected_amount</code> (decimal string), and <code>asset</code> with <code>kind</code> set to <code>xrp</code> or <code>issued</code>. For an issued asset include its raw <code>currency</code> and <code>issuer</code> in <code>asset</code>. Add <code>destination_tag</code> as a number if expected.</p>
+        <p>The API receives the expectation and any reported credit count. Only the public hash goes to the XRPL node. Omit the credit count to keep it local and get a recommendation with credit status unknown. Use the browser replay above for batches.</p>
+        <p>HTTP 200 contains a <code>MATCHED</code>, <code>EXCEPTION</code> or <code>UNRESOLVED</code> report. HTTP 429 asks you to retry after the interval in the response header. HTTP 503 means ledger evidence could not be read or evaluated. Retry later.</p>
+      </section></div>`,
   }));
 }
