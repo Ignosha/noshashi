@@ -128,3 +128,12 @@ assert.equal(requiredAuth.issuerRequireAuth, true);
 assert.equal(requiredAuth.trustLineAuthorized, true);
 assert.equal(requiredAuth.issuerAuthorizationConditionMet, true);
 assert.equal(requiredAuth.authorizationGranted, false);
+
+const { lookupPinnedAccountRoot } = await import("./xrpl-account-root-lookup.mjs");
+const globalFreeze = await lookupPinnedAccountRoot({
+  account: "rwHc31GfWbVMVfPThJ8GfAsAoWDBc6SXJK",
+  ledgerHash: "05CC6328ECC920F4145F6A2C56D1575885CF0D4FB8E3D1D600D04ECA1D9087DF",
+});
+assert.equal(globalFreeze.status, "CORROBORATED", JSON.stringify(globalFreeze.providerDiagnostics));
+assert.equal(globalFreeze.ledgerIndex, 108763018);
+assert.equal(globalFreeze.globalFreeze, true);
