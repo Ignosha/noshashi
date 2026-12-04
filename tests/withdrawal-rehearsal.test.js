@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import apiTools from '../api/tools.js';
 import { compareRehearsal, InputError } from '../api/_lib/withdrawal-rehearsal.js';
+import { buildWithdrawalRehearsal } from '../scripts/build-withdrawal-rehearsal.mjs';
 
 const publicPath='/api/v1/rehearsals/sample';
 async function call(suffix='',options={}) {
@@ -18,6 +19,16 @@ const cases=[
   ['duplicate-journal','NO-GO','MISMATCH','Finance operations'],
 ];
 describe('public withdrawal rehearsal',()=>{
+  it('emits a restrictive page CSP ahead of every resource',async()=>{
+    let path,html;
+    await buildWithdrawalRehearsal((name,contents)=>{path=name;html=contents;});
+    expect(path).toBe('withdrawal-rehearsal/index.html');
+    const policy=html.indexOf('http-equiv="Content-Security-Policy"');
+    expect(policy).toBeGreaterThan(0);
+    expect(policy).toBeLessThan(html.indexOf('<link'));
+    expect(policy).toBeLessThan(html.indexOf('<script'));
+    expect(html).toContain("connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'");
+  });
   it.each(cases)('generates %s through the tool mux',async(id,gate,verdict,owner)=>{
     const r=await call('?case='+id);
     expect(r.status).toBe(200);

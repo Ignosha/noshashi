@@ -1,7 +1,7 @@
 import { renderPage, breadcrumb } from '../api/_lib/shell.js';
 
 export async function buildWithdrawalRehearsal(write) {
-  await write('withdrawal-rehearsal/index.html', renderPage({
+  const page = renderPage({
     title: 'Withdrawal Rehearsal · NOSHASHI',
     description: 'Rehearse a signing change against approved intent, custody, finalized delivery and accounting. Read-only synthetic API samples.',
     path: '/withdrawal-rehearsal/',
@@ -33,6 +33,12 @@ export async function buildWithdrawalRehearsal(write) {
     '<li>Compare the results before proposing broader integration. No timing estimates are included in the synthetic demo.</li></ol></section></div>',
     structured: [breadcrumb('Withdrawal Rehearsal','/withdrawal-rehearsal/')],
     scripts: '<script src="/assets/withdrawal-rehearsal.js" defer></script>',
-  }));
+  });
+  // Apply this before the shell's scripts and resources. A deployment's
+  // global response CSP can still coexist with (and cannot relax) this policy.
+  const charset = '<meta charset="utf-8">';
+  if (!page.includes(charset)) throw new Error('Withdrawal rehearsal CSP insertion point missing');
+  const csp = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">`;
+  await write('withdrawal-rehearsal/index.html', page.replace(charset, charset + '\n' + csp));
 }
 
