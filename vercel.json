@@ -192,6 +192,10 @@
       "destination": "/api/tools?tool=rlusd"
     },
     {
+      "source": "/api/v1/deposit-triage",
+      "destination": "/api/tools?tool=v1/deposit-triage"
+    },
+    {
       "source": "/api/settlement-check",
       "destination": "/api/tools?tool=settlement-check"
     },
