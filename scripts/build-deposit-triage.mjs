@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { renderPage, breadcrumb } from '../api/_lib/shell.js';
 import { evaluateSettlement, unresolvedSettlement } from '../api/_lib/settlement-exceptions.js';
 
@@ -24,6 +25,7 @@ function sample() {
   }) };
 }
 export async function buildDepositTriage(write) {
+  await write('assets/deposit-triage.mjs', await readFile(new URL('../api/_lib/deposit-triage.js', import.meta.url), 'utf8'));
   await write('settlement-desk/triage/sample.json', JSON.stringify(sample(), null, 2));
   await write('settlement-desk/triage/index.html', renderPage({
     title: 'Deposit Exception Triage · NOSHASHI',
