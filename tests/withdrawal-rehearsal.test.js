@@ -29,6 +29,16 @@ describe('public withdrawal rehearsal',()=>{
     expect(policy).toBeLessThan(html.indexOf('<script'));
     expect(html).toContain("connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'");
   });
+  it('labels the interactive sample separately from the historical public case',async()=>{
+    let html;
+    await buildWithdrawalRehearsal((name,contents)=>{html=contents;});
+    expect(html).toContain('RESEARCH PREVIEW / 01');
+    const publicNote=html.slice(html.indexOf('id="wr-public-evidence"'));
+    expect(html.slice(0,html.indexOf('id="wr-public-evidence"'))).toContain('01 / SAMPLE DATA');
+    expect(publicNote).toContain('HOLD / private records unavailable');
+    expect(publicNote).toContain('Rate limited; no result');
+    expect(publicNote).not.toContain('id="wr-run"');
+  });
   it.each(cases)('generates %s through the tool mux',async(id,gate,verdict,owner)=>{
     const r=await call('?case='+id);
     expect(r.status).toBe(200);
@@ -71,4 +81,3 @@ describe('public withdrawal rehearsal',()=>{
     expect(()=>alter(s=>s.receipt.amountAtomic=1)).toThrow(InputError);
   });
 });
-

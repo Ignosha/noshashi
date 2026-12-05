@@ -253,10 +253,10 @@ export async function buildMarketplace(write) {
 </div>
 <section class="mp-section" id="withdrawal-rehearsal-sandbox" aria-labelledby="wr-sandbox-title">
   <article class="panel">
-    <p class="eyebrow">Custody operations · Synthetic sandbox</p>
+    <p class="eyebrow">NOSHASHI Labs · Research preview</p>
     <h2 id="wr-sandbox-title">Withdrawal Rehearsal</h2>
-    <p>Review approvals, custody, delivery, and accounting before and after a signing change. Run four fixed sample cases and download their evidence. This is separate from the live XRPL APIs.</p>
-    <p><a class="btn" href="/withdrawal-rehearsal/">Run a sample rehearsal</a> <a class="btn ghost" href="/withdrawal-rehearsal/#api">Sample API</a></p>
+    <p>Review approvals, custody, delivery, and accounting before and after a signing change. Run four fixed sample cases and download their evidence. Read the separate public NEAR evidence note. This is not part of the live XRPL APIs.</p>
+    <p><a class="btn" href="/withdrawal-rehearsal/">Open research preview</a> <a class="btn ghost" href="/withdrawal-rehearsal/#api">Sample API</a></p>
   </article>
 </section>
 ${renderCoverage()}
