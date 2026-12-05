@@ -251,6 +251,14 @@ export async function buildMarketplace(write) {
   </nav>
   <p class="ft-context-links"><a href="#for-teams">Who it is for</a><a href="#plans">Paid plans from $${Math.min(...plans.map(([, p]) => p.monthly_usd), ...coinPlans.map(([, p]) => p.monthly_usd)).toLocaleString("en-US")}/month</a><a href="/docs/api/">API reference</a><a href="/beta/">Beta evaluation</a></p>
 </div>
+<section class="mp-section" id="withdrawal-rehearsal-sandbox" aria-labelledby="wr-sandbox-title">
+  <article class="panel">
+    <p class="eyebrow">NOSHASHI Labs · Research preview</p>
+    <h2 id="wr-sandbox-title">Withdrawal Rehearsal</h2>
+    <p>Review approvals, custody, delivery, and accounting before and after a signing change. Run four fixed sample cases and download their evidence. Read the separate public NEAR evidence note. This is not part of the live XRPL APIs.</p>
+    <p><a class="btn" href="/withdrawal-rehearsal/">Open research preview</a> <a class="btn ghost" href="/withdrawal-rehearsal/#api">Sample API</a></p>
+  </article>
+</section>
 ${renderCoverage()}
 ${renderAudience()}
 ${renderFamilies(examples)}

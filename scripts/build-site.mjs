@@ -66,6 +66,7 @@ import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
 import { buildProducts, PRODUCT_SALES_PAGES } from "./build-products.mjs";
 import { buildSettlementDesk, SETTLEMENT_PAGES } from "./build-settlement-desk.mjs";
+import { buildWithdrawalRehearsal } from "./build-withdrawal-rehearsal.mjs";
 import { buildPaymentPortal, PORTAL_PAGES } from "./build-payment-portal.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1909,6 +1910,7 @@ async function buildDocs(feed) {
       head,
       body: `<div class="page-head"><p class="eyebrow"><a href="/docs/">DOCUMENTATION</a></p><h1>${esc(section.title)}</h1><p>${esc(section.intro)}</p></div>
 <section class="docs">${nav(section.slug)}<article class="doc-body">${section.slug === "release-notes" ? renderReleaseRecord(feed.releaseCatalog) : ""}${section.body}
+${section.slug === "api" ? '<h2>Withdrawal Rehearsal sample API</h2><p>Try the read-only <a href="/withdrawal-rehearsal/#api">Withdrawal Rehearsal API</a> using fixed synthetic data. The endpoint accepts no custom records or keys.</p>' : ""}
 <p class="doc-src mono">Generated from ${section.sources.map((p) => `<a href="https://github.com/Ignosha/noshashi/tree/main/${esc(p)}">${esc(p)}</a>`).join(" · ")}</p></article></section>`,
       structured: [breadcrumb(section.title, `/docs/${section.slug}/`)],
     }));
@@ -1940,6 +1942,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/continuity-v2/guide/", "monthly", "0.7"],
     ...PORTAL_PAGES,
     ...SETTLEMENT_PAGES,
+    ["/withdrawal-rehearsal/", "monthly", "0.7"],
     ...tokenPages,
     ...REPORT_PAGES,
     ...BRIEF_PAGES,
@@ -2056,6 +2059,7 @@ async function main() {
   await buildWorkspace(write, { release });
   await buildPaymentPortal(write);
   await buildSettlementDesk(write);
+  await buildWithdrawalRehearsal(write);
   await buildTerminal(write);
   await buildRLUSD(write);
   await buildStablecoins(write);
