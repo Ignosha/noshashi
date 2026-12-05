@@ -1,5 +1,8 @@
 // Regression checks: Continuity uses the existing Ledger Desk hero, not a competing visual system.
-import { readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildContinuity } from "./build-products.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const html = readFileSync("site/index.html", "utf8");
@@ -52,4 +55,17 @@ assert.match(app, /min-w-0 w-full/);
 assert.match(app, /overflow-auto/);
 assert.match(app, /aria-label="Continuity review results"/);
 assert.match(app, /No private keys/);
+// Render from the production generator so a checked-in artifact cannot hide a missing change.
+const productOutput = new Map();
+const packageDir = mkdtempSync(join(tmpdir(), "noshashi-continuity-site-"));
+try {
+  await buildContinuity(async (path, text) => productOutput.set(path, text), packageDir);
+} finally {
+  rmSync(packageDir, { recursive: true, force: true });
+}
+for (const page of [productOutput.get("continuity/index.html"), readFileSync("site/continuity/index.html", "utf8")]) {
+  assert.match(page, /id="ct-sample-result" hidden[\s\S]*?Export sample evidence[\s\S]*?href="\/design-partners\/\?workflow=continuity#apply">Review one payment with us/);
+  assert.match(page, /<details class="ct-clip">[\s\S]*?<video controls playsinline preload="none"[\s\S]*?src="\/assets\/continuity-duplicate-credit\.mp4"/);
+}
+assert.ok(statSync("site/assets/continuity-duplicate-credit.mp4").size > 0);
 console.log("Continuity Ledger Desk homepage and narrow-window static checks passed.");
