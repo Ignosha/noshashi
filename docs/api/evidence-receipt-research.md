@@ -52,3 +52,5 @@ encoding. Regression coverage includes leading holes, multiple holes and
 receipt substitution without changing the digest.
 
 Control attestations require the transaction and each pinned AccountRoot and RippleState observation to identify the same two evidence providers. Missing, duplicate or mismatched provider labels invalidate a control attestation.
+
+The SQL case-binding suite exercises a proof from a different case with the same subject, transaction hash and key ID but a different attached evidence digest. The approval RPC must reject the proof, leave the request pending and create no verification audit event. The transaction signature authenticates the report independently of case identity.

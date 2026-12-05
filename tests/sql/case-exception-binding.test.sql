@@ -12,6 +12,7 @@ declare
   previous_hash text;
   closure text;
   approval uuid;
+  other_approval uuid;
   answer jsonb;
   sample record;
   verified jsonb := jsonb_build_object('transactionHash',repeat('F',64),'keyId',repeat('c',64),'evidenceDigest',repeat('d',64));
@@ -48,6 +49,20 @@ begin
     if sample.eligible then
       insert into noshashi.policy_exceptions(organization_id,subject,receipt_digest,verdict,reason,evidence,requested_by)
         values (tenant,subject_id,sample.digest,'hold','Case binding fixture',attachment,analyst) returning id into approval;
+      insert into noshashi.policy_exceptions
+        (organization_id,subject,receipt_digest,case_id,verdict,reason,evidence,requested_by)
+        values (tenant,subject_id,sample.digest,'case-another','hold','Other case fixture',
+          jsonb_set(attachment,'{xrplPayment,receipt,evidenceDigest}',to_jsonb(repeat('e',64))),analyst)
+        returning id into other_approval;
+      set local role service_role;
+      answer := noshashi.approve_verified_case_payment(other_approval,reviewer,null,1,verified);
+      if answer->>'code' is distinct from 'XRPL_RECEIPT_UNVERIFIED' then
+        raise exception 'FAILED evidence from another case: %',answer;
+      end if;
+      reset role;
+      if (select status from noshashi.policy_exceptions where id=other_approval) is distinct from 'pending'
+         or exists (select 1 from noshashi.audit_log where entity_id=other_approval::text and action='exception.xrpl_verified')
+        then raise exception 'FAILED rejected evidence changed review state'; end if;
       set local role service_role;
       answer := noshashi.approve_verified_case_payment(approval,reviewer,null,1,verified - 'keyId');
       if answer->>'code' is distinct from 'XRPL_RECEIPT_UNVERIFIED' then raise exception 'FAILED incomplete proof'; end if;
