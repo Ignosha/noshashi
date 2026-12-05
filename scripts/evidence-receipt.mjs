@@ -9,9 +9,14 @@ function controlEvidenceDigest(receipt, controls) {
   const tx = receipt.evidence;
   const source = controls?.evidence;
   const asset = tx.paymentAsset;
+  const expectedSources = tx.evidenceSources.map(name => name.trim().toLowerCase()).sort();
   const pinned = [source?.destination, source?.issuer, source?.trustLine].every(observation =>
     observation?.status === "CORROBORATED" &&
-    observation.ledgerHash === tx.ledgerHash && observation.ledgerIndex === tx.ledgerIndex);
+    observation.ledgerHash === tx.ledgerHash && observation.ledgerIndex === tx.ledgerIndex &&
+    Array.isArray(observation.evidenceSources) && observation.evidenceSources.length === 2 &&
+    observation.evidenceSources.every(name => typeof name === "string") &&
+    observation.evidenceSources.map(name => name.trim().toLowerCase()).sort()
+      .every((name, index) => name === expectedSources[index]));
   if (controls?.schema !== "noshashi.xrpl.payment-controls.research.v0" ||
       controls.status !== "CORROBORATED" || controls.authorizationGranted !== false ||
       controls.ledgerHash !== tx.ledgerHash || controls.ledgerIndex !== tx.ledgerIndex ||

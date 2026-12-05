@@ -50,3 +50,5 @@ verification returns false for an altered receipt containing missing elements.
 Dense JSON arrays, including explicit `null` elements, retain their existing
 encoding. Regression coverage includes leading holes, multiple holes and
 receipt substitution without changing the digest.
+
+Control attestations require the transaction and each pinned AccountRoot and RippleState observation to identify the same two evidence providers. Missing, duplicate or mismatched provider labels invalidate a control attestation.

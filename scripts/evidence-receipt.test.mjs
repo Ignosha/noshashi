@@ -52,7 +52,7 @@ test("control attestation binds the pinned controls to one transaction receipt a
  const holder = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
  const transaction = {...report, paymentDestination:holder, paymentAsset:{issuer,currency:"USD"}};
  const receipt = createEvidenceReceipt(transaction);
- const pinned = {status:"CORROBORATED", ledgerHash:report.ledgerHash, ledgerIndex:report.ledgerIndex};
+ const pinned = {status:"CORROBORATED", ledgerHash:report.ledgerHash, ledgerIndex:report.ledgerIndex, evidenceSources:report.evidenceSources};
  const controls = {
   ...pinned, schema:"noshashi.xrpl.payment-controls.research.v0", authorizationGranted:false,
   requireDestinationTag:false, issuerGlobalFreeze:false, issuerRequireAuth:true,
@@ -65,6 +65,15 @@ test("control attestation binds the pinned controls to one transaction receipt a
  };
  const {publicKey, privateKey} = generateKeyPairSync("ed25519");
  const attestation = attestControlEvidence(receipt, controls, privateKey);
+ for (const subject of ["destination", "issuer", "trustLine"]) {
+  for (const evidenceSources of [undefined, ["InFTF"], ["InFTF", "InFTF"], ["InFTF", "Other"]]) {
+   const altered = {...controls, evidence:{...controls.evidence,
+    [subject]:{...controls.evidence[subject], evidenceSources}}};
+   assert.throws(() => attestControlEvidence(receipt, altered, privateKey), /UNBOUND_CONTROL_EVIDENCE/);
+   assert.equal(verifyControlEvidenceAttestation(receipt, altered, attestation, publicKey), false);
+  }
+ }
+
  for (const field of ["requireDestinationTag", "issuerGlobalFreeze", "issuerRequireAuth", "trustLineFrozen", "trustLineAuthorized", "issuerAuthorizationConditionMet", "issuerDeepFrozen", "holderDeepFrozen"]) {
   for (const value of [undefined, null, "false", !controls[field]]) {
    const altered = {...controls, [field]:value};
