@@ -444,11 +444,22 @@ const CONTINUITY_DEMO = `<section class="ct-demo" aria-labelledby="ct-demo-title
       <div><dt>Difference</dt><dd id="ct-sample-difference"></dd></div>
     </dl>
     <p>Review the duplicate before closing the deposit case.</p>
-    <button class="btn ghost" id="ct-sample-save" type="button">Export sample evidence</button>
+    <div class="ct-demo-actions">
+      <button class="btn ghost" id="ct-sample-save" type="button">Export sample evidence</button>
+      <a class="btn ghost" href="/design-partners/?workflow=continuity#apply">Review one payment with us</a>
+    </div>
   </div>
+  <details class="ct-clip">
+    <summary>Watch the 27-second example</summary>
+    <p class="ct-note">A silent, captioned illustration using a fictional RLUSD deposit. No customer data.</p>
+    <video controls playsinline preload="none" width="1280" height="720" aria-label="Continuity duplicate-credit example">
+      <source src="/assets/continuity-duplicate-credit.mp4" type="video/mp4">
+      <a href="/assets/continuity-duplicate-credit.mp4">Download the captioned example</a>
+    </video>
+  </details>
 </section>`;
 
-async function buildContinuity(write) {
+export async function buildContinuity(write, packageDir) {
   const script = await readFile(new URL("continuity.js", CONTINUITY_DIR), "utf8");
   await write("assets/continuity.js", script);
   const css = `<style>
@@ -459,6 +470,11 @@ async function buildContinuity(write) {
 .ct-demo-readout div{min-width:0;padding:12px 10px;border-top:1px solid var(--rule)}
 .ct-demo-readout dt{font:11px "IBM Plex Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .ct-demo-readout dd{margin:5px 0 0;font:600 18px/1.45 "Space Grotesk",sans-serif}
+.ct-demo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ct-demo-actions .btn{max-width:100%;box-sizing:border-box;white-space:normal;text-align:center}
+.ct-clip{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+.ct-clip summary{cursor:pointer;font-weight:600}
+.ct-clip video{display:block;width:min(100%,720px);height:auto;aspect-ratio:16/9;margin-top:12px;border:1px solid var(--rule);border-radius:var(--r);background:#141515;box-sizing:border-box}
 .ct-advanced{margin:0 0 24px;padding:14px 16px;border:1px solid var(--rule);border-radius:var(--r)}
 .ct-advanced summary{cursor:pointer;font-weight:600}
 .ct-advanced .ct{margin-top:18px}
@@ -478,7 +494,7 @@ async function buildContinuity(write) {
 .ct-dl .ct-steps{margin:18px 0}
 .ct-sum{overflow-wrap:anywhere;font-size:11.5px}
 </style>`;
-  const pkg = await writeContinuityPackage();
+  const pkg = await writeContinuityPackage(packageDir);
   const kb = (pkg.size / 1024).toFixed(1);
   const download = `<section class="ct-dl" id="download">
   <h2>Run it on your own books</h2>
