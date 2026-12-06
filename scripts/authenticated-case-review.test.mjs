@@ -34,12 +34,13 @@ test("authenticated approval checks the evidence on the selected exception", asy
   transactionHash: receipt.evidence.hash, receipt, attestation,
  } } };
  const calls = [];
+ let decision = { ok: false, code: "XRPL_RECEIPT_UNVERIFIED" };
  const originalFactory = globalThis.noshashiTestCreateClient;
  globalThis.noshashiTestCreateClient = (_url, key, options) => {
   if (key === env.SUPABASE_SERVICE_ROLE_KEY) {
    return { schema: () => ({ rpc: async (name, args) => {
     calls.push([name, args]);
-    return { data: { ok: true }, error: null };
+    return { data: decision, error: null };
    } }) };
   }
   assert.equal(key, env.SUPABASE_ANON_KEY);
@@ -78,6 +79,13 @@ test("authenticated approval checks the evidence on the selected exception", asy
   assert.deepEqual(calls, []);
 
   row.subject = destination;
+  const mismatchedDigest = await approve();
+  assert.equal(mismatchedDigest.status, 422);
+  assert.equal((await mismatchedDigest.json()).code, "XRPL_RECEIPT_UNVERIFIED");
+  assert.equal(calls.length, 1);
+  calls.length = 0;
+
+  decision = { ok: true };
   const approved = await approve();
   assert.equal(approved.status, 200);
   assert.equal((await approved.json()).ok, true);
