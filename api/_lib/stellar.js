@@ -88,7 +88,7 @@ export const ASSET_CODE_RE = /^[A-Za-z0-9]{1,12}$/;
 
 /* ── Reads ────────────────────────────────────────────────────────── */
 
-async function horizonGet(path, { fetchImpl = fetch, timeout = 8000 } = {}) {
+export async function horizonGet(path, { fetchImpl = fetch, timeout = 8000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
