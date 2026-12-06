@@ -1829,6 +1829,20 @@ ${renderReleaseRecord(feed.releaseCatalog)}
   <div class="table-scroll"><table class="trust-flows"><thead><tr><th scope="col">Who</th><th scope="col">What</th><th scope="col">Why</th></tr></thead><tbody>${flows}</tbody></table></div></section>
 <section><div class="grid g2"><div class="panel"><p class="eyebrow">04 / Human oversight</p>${list(t.oversight)}</div>
   <div class="panel"><p class="eyebrow">05 / What this page does not claim</p>${list(t.limits)}</div></div></section>
+<section id="audit-readiness" aria-labelledby="audit-readiness-title">
+  <div class="section-head"><h2 id="audit-readiness-title">Audit readiness and release verification</h2></div>
+  <div class="grid g2">
+    <div class="panel">
+      <h3>Verify a sample receipt</h3>
+      <p><a href="/continuity-rehearsal/">Open the recorded payment rehearsal</a>. Choose Recorded payment, then verify or export the receipt. Compare a recomputed SHA-256 digest to a digest obtained through a trusted channel. A match confirms integrity against that reference. Issuer identity and issuance time require separate provenance.</p>
+    </div>
+    <div class="panel">
+      <h3>Procurement milestones</h3>
+      <p>Planned work covers Apple Developer ID signing and notarization, Windows Authenticode signing, and verification on clean supported devices. See the release record above for the status of published downloads.</p>
+      <p>The proposed SOC 2 path starts with scoping, documenting controls and collecting operating evidence, followed by independent Type I and Type II examinations. Timing depends on readiness and assessor engagement.</p>
+    </div>
+  </div>
+</section>
 <section><div class="panel"><p class="eyebrow">Scope</p><p>${esc(t.scope)}</p><p>Security questions or a disclosure: <a href="/contact/">contact us</a>. Institutional review: <a href="/enterprise/">Enterprise</a>.</p></div></section>`;
 
   await write("trust/index.html", renderPage({

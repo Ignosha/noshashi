@@ -114,6 +114,33 @@
   <p class="micro"><a href="/trust/">Trust &amp; security</a> · <a href="/docs/security/">Security documentation</a> · The <a href="/marketplace/pilot/">$1,250 historical payment review</a> is a separate offer.</p>
 </section>
 
+<section id="withdrawal-assurance" aria-labelledby="withdrawal-title">
+  <div class="sec-head">
+    <h2 id="withdrawal-title">Withdrawal Assurance pilot</h2>
+    <p>Evaluate one XRPL withdrawal workflow alongside your existing controls. Agree on a test set, replay approved and exception cases, and measure review time and evidence completeness. The proposed full pilot is $25,000, subject to scope and written agreement.</p>
+    <p><a href="/continuity-rehearsal/">Open the recorded payment and verify its sample receipt</a> · <a href="/trust/#audit-readiness">Review audit readiness</a></p>
+  </div>
+  <div class="panel">
+    <h3>Estimate the value of reviewer time saved</h3>
+    <p id="pilot-roi-note">Replace these illustrative annual inputs with your own. Count audit preparation separately from transaction review. Labor capacity is measured at loaded labor cost. The estimate excludes avoided fines, implementation costs and incident losses. Enter the full cost you want to compare over the same period.</p>
+    <form id="pilot-roi-form" class="form-grid" aria-describedby="pilot-roi-note">
+      <label for="roi-reviews">Reviews per year</label>
+      <input id="roi-reviews" name="reviews" type="number" min="0" step="1" value="12000" required>
+      <label for="roi-minutes">Minutes saved per review</label>
+      <input id="roi-minutes" name="minutesSaved" type="number" min="0" step="any" value="4" required>
+      <label for="roi-hourly">Loaded reviewer cost per hour (USD)</label>
+      <input id="roi-hourly" name="hourlyCost" type="number" min="0" step="any" value="65" required>
+      <label for="roi-audit">Additional audit preparation hours saved per year</label>
+      <input id="roi-audit" name="auditHours" type="number" min="0" step="any" value="30" required>
+      <label for="roi-fee">Fee for the comparison period (USD)</label>
+      <input id="roi-fee" name="fee" type="number" min="0" step="any" value="40000" required>
+      <output for="roi-reviews roi-minutes roi-hourly roi-audit roi-fee" aria-live="polite"></output>
+    </form>
+    <noscript><p>Enable JavaScript to calculate the estimate in this browser.</p></noscript>
+  </div>
+  <p><a class="btn" href="#apply">Request a pilot</a></p>
+</section>
+
 <section id="apply">
   <div class="sec-head"><p class="eyebrow">Enterprise intake</p><h2>Request a scoped pilot.</h2>
     <p>Tell us what you want to test. Use public or redacted examples, not customer records or secrets. Want to see it first? <a href="/institutional-demo/">Try the interactive demo</a>.</p></div>
@@ -159,5 +186,6 @@
 <script src="/assets/garden-field.js" defer></script>
 <script src="/assets/inline/399cd11cd933868f64af.js"></script>
 <script src="/assets/partner.js" defer></script>
+<script type="module" src="/assets/pilot-roi.mjs"></script>
 </body>
 </html>
