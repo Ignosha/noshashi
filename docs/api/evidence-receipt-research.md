@@ -54,3 +54,5 @@ receipt substitution without changing the digest.
 Control attestations require the transaction and each pinned AccountRoot and RippleState observation to identify the same two evidence providers. Missing, duplicate or mismatched provider labels invalidate a control attestation.
 
 The SQL case-binding suite exercises a proof from a different case with the same subject, transaction hash and key ID but a different attached evidence digest. The approval RPC must reject the proof, leave the request pending and create no verification audit event. The transaction signature authenticates the report independently of case identity.
+
+The Node endpoint regression runs the actual decision handler with an authenticated reviewer and synthetic Supabase responses. A valid receipt for another destination gets HTTP 422 without calling the approval RPC. A matching receipt is forwarded with the selected exception ID and authenticated actor. Hosted authentication and persistence require a separate staging check.
