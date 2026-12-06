@@ -107,7 +107,7 @@
      columns — the comparison is genuinely three-way — but changes what
      a column *is*: a bezel plate, a machined edge, a spec list on
      hairlines, and corner ticks doing the job the 10px radius did. */
-  .price{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);align-items:stretch}
+  .price{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:stretch}
   .tier{display:flex;flex-direction:column;position:relative}
   .tier.focus{border-color:color-mix(in srgb,var(--brand) 50%,var(--rule))}
   .tier .body{padding:18px 16px 16px;display:flex;flex-direction:column;flex:1}
@@ -297,7 +297,7 @@
       <p class="eyebrow">01 / Plans</p>
       <h2>Pick the plan that fits your team</h2>
       <p>
-        Free to try. Pro for a desk. Institutional for regulated teams. Enterprise and
+        Free to try. Developer APIs from $299/month per API. Pro for a desk. Institutional for regulated teams. Enterprise and
         Strategic for large operations. Every feature is listed in the
         <a href="#compare">comparison table</a> below.
       </p>
@@ -340,6 +340,19 @@
             No account needed.
           </p>
         </div>
+        </div>
+      </article>
+
+      <article class="tier gauge" id="developer-apis">
+        <div class="bezel"><span class="id">API</span><span class="name">DEVELOPER APIs</span></div>
+        <div class="body">
+          <p class="fig">$299</p>
+          <p class="per">starting price per API / month</p>
+          <p class="who">Choose the workflow you want to build. Each plan is billed separately.</p>
+          <p><a href="/marketplace/#plans"><strong>Scan a wallet fleet</strong></a><br>
+            Rippling Exposure Starter checks up to 25 wallets per scan.</p>
+          <p><a href="/marketplace/#stablecoin-plans"><strong>Reconcile stablecoin payments</strong></a><br>
+            Stablecoin Desk Builder checks up to 25 payments per reconciliation and includes evidence reports.</p>
         </div>
       </article>
 
@@ -422,6 +435,15 @@
       </article>
 
     </div>
+    <article class="tier gauge" id="private-vpc">
+      <div class="bezel"><span class="name">Private deployment · proposed</span></div>
+      <div class="body">
+        <p class="fig">From $75,000/year</p>
+        <p class="who">Proposed annual license for a Private Compliance Node in your VPC. This is separate from the <a href="/enterprise/">Enterprise platform plan</a>, which starts at $120,000/year.</p>
+        <p>Architecture review covers private rippled RPCs, network isolation and customer-operated storage. Custom service levels and white-label certificates are options for scoping. Availability and delivery depend on a signed agreement.</p>
+        <a class="ibtn ghost" href="/design-partners/#apply">Request a private deployment evaluation</a>
+      </div>
+    </article>
     <p class="terms" style="margin-top:22px">Need one report rather than a plan? <a href="/evidence-report/">Ledger reports</a> start at $250 for an issuer's full history; the
        Ledger Evidence Report on a single issuer is $950: issuer controls, who can move each wallet, and funded depth, read from validated mainnet and emailed automatically, once, quarterly or monthly.</p>
   </section><!-- NOSHASHI-TIER-COMPARISON -->

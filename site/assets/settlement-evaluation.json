@@ -136,7 +136,7 @@
         "EXACT_LEDGER_MATCH"
       ],
       "report": {
-        "rule_version": "settlement-exceptions.v1",
+        "rule_version": "settlement-exceptions.v2",
         "transaction_hash": "33C313E12DD8B2CFDB98ABC6298D4EFD0F3BC8EF283C057A026DA6170E7939AD",
         "expectation": {
           "invoice_id": "EVALUATION-BASELINE",
@@ -161,7 +161,69 @@
           },
           "value": "0.067791435856414"
         },
-        "status": "MATCHED"
+        "status": "MATCHED",
+        "provenance": {
+          "asserted": "caller",
+          "observed": "validated_xrpl_transaction"
+        },
+        "observed": {
+          "transaction_type": "Payment",
+          "transaction_result": "tesSUCCESS",
+          "source": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+          "destination": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+          "destination_tag": null,
+          "partial_payment_flag": false,
+          "delivered": {
+            "asset": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "value": "0.067791435856414"
+          },
+          "ledger_index": 107585451,
+          "ledger_close_time": "2026-10-11T14:26:32.000Z"
+        },
+        "checks": [
+          {
+            "field": "destination",
+            "asserted": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "observed": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "result": "MATCH"
+          },
+          {
+            "field": "destination_tag",
+            "asserted": null,
+            "observed": null,
+            "result": "MATCH"
+          },
+          {
+            "field": "source",
+            "asserted": null,
+            "observed": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+            "result": "NOT_ASSERTED"
+          },
+          {
+            "field": "asset",
+            "asserted": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "observed": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "result": "MATCH"
+          },
+          {
+            "field": "amount",
+            "asserted": "0.067791435856414",
+            "observed": "0.067791435856414",
+            "result": "MATCH"
+          }
+        ]
       }
     },
     {
@@ -282,7 +344,7 @@
         "UNDERPAYMENT"
       ],
       "report": {
-        "rule_version": "settlement-exceptions.v1",
+        "rule_version": "settlement-exceptions.v2",
         "transaction_hash": "33C313E12DD8B2CFDB98ABC6298D4EFD0F3BC8EF283C057A026DA6170E7939AD",
         "expectation": {
           "invoice_id": "SYNTHETIC-SHORT",
@@ -307,7 +369,69 @@
           },
           "value": "0.067791435856414"
         },
-        "status": "EXCEPTION"
+        "status": "EXCEPTION",
+        "provenance": {
+          "asserted": "caller",
+          "observed": "validated_xrpl_transaction"
+        },
+        "observed": {
+          "transaction_type": "Payment",
+          "transaction_result": "tesSUCCESS",
+          "source": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+          "destination": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+          "destination_tag": null,
+          "partial_payment_flag": false,
+          "delivered": {
+            "asset": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "value": "0.067791435856414"
+          },
+          "ledger_index": 107585451,
+          "ledger_close_time": "2026-10-11T14:26:32.000Z"
+        },
+        "checks": [
+          {
+            "field": "destination",
+            "asserted": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "observed": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "result": "MATCH"
+          },
+          {
+            "field": "destination_tag",
+            "asserted": null,
+            "observed": null,
+            "result": "MATCH"
+          },
+          {
+            "field": "source",
+            "asserted": null,
+            "observed": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+            "result": "NOT_ASSERTED"
+          },
+          {
+            "field": "asset",
+            "asserted": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "observed": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "result": "MATCH"
+          },
+          {
+            "field": "amount",
+            "asserted": "0.1",
+            "observed": "0.067791435856414",
+            "result": "MISMATCH"
+          }
+        ]
       }
     },
     {
@@ -429,7 +553,7 @@
         "DESTINATION_TAG_MISMATCH"
       ],
       "report": {
-        "rule_version": "settlement-exceptions.v1",
+        "rule_version": "settlement-exceptions.v2",
         "transaction_hash": "33C313E12DD8B2CFDB98ABC6298D4EFD0F3BC8EF283C057A026DA6170E7939AD",
         "expectation": {
           "invoice_id": "SYNTHETIC-TAG",
@@ -455,7 +579,69 @@
           },
           "value": "0.067791435856414"
         },
-        "status": "EXCEPTION"
+        "status": "EXCEPTION",
+        "provenance": {
+          "asserted": "caller",
+          "observed": "validated_xrpl_transaction"
+        },
+        "observed": {
+          "transaction_type": "Payment",
+          "transaction_result": "tesSUCCESS",
+          "source": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+          "destination": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+          "destination_tag": null,
+          "partial_payment_flag": false,
+          "delivered": {
+            "asset": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "value": "0.067791435856414"
+          },
+          "ledger_index": 107585451,
+          "ledger_close_time": "2026-10-11T14:26:32.000Z"
+        },
+        "checks": [
+          {
+            "field": "destination",
+            "asserted": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "observed": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "result": "MATCH"
+          },
+          {
+            "field": "destination_tag",
+            "asserted": 1042,
+            "observed": null,
+            "result": "MISMATCH"
+          },
+          {
+            "field": "source",
+            "asserted": null,
+            "observed": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+            "result": "NOT_ASSERTED"
+          },
+          {
+            "field": "asset",
+            "asserted": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "observed": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "result": "MATCH"
+          },
+          {
+            "field": "amount",
+            "asserted": "0.067791435856414",
+            "observed": "0.067791435856414",
+            "result": "MATCH"
+          }
+        ]
       }
     },
     {
@@ -573,7 +759,7 @@
       ],
       "evidence_modified": true,
       "report": {
-        "rule_version": "settlement-exceptions.v1",
+        "rule_version": "settlement-exceptions.v2",
         "transaction_hash": "33C313E12DD8B2CFDB98ABC6298D4EFD0F3BC8EF283C057A026DA6170E7939AD",
         "expectation": {
           "invoice_id": "SYNTHETIC-UNAVAILABLE",
@@ -591,7 +777,58 @@
           "DELIVERED_AMOUNT_UNAVAILABLE"
         ],
         "delivered": null,
-        "status": "UNRESOLVED"
+        "status": "UNRESOLVED",
+        "provenance": {
+          "asserted": "caller",
+          "observed": "validated_xrpl_transaction"
+        },
+        "observed": {
+          "transaction_type": "Payment",
+          "transaction_result": "tesSUCCESS",
+          "source": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+          "destination": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+          "destination_tag": null,
+          "partial_payment_flag": false,
+          "delivered": null,
+          "ledger_index": 107585451,
+          "ledger_close_time": "2026-10-11T14:26:32.000Z"
+        },
+        "checks": [
+          {
+            "field": "destination",
+            "asserted": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "observed": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "result": "MATCH"
+          },
+          {
+            "field": "destination_tag",
+            "asserted": null,
+            "observed": null,
+            "result": "MATCH"
+          },
+          {
+            "field": "source",
+            "asserted": null,
+            "observed": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+            "result": "NOT_ASSERTED"
+          },
+          {
+            "field": "asset",
+            "asserted": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "observed": null,
+            "result": "UNAVAILABLE"
+          },
+          {
+            "field": "amount",
+            "asserted": "0.067791435856414",
+            "observed": null,
+            "result": "UNAVAILABLE"
+          }
+        ]
       }
     },
     {
@@ -713,7 +950,7 @@
       ],
       "allocation_warning": "Duplicate transaction reference — reconcile manually; do not credit twice.",
       "report": {
-        "rule_version": "settlement-exceptions.v1",
+        "rule_version": "settlement-exceptions.v2",
         "transaction_hash": "33C313E12DD8B2CFDB98ABC6298D4EFD0F3BC8EF283C057A026DA6170E7939AD",
         "expectation": {
           "invoice_id": "SYNTHETIC-SECOND-INVOICE",
@@ -738,7 +975,69 @@
           },
           "value": "0.067791435856414"
         },
-        "status": "MATCHED"
+        "status": "MATCHED",
+        "provenance": {
+          "asserted": "caller",
+          "observed": "validated_xrpl_transaction"
+        },
+        "observed": {
+          "transaction_type": "Payment",
+          "transaction_result": "tesSUCCESS",
+          "source": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+          "destination": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+          "destination_tag": null,
+          "partial_payment_flag": false,
+          "delivered": {
+            "asset": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "value": "0.067791435856414"
+          },
+          "ledger_index": 107585451,
+          "ledger_close_time": "2026-10-11T14:26:32.000Z"
+        },
+        "checks": [
+          {
+            "field": "destination",
+            "asserted": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "observed": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+            "result": "MATCH"
+          },
+          {
+            "field": "destination_tag",
+            "asserted": null,
+            "observed": null,
+            "result": "MATCH"
+          },
+          {
+            "field": "source",
+            "asserted": null,
+            "observed": "rPBJGLCysYLSrfH6SttjoWkYW3Pvu2qPR",
+            "result": "NOT_ASSERTED"
+          },
+          {
+            "field": "asset",
+            "asserted": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "observed": {
+              "kind": "issued",
+              "currency": "534F4C4F00000000000000000000000000000000",
+              "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz"
+            },
+            "result": "MATCH"
+          },
+          {
+            "field": "amount",
+            "asserted": "0.067791435856414",
+            "observed": "0.067791435856414",
+            "result": "MATCH"
+          }
+        ]
       }
     }
   ]

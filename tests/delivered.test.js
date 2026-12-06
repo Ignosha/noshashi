@@ -100,3 +100,16 @@ describe("rows from a real account_tx page", () => {
     expect(solo.fee_xrp).not.toBe("");
   });
 });
+
+it("withholds the shortfall comparison when amount or issuer evidence is missing or differs", () => {
+  const account = page.account;
+  const issuer = "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
+  const stated = { currency: "USD", issuer, value: "2" };
+  const row = delivered_amount => deliveredRows(account, [{
+    tx: { TransactionType: "Payment", Account: issuer, Destination: account, Amount: stated },
+    meta: { TransactionResult: "tesSUCCESS", delivered_amount },
+  }])[0];
+  expect(row("unavailable").delivered_less_than_stated).toBe("unknown");
+  expect(row({ ...stated, issuer: account, value: "1" }).delivered_less_than_stated).toBe("unknown");
+  expect(row(stated).delivered_less_than_stated).toBe("no");
+});

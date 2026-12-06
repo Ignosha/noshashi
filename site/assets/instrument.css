@@ -87,7 +87,8 @@
 .bezel .id{
   font-family:"IBM Plex Mono",ui-monospace,monospace;
   font-size:10px; letter-spacing:.2em; text-transform:uppercase;
-  color:var(--faint);
+  /* --faint measured 4.33:1 on the plan bezels (WCAG AA needs 4.5:1 at this size). */
+  color:var(--muted);
 }
 .bezel .name{
   font-family:"IBM Plex Mono",ui-monospace,monospace;

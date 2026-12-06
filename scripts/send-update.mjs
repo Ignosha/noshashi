@@ -60,13 +60,16 @@ export function newEntries(before, now) {
     }));
 }
 
-function updatesAt(sha) {
+export function updatesAt(sha, cwd = ROOT) {
   if (!/^[0-9a-f]{7,40}$/i.test(sha)) throw new Error(`--base is not a commit: ${sha}`);
-  try {
-    return JSON.parse(execFileSync("git", ["show", `${sha}:site/data/updates.json`], { cwd: ROOT, encoding: "utf8" }));
-  } catch {
-    return []; // the file did not exist at that commit: everything in it is new
-  }
+  const options = { cwd, encoding: "utf8" };
+  const file = "site/data/updates.json";
+  // A verified commit without a mission log is a valid first publication.
+  // An unreadable commit or corrupt log must stop the broadcast.
+  if (!execFileSync("git", ["ls-tree", "--name-only", sha, "--", file], options).trim()) return [];
+  const entries = JSON.parse(execFileSync("git", ["show", `${sha}:${file}`], options));
+  if (!Array.isArray(entries)) throw new Error("Previous mission log must contain an array.");
+  return entries;
 }
 
 function arg(name, fallback = null) {

@@ -15,10 +15,32 @@ let report;
 const addressInput = byId("address");
 const hashInput = byId("hash");
 const tagInput = byId("tag");
-const receiptSchemas = new Set(["noshashi.signer-quorum.v1", "noshashi.ticket-capacity.v1", "noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1"]);
+const receiptSchemas = new Set(["noshashi.signer-quorum.v1", "noshashi.ticket-capacity.v1", "noshashi.asset-risk.v1", "noshashi.destination-preflight.v1", "noshashi.payment-receipt.v1", "noshashi.stablecoin.v1"]);
+
+const coinInput = byId("coin");
+// Stablecoin Desk tools: which input each one takes.
+const COIN_TOOLS = {
+  "stablecoin-controls": "none", "stablecoin-depth": "none", "stablecoin-supply-log": "none",
+  "stablecoin-events": "none", "stablecoin-compare": "all", "stablecoin-crosschain": "all",
+  "stablecoin-lookalikes": "wallet", "stablecoin-preflight": "destination", "stablecoin-payment": "hash",
+};
+
+function coinPath(name, address) {
+  const input = COIN_TOOLS[name];
+  const query = new URLSearchParams(input === "all" || input === "wallet" ? {} : { asset: coinInput.value });
+  if (input === "wallet") query.set("account", address);
+  if (input === "destination") {
+    query.set("destination", address);
+    if (tagInput.value !== "") query.set("tag", tagInput.value);
+  }
+  if (input === "hash") query.set("hash", hashInput.value.trim());
+  const qs = query.toString();
+  return `/api/v1/stablecoin/${name.slice("stablecoin-".length)}${qs ? `?${qs}` : ""}`;
+}
 
 function apiPath() {
   const address = addressInput.value.trim();
+  if (COIN_TOOLS[tool.value]) return coinPath(tool.value, address);
   if (["signer-quorum", "ticket-capacity"].includes(tool.value)) {
     const query = new URLSearchParams({ account: address });
     if (tool.value === "ticket-capacity") query.set("batch", byId("batch").value);
@@ -42,16 +64,19 @@ function apiPath() {
 }
 
 function updateRequest() {
+  const coin = COIN_TOOLS[tool.value];
   const assetRisk = tool.value === "asset-risk";
-  const preflight = tool.value === "destination-preflight";
-  const payment = tool.value === "payment-receipt";
+  const preflight = tool.value === "destination-preflight" || coin === "destination";
+  const payment = tool.value === "payment-receipt" || coin === "hash";
+  const noAccount = payment || coin === "none" || coin === "all";
+  byId("coin-fields").hidden = coinInput.disabled = !coin || coin === "all" || coin === "wallet";
   byId("batch-fields").hidden = byId("batch").disabled = tool.value !== "ticket-capacity";
   asset.hidden = asset.disabled = !assetRisk;
   byId("hash-fields").hidden = hashInput.disabled = !payment;
-  byId("account-fields").hidden = addressInput.disabled = payment;
+  byId("account-fields").hidden = addressInput.disabled = noAccount;
   byId("tag-fields").hidden = tagInput.disabled = !preflight;
   byId("address-label").textContent = preflight ? "Destination account" :
-    ["rippling", "ticket-capacity", "signer-quorum"].includes(tool.value) ? "Wallet account" : "Issuing account";
+    ["rippling", "ticket-capacity", "signer-quorum", "stablecoin-lookalikes"].includes(tool.value) ? "Wallet account" : "Issuing account";
   const url = JSON.stringify(origin + apiPath());
   const snippets = {
     curl: `curl --fail-with-body ${url}`,
@@ -77,14 +102,14 @@ request.addEventListener("submit", async (event) => {
   event.preventDefault();
   const path = apiPath();
   const submit = request.querySelector("button");
-  const controls = [tool, addressInput, hashInput, tagInput, byId("batch"), byId("currency"), byId("size"), submit];
+  const controls = [tool, coinInput, addressInput, hashInput, tagInput, byId("batch"), byId("currency"), byId("size"), submit];
   clearReport();
   controls.forEach((control) => { control.disabled = true; });
   status.textContent = "Reading the XRP Ledger…";
   try {
     const response = await fetch(path, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(COIN_TOOLS[tool.value] ? 60_000 : 20_000),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
@@ -101,44 +126,11 @@ request.addEventListener("submit", async (event) => {
   }
 });
 
-const shelf = byId("shelf");
-const prev = byId("prev");
-const next = byId("next");
-
-function updateShelfControls() {
-  prev.disabled = shelf.scrollLeft < 2;
-  next.disabled = shelf.scrollLeft + shelf.clientWidth >= shelf.scrollWidth - 2;
-}
-
-function stepShelf(direction) {
-  const [first, second] = shelf.querySelectorAll("article:not([hidden])");
-  if (first && second) shelf.scrollBy({ left: (second.offsetLeft - first.offsetLeft) * direction });
-}
-
-prev.parentElement.hidden = false;
-prev.addEventListener("click", () => stepShelf(-1));
-next.addEventListener("click", () => stepShelf(1));
-shelf.addEventListener("scroll", updateShelfControls, { passive: true });
-shelf.addEventListener("keydown", (event) => {
-  if (event.target !== shelf || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-  event.preventDefault();
-  stepShelf(event.key === "ArrowLeft" ? -1 : 1);
-});
-new ResizeObserver(updateShelfControls).observe(shelf);
-updateShelfControls();
-
-const filter = byId("filter");
-function filterShelf() {
-  const cards = Array.from(shelf.children);
-  for (const card of cards) card.hidden = filter.selectedIndex !== 0 && card.dataset.group !== filter.value;
-  const count = cards.filter(card => !card.hidden).length;
-  byId("count").textContent = `${count} ${count === 1 ? "API" : "APIs"}`;
-  shelf.scrollLeft = 0;
-  updateShelfControls();
-}
-byId("filter-wrap").hidden = false;
-filter.addEventListener("change", filterShelf);
-filterShelf();
+/*
+ * The catalogue is now six product sections rather than a sideways shelf,
+ * so there is nothing to scroll or filter. "Try" links still choose the
+ * workbench tool (the click handler below) and jump to it.
+ */
 
 document.addEventListener("click", (event) => {
   const selected = event.target.closest("[data-mp-tool]");
@@ -216,103 +208,136 @@ byId("receipt").addEventListener("submit", async (event) => {
 updateRequest();
 
 const checkoutButtons = [...document.querySelectorAll("[data-mp-checkout]")];
-const checkoutStatus = byId("checkout-status");
 const checkoutEndpoint = "/api/create-checkout-session";
 
 const marketplaceQuery = new URLSearchParams(location.search);
 const sandbox = marketplaceQuery.get("sandbox") === "1";
 
-const claimStorageKey = "noshashi.rippling.claim";
-let claimSession = new URLSearchParams(location.hash.slice(1)).get("claim");
-try {
-  if (marketplaceQuery.get("checkout") === "submitted" && claimSession) {
-    sessionStorage.setItem(claimStorageKey, claimSession);
-    history.replaceState(null, "", location.pathname + "#plans");
-  } else {
-    claimSession = sessionStorage.getItem(claimStorageKey);
-  }
-} catch {
-  // Without tab storage, leave the original claim fragment available for refresh.
-}
-
-if (claimSession) {
-  const keyStatus = byId("key-status");
-  const claimButton = byId("key-claim");
-  const keyField = byId("issued-key");
-  const copyButton = byId("key-copy");
-  byId("checkout-return").hidden = false;
-  claimButton.hidden = false;
-  keyStatus.textContent = "Claim your key after Stripe confirms payment.";
-  byId("checkout-return").scrollIntoView();
-
-  claimButton.addEventListener("click", async () => {
-    claimButton.disabled = true;
-    keyStatus.textContent = "Verifying payment…";
-    try {
-      const response = await fetch(checkoutEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ product: "rippling-key-claim", sessionId: claimSession }),
-      });
-      const body = await response.json();
-      if (!response.ok || typeof body.key !== "string") throw new Error(body.error || "Could not claim API key.");
-      keyField.value = body.key;
-      keyField.hidden = copyButton.hidden = byId("issued-key-label").hidden = false;
-      claimButton.hidden = true;
-      keyStatus.textContent = "Payment confirmed. Save your key before leaving this page.";
-    } catch (error) {
-      keyStatus.textContent = error.message;
-      claimButton.disabled = false;
-    }
-  });
-
-  copyButton.addEventListener("click", async () => {
-    if (!await copy(keyField.value, keyStatus, "API key copied. Store it securely.")) return;
-    try {
-      sessionStorage.removeItem(claimStorageKey);
-      history.replaceState(null, "", location.pathname + "#plans");
-    } catch {
-      // The key was copied even if browser storage was unavailable.
-    }
-  });
-}
-
-async function loadCheckoutAvailability() {
+/**
+ * Card checkout and key claim for one product. Rippling and the Stablecoin
+ * Desk share the flow: Stripe returns here with ?checkout=<returnFlag> and
+ * #claim=<session>, the page asks the server to confirm payment, and the
+ * key is shown once.
+ */
+function setupProduct({ ids, buttons, storageKey, returnFlag, product, claimProduct, hash, startBody, retries = 1 }) {
+  const el = (name) => byId(`${ids}${name}`);
+  const statusLine = el("checkout-status");
+  let session = null;
   try {
-    const response = await fetch(`${checkoutEndpoint}?product=rippling-api`, { cache: "no-store" });
-    if (!response.ok) return;
-    const { cardCheckout, sandboxCheckout } = await response.json();
-    if (sandbox ? sandboxCheckout !== true : cardCheckout !== true) return;
-    for (const button of checkoutButtons) {
-      if (sandbox) button.textContent = button.textContent.replace(/^Buy /, "Test ");
-      button.hidden = false;
+    const fromStripe = new URLSearchParams(location.hash.slice(1)).get("claim");
+    if (marketplaceQuery.get("checkout") === returnFlag && fromStripe) {
+      session = fromStripe;
+      sessionStorage.setItem(storageKey, session);
+      history.replaceState(null, "", `${location.pathname}#${hash}`);
+    } else {
+      session = sessionStorage.getItem(storageKey);
     }
-    if (sandbox) checkoutStatus.textContent = "Stripe sandbox checkout. Use a Stripe test card.";
   } catch {
-    // Invoice ordering remains available when checkout status cannot be read.
+    // Without tab storage, the claim fragment stays in the address for a refresh.
+    if (marketplaceQuery.get("checkout") === returnFlag) session = new URLSearchParams(location.hash.slice(1)).get("claim");
+  }
+
+  if (session) {
+    const keyStatus = el("key-status");
+    const claimButton = el("key-claim");
+    const keyField = el("issued-key");
+    const copyButton = el("key-copy");
+    el("checkout-return").hidden = false;
+    claimButton.hidden = false;
+    keyStatus.textContent = "Claim your key after Stripe confirms payment.";
+    el("checkout-return").scrollIntoView();
+
+    const claim = async () => {
+      claimButton.disabled = true;
+      keyStatus.textContent = "Verifying payment…";
+      // Stripe can take a few seconds to mark a new subscription paid.
+      for (let attempt = 1; attempt <= retries; attempt += 1) {
+        try {
+          const response = await fetch(checkoutEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ product: claimProduct, sessionId: session }),
+          });
+          const body = await response.json();
+          if (response.ok && typeof body.key === "string") {
+            keyField.value = body.key;
+            keyField.hidden = copyButton.hidden = el("issued-key-label").hidden = false;
+            claimButton.hidden = true;
+            keyStatus.textContent = "Payment confirmed. Save your key before leaving this page.";
+            return;
+          }
+          if (response.status !== 403 || attempt === retries) throw new Error(body.error || "Could not claim API key.");
+        } catch (error) {
+          if (attempt === retries) {
+            keyStatus.textContent = error.message;
+            claimButton.disabled = false;
+            return;
+          }
+        }
+        await new Promise((done) => setTimeout(done, 2500));
+      }
+    };
+    claimButton.addEventListener("click", claim);
+    if (retries > 1) claim();
+
+    copyButton.addEventListener("click", async () => {
+      if (!await copy(keyField.value, keyStatus, "API key copied. Store it securely.")) return;
+      try {
+        sessionStorage.removeItem(storageKey);
+        history.replaceState(null, "", `${location.pathname}#${hash}`);
+      } catch {
+        // The key was copied even if browser storage was unavailable.
+      }
+    });
+  }
+
+  (async () => {
+    try {
+      const response = await fetch(`${checkoutEndpoint}?product=${product}`, { cache: "no-store" });
+      if (!response.ok) return;
+      const { cardCheckout, sandboxCheckout } = await response.json();
+      if (sandbox ? sandboxCheckout !== true : cardCheckout !== true) return;
+      for (const button of buttons) {
+        if (sandbox) button.textContent = button.textContent.replace(/^Buy /, "Test ");
+        button.hidden = false;
+      }
+      if (sandbox) statusLine.textContent = "Stripe sandbox checkout. Use a Stripe test card.";
+    } catch {
+      // Invoice ordering remains available when checkout status cannot be read.
+    }
+  })();
+
+  for (const button of buttons) {
+    button.addEventListener("click", async () => {
+      buttons.forEach((item) => { item.disabled = true; });
+      statusLine.textContent = "Opening Stripe checkout…";
+      try {
+        const response = await fetch(checkoutEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ ...startBody(button), sandbox }),
+        });
+        if (!response.ok) throw new Error("Checkout unavailable");
+        const { url } = await response.json();
+        const checkout = new URL(url);
+        if (checkout.origin !== "https://checkout.stripe.com") throw new Error("Unexpected checkout URL");
+        location.assign(checkout.href);
+      } catch {
+        statusLine.textContent = "Card checkout could not open. Retry or request an invoice below.";
+        buttons.forEach((item) => { item.disabled = false; });
+      }
+    });
   }
 }
 
-for (const button of checkoutButtons) {
-  button.addEventListener("click", async () => {
-    checkoutButtons.forEach((item) => { item.disabled = true; });
-    checkoutStatus.textContent = "Opening Stripe checkout…";
-    try {
-      const response = await fetch(checkoutEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ product: "rippling-api", plan: button.dataset.mpCheckout, sandbox }),
-      });
-      if (!response.ok) throw new Error("Checkout unavailable");
-      const { url } = await response.json();
-      const checkout = new URL(url);
-      if (checkout.origin !== "https://checkout.stripe.com") throw new Error("Unexpected checkout URL");
-      location.assign(checkout.href);
-    } catch {
-      checkoutStatus.textContent = "Card checkout could not open. Retry or request an invoice below.";
-      checkoutButtons.forEach((item) => { item.disabled = false; });
-    }
-  });
-}
-
-loadCheckoutAvailability();
+setupProduct({
+  ids: "", buttons: checkoutButtons, storageKey: "noshashi.rippling.claim", returnFlag: "submitted",
+  product: "rippling-api", claimProduct: "rippling-key-claim", hash: "plans",
+  startBody: (button) => ({ product: "rippling-api", plan: button.dataset.mpCheckout }),
+});
+setupProduct({
+  ids: "coin-", buttons: [...document.querySelectorAll("[data-mp-coin-checkout]")],
+  storageKey: "noshashi.stablecoin.claim", returnFlag: "stablecoin",
+  product: "stablecoin-api", claimProduct: "stablecoin-key-claim", hash: "stablecoin-plans", retries: 6,
+  startBody: (button) => ({ product: "stablecoin-api", plan: button.dataset.mpCoinCheckout, from: "marketplace" }),
+});

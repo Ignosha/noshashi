@@ -1,0 +1,383 @@
+{
+  "network": "XRPL Mainnet",
+  "examples": {
+    "payment-assurance": {
+      "request": "GET /api/v1/destination-preflight?account=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+      "captured_at": "2026-12-01T22:06:30.260Z",
+      "ledger_index": 108702307,
+      "receipt_digest": "29B459B511C828C29A045178BAC120047AA56891B7EE8E63FF480A39E7045AA6",
+      "excerpt": {
+        "schema": "noshashi.destination-preflight.v1",
+        "network": "XRPL Mainnet",
+        "destination": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+        "supplied_tag": null,
+        "scope": "Recipient settings for direct XRP payments. Tag ownership, funding, sender authorization and transaction execution are outside this check.",
+        "verdict": "REVIEW",
+        "checks": {
+          "requires_destination_tag": true,
+          "deposit_authorization": false,
+          "prefers_no_xrp": true
+        },
+        "findings": [
+          "DESTINATION_TAG_REQUIRED",
+          "RECIPIENT_PREFERS_NO_XRP"
+        ],
+        "ledger_index": 108702307,
+        "source": "https://xrplcluster.com",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "digest": "29B459B511C828C29A045178BAC120047AA56891B7EE8E63FF480A39E7045AA6"
+        }
+      }
+    },
+    "issuer-risk": {
+      "request": "GET /api/v1/asset-risk?issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&currency=524C555344000000000000000000000000000000&amount=10000",
+      "captured_at": "2026-12-01T22:06:30.833Z",
+      "ledger_index": 108702307,
+      "receipt_digest": "72D45D7B8537A1BDB3F0AB09C193484E41075FFAECFE2B7FA6B7970B77EDBBB0",
+      "excerpt": {
+        "schema": "noshashi.asset-risk.v1",
+        "asset": {
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "currency": "524C555344000000000000000000000000000000",
+          "currency_label": "RLUSD"
+        },
+        "evaluated_at": "2026-12-01T22:06:30.263Z",
+        "ledgers": {
+          "issuer_controls": 108702307,
+          "liquidity": 108702307,
+          "gap": 0
+        },
+        "issuer_controls": {
+          "authority_verdict": "hold",
+          "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+          "rules_version": 3,
+          "certificate_digest": "21DCA63F7B2942375201E44AB58B482D6406729BFBFCBAE2BAD230F4F511C3F7",
+          "checks": [
+            {
+              "id": "FREEZE_SURRENDERED",
+              "label": "Freeze permanently surrendered",
+              "severity": "warn",
+              "passed": false,
+              "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+            },
+            {
+              "id": "NOT_GLOBALLY_FROZEN",
+              "label": "Issuance not frozen now",
+              "severity": "block",
+              "passed": true,
+              "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+            },
+            {
+              "id": "OPEN_HOLDING",
+              "label": "Holding does not require issuer permission",
+              "severity": "warn",
+              "passed": true,
+              "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+            },
+            "… 2 more"
+          ]
+        },
+        "liquidity": {
+          "ledger_index": 108702307,
+          "reference": {
+            "bid": 1.046596572605544,
+            "ask": 1.047258827551563,
+            "mid": 1.0469277000785535
+          },
+          "quoted": {
+            "bid": 74689.8029527082,
+            "ask": 69587.91413965331
+          },
+          "fillable": {
+            "bid": 74689.8029527082,
+            "ask": 69587.91413965331
+          },
+          "fillable_ratio": {
+            "bid": 1,
+            "ask": 1
+          },
+          "band": 0.1,
+          "levels_requested": 100,
+          "exit": null,
+          "units": "quantities in RLUSD; prices in XRP per RLUSD",
+          "disclosures": [
+            "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+            "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+            "DEX order book only: AMM pool liquidity is not included.",
+            "… 2 more"
+          ]
+        },
+        "unknowns": [],
+        "limitations": [
+          "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+          "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+          "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+          "… 3 more"
+        ],
+        "evidence": {
+          "issuer_state": "/api/issuer-state?issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "certificate": "/api/authority?issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "order_book_raw": "/api/book?currency=524C555344000000000000000000000000000000&issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&format=raw"
+        },
+        "receipt": {
+          "algorithm": "SHA-256",
+          "digest": "72D45D7B8537A1BDB3F0AB09C193484E41075FFAECFE2B7FA6B7970B77EDBBB0",
+          "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+        }
+      }
+    },
+    "liquidity": {
+      "request": "GET /api/v1/stablecoin/depth?coin=rlusd",
+      "captured_at": "2026-12-01T22:06:30.836Z",
+      "ledger_index": 108702295,
+      "receipt_digest": "5BF0AFFB76D53CD5AE8EBA5F3E9165547E8C858A409C2AD46ACD6B36354D9029",
+      "excerpt": {
+        "schema": "noshashi.stablecoin.v1",
+        "network": "XRPL Mainnet",
+        "kind": "depth",
+        "asset": {
+          "id": "rlusd",
+          "symbol": "RLUSD",
+          "name": "Ripple USD",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "currency": "524C555344000000000000000000000000000000",
+          "identity_source": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+        },
+        "ledger": {
+          "hash": "D3B8774747940BFE6CEA77D0B5E4FAAC7CFB640210E56158AE3C8DC61080D3E9",
+          "index": 108702295,
+          "closed_at": "2026-12-01T22:05:40.000Z"
+        },
+        "source": "https://xrplcluster.com",
+        "supply_on_xrpl": "736256851.5015456",
+        "amm_account": "rhWTXC2m2gGGA9WozUaoMm6kLAVPb1tcS3",
+        "reference_price_xrp": 1.04386354,
+        "reference_source": "AMM_SPOT",
+        "amm": {
+          "xrp": 1882057.059597,
+          "coin": 1802972.318003,
+          "trading_fee": 0.00315,
+          "spot_price_xrp": 1.04386354
+        },
+        "book": {
+          "best_bid_xrp": 1.04619384,
+          "best_ask_xrp": 1.04713309,
+          "bid_levels": 200,
+          "ask_levels": 200,
+          "bids_truncated": true,
+          "asks_truncated": true
+        },
+        "ladder": [
+          {
+            "band": 0.0025,
+            "band_label": "0.25%",
+            "sell": {
+              "amm": 0,
+              "book": 73901.26,
+              "total": 73901.26,
+              "share_of_supply": 0.01
+            },
+            "buy": {
+              "amm": 0,
+              "book": 0,
+              "total": 0,
+              "share_of_supply": 0
+            }
+          },
+          {
+            "band": 0.005,
+            "band_label": "0.5%",
+            "sell": {
+              "amm": 1680.65,
+              "book": 74046.57,
+              "total": 75727.22,
+              "share_of_supply": 0.0103
+            },
+            "buy": {
+              "amm": 1651.28,
+              "book": 24938.91,
+              "total": 26590.19,
+              "share_of_supply": 0.0036
+            }
+          },
+          {
+            "band": 0.01,
+            "band_label": "1%",
+            "sell": {
+              "amm": 6246.48,
+              "book": 89541.16,
+              "total": 95787.64,
+              "share_of_supply": 0.013
+            },
+            "buy": {
+              "amm": 6115.53,
+              "book": 83720.14,
+              "total": 89835.66,
+              "share_of_supply": 0.0122
+            }
+          },
+          "… 2 more"
+        ],
+        "method": "Sell = coin a taker can sell for XRP before the marginal price falls by the band; buy = coin a taker can buy before it rises by the band. AMM from the consta…",
+        "limitation": "An estimate from one ledger: AMM pool and funded order-book offers paired with XRP only. Other pairs, off-ledger venues and redemption with the issuer are no…",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "digest": "5BF0AFFB76D53CD5AE8EBA5F3E9165547E8C858A409C2AD46ACD6B36354D9029"
+        }
+      }
+    },
+    "audit-evidence": {
+      "request": "GET /api/v1/stablecoin/controls?coin=rlusd",
+      "captured_at": "2026-12-01T22:06:30.840Z",
+      "ledger_index": 108702297,
+      "receipt_digest": "79B78A37A0188DFCD00A804F77F9591E0EF3B2E650E47CD1A00D3DB0D343675F",
+      "excerpt": {
+        "schema": "noshashi.stablecoin.v1",
+        "network": "XRPL Mainnet",
+        "kind": "controls",
+        "asset": {
+          "id": "rlusd",
+          "symbol": "RLUSD",
+          "name": "Ripple USD",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "currency": "524C555344000000000000000000000000000000",
+          "identity_source": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+        },
+        "ledger": {
+          "hash": "FE4470A576299CED8615B186DB35DC51B9DFA0D0C7B04E790496B57F3D9DDF37",
+          "index": 108702297,
+          "closed_at": "2026-12-01T22:05:42.000Z"
+        },
+        "source": "https://xrplcluster.com",
+        "flags": {
+          "defaultRipple": true,
+          "depositAuth": true,
+          "disableMasterKey": true,
+          "globalFreeze": false,
+          "noFreeze": false,
+          "requireAuthorization": false,
+          "requireDestinationTag": true,
+          "allowTrustLineClawback": true
+        },
+        "powers": {
+          "clawback": true,
+          "freeze_individual": true,
+          "global_freeze_possible": true,
+          "global_freeze_active": false,
+          "holding_needs_approval": false
+        },
+        "authorization": {
+          "paths": [
+            "MULTISIG"
+          ],
+          "master_key_disabled": true,
+          "regular_key": null,
+          "signer_list": {
+            "quorum": 25,
+            "total_weight": 210,
+            "signers": 26,
+            "min_signers_for_quorum": 2,
+            "entries": [
+              {
+                "account": "r3DucgFuQDSRyJ66hUpFx6W9s6wQnCdiUf",
+                "weight": 24
+              },
+              {
+                "account": "r4atrYAjm91GTB4qsDARjQQJPTi5svSEm",
+                "weight": 24
+              },
+              {
+                "account": "r9mGCUy43pxfstc24yd4Mq8hS6eHQS9631",
+                "weight": 24
+              },
+              "… 23 more"
+            ]
+          },
+          "signer_list_unreadable": null,
+          "one_key_can_act": false
+        },
+        "answers": {
+          "can_the_issuer_take_tokens_back": true,
+          "can_the_issuer_freeze_a_holder": true,
+          "keys_needed_to_act": 2
+        },
+        "findings": [
+          "CLAWBACK_ENABLED",
+          "FREEZE_RETAINED"
+        ],
+        "limitation": "Reads the issuer's account settings and signer list at one validated ledger. It does not show who holds the signer keys, the issuer's internal policies or it…",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "digest": "79B78A37A0188DFCD00A804F77F9591E0EF3B2E650E47CD1A00D3DB0D343675F"
+        }
+      }
+    },
+    "stablecoins": {
+      "request": "GET /api/v1/stablecoin/compare",
+      "captured_at": "2026-12-01T22:06:30.842Z",
+      "ledger_index": 108702296,
+      "receipt_digest": "7BA474A2FC2FCD5307681BF9270FF81E579720567FBA11A3B6789830F65AAB1F",
+      "excerpt": {
+        "schema": "noshashi.stablecoin.v1",
+        "network": "XRPL Mainnet",
+        "kind": "compare",
+        "ledger": {
+          "hash": "CB7BCC581C6F2E7D14527AC6DEECF8E746090D68BFB4D62C7BD65B753D4BD4E7",
+          "index": 108702296,
+          "closed_at": "2026-12-01T22:05:41.000Z"
+        },
+        "source": "https://xrplcluster.com",
+        "rows": [
+          {
+            "asset": {
+              "id": "rlusd",
+              "symbol": "RLUSD",
+              "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+              "identity_source": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+            },
+            "supply_on_xrpl": "736256851.5015456",
+            "clawback": true,
+            "freeze": true,
+            "global_freeze_active": false,
+            "keys_needed_to_act": 2,
+            "signers": 26,
+            "amm_pool": {
+              "xrp": 1882057.059597,
+              "coin": 1802972.318003,
+              "fee": 0.00315
+            },
+            "sellable_within_1pct": 95787.64,
+            "sellable_within_1pct_share_of_supply": 0.013
+          },
+          {
+            "asset": {
+              "id": "usdc",
+              "symbol": "USDC",
+              "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+              "identity_source": "https://ripple.com/ripple-press/ripple-and-circle-launch-usdc-on-the-xrp-ledger/"
+            },
+            "supply_on_xrpl": "4047613.478896385",
+            "clawback": false,
+            "freeze": true,
+            "global_freeze_active": false,
+            "keys_needed_to_act": 2,
+            "signers": 4,
+            "amm_pool": {
+              "xrp": 137663.500542,
+              "coin": 131594.638117,
+              "fee": 0.00097
+            },
+            "sellable_within_1pct": 52526.76,
+            "sellable_within_1pct_share_of_supply": 1.2977
+          }
+        ],
+        "limitation": "Issuer settings and XRP-pair depth at one ledger for each listed coin. Reserves, legal terms and other networks are not compared.",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "digest": "7BA474A2FC2FCD5307681BF9270FF81E579720567FBA11A3B6789830F65AAB1F"
+        }
+      }
+    }
+  }
+}

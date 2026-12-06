@@ -1,0 +1,85 @@
+name: NOSHASHI Operator for Mac
+
+# Pull requests: build and verify the app.
+# Pushes to main: build, verify, then publish a release tagged
+# operator-v0.2.<run>. Installed apps check these releases and update
+# themselves (operator-desktop/Sources/Updater.swift).
+
+on:
+  pull_request:
+    paths:
+      - 'operator-desktop/**'
+      - '.github/workflows/operator-desktop.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'operator-desktop/**'
+      - '.github/workflows/operator-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: operator-mac-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-mac:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      OPERATOR_VERSION: 0.2.${{ github.run_number }}
+      OPERATOR_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install packages for the interface build
+        run: npm ci --no-audit --no-fund
+      - name: Verify local interface
+        run: node operator-desktop/ui/ui.test.mjs
+      - name: Build universal macOS 12 app and verify deployment targets
+        env:
+          OPERATOR_NOTES: ${{ github.event.head_commit.message }}
+          # Optional: one-click Google sign-in. Empty when the secrets aren't set.
+          OPERATOR_GOOGLE_CLIENT_ID: ${{ secrets.OPERATOR_GOOGLE_CLIENT_ID }}
+          OPERATOR_GOOGLE_CLIENT_SECRET: ${{ secrets.OPERATOR_GOOGLE_CLIENT_SECRET }}
+        run: bash operator-desktop/build-mac.sh
+      - name: Upload installable app and compatibility evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOSHASHI-Operator-macOS12-universal
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            operator-desktop/dist/NOSHASHI-Operator-*.dmg
+            operator-desktop/dist/NOSHASHI-Operator-*.zip
+            operator-desktop/dist/operator-update.json
+            operator-desktop/dist/compatibility.json
+            operator-desktop/dist/SHA256SUMS.txt
+
+  release:
+    needs: build-mac
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NOSHASHI-Operator-macOS12-universal
+          path: dist
+      - name: Publish the release installed apps update from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: operator-v0.2.${{ github.run_number }}
+        run: |
+          test -f dist/operator-update.json
+          gh release create "$TAG" --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest=false \
+            --title "NOSHASHI Operator 0.2.${{ github.run_number }}" \
+            --notes "Built from ${{ github.sha }}. Installed copies of NOSHASHI Operator download this update automatically and install it when you quit (or press Restart to update). First install: open the DMG and drag the app to Applications. Ad hoc signed, not notarized; see Read before opening.txt in the DMG." \
+            dist/*.dmg dist/*.zip dist/operator-update.json dist/SHA256SUMS.txt dist/compatibility.json

@@ -8,6 +8,7 @@
     "account_tx",
     "amm_info",
     "book_offers",
+    "deposit_authorized",
     "fee",
     "gateway_balances",
     "ledger",

@@ -84,6 +84,42 @@
       ]
     },
     {
+      "source": "/withdrawal-rehearsal/:path*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/withdrawal-rehearsal/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/console/linux",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/console/linux/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
       "source": "/intelligence",
       "headers": [
         {
@@ -194,6 +230,54 @@
       "destination": "/api/tools?tool=book-health"
     },
     {
+      "source": "/api/v1/stablecoin/controls",
+      "destination": "/api/tools?tool=v1/stablecoin/controls"
+    },
+    {
+      "source": "/api/v1/stablecoin/depth",
+      "destination": "/api/tools?tool=v1/stablecoin/depth"
+    },
+    {
+      "source": "/api/v1/stablecoin/payment",
+      "destination": "/api/tools?tool=v1/stablecoin/payment"
+    },
+    {
+      "source": "/api/v1/stablecoin/reconcile",
+      "destination": "/api/tools?tool=v1/stablecoin/reconcile"
+    },
+    {
+      "source": "/api/v1/stablecoin/report",
+      "destination": "/api/tools?tool=v1/stablecoin/report"
+    },
+    {
+      "source": "/api/v1/stablecoin/supply-log",
+      "destination": "/api/tools?tool=v1/stablecoin/supply-log"
+    },
+    {
+      "source": "/api/v1/stablecoin/lookalikes",
+      "destination": "/api/tools?tool=v1/stablecoin/lookalikes"
+    },
+    {
+      "source": "/api/v1/stablecoin/preflight",
+      "destination": "/api/tools?tool=v1/stablecoin/preflight"
+    },
+    {
+      "source": "/api/v1/stablecoin/statement",
+      "destination": "/api/tools?tool=v1/stablecoin/statement"
+    },
+    {
+      "source": "/api/v1/stablecoin/compare",
+      "destination": "/api/tools?tool=v1/stablecoin/compare"
+    },
+    {
+      "source": "/api/v1/stablecoin/events",
+      "destination": "/api/tools?tool=v1/stablecoin/events"
+    },
+    {
+      "source": "/api/v1/stablecoin/crosschain",
+      "destination": "/api/tools?tool=v1/stablecoin/crosschain"
+    },
+    {
       "source": "/api/v1/rippling",
       "destination": "/api/tools?tool=rippling"
     },
@@ -204,6 +288,10 @@
     {
       "source": "/api/v1/rippling/issuer",
       "destination": "/api/tools?tool=rippling-issuer"
+    },
+    {
+      "source": "/api/v1/rehearsals/sample",
+      "destination": "/api/tools?tool=v1/rehearsals/sample"
     },
     {
       "source": "/api/v1/asset-risk",

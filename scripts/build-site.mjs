@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { buildLinuxVm } from "./build-linux-vm.mjs";
 import { renderReleaseRecord } from "../api/_lib/release-catalog.js";
 import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanGuide } from "../api/_lib/research-refinement.js";
 import { buildTerminal, TERMINAL_PAGES } from "./build-terminal.mjs";
 import { buildRLUSD, RLUSD_PAGES } from "./build-rlusd.mjs";
+import { buildStablecoins, STABLECOIN_PAGES } from "./build-stablecoins.mjs";
 import { buildNewsroom, NEWSROOM_PAGES } from "./build-newsroom.mjs";
 import { capturedView } from "../site/assets/desk-experience-core.mjs";
 /*
@@ -42,7 +44,7 @@ import { getNews } from "../api/_lib/news.js";
 import { getMarket } from "../api/_lib/market.js";
 import { getProjectFeed, deriveStatus } from "../api/_lib/project-feed.js";
 import { ENTRIES as KB } from "../api/_lib/kb.js";
-import { renderPage, renderHeader, renderFooter, NAV, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
+import { renderPage, renderHeader, renderFooter, NAV, NAV_ACTIONS, THEME_BOOT, THEME_TOGGLE, breadcrumb, ORGANIZATION, ORIGIN } from "../api/_lib/shell.js";
 import { renderMisread } from "../api/_lib/misread.js";
 import { docsSections } from "../api/_lib/docs.js";
 import { esc, isoDate, ago } from "../api/_lib/html.js";
@@ -64,6 +66,7 @@ import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
 import { buildProducts, PRODUCT_SALES_PAGES } from "./build-products.mjs";
 import { buildSettlementDesk, SETTLEMENT_PAGES } from "./build-settlement-desk.mjs";
+import { buildWithdrawalRehearsal } from "./build-withdrawal-rehearsal.mjs";
 import { buildPaymentPortal, PORTAL_PAGES } from "./build-payment-portal.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -476,7 +479,7 @@ async function buildProgress({ feed, release, releases }) {
 async function buildContact() {
   const body = `<div class="page-head">
   <p class="eyebrow">Contact</p>
-  <h1>Ask a person</h1>
+  <h1>Ask <em>a person</em></h1>
   <p>No account, no qualification form, no autoresponder sequence. Say what you are trying to work
      out and you will get a straight answer from somebody who built it.</p>
 </div>
@@ -1449,11 +1452,11 @@ const EVALUATION_STATUS = `<section class="evaluation-status" aria-label="Availa
 
 
 const PRODUCT_PAGES = [
-  ["enterprise", "enterprise", "NOSHASHI ENTERPRISE", "XRPL compliance for regulated teams.", "Screen deposits and withdrawals, check token risk and keep an audit trail, in one place.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Institutional, plus:</h2><ul class="proof-list"><li>Deposit and withdrawal screening before you credit or sign</li><li>Market surveillance</li><li>A public page reporting declared protection-fund evidence and its limits</li><li>Investigation cases and audit exports</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>A call, then a scoped plan.</h2><p>We agree what you need before you sign anything. From $120,000 a year.</p><ul class="proof-list"><li>Every decision gets a receipt</li><li>Read-only: no keys, no custody</li></ul></div></div></section><section><div class="panel"><h2>Talk to us.</h2><p><a class="btn" href="mailto:sales@noshashi.app">Contact sales</a> <a class="btn ghost" href="/trust/">Security &amp; trust</a></p></div></section>`],
+  ["enterprise", "enterprise", "NOSHASHI ENTERPRISE", "XRPL compliance for regulated teams.", "Screen deposits and withdrawals, check token risk and keep an audit trail, in one place.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Institutional, plus:</h2><ul class="proof-list"><li>Deposit and withdrawal screening before you credit or sign</li><li>Market surveillance</li><li>A public page reporting declared protection-fund evidence and its limits</li><li>Investigation cases and audit exports</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>A call, then a scoped plan.</h2><p>The Enterprise platform plan starts at $120,000 a year under a scoped contract. A proposed <a href="/pricing/#private-vpc">private deployment</a> is a separate offer, not this platform plan.</p><ul class="proof-list"><li>Every decision gets a receipt</li><li>Read-only: no keys, no custody</li></ul></div></div></section><section><div class="panel"><h2>Evaluate one workflow.</h2><p><a class="btn" href="/design-partners/#apply">Request an enterprise pilot</a> <a class="btn ghost" href="/trust/">Security &amp; trust</a></p></div></section>`],
   ["strategic-infrastructure", "strategic", "NOSHASHI STRATEGIC INFRASTRUCTURE", "Build on NOSHASHI's XRPL data.", "Plug our ledger readings, alerts and evidence into your own systems.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Enterprise, plus:</h2><ul class="proof-list"><li>High-volume API and event feeds</li><li>HMAC-authenticated webhooks and bulk exports</li><li>Custom data formats and retention</li><li>Account takeover alerts</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>An architecture review.</h2><p>We map what you need, then propose a contract. From $250,000 a year.</p><ul class="proof-list"><li>Evidence travels with every result</li><li>Scope written down before you commit</li></ul></div></div></section><section><div class="panel"><h2>Talk to us.</h2><p><a class="btn" href="mailto:partnerships@noshashi.app">Build with NOSHASHI</a></p></div></section>`],
   // The verbs are the edge function's own list (reference.json), not a
   // roadmap: an endpoint named here is one that answers today.
-  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
+  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a> <a class="btn ghost" href="/beta/">Try beta workflows</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
 ];
 
 async function buildPricingEnhancement() {
@@ -1681,13 +1684,22 @@ async function buildPricingEnhancement() {
     `<a href="${item.href}"${item.optional || item.wide ? ` class="${[item.optional && "optional", item.wide && "wide"].filter(Boolean).join(" ")}"` : ""}${item.href === "/pricing/" ? ' aria-current="page"' : ""}>${item.label}</a>`
   ).join("\n        ");
   html = html.replace(/<nav class="nav-links" aria-label="Primary">[\s\S]*?<\/nav>\n    <\/nav>/,
-    `<nav class="nav-links" aria-label="Primary">\n        ${navLinks}\n        <a class="btn ghost" href="/contact/?topic=institutions">Request a demo</a>\n        <a class="btn" href="/app/">Open workspace</a>\n      </nav>\n    </nav>`);
+    `<nav class="nav-links" aria-label="Primary">\n        ${navLinks}\n        <a class="btn ghost" href="${NAV_ACTIONS.secondary.href}">${NAV_ACTIONS.secondary.label}</a>\n        <a class="btn" href="${NAV_ACTIONS.primary.href}">${NAV_ACTIONS.primary.label}</a>\n      </nav>\n    </nav>`);
+  // The page predates the circular emblem; it carried an older N glyph.
+  // Same mark as every other page, from the same generated source.
+  html = html.replace(/(<a class="brand" href="\/">\s*)<svg class="brand-mark"[\s\S]*?<\/svg>/, `$1${MARK}`);
   html = html.replace(/<footer>[\s\S]*?<\/footer>/, renderFooter());
   const footStyle = '<link rel="stylesheet" href="/assets/core-footer.css">';
   if (!html.includes(footStyle)) html = html.replace('<link rel="stylesheet" href="/assets/modules.css">', `<link rel="stylesheet" href="/assets/modules.css">\n${footStyle}`);
   const accent = '<link rel="stylesheet" href="/assets/accent.css">\n<script src="/assets/accent.js"></script>';
   if (!html.includes('href="/assets/accent.css"')) html = html.replace(footStyle, `${footStyle}\n${accent}`);
   if (!html.includes('/assets/research-refinement.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/research-refinement.css"></head>');
+  html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="pricing" data-fintech-landing>');
+  html = html.replace('<h1>Simple plans. Start free.</h1>', '<h1>Simple plans. <em>Start free.</em></h1>');
+  html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("pricing"));
+  if (!html.includes("data-fintech-theme-boot")) html = html.replace("</head>", `${THEME_BOOT.replace("<script>", "<script data-fintech-theme-boot>")}\n</head>`);
+  if (!html.includes("data-fintech-theme-toggle")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-fintech-theme-toggle>")}\n</body>`);
+  if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
   await write("pricing/index.html", html);
 }
 
@@ -1697,7 +1709,7 @@ async function buildProductPage([path, current, eyebrow, title, intro, content])
     description: intro,
     path: `/${path}/`,
     current,
-    body: `<div class="page-head"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${intro}</p></div>${EVALUATION_STATUS}${content}`,
+    body: `<div class="page-head"><p class="eyebrow">${eyebrow}</p><h1>${path === "developers" ? "Programmable <em>institutional intelligence.</em>" : title}</h1><p>${intro}</p></div>${EVALUATION_STATUS}${path === "developers" ? content.replaceAll("<pre>", '<pre tabindex="0" aria-label="API request example">') : content}`,
     structured: [breadcrumb(eyebrow, `/${path}/`)],
   }));
 }
@@ -1710,6 +1722,33 @@ async function buildProductPage([path, current, eyebrow, title, intro, content])
  * interpreters. A test keeps that file identical to what the code
  * produces, so nothing on this page is written by hand except the frame.
  */
+/*
+ * Research predates the shared shell and carried only a wordmark and a
+ * "back" link, so from the findings a reader had no route to the Console,
+ * the APIs or pricing. The page stays hand-written; the build gives it the
+ * shared header, the phone menu and the theme switch, and is idempotent:
+ * it rewrites only the header and adds each script once.
+ */
+async function buildResearchShell() {
+  const file = path.join(SITE, "research/index.html");
+  let html = await readFile(file, "utf8");
+  html = html.replace(/<header>[\s\S]*?<\/header>/, renderHeader("research"));
+  html = html.replace('<h1>What the ledger says when you actually read it.</h1>', '<h1>What the ledger says <em>when you actually read it.</em></h1>');
+  html = html.replace(/<body(?: [^>]*)?>/, '<body data-fintech-refinement data-fintech-page="research" data-fintech-landing>');
+  if (!html.includes('/assets/fintech-ledger.css')) html = html.replace('</head>', '<link rel="stylesheet" href="/assets/fintech-ledger.css">\n</head>');
+  const citation = `<section class="ft-research-citation" aria-labelledby="reporting-title" data-reporting-citation>
+    <p class="eyebrow">Referenced in reporting / <time datetime="2026-11-17">17 November 2026</time></p>
+    <h2 id="reporting-title">NOSHASHI data, in context.</h2>
+    <p>CryptoSlate cited NOSHASHI’s XRP/RLUSD liquidity measurements and linked to the underlying dated inputs in its market analysis.</p>
+    <a href="https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/">Read the CryptoSlate analysis <span aria-hidden="true">↗</span></a>
+    <p class="pv-note">An editorial citation, not a customer, partnership or endorsement. The article’s execution estimates are modeled outcomes, not completed trades.</p>
+  </section>`;
+  if (!html.includes("data-reporting-citation")) html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
+  if (!html.includes('src="/assets/nav.js"')) html = html.replace('<script src="/assets/i18n.js" defer></script>', '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
+  if (!html.includes("data-theme-toggle-script")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-theme-toggle-script>")}\n</body>`);
+  await write("research/index.html", html);
+}
+
 async function buildMisread() {
   const cases = JSON.parse(await readFile(path.join(ROOT, "src/lib/learn/misread.rendered.json"), "utf8"));
   const ref = (c) =>
@@ -1858,7 +1897,7 @@ async function buildDocs(feed) {
     description: "NOSHASHI documentation, generated from the implementation: architecture, XRPL data, analysis engines, AI, policies, evidence, receipts, API, webhooks, security, enterprise, troubleshooting and release notes.",
     path: "/docs/",
     head,
-    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, from the code.</h1><p>These pages describe repository implementation and source snapshots. Automated checks cover selected claims; code presence does not establish deployed configuration, successful onboarding or independent assurance.</p></div>
+    body: `<div class="page-head"><p class="eyebrow">DOCUMENTATION</p><h1>How NOSHASHI works, <em>from the code.</em></h1><p>These pages describe repository implementation and source snapshots. Automated checks cover selected claims; code presence does not establish deployed configuration, successful onboarding or independent assurance.</p></div>
 <section>${renderReleaseRecord(feed.releaseCatalog)}<div class="docs-grid">${sections.map((s) => `<a href="/docs/${s.slug}/"><p class="eyebrow">${esc(s.title)}</p><p>${esc(s.intro)}</p></a>`).join("")}</div></section>`,
     structured: [breadcrumb("Documentation", "/docs/")],
   }));
@@ -1871,6 +1910,7 @@ async function buildDocs(feed) {
       head,
       body: `<div class="page-head"><p class="eyebrow"><a href="/docs/">DOCUMENTATION</a></p><h1>${esc(section.title)}</h1><p>${esc(section.intro)}</p></div>
 <section class="docs">${nav(section.slug)}<article class="doc-body">${section.slug === "release-notes" ? renderReleaseRecord(feed.releaseCatalog) : ""}${section.body}
+${section.slug === "api" ? '<h2>Withdrawal Rehearsal sample API</h2><p>Try the read-only <a href="/withdrawal-rehearsal/#api">Withdrawal Rehearsal API</a> using fixed synthetic data. The endpoint accepts no custom records or keys.</p>' : ""}
 <p class="doc-src mono">Generated from ${section.sources.map((p) => `<a href="https://github.com/Ignosha/noshashi/tree/main/${esc(p)}">${esc(p)}</a>`).join(" · ")}</p></article></section>`,
       structured: [breadcrumb(section.title, `/docs/${section.slug}/`)],
     }));
@@ -1885,7 +1925,9 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/news/", "hourly", "0.9"],
     ...NEWSROOM_PAGES,
     ...TERMINAL_PAGES,
+    ["/console/linux/", "monthly", "0.7"],
     ...RLUSD_PAGES,
+    ...STABLECOIN_PAGES,
     ...intelligencePages,
     // High priority deliberately: this is the page the product is
     // argued from, and the only one that answers a question for
@@ -1900,6 +1942,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/continuity-v2/guide/", "monthly", "0.7"],
     ...PORTAL_PAGES,
     ...SETTLEMENT_PAGES,
+    ["/withdrawal-rehearsal/", "monthly", "0.7"],
     ...tokenPages,
     ...REPORT_PAGES,
     ...BRIEF_PAGES,
@@ -1993,6 +2036,7 @@ async function main() {
     log("WARNING: no release metadata — the download section will link to GitHub instead.");
   }
 
+  await buildLinuxVm();
   await buildHome({ news, market, feed, status, release });
   await buildNews({ news, market });
   await buildStatus({ feed, status });
@@ -2015,12 +2059,15 @@ async function main() {
   await buildWorkspace(write, { release });
   await buildPaymentPortal(write);
   await buildSettlementDesk(write);
+  await buildWithdrawalRehearsal(write);
   await buildTerminal(write);
   await buildRLUSD(write);
+  await buildStablecoins(write);
   await buildTutorial(write, { site: SITE });
   await buildAcademy(write);
   await buildTrust(feed);
   await buildMisread();
+  await buildResearchShell();
   const docs = await buildDocs(feed);
   const intelligencePages = await buildNewsroom(write);
   await buildSitemap(docs, tokenPages, intelligencePages);

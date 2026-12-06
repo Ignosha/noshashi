@@ -3,6 +3,13 @@ name: Continuity macOS validation
 # Manual, non-distributing native build. Does not sign, notarize, upload
 # releases, modify the production website, or merge code.
 on:
+  pull_request:
+    paths:
+      - continuity/**
+      - src/lib/continuity/**
+      - vite.continuity.config.mts
+      - package*.json
+      - .github/workflows/continuity-macos-validation.yml
   workflow_dispatch:
   push:
     branches:
@@ -12,8 +19,12 @@ permissions:
   contents: read
 
 jobs:
-  build-intel-macos:
-    runs-on: macos-15-intel
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +43,10 @@ jobs:
           npm run continuity:check
           npm run continuity:test
           npm run continuity:desktop:check
-      - name: Compile Intel macOS application without bundling
-        run: npm run continuity:tauri:build -- --no-bundle
+      - name: Compile native macOS application without bundling
+        run: npm run continuity:tauri:build -- --no-bundle -- --locked
       - name: Report executable presence
         run: |
           test -f continuity/src-tauri/target/release/noshashi-continuity
           file continuity/src-tauri/target/release/noshashi-continuity
-          echo "Intel macOS native compile completed; installation, signing and notarization remain unverified."
+          echo "Native macOS compile completed; installation, signing and notarization remain unverified."

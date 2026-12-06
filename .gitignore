@@ -45,3 +45,14 @@ academy/src-tauri/gen/
 
 # Generated Continuity browser demo
 /dist-continuity-browser/
+
+# Private outreach working files
+/outreach/contacts.csv
+/outreach/first-emails.md
+/outreach/connect.md
+/outreach/partner-outreach-drafts-2026-11-18.md
+/docs/OUTREACH-EMAILS.md
+/noshashi-outreach.zip
+
+# Generated Linux guest and emulator files
+/site/assets/linux-vm/

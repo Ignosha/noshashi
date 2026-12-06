@@ -49,6 +49,7 @@
 import { issuePilot, pilotMode, pilotBankInstructions, pilotBalance } from "./_lib/pilot-order.js";
 import { claimRipplingKey, ripplingBillingMode } from "./_lib/rippling-subscriptions.js";
 import { RIPPLING_PLANS } from "./_lib/rippling-keys.js";
+import { PAID_PLANS as STABLECOIN_PAID_PLANS, claimStablecoinKey, stablecoinCheckoutForm, stablecoinCheckoutMode } from "./_lib/stablecoin-subscriptions.js";
 import { clientKey, take } from "./_lib/rate-limit.js";
 import { EVIDENCE_TIERS, DEFAULT_TIER, tierOf, VERIFIED_MONTHLY_CENTS } from "./_lib/evidence-tiers.js";
 
@@ -326,6 +327,11 @@ export default async function handler(req, res) {
     const mode = ripplingCheckoutMode();
     return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
   }
+  if (req.method === "GET" && req.query?.product === "stablecoin-api") {
+    res.setHeader("Cache-Control", "no-store");
+    const mode = stablecoinCheckoutMode();
+    return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
+  }
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -359,8 +365,20 @@ export default async function handler(req, res) {
   }
   const isRippling = body?.product === "rippling-api";
   const isClaim = body?.product === "rippling-key-claim";
-  if ((isRippling || isClaim) && req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) {
+  const isStablecoin = body?.product === "stablecoin-api";
+  const isStablecoinClaim = body?.product === "stablecoin-key-claim";
+  if ((isRippling || isClaim || isStablecoin || isStablecoinClaim) && req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) {
     return fail(403, "Open the marketplace to start checkout.");
+  }
+
+  if (isStablecoinClaim) {
+    try {
+      const claimed = await claimStablecoinKey(body.sessionId);
+      if (!claimed) return fail(403, "A paid, active Stablecoin Desk subscription could not be confirmed.");
+      return res.status(200).json(claimed);
+    } catch {
+      return fail(503, "Stripe verification is temporarily unavailable. Try again.");
+    }
   }
 
   if (isClaim) {
@@ -382,7 +400,7 @@ export default async function handler(req, res) {
     );
   }
 
-  const origin = isRippling && process.env.VERCEL_ENV === "production"
+  const origin = (isRippling || isStablecoin) && process.env.VERCEL_ENV === "production"
     ? "https://www.noshashi.app"
     : process.env.PUBLIC_SITE_URL || `https://${req.headers.host}`;
 
@@ -397,6 +415,20 @@ export default async function handler(req, res) {
     return startCheckout(
       ripplingForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin),
       { product: "rippling-api", plan: body.plan },
+    );
+  }
+
+  if (isStablecoin) {
+    if (!STABLECOIN_PAID_PLANS.includes(body.plan)) {
+      return fail(400, "Select a Stablecoin Desk plan.");
+    }
+    const mode = stablecoinCheckoutMode();
+    if (!mode || (mode === "test") !== (body.sandbox === true)) {
+      return fail(503, "Online checkout is unavailable. Request an invoice instead.", { reason: "stablecoin_invoice_only" });
+    }
+    return startCheckout(
+      stablecoinCheckoutForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin, body.from === "marketplace" ? "marketplace" : "stablecoins"),
+      { product: "stablecoin-api", plan: body.plan },
     );
   }
 
