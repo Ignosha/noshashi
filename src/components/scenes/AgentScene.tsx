@@ -22,6 +22,7 @@ import {
   type ChatMessage,
   type Reasoning,
 } from "@/lib/agent/client";
+import { CloudPreview } from "@/components/noshx/CloudPreview";
 import { askNoshx, NOSHX_PREAMBLE, type NoshxStep } from "@/lib/noshx/loop";
 import { prewarmKnowledge, referenceBlock, searchKnowledge } from "@/lib/noshx/knowledge";
 import { answerWithCore } from "@/lib/noshx/core/engine";
@@ -1308,6 +1309,7 @@ export function AgentScene({ data }: { data: XrplState }) {
             {provider.api === "ollama" && (
               <div className="inset-row mt-3 p-2.5">
                 <Eyebrow className="mb-1.5">NOSHX MODEL</Eyebrow>
+                <CloudPreview />
                 <div className="space-y-1.5">
                   {RECOMMENDED_LOCAL.map((entry) => {
                     const installed = models.some((m) => m.name === entry.model || m.name === `${entry.model}:latest`);
