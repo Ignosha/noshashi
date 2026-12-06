@@ -1,3 +1,4 @@
+import { CloudPreview } from "@/components/noshx/CloudPreview";
 /*
  * The Operator's own sections, in the window's system: cards on the canvas,
  * SF Pro, drawn icons, telemetry teal for what can be acted on, and GO /
@@ -238,6 +239,7 @@ export function Today() {
         <Conversation />
         <Approvals />
         <Composer />
+        <CloudPreview />
       </motion.div>
 
       <MeetingPrep />

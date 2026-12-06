@@ -46,10 +46,10 @@ function fixture({ native = true, onMessage } = {}) {
   return { ids,created,timers,messages,anchors,sandbox,reply(message,data){sandbox.operatorReceive({id:message.id,ok:true,data});} };
 }
 
-test('desktop resources require no external runtime, persistent browser credential store or frontend network',()=>{
-  // The only network the page itself may open: NOSHX Core's read-only XRP Ledger servers.
-  assert.match(html,/connect-src wss:\/\/xrplcluster\.com wss:\/\/s1\.ripple\.com wss:\/\/s2\.ripple\.com;/);
-  assert.doesNotMatch(html,/connect-src[^;]*(?:https?:|\*|'self')/);
+test('desktop resources restrict frontend network to approved endpoints',()=>{
+  // Read-only ledger connections and a single optional, token-gated explanation path.
+  assert.match(html,/connect-src wss:\/\/xrplcluster\.com wss:\/\/s1\.ripple\.com wss:\/\/s2\.ripple\.com https:\/\/www\.noshashi\.app\/api\/noshx-explain;/);
+  assert.doesNotMatch(html.replace(' https://www.noshashi.app/api/noshx-explain;', ';'),/connect-src[^;]*(?:https?:|\*|'self')/);
   assert.match(html,/form-action 'none'/);
   assert.match(html,/type="password"/);
   assert.match(css,/:focus-visible/);
