@@ -1,3 +1,4 @@
+import { caseFromStatus, explainCase } from "./noshx-cloud.mjs";
 import { reviewDeposit, summarizeReview } from "./noshx-deposit-review.mjs";
 
 const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
@@ -34,6 +35,14 @@ export function mountDepositReview(pane) {
         <button type="button" id="ns-deposit-copy">Copy evidence summary</button>
         <span role="status" id="ns-deposit-copy-state"></span>
       </details>
+      <details id="ns-deposit-explain" hidden>
+        <summary>Explain this result</summary>
+        <p class="deposit-note">Built-in wording uses no model. Private cloud preview sends only the result category and audience; no amounts, addresses, transaction hashes, or files.</p>
+        <label for="ns-deposit-preview-key">Cloud preview token (optional)</label>
+        <input id="ns-deposit-preview-key" type="password" autocomplete="off" maxlength="128" placeholder="Never enter a wallet key">
+        <div class="deposit-actions"><button type="button" id="ns-deposit-explain-run">Explain</button></div>
+        <p role="status" id="ns-deposit-explain-result"></p>
+      </details>
     </section>`;
 
   const form = pane.querySelector("form");
@@ -46,11 +55,24 @@ export function mountDepositReview(pane) {
   const summary = pane.querySelector("#ns-deposit-summary");
   const copyState = pane.querySelector("#ns-deposit-copy-state");
   const submit = pane.querySelector('button[type="submit"]');
+  const explain = pane.querySelector("#ns-deposit-explain");
+  const explainButton = pane.querySelector("#ns-deposit-explain-run");
+  const explainText = pane.querySelector("#ns-deposit-explain-result");
+  const token = pane.querySelector("#ns-deposit-preview-key");
+  let caseCode = null;
+  let cloudRequest = null;
   let revision = 0;
 
   function invalidate() {
     revision += 1;
     result.hidden = true;
+    cloudRequest?.abort();
+    cloudRequest = null;
+    caseCode = null;
+    explain.hidden = true;
+    explain.open = false;
+    explainText.textContent = token.value = "";
+    explainButton.disabled = false;
     explorer.hidden = true;
     explorer.removeAttribute("href");
     handoff.open = false;
@@ -99,6 +121,8 @@ export function mountDepositReview(pane) {
         explorer.hidden = false;
       }
       summary.textContent = summarizeReview(reply);
+      caseCode = caseFromStatus(reply.status);
+      explain.hidden = !caseCode;
       result.hidden = false;
       state.textContent = reply.status;
     } catch {
@@ -106,6 +130,22 @@ export function mountDepositReview(pane) {
     } finally {
       if (current === revision) submit.disabled = false;
     }
+  });
+
+  explainButton.addEventListener("click", async () => {
+    if (!caseCode || result.hidden || !explain.open || explainButton.disabled) return;
+    const current = revision;
+    const access = token.value.trim();
+    token.value = "";
+    cloudRequest = new AbortController();
+    explainButton.disabled = true;
+    explainText.textContent = "Preparing explanation…";
+    const reply = await explainCase(caseCode, "operator", access, { signal: cloudRequest.signal, sameOrigin: true });
+    if (current !== revision) return;
+    cloudRequest = null;
+    explainButton.disabled = false;
+    explainText.textContent = (reply.mode === "hosted" ? "Cloud preview: " :
+      access ? "Cloud preview unavailable. Built-in explanation: " : "Built-in explanation: ") + reply.text;
   });
 
   pane.querySelector("#ns-deposit-copy").addEventListener("click", async () => {
