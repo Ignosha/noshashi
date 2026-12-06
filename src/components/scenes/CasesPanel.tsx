@@ -163,9 +163,10 @@ function CaseDetail({
 
   const linkable = entries.filter((e) => e.subject === c.subject && !s.linked.some((l) => l.entryId === e.id)).slice(0, 25);
   const closed = s.status === "closed";
-  // Approved exceptions whose receipt or subject belongs to this case (organization mode).
+  // Match the receipt recorded in the case and honor any explicit case restriction.
   const approvable = store.approvedExceptions.filter(
-    (x) => x.subject === c.subject || s.linked.some((l) => l.digest === x.receiptDigest)
+    (x) => x.subject === c.subject && (x.caseId === null || x.caseId === c.id) &&
+      s.linked.some((l) => l.subject === x.subject && l.digest === x.receiptDigest)
   );
   const broken = integrity && !integrity.ok;
 
@@ -342,7 +343,7 @@ function CaseDetail({
                 <div className="mt-1.5 flex gap-1.5">
                   <Button
                     size="sm"
-                    disabled={rationale.trim().length < 10 || (outcome === "exception-approved" && store.scope === "organization" && !exceptionId)}
+                    disabled={rationale.trim().length < 10 || (outcome === "exception-approved" && store.scope === "organization" && !approvable.some((x) => x.id === exceptionId))}
                     onClick={() => run("CLOSE", async () => { await store.mutate(c.id, { kind: "close", outcome, rationale, ...(outcome === "exception-approved" && exceptionId ? { exceptionId } : {}) }); setClosing(false); setRationale(""); setExceptionId(""); })}
                   >
                     CLOSE CASE

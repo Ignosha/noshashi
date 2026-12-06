@@ -75,6 +75,16 @@ describe("XRPL read-only settlement evidence adapter", () => {
     expect(result?.sourceSpendableDrops).toBeNull();
     expect(result?.destinationTagRequired).toBeNull();
   });
+  it.each([null, false, "0", -1, 0x100000000])("keeps malformed destination flags %s unknown", async (flags) => {
+    vi.mocked(rpc).mockImplementation(async (command) => {
+      if (command === "ledger") return { validated: true, ledger: { ledger_index: 190 } };
+      if (command === "account_info") return {
+        ledger_index: 190, validated: true, account_data: { Account: account, Flags: flags },
+      };
+      return {};
+    });
+    expect((await collectSettlementEvidence(intent))?.destinationTagRequired).toBeNull();
+  });
   it("pins account reads to validated ledger and preserves unknown reserves", async () => {
     vi.mocked(rpc).mockImplementation(async (command, params) => {
       if (command === "ledger") return { validated: true, ledger: { ledger_index: 190 } };
