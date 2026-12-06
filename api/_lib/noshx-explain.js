@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { cases, validCloudInput } from "../../site/assets/noshx-cloud.mjs";
 import { take } from "./rate-limit.js";
+
+// Vercel packages this handler as CommonJS. Keep the browser's shared ESM
+// catalog out of the cold-start require graph, including for ordinary chat.
+const loadContract = () => import("../../site/assets/noshx-cloud.mjs");
 
 const ORIGINS = new Set(["https://www.noshashi.app", "https://noshashi.app",
   "tauri://localhost", "https://tauri.localhost", "http://tauri.localhost", "null"]);
@@ -23,8 +26,9 @@ function authorized(header, expected) {
     timingSafeEqual(Buffer.from(presented), Buffer.from(expected));
 }
 export async function selectExplanation(input, settings, send = fetch) {
-  if (!validCloudInput(input)) return null;
   try {
+    const { cases, validCloudInput } = await loadContract();
+    if (!validCloudInput(input)) return null;
     const options = cases[input.caseCode];
     const response = await send(settings.endpoint, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
@@ -55,7 +59,10 @@ export default async function handler(req, res) {
   const settings = config(process.env);
   if (!settings) return res.status(503).json({ error: "unavailable" });
   if (!authorized(req.headers.authorization, settings.token)) return res.status(401).json({ error: "unavailable" });
-  if (!validCloudInput(req.body)) return res.status(400).json({ error: "invalid case" });
+  try {
+    const { validCloudInput } = await loadContract();
+    if (!validCloudInput(req.body)) return res.status(400).json({ error: "invalid case" });
+  } catch { return res.status(503).json({ error: "unavailable" }); }
   // A small per-instance ceiling for the private preview. Provisioner must
   // separately cap global invocations/spend at the model host before enabling.
   if (!take("noshx-cloud-preview", { limit: 8 }).ok) return res.status(429).json({ error: "unavailable" });
