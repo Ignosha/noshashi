@@ -1023,6 +1023,25 @@ async function buildStellarCertificate() {
        <a href="/certificate/">XRP Ledger certificate</a>. The same issuer at a later ledger is a
        different assertion and does not share the digest.</p>
   </div>
+</section>
+
+<section id="withdrawal-assurance" aria-labelledby="stellar-withdrawal-title">
+  <h2 id="stellar-withdrawal-title">Stellar USDC Withdrawal Assurance</h2>
+  <p>Check whether a Stellar account can receive an intended USDC amount, or compare that intent with a confirmed payment operation. Use public or synthetic cases. Enter public account IDs only and keep customer identifiers out of the memo.</p>
+  <form class="cert-form" id="stellar-withdrawal-form">
+    <label>Destination account <input name="destination" required autocomplete="off" spellcheck="false" maxlength="56" placeholder="G…"></label>
+    <label>USDC amount <input name="amount" required inputmode="decimal" maxlength="20" placeholder="25.00"></label>
+    <label>Expected memo ID, if required <input name="memoId" inputmode="numeric" maxlength="20"></label>
+    <label>Stellar payment operation ID, for reconciliation <input name="operationId" inputmode="numeric" maxlength="20"></label>
+    <div class="cert-actions">
+      <button class="btn" type="submit" value="preflight">Check destination</button>
+      <button class="btn ghost" type="submit" value="reconcile">Reconcile payment</button>
+    </div>
+    <p class="form-status" role="status"></p>
+    <a class="btn ghost" data-receipt hidden download="stellar-withdrawal-receipt.json">Download receipt</a>
+  </form>
+  <p class="micro">This preview covers direct Circle USDC payments on Stellar mainnet to standard G-addresses. The destination check covers the receiving trustline and available capacity. Confirm sender funds, fees, recipient ownership and routing instructions separately. The tool reads public ledger data and leaves signing and execution to your existing system.</p>
+  <p><a href="/design-partners/#apply">Discuss a Stellar pilot</a></p>
 </section>`;
 
   const head = `<style>
@@ -1163,7 +1182,8 @@ async function buildStellarCertificate() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
     ],
-    scripts: script,
+    scripts: script + `
+<script type="module" src="/assets/stellar-withdrawal.mjs"></script>`,
   }));
 }
 

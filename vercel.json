@@ -299,6 +299,10 @@
       "destination": "/api/tools?tool=asset-risk"
     },
     {
+      "source": "/api/stellar/withdrawal",
+      "destination": "/api/tools?tool=stellar/withdrawal"
+    },
+    {
       "source": "/api/stellar/authority",
       "destination": "/api/tools?tool=stellar-authority"
     },
