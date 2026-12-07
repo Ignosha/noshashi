@@ -25,6 +25,7 @@
  * and three headers.
  */
 
+import cloudPreview from "./_lib/noshx-explain.js";
 import { answer as retrievalAnswer, asPromptContext, CONTACT } from "./_lib/kb.js";
 import { clientKey, take } from "./_lib/rate-limit.js";
 import { LANGUAGES, isSupported } from "./_lib/i18n.js";
@@ -210,6 +211,9 @@ async function askOpenAICompatible(message, history, system = SYSTEM) {
 }
 
 export default async function handler(req, res) {
+  // Keep the Hobby deployment at twelve functions. Cloud preview is isolated
+  // from ordinary chat and uses a different, fixed input contract.
+  if (req.query?.mode === "noshx-cloud-preview") return cloudPreview(req, res);
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });

@@ -192,6 +192,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/noshx-explain", "destination": "/api/support-chat?mode=noshx-cloud-preview" },
     { "source": "/api/v1/signer-quorum", "destination": "/api/tools?tool=v1/signer-quorum" },
     { "source": "/api/v1/ticket-capacity", "destination": "/api/tools?tool=v1/ticket-capacity" },
     { "source": "/api/v1/destination-preflight", "destination": "/api/tools?tool=v1/destination-preflight" },
@@ -296,6 +297,10 @@
     {
       "source": "/api/v1/asset-risk",
       "destination": "/api/tools?tool=asset-risk"
+    },
+    {
+      "source": "/api/stellar/withdrawal",
+      "destination": "/api/tools?tool=stellar/withdrawal"
     },
     {
       "source": "/api/stellar/authority",

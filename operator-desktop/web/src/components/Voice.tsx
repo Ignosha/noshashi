@@ -1,3 +1,4 @@
+import { CloudPreview } from "@/components/noshx/CloudPreview";
 /*
  * The conversation and the composer: the Operator's one place to ask.
  *
@@ -270,6 +271,7 @@ export function VoicePanel({ compact = false }: { compact?: boolean }) {
       <Conversation compact={compact} />
       <Approvals />
       <Composer compact={compact} />
+      <CloudPreview />
     </div>
   );
 }

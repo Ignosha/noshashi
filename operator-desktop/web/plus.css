@@ -612,3 +612,8 @@ code,.coder-code,.coder-output,.coder-step-target{font-family:var(--mono)}
 .bot{display:block;flex-shrink:0}
 .worker-bot{margin:0 2px}
 .vm-wave{position:fixed;inset:0;z-index:90;pointer-events:none}
+
+/* Optional synthetic demo, independent of the Operator conversation. */
+.noshx-cloud-preview { padding: 8px 10px; font-size: 12px; }
+.noshx-cloud-preview summary { cursor: pointer; }
+.noshx-cloud-preview :is(input, select, button) { font: inherit; max-width: 100%; }
