@@ -9,22 +9,42 @@
     approval:'Approval',custody:'Custody',chain:'Finalized delivery',accounting:'Accounting',
     distinct_runs:'Distinct runs',comparable_scope:'Comparable withdrawals',signing_change:'Signing scheme change'
   };
+  const missingAccounting = 'No accounting record supplied for this payout.';
   const importantReasons = {
-    no_posted_record_supplied:'No posting record was supplied.',
+    no_posted_record_supplied:missingAccounting,
     actual_delivery_differs_from_approval:'Delivered payment differs from approval.',
-    multiple_posted_entries:'Multiple distinct postings match one withdrawal.',
-    posting_completeness_or_linked_delivery_not_established:'A single matched posting cannot be established from the supplied records.',
+    multiple_posted_entries:'More than one accounting record matches this payout.',
+    posting_completeness_or_linked_delivery_not_established:'The supplied records don’t show exactly one accounting entry for this payout.',
     supplied_receipts_show_expected_scheme_change:'The supplied receipts show the expected scheme change.',
     approved_final_delivery_details_incomplete:'Final delivery or approval evidence is incomplete.',
     record_supplied_as_approved:'Supplied record shows an approval.',
     broadcast_record_matches_approval:'The custody record matches the approved withdrawal.',
     supplied_final_delivery_matches_approval:'The supplied delivery matches the approval.',
-    one_matching_posting_in_declared_complete_input:'One posting matches in the supplied complete records.',
+    one_matching_posting_in_declared_complete_input:'One accounting entry matches in the supplied records.',
     distinct_supplied_run_ids:'The two runs use distinct references.',
     expected_test_payment_attributes_match:'Expected payment attributes match.'
   };
   let evidence, running=false;
   const set = (id,value)=>{byId(id).textContent=value;};
+  function showAmount(id, record) {
+    const raw = record?.amountAtomic;
+    if (typeof raw !== 'string' || !/^(0|[1-9][0-9]{0,77})$/.test(raw)) throw new Error('Invalid amount');
+    const details = byId(id+'-details');
+    details.open = false;
+    // Only convert the demo's known native NEAR denomination. Keep exact digits.
+    if (record.chain === 'near' && record.asset === 'native:near') {
+      const digits = raw.padStart(25, '0');
+      const whole = digits.slice(0, -24);
+      const fraction = digits.slice(-24).replace(/0+$/, '');
+      set(id, whole+(fraction ? '.'+fraction : '')+' NEAR');
+      set(id+'-raw', raw+' yoctoNEAR');
+      details.hidden = false;
+    } else {
+      set(id, raw+' (base units)');
+      set(id+'-raw', '');
+      details.hidden = true;
+    }
+  }
   function checks(id, values) {
     if (!Array.isArray(values) || values.length > 4) throw new Error('Invalid checks');
     const rows=values.map(c=>{
@@ -50,13 +70,16 @@
     byId('wr-gate').dataset.gate=data.gate;
     set('wr-gate', data.gate);
     set('wr-owner', data.next.owner);
-    set('wr-next', data.next.action);
+    const isMissingAccounting = data.gate === 'HOLD' && data.next.reason === 'no_posted_record_supplied';
+    set('wr-why', isMissingAccounting ? missingAccounting : '');
+    byId('wr-why').hidden = !isMissingAccounting;
+    set('wr-next', isMissingAccounting ? 'Find the payout in the accounting records and match it to the approved order and transaction.' : data.next.action);
     set('wr-digest', report.evidenceDigest);
     set('wr-limit', report.limitation);
     set('wr-signer-transition',data.fixture.before.receipt.signingScheme+' → '+data.fixture.after.receipt.signingScheme);
-    set('wr-expected',data.fixture.after.approval.amountAtomic);
-    set('wr-delivered',data.fixture.after.receipt.amountAtomic);
-    set('wr-posted',Array.isArray(data.fixture.after.postings) ? String(data.fixture.after.postings.filter(p=>p.status==='posted').length) : 'Unknown');
+    showAmount('wr-expected',data.fixture.after.approval);
+    showAmount('wr-delivered',data.fixture.after.receipt);
+    set('wr-posted',Array.isArray(data.fixture.after.postings) ? String(data.fixture.after.postings.filter(p=>p.status==='posted').length) : 'None supplied');
   }
   cases.addEventListener('change',()=>{
     result.hidden=true;
