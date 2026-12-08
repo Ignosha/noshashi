@@ -41,3 +41,22 @@ test('two agreeing Testnet observations do not approve a payment without invoice
   assert.equal(r.validated, true);
   assert.equal('receipt' in r, false);
 });
+
+
+test('uses the documented independent fallback only after a transport failure', async () => {
+  const urls = [];
+  const r = await evaluate('observe', hash, async url => {
+    const host = new URL(url).hostname;
+    urls.push(host);
+    if (host === 's.altnet.rippletest.net') return new Response('', {status:503});
+    return Response.json({result:{
+      hash,validated:true,ledger_index:123,
+      tx_json:{TransactionType:'Payment',Account:'rSender',Destination:'rReceiver',DeliverMax:'25000000'},
+      meta:{TransactionResult:'tesSUCCESS',delivered_amount:'25000000'},
+    }});
+  });
+  assert.equal(urls.at(-1), 'testnet.honeycluster.io');
+  assert.equal(urls.length, 3);
+  assert.equal(r.status, 'HOLD');
+  assert.equal(r.reason, 'NO_INVOICE_POLICY');
+});
