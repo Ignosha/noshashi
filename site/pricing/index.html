@@ -356,7 +356,7 @@
         </div>
       </article>
 
-      <!-- PRO — self-serve, Stripe Checkout. -->
+      <!-- PRO — requested, then paid through a Stripe Payment Link. -->
       <article class="tier focus gauge">
         <div class="bezel">
           <span class="id">02</span>
@@ -368,7 +368,7 @@
         <p class="who">
           For trading desks and funds holding XRPL tokens.
         </p>
-        <p class="role">Self-serve · card · start in a minute</p>
+        <p class="role">Request access · Stripe payment link</p>
         <ul class="spec">
           <li>Everything in Free</li>
           <li>Real exit liquidity: what you could actually sell</li>
@@ -379,24 +379,13 @@
           <li>5,000 API checks a month · priority support; response scope agreed separately</li>
         </ul>
         <div class="act">
-          <form class="checkout-form" action="/api/create-checkout-session" method="post">
-            <!-- A seat is a person, so the count is asked for before
-                 Stripe rather than assumed to be one. It is clamped
-                 again server-side; this field decides an invoice. -->
-            <label class="seats" for="pro-seats">
-              <span>Seats</span>
-              <input id="pro-seats" name="seats" type="number" inputmode="numeric"
-                     value="1" min="1" max="500" step="1">
-            </label>
-            <!-- Mirrors the billing-period switch above, so the period
-                 the visitor chose is the period they are charged for. -->
-            <input type="hidden" name="cadence" id="pro-cadence" value="monthly">
-            <button class="ibtn" type="submit">Subscribe with card</button>
-            <p class="checkout-error" role="alert" hidden
-               style="margin-top:10px;font-size:12px;line-height:1.55;color:var(--hold)"></p>
-          </form>
+          <!-- Card checkout on the site is off (api/_lib/checkout-switch.js).
+               A request comes in, and the buyer is sent a Stripe Payment
+               Link; the webhook provisions the account from its email.
+               See docs/BILLING.md. -->
+          <a class="ibtn" href="/contact/?topic=institutions">Request Pro access</a>
           <p class="terms">
-            Pay by card. Cancel any time; access runs to the end of the paid period.
+            Tell us the number of seats and you will be sent a secure Stripe payment link. Pay by card; cancel any time; access runs to the end of the paid period.
           </p>
         </div>
         </div>
@@ -455,7 +444,7 @@
       <p>The free web tools answer individual issuer, payment and funded-depth questions and let you inspect the evidence. Free desktop checks and CSV exports remain available. Pro adds portfolios, alerts, custom policies, persistent history and 5,000 API verifications a month. Institutional adds shared controls, audit records, webhooks and 100,000 API verifications; an MSA is required. Public API endpoints remain free separately from paid Compliance API capacity.</p>
       <p>Audit exports use SHA-256 digests. They detect changes against the recorded hash; they are not digital signatures, publisher authentication or independent verification of ledger proofs.</p>
     </div>
-    <div class="rf-plan-guide"><p class="ed-kicker">Plan selection / retain the detailed specification below</p><h3>Start with the review you need.</h3><div class="rf-table-wrap" role="region" aria-label="Plan selection guide" tabindex="0"><table class="rf-table"><caption>Prices and allowances remain in the existing comparison below. A commercial entitlement is not proof that a planned capability is available.</caption><thead><tr><th scope="col">Plan</th><th scope="col">Evaluation focus</th><th scope="col">Access route</th></tr></thead><tbody><tr><th scope="row">Free</th><td>Individual public investigations; local desktop checks and CSV exports</td><td><a href="/institutional-demo/">Explore Platform</a></td></tr><tr><th scope="row">Pro</th><td>Individual recurring reviews, portfolios, policies and history</td><td>Existing self-serve checkout</td></tr><tr><th scope="row">Institutional</th><td>Team review and governance requirements; MSA required</td><td><a href="/contact/?topic=institutions">Request Institutional Demo</a></td></tr><tr><th scope="row">Enterprise / Strategic</th><td>Agreed implementation, capacity and scope; review readiness first</td><td><a href="/docs/enterprise/">Review Documentation</a></td></tr></tbody></table></div></div>
+    <div class="rf-plan-guide"><p class="ed-kicker">Plan selection / retain the detailed specification below</p><h3>Start with the review you need.</h3><div class="rf-table-wrap" role="region" aria-label="Plan selection guide" tabindex="0"><table class="rf-table"><caption>Prices and allowances remain in the existing comparison below. A commercial entitlement is not proof that a planned capability is available.</caption><thead><tr><th scope="col">Plan</th><th scope="col">Evaluation focus</th><th scope="col">Access route</th></tr></thead><tbody><tr><th scope="row">Free</th><td>Individual public investigations; local desktop checks and CSV exports</td><td><a href="/institutional-demo/">Explore Platform</a></td></tr><tr><th scope="row">Pro</th><td>Individual recurring reviews, portfolios, policies and history</td><td><a href="/contact/?topic=institutions">Request Pro access</a></td></tr><tr><th scope="row">Institutional</th><td>Team review and governance requirements; MSA required</td><td><a href="/contact/?topic=institutions">Request Institutional Demo</a></td></tr><tr><th scope="row">Enterprise / Strategic</th><td>Agreed implementation, capacity and scope; review readiness first</td><td><a href="/docs/enterprise/">Review Documentation</a></td></tr></tbody></table></div></div>
     <div class="tier-compare">
       <table>
         <caption><span data-i18n="pricing.comparison.caption">Commercial, intelligence and infrastructure entitlements. Contracted scope is confirmed during architecture review; no live integration or certification is implied.</span></caption>
@@ -463,7 +452,7 @@
         <tbody>
           <tr class="group"><th scope="rowgroup" colspan="6">Commercial</th></tr>
           <tr><th scope="row">Price</th><td class="tier-price">$0<small>forever</small></td><td class="tier-price">$749<small>/ seat / month · $7,490 / year</small></td><td class="tier-price">$4,000<small>/ month · $40,000 / year</small></td><td class="tier-price">$10,000<small>/ month · $120,000 / year</small></td><td class="tier-price">$20,833<small>/ month · $250,000 / year</small></td></tr>
-          <tr><th scope="row">Purchase route</th><td>Download</td><td>Stripe Checkout</td><td>Contact sales</td><td><a class="tier-link" href="/enterprise/">Explore Enterprise ↗</a></td><td><a class="tier-link" href="/strategic-infrastructure/">Build with NOSHASHI ↗</a></td></tr>
+          <tr><th scope="row">Purchase route</th><td>Download</td><td>Request access, then a Stripe payment link</td><td>Contact sales</td><td><a class="tier-link" href="/enterprise/">Explore Enterprise ↗</a></td><td><a class="tier-link" href="/strategic-infrastructure/">Build with NOSHASHI ↗</a></td></tr>
           <tr><th scope="row">Commercial status</th><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td></tr>
           <tr class="group"><th scope="rowgroup" colspan="6">Asset intelligence &amp; controls</th></tr>
           <tr><th scope="row">Asset passports</th><td class="limited">Limited</td><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Included</td></tr>

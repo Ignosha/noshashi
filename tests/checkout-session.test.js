@@ -78,6 +78,9 @@ function stripeForm() {
 beforeEach(() => {
   sent = undefined;
   process.env.STRIPE_SECRET_KEY = FAKE_KEY;
+  // The tests below exercise checkout itself, so the owner's switch is on.
+  // "self-serve checkout is the owner's decision" covers it being off.
+  process.env.SELF_SERVE_CHECKOUT = "true";
   delete process.env.STRIPE_ALLOW_PROMOTION_CODES;
   delete process.env.STRIPE_PRO_PRICE_ID;
   delete process.env.STRIPE_PRO_ANNUAL_PRICE_ID;
@@ -97,6 +100,47 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("self-serve checkout is the owner's decision", () => {
+  it("opens no Stripe session for Pro unless SELF_SERVE_CHECKOUT is true", async () => {
+    delete process.env.SELF_SERVE_CHECKOUT;
+    const res = mockRes();
+    await handler(post({ seats: 2 }), res);
+    expect(res.statusCode).toBe(503);
+    expect(res.body.reason).toBe("checkout_paused");
+    expect(res.body.error).toContain("/contact/");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("treats anything other than the exact string true as off", async () => {
+    for (const value of ["1", "TRUE", "yes", ""]) {
+      process.env.SELF_SERVE_CHECKOUT = value;
+      const res = mockRes();
+      await handler(post({ seats: 1 }), res);
+      expect(res.statusCode).toBe(503);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("pauses the evidence report, Verified Issuer and Issuer Watch too", async () => {
+    delete process.env.SELF_SERVE_CHECKOUT;
+    for (const product of ["evidence-report", "verified-issuer", "issuer-watch"]) {
+      const res = mockRes();
+      await handler(post({ product }), res);
+      expect(res.statusCode).toBe(503);
+      expect(res.body.reason).toBe("checkout_paused");
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows a readable page to the no-script form", async () => {
+    delete process.env.SELF_SERVE_CHECKOUT;
+    const res = mockRes();
+    await handler(post("seats=1&cadence=monthly", { accept: "text/html" }), res);
+    expect(res.statusCode).toBe(503);
+    expect(String(res.body)).toContain("Card checkout on this site is paused");
+  });
 });
 
 describe("seats are what the buyer asked for", () => {
