@@ -241,6 +241,21 @@ export async function buildMarketplace(write) {
       <a class="btn" id="pilot-invoice">Open Stripe invoice</a> <button class="btn ghost" type="button" id="pilot-print">Print or save PDF</button> <button class="btn ghost" type="button" id="pilot-save">Download agreement</button></article>
       <p>Order questions? <a href="mailto:founder@noshashi.app">founder@noshashi.app</a></p></section></div>`,
   }));
+  const corridorSample = {
+    schema: "noshashi.xrp-corridor.sample.v1",
+    mode: "synthetic",
+    scenario: "destination-bank-outage",
+    currency: "PHP",
+    targetMinor: "500000000",
+    status: "SHORTFALL",
+    singleRouteCapacityMinor: "300000000",
+    uncoveredMinor: "200000000",
+    routes: [
+      { route: "alternate-provider", status: "BLOCKED", reason: "SHARED_FAILED_DEPENDENCY" },
+      { route: "independent-fiat-backup", status: "SHORTFALL", capacityMinor: "300000000" },
+    ],
+  };
+  await write("marketplace/xrp-corridor/sample.json", JSON.stringify(corridorSample, null, 2) + "\n");
   const body = `<div class="page-head">
   <p class="eyebrow">NOSHASHI · XRPL API products</p>
   <h1>Payment assurance, risk and <em>liquidity, as APIs.</em></h1>
@@ -257,6 +272,18 @@ export async function buildMarketplace(write) {
     <h2 id="wr-sandbox-title">Withdrawal Rehearsal</h2>
     <p>Review approvals, custody, delivery, and accounting before and after a signing change. Run four fixed sample cases and download their evidence. Read the separate public NEAR evidence note. This is not part of the live XRPL APIs.</p>
     <p><a class="btn" href="/withdrawal-rehearsal/">Open research preview</a> <a class="btn ghost" href="/withdrawal-rehearsal/#api">Sample API</a></p>
+  </article>
+</section>
+<section class="mp-section" id="xrp-corridor-readiness" aria-labelledby="corridor-title">
+  <article class="panel">
+    <p class="eyebrow">NOSHASHI Labs · Live ledger screen · Paid evaluation by quote</p>
+    <h2 id="corridor-title">XRP Corridor Readiness</h2>
+    <p>For bank payments and treasury teams evaluating an XRP bridge for cross-border fiat payouts. See whether an independent backup route can cover the required destination amount by the deadline if the primary route fails.</p>
+    <p><strong>Fictional fallback scenario:</strong> A second provider shares the failed destination bank. The independent fallback covers ₱3M of a ₱5M obligation, leaving a ₱2M shortfall.</p>
+    <p><code>GET /api/v1/xrp-corridor/readiness?targetRlusd=1000&amp;bandBps=100</code> checks currently visible XRP-to-RLUSD funded order-book depth at a validated ledger. It returns an evidence receipt and leaves fiat delivery, bank cutoffs and fallback independence <strong>unverified</strong>.</p>
+    <p><code>GET /marketplace/xrp-corridor/sample.json</code> returns a free, fixed fictional example. The sample accepts no bank data and does not connect to providers, place payments, or approve production routes.</p>
+    <p>Request a paid, scoped evaluation for one corridor and its fallback. Scope, acceptance criteria and price are agreed before purchase. The mainnet screen is free; bank-side evaluation is scoped separately.</p>
+    <p><a class="btn" href="mailto:founder@noshashi.app?subject=XRP%20Corridor%20Readiness%20evaluation">Request a paid evaluation</a> <a class="btn ghost" href="/api/v1/xrp-corridor/readiness?targetRlusd=1000&amp;bandBps=100">Run live ledger check</a> <a class="btn ghost" href="/marketplace/xrp-corridor/sample.json">View fictional fallback sample</a></p>
   </article>
 </section>
 ${renderCoverage()}
