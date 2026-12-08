@@ -10,7 +10,7 @@ const offer = (Account, funds, price = "10000000") => ({
   Account, TakerGets: coin("10"), TakerPays: price,
   ...(funds === undefined ? {} : { owner_funds: funds }),
 });
-function fakeRpc({age = 4, bookIndex = index} = {}) {
+function fakeRpc({age = 4, bookIndex = index, bookHash = hash} = {}) {
   return async (cmd, params) => {
     const endpoint = "https://ledger.example";
     if (cmd === "ledger") {
@@ -19,8 +19,8 @@ function fakeRpc({age = 4, bookIndex = index} = {}) {
         ledger: { close_time: Math.floor(Date.now()/1000) - 946684800 - age } } };
     }
     expect(cmd).toBe("book_offers");
-    expect(params).toMatchObject({taker_gets: {currency, issuer}, taker_pays: {currency: "XRP"}, ledger_hash: hash});
-    return { endpoint, result: { ledger_index: bookIndex, offers: [offer("maker1","10")] } };
+    expect(params).toMatchObject({taker_gets: {currency, issuer}, taker_pays: {currency: "XRP"}, ledger_index: index});
+    return { endpoint, result: { ledger_index: bookIndex, ledger_hash: bookHash, offers: [offer("maker1","10")] } };
   };
 }
 async function call(query, rpc, method = "GET") {
@@ -49,7 +49,8 @@ describe("live corridor market screen", () => {
   it("rejects stale or mismatched market snapshots", async () => {
     const r = await call({}, fakeRpc({age:95}));
     const s = await call({}, fakeRpc({bookIndex:index-1}));
-    expect([r.code,s.code]).toEqual([503,503]);
+    const t = await call({}, fakeRpc({bookHash:"B".repeat(64)}));
+    expect([r.code,s.code,t.code]).toEqual([503,503,503]);
   });
   it("rejects invalid input and non-GET without calling XRPL", async () => {
     const bad = () => {throw Error("unexpected RPC call");};
