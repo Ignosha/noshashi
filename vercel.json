@@ -231,6 +231,10 @@
       "destination": "/api/tools?tool=book-health"
     },
     {
+      "source": "/api/v1/xrp-corridor/readiness",
+      "destination": "/api/tools?tool=v1/xrp-corridor/readiness"
+    },
+    {
       "source": "/api/v1/stablecoin/controls",
       "destination": "/api/tools?tool=v1/stablecoin/controls"
     },

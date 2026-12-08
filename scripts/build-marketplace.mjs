@@ -276,13 +276,14 @@ export async function buildMarketplace(write) {
 </section>
 <section class="mp-section" id="xrp-corridor-readiness" aria-labelledby="corridor-title">
   <article class="panel">
-    <p class="eyebrow">NOSHASHI Labs · Sandbox preview · Paid evaluation by quote</p>
+    <p class="eyebrow">NOSHASHI Labs · Live ledger screen · Paid evaluation by quote</p>
     <h2 id="corridor-title">XRP Corridor Readiness</h2>
     <p>For bank payments and treasury teams evaluating an XRP bridge for cross-border fiat payouts. See whether an independent backup route can cover the required destination amount by the deadline if the primary route fails.</p>
-    <p><strong>Sample result:</strong> A second provider shares the failed destination bank. The independent fallback covers ₱3M of a ₱5M obligation, leaving a ₱2M shortfall.</p>
+    <p><strong>Fictional fallback scenario:</strong> A second provider shares the failed destination bank. The independent fallback covers ₱3M of a ₱5M obligation, leaving a ₱2M shortfall.</p>
+    <p><code>GET /api/v1/xrp-corridor/readiness?targetRlusd=1000&amp;bandBps=100</code> checks currently visible XRP-to-RLUSD funded order-book depth at a validated ledger. It returns an evidence receipt and leaves fiat delivery, bank cutoffs and fallback independence <strong>unverified</strong>.</p>
     <p><code>GET /marketplace/xrp-corridor/sample.json</code> returns a free, fixed fictional example. The sample accepts no bank data and does not connect to providers, place payments, or approve production routes.</p>
-    <p>Request a paid, scoped evaluation for one corridor and its fallback. Scope, acceptance criteria and price are agreed before purchase. No self-serve API keys are issued for this preview.</p>
-    <p><a class="btn" href="mailto:founder@noshashi.app?subject=XRP%20Corridor%20Readiness%20evaluation">Request a paid evaluation</a> <a class="btn ghost" href="/marketplace/xrp-corridor/sample.json">View sample JSON</a></p>
+    <p>Request a paid, scoped evaluation for one corridor and its fallback. Scope, acceptance criteria and price are agreed before purchase. The mainnet screen is free; bank-side evaluation is scoped separately.</p>
+    <p><a class="btn" href="mailto:founder@noshashi.app?subject=XRP%20Corridor%20Readiness%20evaluation">Request a paid evaluation</a> <a class="btn ghost" href="/api/v1/xrp-corridor/readiness?targetRlusd=1000&amp;bandBps=100">Run live ledger check</a> <a class="btn ghost" href="/marketplace/xrp-corridor/sample.json">View fictional fallback sample</a></p>
   </article>
 </section>
 ${renderCoverage()}
