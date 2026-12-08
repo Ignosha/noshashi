@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import apiTools from '../api/tools.js';
 import { compareRehearsal, InputError } from '../api/_lib/withdrawal-rehearsal.js';
@@ -48,6 +50,45 @@ describe('public withdrawal rehearsal',()=>{
     expect(r.body.fixture.after.network).toBeUndefined();
     expect(r.body.fixture.after.receipt.network).toBe('synthetic-testnet');
     expect(r.body.report.evidenceDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
+  });
+  it('explains the hold in the page and displays exact human and raw amounts',async()=>{
+    let html;
+    await buildWithdrawalRehearsal((_,contents)=>{html=contents;});
+    const node=()=>({
+      textContent:'',dataset:{},handlers:{},hidden:false,
+      addEventListener(event,fn){this.handlers[event]=fn;},
+      setAttribute(){},removeAttribute(){},append(){},replaceChildren(){},
+    });
+    const elements=Object.fromEntries([...html.matchAll(/id="(wr-[^"]+)"/g)].map(([,id])=>[id,node()]));
+    let selected='missing-journal';
+    elements['wr-cases'].querySelector=()=>({value:selected});
+    const source=await readFile(new URL('../site/assets/withdrawal-rehearsal.js',import.meta.url),'utf8');
+    runInNewContext(source,{
+      document:{getElementById:id=>elements[id],createElement:node},
+      fetch:async url=>{
+        const r=await call(new URL(url,'https://test.invalid').search);
+        return {ok:r.status===200,headers:{get:()=> 'application/json'},json:()=>r.body};
+      },
+      AbortController,setTimeout,clearTimeout,
+    });
+    const run=()=>elements['wr-run'].handlers.click();
+    const text=id=>elements['wr-'+id].textContent;
+    await run();
+    expect(elements['wr-result'].hidden).toBe(false);
+    expect(text('gate')).toBe('HOLD');
+    expect(text('owner')).toBe('Finance operations');
+    expect(text('why')).toBe('No accounting record supplied for this payout.');
+    expect(elements['wr-why'].hidden).toBe(false);
+    expect(text('posted')).toBe('None supplied');
+    expect(text('expected')).toBe('1 NEAR');
+    expect(text('delivered')).toBe('1 NEAR');
+    expect(text('expected-raw')).toBe('1000000000000000000000000 yoctoNEAR');
+    expect(elements['wr-expected-details'].open).toBe(false);
+    selected='short-delivery';
+    await run();
+    expect(text('gate')).toBe('NO-GO');
+    expect(elements['wr-why'].hidden).toBe(true);
+    expect(text('delivered')).toBe('0.999999999999999999999999 NEAR');
   });
   it('rejects all non-synthetic inputs and fails closed',async()=>{
     for (const [query,opts,expected] of [
