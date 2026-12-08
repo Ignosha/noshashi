@@ -28,6 +28,7 @@ const RLUSD_HEX = "524C555344000000000000000000000000000000";
 
 // One request per product. Public, well-known accounts only.
 export const REQUESTS = {
+  "policy-decision": { method: "POST", path: "/api/v1/policy/decide", body: { account: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", amount_xrp: 1, profile: "d-retail" } },
   "payment-assurance": "/api/v1/destination-preflight?account=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
   "issuer-risk": `/api/v1/asset-risk?issuer=${RLUSD}&currency=${RLUSD_HEX}&amount=10000`,
   liquidity: "/api/v1/stablecoin/depth?coin=rlusd",
@@ -58,13 +59,17 @@ async function main() {
   let previous = {};
   try { previous = JSON.parse(await readFile(OUT, "utf8")).examples ?? {}; } catch { /* first run */ }
   const examples = { ...previous };
-  for (const [id, request] of Object.entries(REQUESTS)) {
+  const only = process.argv.find(arg => arg.startsWith("--only="))?.slice(7);
+  if (only && !Object.hasOwn(REQUESTS, only)) throw new Error("Unknown API example ID");
+  for (const [id, request] of Object.entries(REQUESTS).filter(([id]) => !only || id === only)) {
     try {
-      const res = await fetch(BASE + request, { headers: { Accept: "application/json" } });
+      const spec = typeof request === "string" ? { method: "GET", path: request } : request;
+      const res = await fetch(BASE + spec.path, { method: spec.method, headers: { Accept: "application/json", ...(spec.body ? { "Content-Type": "application/json" } : {}) }, ...(spec.body ? { body: JSON.stringify(spec.body) } : {}) });
       const body = await res.json();
-      if (!res.ok || !body?.receipt?.digest) throw new Error(`HTTP ${res.status} ${body?.error ?? "no receipt"}`);
+      if (!res.ok || !ledgerOf(body) || !body?.receipt?.digest) throw new Error(`HTTP ${res.status} ${body?.error ?? "no receipt"}`);
       examples[id] = {
-        request: `GET ${request}`,
+        request: `${spec.method} ${spec.path}`,
+        ...(spec.body ? { request_body: spec.body, response: body } : {}),
         captured_at: new Date().toISOString(),
         ledger_index: ledgerOf(body),
         receipt_digest: body.receipt.digest,

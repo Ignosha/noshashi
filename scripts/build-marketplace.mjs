@@ -4,6 +4,7 @@ import { PILOT } from "../api/_lib/pilot-order.js";
 import { RIPPLING_PLANS } from "../api/_lib/rippling-keys.js";
 import { STABLECOIN_PLANS } from "../api/_lib/stablecoin-keys.js";
 import { WATCH_MONTHLY_CENTS } from "../api/create-checkout-session.js";
+import { LIMIT_PER_MINUTE as POLICY_LIMIT } from "../api/_lib/policy-decision.js";
 import { LIMIT_PER_MINUTE as ASSET_RISK_LIMIT } from "../api/_lib/routes/asset-risk.js";
 
 const plans = Object.entries(RIPPLING_PLANS).filter(([id]) => id !== "free");
@@ -96,15 +97,15 @@ export const FAMILIES = [
     ],
   },
   {
-    id: "policy-decision", name: "Policy Decision API", status: "planned",
-    job: "Your written policy (accepted issuers, freeze and clawback tolerance, minimum funded depth, destination rules) applied to the readings above, returning GO, HOLD, NO-GO or INSUFFICIENT DATA with a receipt. It never issues a decision on missing evidence.",
-    who: "Compliance and payments teams that need one recorded decision per payment.",
-    auth: "Planned: a paid key per organization.",
-    limits: "Not yet offered.",
-    pricing: "Not yet priced. Design partners help set the scope.",
-    docs: "/design-partners/",
-    today: "The same deterministic policy engine (GO / HOLD / NO-GO / INSUFFICIENT DATA, a SHA-256 receipt, an editable rule set, no model in the decision path) runs on-device in the NOSHASHI desktop app today. Its inputs are the operational Issuer Risk, Liquidity and Payment Assurance APIs, which you can call now.",
-    endpoints: [],
+    id: "policy-decision", name: "Policy Decision API", status: "operational",
+    job: "Evaluate an account against the desktop engine’s reference credential, reserve and transfer-ceiling rules. Returns GO, HOLD, NO-GO or INSUFFICIENT DATA with reasons and a receipt; incomplete required evidence produces no decision.",
+    who: "Engineers evaluating deterministic account-level policy checks before integrating their own approved workflow.",
+    auth: "None. Public ledger reads only; no keys, account login or private payment data.",
+    limits: `${POLICY_LIMIT} requests a minute per caller per warm instance; 4 KB JSON body; bounded credential pagination. Not a distributed institutional quota.`,
+    pricing: "Free. No billing changes or paid entitlement implied.",
+    docs: "/developers/policy-decision/",
+    today: "Uses the same rule implementation as the desktop engine. Reference profiles are configured examples, not legal standards or on-ledger domains. Custom institutional policies and adapters for destination, issuer risk, delivered amounts and liquidity remain planned for this endpoint.",
+    endpoints: [["POST /api/v1/policy/decide", "Account, credentials and live reserve at one validated ledger, evaluated against a documented reference profile", free, { href: "/console/#policy" }]],
   },
   {
     id: "audit-evidence", name: "Audit Evidence API", status: "operational",
@@ -149,8 +150,11 @@ const escHtml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 function renderExample(example) {
   if (!example) return "";
   const when = example.captured_at ? example.captured_at.slice(0, 10) : "";
+  const method = example.request.startsWith("POST ") ? "POST" : "GET";
+  const endpoint = example.request.replace(/^(GET|POST) /, "");
+  const command = `curl -s "https://www.noshashi.app${endpoint}"${method === "POST" ? ` -H 'Content-Type: application/json' --data '${JSON.stringify(example.request_body)}'` : ""}`;
   return `<details class="mp-example"><summary>Example request and recorded response</summary>
-      <pre class="mp-code"><code>curl -s "https://www.noshashi.app${escHtml(example.request.replace(/^GET /, ""))}"</code></pre>
+      <pre class="mp-code"><code>${escHtml(command)}</code></pre>
       <p class="mp-recorded">Recorded from XRPL Mainnet at ledger ${example.ledger_index == null ? "—" : Number(example.ledger_index).toLocaleString("en-US")}, ${escHtml(when)}. Receipt <code>${escHtml(String(example.receipt_digest).slice(0, 16))}…</code>. Long arrays are shortened here; the live response is complete and verifies against its receipt.</p>
       <pre class="mp-code mp-json" tabindex="0"><code>${escHtml(JSON.stringify(example.excerpt, null, 2))}</code></pre></details>`;
 }
