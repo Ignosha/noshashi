@@ -199,10 +199,14 @@ lending product the network refuses.
 - **Not a price oracle.** It reports the book as the ledger reports it.
 - **Not a trading terminal.** There is no order entry.
 
-### Why there is no testnet
+### Why readings are mainnet
 
 Compliance answers that were rehearsed against fake state are worth nothing.
-Every reading is mainnet or it is absent.
+Every decision reading is mainnet or it is absent. The Invoice check screen
+can read XRPL Testnet, read-only, so a team can rehearse the workflow; each
+result records the network it was read on. The settlement pilot in
+`packages/settlement-pilot/` signs testnet payments with throwaway faucet
+accounts and is not part of the app or the hosted services.
 
 ---
 

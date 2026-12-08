@@ -1,11 +1,13 @@
 # NOSHASHI
 
-**XRPL intelligence for institutional decisions.**
+**Reconcile XRP Ledger payments.**
 
-NOSHASHI helps institutions understand whether XRPL assets and transactions
-can move under their policies, whether enough real liquidity exists to
-execute the intended operation, and why the system reached its conclusion.
-Every analysis produces evidence that can be reviewed and verified.
+NOSHASHI shows payments teams what the ledger actually delivered, catches
+the mismatch with what they expected or credited, and keeps the evidence.
+Before a payment, it checks whether the asset can move under your policy
+and whether enough real liquidity exists to exit it. After a payment, it
+checks the delivered amount, not the stated one. Every reading carries a
+receipt that anyone can re-verify.
 
 ## One ledger. Three questions.
 
@@ -26,8 +28,11 @@ XRPL ledger → validate (several public servers must agree)
 
 The AI assistant (NOSHX) explains results and cites the readings it rests on.
 It never issues a decision, never signs, and the deterministic engine wins
-when the two disagree. NOSHASHI **only reads** the ledger: there is no code
-path that signs or submits a transaction, and it never asks for a key.
+when the two disagree. The desktop app, the website and the APIs **only
+read** the ledger: none of them signs or submits a transaction, and none
+asks for a key. The one exception in this repository is the separate,
+testnet-only [settlement pilot](#xrp-ledger-and-stellar-settlement-pilot),
+which is not part of the app or the hosted services.
 
 ## What it does
 
@@ -75,8 +80,9 @@ npm install
 npm run tauri:dev
 ```
 
-This opens the desktop app against **XRPL mainnet**. There is no testnet
-path in the build.
+This opens the desktop app against **XRPL mainnet**. The Invoice check
+screen can also read XRPL Testnet, read-only, for rehearsal; every other
+reading is mainnet, and nothing in the app signs or submits.
 
 ## Development
 
@@ -157,8 +163,14 @@ access, features or influence over what a reading says.
 
 Open a pull request against `main`. CI runs the type check, the tests, the
 Edge Function checks and a Rust compile. Keep every figure traceable to a
-ledger reading, and never add a feature that signs or holds keys.
+ledger reading, and never add a feature to the app, the website or the
+APIs that signs or holds keys.
 
 ### XRP Ledger and Stellar settlement pilot
 
-The [settlement pilot](packages/settlement-pilot/README.md) prepares and signs native testnet payments, submits the saved transaction, checks ledger confirmation and reconciles a separate provider payout record.
+The [settlement pilot](packages/settlement-pilot/README.md) is a separate
+command-line evaluation tool, not shipped in the app or the hosted
+services. It runs on XRPL Testnet and Stellar Testnet only, with
+throwaway faucet-funded accounts: it signs a 1 test XRP or 1 test XLM
+payment, submits it, checks ledger confirmation and reconciles a separate
+provider payout record. It never touches mainnet funds.
