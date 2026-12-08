@@ -55,7 +55,7 @@ export async function buildAcademy(write) {
     <p class="eyebrow">THE LEARNING DESK / FREE, SELF-PACED</p>
     <p class="ac-brand-name">Noshashi <em>Academy</em></p>
     <h1>Learn the ledger.<br><em>Read the evidence.</em></h1>
-    <p class="ac-lead">Understand issuer controls, delivered payments and funded order-book depth. Build the judgement to ask better questions of public XRPL evidence.</p>
+    <p class="ac-lead">Learn NOSHASHI and XRP Ledger fundamentals, then practice payment assurance, issuer risk, liquidity and policy decisions.</p>
     <p class="cta"><a class="btn" href="/academy/app/?lesson=a1">Start the 5-minute lesson ${ARROW}</a> ${download}</p><p class="cta"><a class="btn ghost" href="/academy/app/?case=invoice">Try one payment lab ${ARROW}</a><a href="/academy/app/">Continue where you left off</a></p>
     <p class="ac-fine">No account. No wallet keys. Your progress stays on your device. Short spaced reviews, explicit answer checks and a separate 25-question practice test.</p>
   </div>
@@ -81,6 +81,22 @@ export async function buildAcademy(write) {
   <div><p class="eyebrow">01 / ISSUER CONTROLS</p><h2>Who holds the controls?</h2><p>Read freeze, clawback and authorization settings. Learn what those flags can establish, and what they cannot prove about reserves or legal rights.</p></div>
   <div><p class="eyebrow">02 / PAYMENT EVIDENCE</p><h2>What was delivered?</h2><p>Examine the delivered amount, understand partial payments, and recognize when the evidence is incomplete.</p></div>
   <div><p class="eyebrow">03 / FUNDED DEPTH</p><h2>What depth is funded?</h2><p>Distinguish quoted offers from funded order-book depth. A snapshot is evidence at a point in time, not an execution guarantee.</p></div>
+</section>
+
+<section class="ac-course" aria-labelledby="training-paths">
+  <p class="eyebrow">PRODUCT FLUENCY / LEARNING PATHS</p>
+  <h2 id="training-paths">Learn the product.<br><em>Practice the decision.</em></h2>
+  <p>Use the current course, narrated lessons and analyst labs to build practical knowledge. Start with one path, not every module at once.</p>
+  <div class="ac-grid">
+    <div><p class="eyebrow">01 / FOUNDERS &amp; CUSTOMER TEAMS</p><h3>Explain NOSHASHI clearly.</h3><p>Practice describing payment assurance, issuer authority, funded liquidity and policy evidence. Explain the limits of read-only beta tooling without promising settlement or compliance guarantees.</p><a href="/academy/app/?map=1">Open the course map</a></div>
+    <div><p class="eyebrow">02 / DEVELOPERS</p><h3>Connect evidence to workflows.</h3><p>Learn validated ledger state, transaction metadata, issued-asset identity, error handling and safe integration boundaries.</p><a href="/developers/">Explore developer documentation</a></div>
+    <div><p class="eyebrow">03 / ANALYSTS &amp; EMPLOYEES</p><h3>Investigate before deciding.</h3><p>Practice reviewing payment mismatches, issuer controls, order-book funding and policy verdicts with the existing training cases.</p><a href="/academy/app/?case=invoice">Try the invoice case</a></div>
+  </div>
+  <details class="ac-level" open><summary><h3>Available today: practice and retention</h3></summary><p>Use one-question-at-a-time practice with immediate explanations, or take the 25-question preparation exam with answers held until submission. Review missed concepts, retry weak topics and return for spaced recall. Voice read-aloud, focus settings and optional timers support self-paced learning.</p><p><a class="btn" href="/academy/app/?practice=1">Take a practice test</a> <a class="btn ghost" href="/academy/app/?review=due">Review weak concepts</a></p></details>
+  <details class="ac-level"><summary><h3>Product reference desk</h3></summary><p>Explore the actual product pages alongside the Academy. Product availability, pricing and beta limitations are described on their respective pages.</p><ul><li><a href="/continuity/">Continuity — payment evidence and deposit reconciliation</a></li><li><a href="/presign-guard/">Pre-Sign Guard</a> and <a href="/certificate/">issuer authority certificate</a></li><li><a href="/rippling/">Rippling Exposure</a> and <a href="/book-health/">Book Health</a></li><li><a href="/watch/">Issuer Watch</a>, <a href="/verified/">Verified Issuer</a>, <a href="/listing-review/">Listing review</a> and <a href="/history/">Issuer history</a></li><li><a href="/delivered/">Delivered-amount export</a>, <a href="/treasury/">Treasury report</a> and <a href="/evidence-report/">Ledger Evidence Report</a></li><li><a href="/console/">API console</a>, <a href="/terminal/">Cloud Terminal</a>, <a href="/docs/">documentation</a>, <a href="/research/">research</a> and <a href="/pricing/">current pricing</a></li></ul></details>
+  <details class="ac-level" open><summary><h3>In development: Founder Fast Track</h3></summary><p>The upcoming Academy upgrade adds 12 short product and XRPL scenarios, spoken questions and explanations with speed controls, a dedicated product exam, local resume and targeted retries. It is designed for meeting preparation and onboarding. This upgrade is not yet a verified public release; the existing course and practice test remain available.</p><p>Device-supported narration is planned for this release, not a live conversational voice tutor. A broader product and API curriculum is planned separately.</p></details>
+  <details class="ac-level"><summary><h3>Suggested 90-minute study session</h3></summary><p>Spend 10 minutes on product fundamentals, 15 on payment assurance, 15 on issuer risk and liquidity, take a 5-minute break, spend 15 on customer questions, 20 on practice and 10 reviewing mistakes. Stop or resume whenever needed.</p></details>
+  <p class="ac-fine">Learning does not require a ChatGPT subscription or chat messages. Training cases are educational; they are not production approvals or professional certifications.</p>
 </section>
 
 <section class="ac-course">

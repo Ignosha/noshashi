@@ -1,5 +1,5 @@
 /*
- * The design-partner form. Sends through /api/contact as an
+ * The enterprise pilot and design-partner form. Sends through /api/contact as an
  * institutional enquiry, so it reaches the same inbox as every other
  * sales conversation and needs no endpoint of its own.
  */
@@ -11,6 +11,12 @@
   var status = document.getElementById("p-status");
   var button = document.getElementById("p-send");
   var opened = Date.now();
+
+  var problemInput = document.getElementById("p-problem");
+  if (problemInput && !problemInput.value &&
+      new URLSearchParams(window.location.search).get("workflow") === "continuity") {
+    problemInput.value = "Continuity deposit reconciliation: I’d like to review one XRPL issued-token payment and its credit evidence.";
+  }
 
   function value(id) { return document.getElementById(id).value.trim(); }
   function say(text, tone) { status.textContent = text; status.setAttribute("data-tone", tone || ""); }
@@ -31,7 +37,7 @@
         name: name,
         email: email,
         org: org,
-        subject: "Design partner · " + role,
+        subject: "Enterprise pilot · " + role,
         message: "Role: " + role + "\nOrganization: " + org + "\n\nProblem to solve:\n" + problem,
         elapsed: Date.now() - opened,
         company_website: document.getElementById("p_company").value,

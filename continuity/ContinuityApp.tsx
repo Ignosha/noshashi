@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CloudPreview } from "../src/components/noshx/CloudPreview";
 import { ContinuityWorkspace } from "../src/components/continuity/ContinuityWorkspace";
 import { collectSettlementEvidence } from "../src/lib/continuity/xrpl-evidence";
 import { evaluateSettlement, type SettlementResult } from "../src/lib/continuity/settlement";
@@ -50,6 +51,7 @@ export function ContinuityApp() {
         {error && <p role="alert" className="w-full text-xs text-no-go">{error}</p>}
       </header>
       <div className="min-h-0 flex-1 overflow-auto" aria-label="Continuity review results">
+        <div className="px-4 py-2"><CloudPreview /></div>
         <ContinuityWorkspace preview={preview} settlement={settlement} />
       </div>
     </div>

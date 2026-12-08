@@ -185,3 +185,5 @@ API_BASE=http://localhost:4323 node scripts/capture-api-examples.mjs --only=poli
 `tests/fixtures/policy-genesis-mainnet.json` is real public mainnet evidence
 recorded on 2026-12-01, with source, ledger and capture date. Negative-path tests
 alter responses only inside tests; they are never published as ledger evidence.
+
+The API also abstains on inconsistent ledger metadata, malformed evidence, a shared-engine balance comparison that differs from exact drops, or credential pagination that repeats or cannot remain with the same provider.

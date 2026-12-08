@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { receiptFor } from '../api/_lib/asset-risk-receipt.js';
 import assert from 'node:assert/strict';
 const base = process.argv[2] || 'http://localhost:4347';
 const out = process.env.SETTLEMENT_LIVE_DIR || '/tmp/noshashi-settlement-live';
@@ -15,7 +15,9 @@ assert.equal(response.status, 200, `Live evidence unavailable: ${report.error}`)
 assert.equal(report.status, 'MATCHED'); assert.equal(report.validated, true);
 assert.equal(report.transaction_hash, entry.tx.hash);
 assert.equal(report.ledger_index, entry.tx.ledger_index);
-const { receipt, limitation, ...payload } = report;
-assert.equal(receipt.digest, createHash('sha256').update(JSON.stringify(payload)).digest('hex'));
-assert.ok(limitation.includes('not a digital signature'));
+// v2 receipts: canonical JSON of the whole response without the receipt.
+const { receipt, ...payload } = report;
+assert.equal(receipt.digest, await receiptFor(payload));
+assert.ok(report.limitation.includes('not a digital signature'));
+assert.ok(report.checks.every((row) => ['MATCH', 'NOT_ASSERTED'].includes(row.result)));
 console.log(JSON.stringify({ http_status: response.status, status: report.status, transaction_hash: report.transaction_hash, ledger_index: report.ledger_index, source: report.source, observed_at: report.observed_at, receipt_verified: true, output: out }));

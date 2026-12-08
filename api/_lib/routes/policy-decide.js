@@ -1,17 +1,19 @@
 import { rippleRpcWithSource } from '../authority.js';
 import { clientKey, take } from '../rate-limit.js';
-import { validatePolicyRequest, policyDecision, LIMIT_PER_MINUTE, MAX_CREDENTIAL_PAGES, FEE_SETTINGS } from '../policy-decision.js';
+import { validatePolicyRequest, policyDecision, LIMIT_PER_MINUTE, MAX_CREDENTIAL_PAGES, FEE_SETTINGS, uint32, ledgerIndexOf, hashOf } from '../policy-decision.js';
 export { LIMIT_PER_MINUTE } from '../policy-decision.js';
 
 /** All evidence is public, read-only and pinned to one validated ledger hash. */
 export async function readPolicyEvidence(input, rpc = rippleRpcWithSource) {
   const evidence = { missing: [], sources: [] };
-  let head;
   try {
     const read = await rpc('ledger', { ledger_index: input.ledger_index || 'validated', transactions: false, expand: false }, 3000);
-    head = read.result;
-    const index = Number(head.ledger_index ?? head.ledger?.ledger_index), hash = head.ledger_hash ?? head.ledger?.ledger_hash ?? head.ledger?.hash;
-    if (head.validated !== true || !Number.isSafeInteger(index) || !/^[A-F0-9]{64}$/i.test(hash || '') || !Number.isSafeInteger(head.ledger?.close_time)) throw Error('Incomplete ledger.');
+    const head = read.result;
+    const indices = [head.ledger_index, head.ledger?.ledger_index].filter(v => v !== undefined).map(ledgerIndexOf);
+    const hashes = [head.ledger_hash, head.ledger?.ledger_hash, head.ledger?.hash].filter(v => v !== undefined).map(hashOf);
+    const [index] = indices, [hash] = hashes;
+    if (head.validated !== true || !index || !hash || !uint32(head.ledger?.close_time) ||
+        indices.some(v => v !== index) || hashes.some(v => v !== hash)) throw Error('Incomplete or inconsistent ledger.');
     if (input.ledger_index && index !== input.ledger_index) throw Error('Wrong ledger.');
     Object.assign(evidence, { ledger_index: index, ledger_hash: hash, close_time: head.ledger.close_time });
     evidence.sources.push({ kind: 'ledger', endpoint: read.endpoint });
@@ -19,25 +21,38 @@ export async function readPolicyEvidence(input, rpc = rippleRpcWithSource) {
   async function read(kind, command, params) {
     try {
       const reply = await rpc(command, { ...params, ledger_hash: evidence.ledger_hash }, 3000), r = reply.result;
-      if (r.validated !== true || r.ledger_hash !== evidence.ledger_hash || Number(r.ledger_index) !== evidence.ledger_index) throw Error('Unpinned evidence.');
-      evidence.sources.push({ kind, endpoint: reply.endpoint }); return r;
+      if (r?.validated !== true || hashOf(r.ledger_hash) !== evidence.ledger_hash || ledgerIndexOf(r.ledger_index) !== evidence.ledger_index) throw Error('Unpinned evidence.');
+      evidence.sources.push({ kind, endpoint: reply.endpoint }); return reply;
     } catch { evidence.missing.push(kind); return null; }
   }
   const [account, reserve, credentials] = await Promise.all([
     read('account', 'account_info', { account: input.account, strict: true }),
     read('reserve', 'ledger_entry', { index: FEE_SETTINGS, binary: false }),
-    (async()=>{
-      const all = []; let marker;
+    (async () => {
+      const all = [], seenMarkers = new Set();
+      let marker, endpoint;
       for (let page = 0; page < MAX_CREDENTIAL_PAGES; page++) {
-        const r = await read('credentials', 'account_objects', { account: input.account, type: 'credential', limit: 100, ...(marker ? { marker } : {}) });
-        if (!r || !Array.isArray(r.account_objects)) { evidence.missing.push('credentials'); return null; }
-        all.push(...r.account_objects); marker = r.marker;
-        if (!marker) return all;
+        const reply = await read('credentials', 'account_objects', {
+          account: input.account, type: 'credential', limit: 100, ...(marker !== undefined ? { marker } : {}),
+        });
+        const r = reply?.result;
+        if (!r || r.account !== input.account || !Array.isArray(r.account_objects)) { evidence.missing.push('credentials'); return null; }
+        // Continuations are opaque and not assumed portable across providers.
+        if (page && reply.endpoint !== endpoint) { evidence.missing.push('credentials_pagination'); return null; }
+        endpoint = reply.endpoint;
+        all.push(...r.account_objects);
+        if (!Object.hasOwn(r, 'marker')) return all;
+        marker = r.marker;
+        const key = JSON.stringify(marker);
+        if (marker == null || marker === false || marker === '' || key === undefined || seenMarkers.has(key)) {
+          evidence.missing.push('credentials_pagination'); return null;
+        }
+        seenMarkers.add(key);
       }
       evidence.missing.push('credentials_pagination'); return null;
-    })()
+    })(),
   ]);
-  Object.assign(evidence, { account, reserve, credentials });
+  Object.assign(evidence, { account: account?.result, reserve: reserve?.result, credentials });
   return evidence;
 }
 

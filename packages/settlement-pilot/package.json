@@ -1,0 +1,16 @@
+{
+  "name": "@noshashi/settlement-pilot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test pilot.test.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "xrpl": "5.4.0"
+  }
+}

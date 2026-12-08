@@ -67,3 +67,65 @@ it('reconciles the archived partial-payment fixture against delivery, not Amount
   expect(result.delivered.value).toBe(actual.value);
   expect(result.findings).toEqual(['PARTIAL_PAYMENT_FLAG']);
 });
+
+describe('v2: caller assertions versus ledger observations (synthetic fixtures)', () => {
+  const sender = 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De';
+  const rows = result => Object.fromEntries(result.checks.map(r => [r.field, r]));
+  it('keeps v1 status and findings for v1 requests (no sender asserted)', () => {
+    for (const patch of [{}, { Destination: other }, { Flags: 0x20000 }, { meta: { TransactionResult: 'tesSUCCESS', delivered_amount: '999999' } }]) {
+      const r = check(patch);
+      expect(r.rule_version).toBe('settlement-exceptions.v2');
+      expect(rows(r).source.result).toBe('NOT_ASSERTED');
+      expect(r.findings).not.toContain('SOURCE_MISMATCH');
+    }
+  });
+  it('reports a matched row for every asserted field and records ledger context', () => {
+    const r = check({ Account: sender, DestinationTag: 7, date: 849471042 }, { ...invoice, destination_tag: 7, source: sender });
+    expect(r.status).toBe('MATCHED');
+    expect(r.checks.map(c => [c.field, c.result])).toEqual([['destination', 'MATCH'], ['destination_tag', 'MATCH'], ['source', 'MATCH'], ['asset', 'MATCH'], ['amount', 'MATCH']]);
+    expect(r.observed).toMatchObject({ source: sender, destination: address, destination_tag: 7, transaction_result: 'tesSUCCESS', partial_payment_flag: false, ledger_index: 100, ledger_close_time: '2026-12-01T20:10:42.000Z' });
+    expect(r.provenance).toEqual({ asserted: 'caller', observed: 'validated_xrpl_transaction' });
+  });
+  it('prefers the API v2 close_time_iso when the node supplies it', () => {
+    expect(check({ close_time_iso: '2026-12-01T20:10:42Z', date: 1 }).observed.ledger_close_time).toBe('2026-12-01T20:10:42.000Z');
+    expect(check({}).observed.ledger_close_time).toBe(null);
+  });
+  it('flags a different sender', () => {
+    const r = check({ Account: other }, { ...invoice, source: sender });
+    expect(r.findings).toEqual(['SOURCE_MISMATCH']);
+    expect(rows(r).source).toEqual({ field: 'source', asserted: sender, observed: other, result: 'MISMATCH' });
+  });
+  it('does not compare amounts across different assets', () => {
+    const r = check({ meta: { TransactionResult: 'tesSUCCESS', delivered_amount: { currency: 'USD', issuer: other, value: '1' } } });
+    expect(rows(r).asset.result).toBe('MISMATCH');
+    expect(rows(r).amount.result).toBe('NOT_EVALUATED');
+  });
+  it('withholds every observation when the transaction is not validated', () => {
+    const r = check({ validated: false, Account: sender }, { ...invoice, source: sender });
+    expect(r.status).toBe('UNRESOLVED');
+    expect(r.observed).toBe(null);
+    expect(r.provenance.observed).toBe('unavailable');
+    expect(r.checks.every(c => c.observed === null && c.result === 'UNAVAILABLE')).toBe(true);
+  });
+  it('marks amount and asset unavailable, never inferred, when delivered_amount is missing', () => {
+    const r = check({ meta: { TransactionResult: 'tesSUCCESS' } });
+    expect(r.status).toBe('UNRESOLVED');
+    expect(rows(r).amount).toEqual({ field: 'amount', asserted: '1', observed: null, result: 'UNAVAILABLE' });
+    expect(rows(r).destination.result).toBe('MATCH');
+  });
+  it('stops at a failed payment without evaluating the amount', () => {
+    const r = check({ meta: { TransactionResult: 'tecPATH_DRY' } });
+    expect(r.status).toBe('EXCEPTION');
+    expect(rows(r).amount.result).toBe('NOT_EVALUATED');
+    expect(r.observed.transaction_result).toBe('tecPATH_DRY');
+  });
+  it('rejects an invalid expected sender before any ledger read', () => {
+    for (const source of ['', 'not-an-address', 1, address.slice(0, -1) + '2']) expect(() => validateExpectation({ ...invoice, source })).toThrow();
+  });
+  it('builds the not-found record without observations', async () => {
+    const { unresolvedSettlement } = await import('../api/_lib/settlement-exceptions.js');
+    const r = unresolvedSettlement({ ...invoice, source: sender }, hash, 'TRANSACTION_NOT_FOUND_ON_QUERIED_NODE');
+    expect(r).toMatchObject({ status: 'UNRESOLVED', observed: null, validated: false, findings: ['TRANSACTION_NOT_FOUND_ON_QUERIED_NODE'] });
+    expect(rows(r).source.result).toBe('UNAVAILABLE');
+  });
+});

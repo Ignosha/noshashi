@@ -53,3 +53,6 @@ academy/src-tauri/gen/
 /outreach/partner-outreach-drafts-2026-11-18.md
 /docs/OUTREACH-EMAILS.md
 /noshashi-outreach.zip
+
+# Generated Linux guest and emulator files
+/site/assets/linux-vm/

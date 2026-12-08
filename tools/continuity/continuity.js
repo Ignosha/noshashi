@@ -147,7 +147,7 @@
     out.textContent = "Inputs changed. Run checks again.";
   }
   function scenario() { var raw = JSON.parse(box.value); return raw.scenario || raw; }
-  function show(input, source, extra) {
+  function makeReport(input, source, extra) {
     var result = evaluate(input);
     var reasons = Object.keys(result.checks).filter(function (k) { return result.checks[k] === "FAIL"; });
     var diagnosis = reasons.map(function (k) {
@@ -155,9 +155,45 @@
         ? (input.credits.length === 0 ? "No matching credit in the supplied export." : "Multiple credits match this deposit.")
         : k + " differs from the requirement.";
     });
-    report = Object.assign({ version: "continuity-deposit/3", source: source, at: new Date().toISOString(), scenario: input },
+    return Object.assign({ version: "continuity-deposit/3", source: source, at: new Date().toISOString(), scenario: input },
       result, { diagnosis: diagnosis, sharedDependencies: dependencies(input.workflows) }, extra || {});
+  }
+  function show(input, source, extra) {
+    report = makeReport(input, source, extra);
     out.textContent = pretty(report); el("save").disabled = false;
+  }
+  function downloadEvidence(evidence, filename) {
+    if (!evidence) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([pretty(evidence)], { type: "application/json" }));
+    a.download = filename; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  // The website-only demo is isolated from the operator's input and report.
+  if (el("ct-sample-run")) {
+    var sampleReport = null;
+    el("ct-sample-run").onclick = function () {
+      var delivered = Number(sample.payment.delivered);
+      var credited = sample.credits.reduce(function (total, row) { return total + Number(row.amount); }, 0);
+      var difference = credited - delivered;
+      var unit = " " + sample.payment.currency;
+      var comparison = {
+        ledgerDelivered: delivered + unit,
+        booksCredited: credited + unit + " across " + sample.credits.length + " credits",
+        difference: (difference > 0 ? "+" : "") + difference + unit,
+      };
+      sampleReport = makeReport(sample, "Simulated deposit. No live ledger lookup or customer data.",
+        { simulated: true, comparison: comparison });
+      el("ct-sample-delivered").textContent = comparison.ledgerDelivered;
+      el("ct-sample-credited").textContent = comparison.booksCredited;
+      el("ct-sample-difference").textContent = comparison.difference;
+      el("ct-sample-result").hidden = false;
+      el("ct-sample-status").textContent = sampleReport.verdict === "FAIL" ? "Mismatch: duplicate credit." : "No mismatch in the sample.";
+    };
+    el("ct-sample-save").onclick = function () {
+      downloadEvidence(sampleReport, "continuity-sample-evidence.json");
+    };
   }
   function lookup(url, hash) {
     return new Promise(function (resolve, reject) {
@@ -216,11 +252,5 @@
   el("verify").onclick = verify;
   el("watch").onchange = function () { clearInterval(timer); if (el("watch").checked) { verify(); timer = setInterval(verify, 60000); } };
   el("replay").onclick = function () { var c = JSON.parse(JSON.stringify(sample)); c.credits.pop(); box.value = pretty(c); el("run").click(); };
-  el("save").onclick = function () {
-    if (!report) return;
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([pretty(report)], { type: "application/json" }));
-    a.download = "continuity-evidence.json"; a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  };
+  el("save").onclick = function () { downloadEvidence(report, "continuity-evidence.json"); };
 })();

@@ -300,8 +300,9 @@ export function renderPage({
 ${THEME_BOOT}
 ${jsonLd([ORGANIZATION, ...structured])}
 ${head}
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body>
+<body data-fintech-refinement data-fintech-page="${esc(current || currentFor(path))}"${["/marketplace/", "/developers/", "/docs/", "/contact/", "/beta/"].includes(path) ? " data-fintech-landing" : ""}>
 ${renderHeader(current || currentFor(path))}
 <main class="shell">
 ${body}

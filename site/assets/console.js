@@ -186,6 +186,50 @@
           facts: [["Status", b.status], ["Delivered amount", amount], ["Result", b.transaction_result], ["Sender", b.sender], ["Destination", b.destination], ["Destination tag", b.destination_tag == null ? "None" : b.destination_tag], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"]],
           meaning: "Credit the delivered amount, not the Amount the sender wrote. A payment with the partial-payment flag can succeed having delivered much less." };
       } },
+    { id: "intent", group: "After payment", q: "Did this payment match what we expected?", name: "Payment intent check",
+      plan: "Free · 10 a minute", who: "Accounts receivable, treasury and payment operations matching a payment to an invoice or instruction.",
+      explain: "Compares what you expected (recipient, tag, sender, asset, amount) with one validated transaction. Your expectation is your own assertion: only the transaction hash is sent to the ledger node. Each field shows what you asserted, what the ledger shows and whether they match.",
+      fields: [{ k: "hash", hash: true, label: "Transaction hash (64 characters)", ex: SAMPLE_PAYMENT },
+        { k: "destination", addr: true, label: "Expected recipient address", ex: "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh" },
+        { k: "amount", label: "Expected amount (decimal, no separators)", ex: "90.64648" },
+        { k: "currency", label: "Asset: XRP, or the token code (e.g. RLUSD)", ex: "XRP" },
+        { k: "issuer", label: "Token issuer address (tokens only)", ex: "" },
+        { k: "tag", label: "Expected destination tag (blank = none expected)", ex: "100251420" },
+        { k: "source", label: "Expected sender address (optional)", ex: "r97KeayHuEsDwyU1yPBVtMLLoQr79QcRFe" },
+        { k: "reference", label: "Your reference (optional; kept out of the ledger request)", ex: "console-example" }],
+      req: function (v) {
+        var cur = String(v.currency || "XRP").trim(), asset;
+        if (/^xrp$/i.test(cur)) asset = { kind: "xrp" };
+        else {
+          // Codes longer than three characters travel as 40-hex on the ledger.
+          if (cur.length > 3 && cur.length <= 20 && !/^[0-9A-Fa-f]{40}$/.test(cur)) {
+            var hex = ""; for (var i = 0; i < cur.length; i++) hex += ("0" + cur.charCodeAt(i).toString(16)).slice(-2);
+            cur = (hex + "0".repeat(40)).slice(0, 40).toUpperCase();
+          }
+          asset = { kind: "issued", currency: cur, issuer: v.issuer };
+        }
+        var exp = { invoice_id: v.reference || "console-check", destination: v.destination, expected_amount: v.amount, asset: asset };
+        if (v.tag !== "") exp.destination_tag = /^\d{1,10}$/.test(v.tag) ? Number(v.tag) : v.tag;
+        if (v.source) exp.source = v.source;
+        return { url: "/api/settlement-check", method: "POST", body: { transaction_hash: v.hash, expectation: exp } };
+      },
+      read: function (b) {
+        var NAMES = { destination: "Recipient", destination_tag: "Destination tag", source: "Sender", asset: "Asset", amount: "Amount" };
+        var RESULT = { MATCH: "Matches", MISMATCH: "Does not match", NOT_ASSERTED: "Not asserted", NOT_EVALUATED: "Not evaluated", UNAVAILABLE: "Ledger evidence unavailable" };
+        function show(v) { return v == null ? "none" : typeof v === "object" ? (v.kind === "xrp" ? "XRP" : ccy(v.currency) + " (issuer " + short(v.issuer) + ")") : ADDRESS.test(String(v)) ? short(v) : String(v); }
+        var o = b.observed || {}, f = b.findings || [];
+        var verdict = b.status === "MATCHED" ? "MATCHED" : b.status === "EXCEPTION" ? "EXCEPTION" : "INSUFFICIENT DATA";
+        var facts = (b.checks || []).map(function (r) {
+          // A match shows the value once; anything else shows both sides. Full values are in the JSON.
+          var detail = r.result === "MATCH" ? " · " + show(r.observed) : r.result === "NOT_ASSERTED" ? (r.observed == null ? "" : " · ledger: " + show(r.observed)) : " · expected " + show(r.asserted) + (r.observed == null ? "" : " · ledger: " + show(r.observed));
+          return [NAMES[r.field] || r.field, (RESULT[r.result] || r.result) + detail];
+        });
+        facts = facts.concat([["Findings", f.join(", ") || "None"], ["Transaction result", o.transaction_result], ["Partial-payment flag", o.partial_payment_flag == null ? "" : o.partial_payment_flag ? "Set" : "Not set"], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"], ["Ledger closed", o.ledger_close_time || ""]]);
+        return { verdict: verdict, tone: verdict === "MATCHED" ? "good" : verdict === "EXCEPTION" ? "bad" : "warn",
+          headline: verdict === "MATCHED" ? "The validated payment matches every field you asserted." : verdict === "EXCEPTION" ? "The ledger differs from your expectation: " + f.join(", ") + "." : "Insufficient ledger evidence (" + (f[0] || "unavailable") + "). No match or mismatch is concluded.",
+          facts: facts,
+          meaning: "Your expectation is an assertion you supplied; the ledger side comes from one validated transaction read from a public node, using the delivered amount, not the Amount the sender wrote. A match is not legal settlement, authorization or compliance." };
+      } },
     { id: "verify", group: "Audit", q: "Is this saved answer genuine and unaltered?", name: "Receipt check", custom: "verify", fields: [],
       plan: "Free · runs in your browser", who: "Auditors, and anyone filing a NOSHASHI answer as evidence.",
       explain: "Paste a NOSHASHI API response. Its SHA-256 receipt is recomputed in this browser from the response itself. Nothing is sent anywhere." },
@@ -200,7 +244,7 @@
 
   function enc(v) { return encodeURIComponent(String(v || "").trim()); }
 
-  var current = null;
+  var current = null, workspaceState = {}, openSpaces = [], renderVersion = 0;
   function keyValue() { return ($("cx-key").value || "").trim(); }
 
   function curlFor(tool, r) {
@@ -216,7 +260,15 @@
     return v;
   }
 
-  function select(id) {
+  function select(id, options = {}) {
+    if (id === "noshx") {
+      window.NoshashiDesktop.open("assistant");
+      if (options.updateHash !== false) history.replaceState(null, "", "#noshx");
+      return;
+    }
+    if (current && !current.custom) workspaceState[current.id] = Object.assign(workspaceState[current.id] || {}, { inputs: values() });
+    renderVersion++;
+    lastAnswer = null;
     current = TOOLS.filter(function (t) { return t.id === id; })[0] || TOOLS[0];
     Array.prototype.forEach.call(document.querySelectorAll("[data-cx-tool]"), function (b) { b.setAttribute("aria-current", b.getAttribute("data-cx-tool") === current.id ? "true" : "false"); });
     $("cx-q").textContent = current.q;
@@ -228,6 +280,7 @@
       var lab = el("label", null, f.label); lab.setAttribute("for", "cx-f-" + f.k);
       var inp = el(f.multi ? "textarea" : "input"); inp.id = "cx-f-" + f.k; inp.spellcheck = false; inp.autocomplete = "off";
       if (!f.multi) inp.type = "text";
+      inp.value = ((workspaceState[current.id] || {}).inputs || {})[f.k] || "";
       form.appendChild(lab); form.appendChild(inp);
     });
     $("cx-keynote").hidden = !current.key;
@@ -236,9 +289,13 @@
     $("cx-form").hidden = !!current.custom;
     var custom = $("cx-custom"); custom.textContent = ""; custom.hidden = !current.custom;
     if (current.custom === "verify") renderVerify(custom);
-    if (current.custom === "noshx") renderNoshx(custom);
     say(current.custom ? "" : current.key && !keyValue() ? "This one needs a paid key (enter it above). Without one you'll see how to get it." : "Fill in the fields, or use the example, then run it.", "");
-    try { history.replaceState(null, "", "#" + current.id); } catch (e) {}
+    if (openSpaces.indexOf(current.id) < 0) openSpaces.push(current.id);
+    renderSpaces();
+    var saved = workspaceState[current.id];
+    if (saved && saved.result) show(saved.result.r, saved.result.body, saved.result.status);
+    if (options.openWindow !== false) window.NoshashiDesktop.open("tools");
+    if (options.updateHash !== false) history.replaceState(null, "", "#" + current.id);
   }
 
   function say(text, tone) { var s = $("cx-status"); s.textContent = text; s.setAttribute("data-tone", tone || ""); }
@@ -246,7 +303,10 @@
   function example() { current.fields.forEach(function (f) { $("cx-f-" + f.k).value = f.ex; }); }
 
   function show(r, body, status) {
+    var version = ++renderVersion;
     var out = $("cx-out"); out.hidden = false;
+    lastAnswer = null;
+    $("cx-receipt-check").textContent = "";
     $("cx-curl").textContent = curlFor(current, r);
     $("cx-json").textContent = JSON.stringify(body, null, 2);
     var facts = $("cx-facts"); facts.textContent = "";
@@ -274,6 +334,7 @@
     if (body.receipt && body.receipt.algorithm === "SHA-256") {
       check.textContent = "Checking the receipt in this browser…";
       verifyReceipt(body).then(function (ok) {
+        if (version !== renderVersion) return;
         check.textContent = ok ? "Receipt verified in this browser: the digest matches this exact answer." : "The receipt does not match this answer. Do not rely on it.";
         check.setAttribute("data-tone", ok ? "good" : "bad");
       });
@@ -331,6 +392,7 @@
   var lastAnswer = null;
   var chat = [];
   var SUGGEST = [
+    [/invoice|expected|match(ed|es)? (the )?(payment|invoice)|reconcil/i, "intent"],
     [/rlusd|usdc|stablecoin|clawback/i, "coin-controls"], [/deliver|partial|receipt|deposit|credited|hash/i, "receipt"],
     [/destination tag|tag|preflight|before (i |we )?send/i, "preflight"], [/depth|liquidity|slippage|order book|amm|fill/i, "book"],
     [/issuer|freeze|token safe|list(ing)?/i, "risk"], [/rippl/i, "rippling"], [/treasury|signer|quorum|multisig/i, "treasury"],
@@ -353,9 +415,7 @@
     var note = el("p", "nx-note", "NOSH-X explains and guides. Ledger facts come only from the workspaces, each with its own receipt. Do not paste keys or personal data.");
     root.appendChild(note); root.appendChild(log); root.appendChild(starters); root.appendChild(form);
     chat.forEach(function (m) { paint(m); });
-    if (pendingQuestion) { var q = pendingQuestion; pendingQuestion = null; ask(q); }
   }
-  var pendingQuestion = null;
   function paint(m) {
     var log = $("nx-log"); if (!log) return;
     var item = el("div", "nx-msg nx-" + m.role);
@@ -398,12 +458,13 @@
   }
   function explainLast() {
     if (!lastAnswer) return;
-    pendingQuestion = ("Explain this " + lastAnswer.tool + " result in plain terms and what to check next: " + lastAnswer.verdict + ". " + (lastAnswer.headline || "")).slice(0, 600);
-    select("noshx");
+    var question = ("Explain this " + lastAnswer.tool + " result in plain terms and what to check next: " + lastAnswer.verdict + ". " + (lastAnswer.headline || "")).slice(0, 600);
+    window.NoshashiDesktop.open("assistant");
+    ask(question);
   }
 
   /* ── Command palette (Ctrl/⌘ K) ───────────────────────────────────── */
-  var DESTINATIONS = [["API products", "/marketplace/"], ["Pricing", "/pricing/"], ["Documentation", "/docs/"], ["API reference", "/docs/api/"],
+  var DESTINATIONS = [["Boot Linux VM", "/console/linux/"], ["API products", "/marketplace/"], ["Pricing", "/pricing/"], ["Documentation", "/docs/"], ["API reference", "/docs/api/"],
     ["Ledger Desk workspace", "/app/"], ["Research", "/research/"], ["Support", "/contact/?topic=support"], ["Billing", "/billing/"]];
   function openPalette() {
     var dlg = $("cx-palette"); if (!dlg) return;
@@ -412,7 +473,10 @@
     input.focus();
   }
   function paletteItems() {
-    return TOOLS.map(function (t) { return { label: t.q, hint: t.group + " · " + t.name, run: function () { select(t.id); $("cx-main").scrollIntoView({ block: "start" }); } }; })
+    var apps = Array.from(document.querySelectorAll("[data-desk-launch]")).map(function (b) {
+      return { label: b.textContent.trim(), hint: "Desktop application", run: function () { b.click(); } };
+    });
+    return apps.concat(TOOLS.map(function (t) { return { label: t.q, hint: t.group + " · " + t.name, run: function () { select(t.id); } }; }))
       .concat(DESTINATIONS.map(function (d) { return { label: d[0], hint: "Go to " + d[1], run: function () { location.href = d[1]; } }; }));
   }
   function filterPalette() {
@@ -447,7 +511,7 @@
     $("cx-ledger-age").textContent = age < 2 ? "just closed" : age + " s ago";
   }
   function connectLedger(i) {
-    if (i >= LEDGER_SERVERS.length) { $("cx-ledger").setAttribute("data-state", "offline"); $("cx-ledger-src").textContent = "no public server answered · no figure shown"; return; }
+    if (i >= LEDGER_SERVERS.length) { $("cx-ledger").setAttribute("data-state", "offline"); $("cx-ledger-age").textContent = "unavailable"; $("cx-ledger-src").textContent = "no public server answered"; return; }
     var url = LEDGER_SERVERS[i], ws;
     try { ws = new WebSocket(url); } catch (e) { connectLedger(i + 1); return; }
     ledgerSocket = ws; var opened = false;
@@ -466,6 +530,8 @@
 
   function run(e) {
     if (e) e.preventDefault();
+    if (current.custom || $("cx-run").disabled) return;
+    var tool = current;
     var v = values();
     var missing = current.fields.filter(function (f) { return f.addr && !ADDRESS.test(v[f.k]); });
     if (missing.length) { say("Enter a valid XRPL address for “" + missing[0].label + "”. It begins with r.", "bad"); return; }
@@ -481,9 +547,92 @@
     var started = Date.now();
     fetch(r.url, init)
       .then(function (res) { return res.json().catch(function () { return { error: "The answer was not JSON." }; }).then(function (b) { return { s: res.status, b: b }; }); })
-      .then(function (x) { show(r, x.b, x.s); if ((x.s === 429 || x.s === 402) && window.NoshashiUpgrade) window.NoshashiUpgrade.show(x.b); say(x.s < 400 ? "Answered in " + ((Date.now() - started) / 1000).toFixed(1) + " s." : "Refused (" + x.s + ").", x.s < 400 ? "" : "bad"); })
-      .catch(function () { say("The service could not be reached. Nothing was concluded.", "bad"); })
+      .then(function (x) {
+        workspaceState[tool.id] = Object.assign(workspaceState[tool.id] || {}, { inputs: v, result: { r: r, body: x.b, status: x.s } });
+        terminalLine(tool.id + " / HTTP " + x.s + " / " + ((Date.now() - started) / 1000).toFixed(1) + " s. Use report for the response.");
+        if (current !== tool) return;
+        show(r, x.b, x.s);
+        if ((x.s === 429 || x.s === 402) && window.NoshashiUpgrade) window.NoshashiUpgrade.show(x.b);
+        say(x.s < 400 ? "Answered in " + ((Date.now() - started) / 1000).toFixed(1) + " s." : "Refused (" + x.s + ").", x.s < 400 ? "" : "bad");
+      })
+      .catch(function () { terminalLine(tool.id + ": service unavailable. Nothing was concluded."); if (current === tool) say("The service could not be reached. Nothing was concluded.", "bad"); })
       .then(function () { $("cx-run").disabled = false; });
+  }
+
+  function renderSpaces() {
+    var nav = $("cx-open-spaces"); if (!nav) return;
+    nav.textContent = "";
+    openSpaces.forEach(function (id) {
+      var t = TOOLS.filter(function (t) { return t.id === id; })[0];
+      var b = el("button", "cx-space", t.name); b.type = "button";
+      b.setAttribute("aria-current", id === current.id ? "true" : "false");
+      b.addEventListener("click", function () { select(id); }); nav.appendChild(b);
+    });
+    $("cx-active-space").textContent = current.name;
+    $("cx-close-space").disabled = openSpaces.length < 2;
+  }
+
+  function terminalLine(message) {
+    var log = $("cx-terminal-output"); if (!log) return;
+    log.appendChild(el("pre", "cx-terminal-line", message));
+    while (log.children.length > 60) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function terminalCommand(raw) {
+    // No unknown input is echoed or retained; credentials never enter command history.
+    if (/\b(?:seed|secret|private|bearer|password|api[_ -]?key)\b|\bs[1-9A-HJ-NP-Za-km-z]{20,}\b|\b(?:sk_|nsh_(?:live|test)_)[A-Za-z0-9_-]+/i.test(raw)) {
+      terminalLine("Credential-like input rejected. Use public ledger inputs only."); return;
+    }
+    var parts = raw.trim().split(/\s+/), command = parts.shift().toLowerCase();
+    var arg = parts.join(" ");
+    if (command === "help") terminalLine("tools · open <id> · fields · set <field> <public value> · example · run · report · gui · clear\nCommands use the same read-only instruments and limits as the GUI. This is not a system shell.");
+    else if (command === "tools") terminalLine(TOOLS.map(function (t) { return t.id + " — " + t.name; }).join("\n"));
+    else if (command === "open") {
+      if (!TOOLS.some(function (t) { return t.id === arg; })) { terminalLine("Unknown instrument. Use tools for supported IDs."); return; }
+      select(arg, { openWindow: false }); terminalLine("Opened " + (arg === "noshx" ? "NOSH-X" : current.name) + ".");
+    } else if (command === "gui") window.NoshashiDesktop.open("tools");
+    else if (command === "clear") $("cx-terminal-output").textContent = "";
+    else if (["fields", "set", "example", "run", "report"].indexOf(command) >= 0) {
+      if (current.custom) { terminalLine("This instrument uses its graphical workspace. Enter gui."); return; }
+      if (command === "fields") terminalLine(current.fields.map(function (f) { return f.k + " — " + f.label; }).join("\n"));
+      if (command === "set") {
+        var field = parts.shift(), value = parts.join(" ");
+        if (!current.fields.some(function (f) { return f.k === field; }) || !value) { terminalLine("Use set <supported field> <public value>. List fields first."); return; }
+        $("cx-f-" + field).value = value; terminalLine("Public field updated: " + field);
+      }
+      if (command === "example") { example(); terminalLine("Existing public example loaded. No request sent."); }
+      if (command === "run") { run(); terminalLine($("cx-status").textContent); }
+      if (command === "report") {
+        var result = (workspaceState[current.id] || {}).result;
+        var json = result ? JSON.stringify(result.body, null, 2) : "No response recorded in this browser session. Run an instrument first.";
+        terminalLine(json.length > 12000 ? json.slice(0, 12000) + "\n[Display truncated. Full response in GUI.]" : json);
+      }
+    } else terminalLine("Unsupported command. Enter help. No system command was executed.");
+  }
+
+  function initWorkstation() {
+    $("cx-terminal-form").addEventListener("submit", function (e) {
+      e.preventDefault(); var input = $("cx-terminal-input"), raw = input.value; input.value = "";
+      if (raw.trim()) terminalCommand(raw);
+    });
+    $("cx-terminal-help").addEventListener("click", function () { terminalCommand("help"); });
+    $("cx-close-space").addEventListener("click", function () {
+      if (openSpaces.length < 2) return;
+      var closing = current.id;
+      select(openSpaces.filter(function (id) { return id !== closing; })[0], { openWindow: false });
+      openSpaces = openSpaces.filter(function (id) { return id !== closing; });
+      delete workspaceState[closing]; renderSpaces();
+      $("cx-open-spaces").querySelector('[aria-current="true"]').focus();
+    });
+    terminalLine("NOSHASHI / read-only workstation\nEnter help to explore supported commands. Never enter credentials.");
+    renderNoshx($("desk-chat"));
+    document.querySelectorAll("[data-desk-tool]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        select(button.dataset.deskTool);
+        $("cx-example").focus({ preventScroll: true });
+      });
+    });
   }
 
   function init() {
@@ -507,7 +656,9 @@
     // Collapsible sidebar, remembered per browser.
     var app = document.querySelector(".cx"), fold = $("cx-fold");
     function setFold(on) { app.toggleAttribute("data-collapsed", on); fold.setAttribute("aria-expanded", on ? "false" : "true"); fold.textContent = on ? "Show workspaces" : "Hide workspaces"; try { localStorage.setItem("nsh-cx-fold", on ? "1" : "0"); } catch (e) {} }
-    var folded = false; try { folded = localStorage.getItem("nsh-cx-fold") === "1"; } catch (e) {}
+    // Keep the investigation visible on a first phone visit; honor saved choices.
+    var folded = window.matchMedia("(max-width: 860px)").matches;
+    try { var savedFold = localStorage.getItem("nsh-cx-fold"); if (savedFold !== null) folded = savedFold === "1"; } catch (e) {}
     setFold(folded); fold.addEventListener("click", function () { setFold(!app.hasAttribute("data-collapsed")); });
     // Command palette.
     $("cx-palette-open").addEventListener("click", openPalette);
@@ -522,8 +673,15 @@
     // Live ledger.
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
-    select((location.hash || "").slice(1));
-    window.addEventListener("hashchange", function () { var id = (location.hash || "").slice(1); if (!current || id !== current.id) select(id); });
+    initWorkstation();
+    select("", { openWindow: false, updateHash: false });
+    function selectDeepLink() {
+      var id = location.hash.slice(1);
+      if (TOOLS.some(function (t) { return t.id === id; })) select(id, { updateHash: false });
+    }
+    selectDeepLink();
+    window.NoshashiDesktop.ready();
+    window.addEventListener("hashchange", selectDeepLink);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
