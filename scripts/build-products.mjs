@@ -29,6 +29,7 @@ import { renderConsoleDesktop } from "./console-desktop.mjs";
 
 import { buildMarketplace } from "./build-marketplace.mjs";
 import { buildBeta } from "./build-beta.mjs";
+import { buildRlusdCase, CASE_PATH } from "./build-rlusd-case.mjs";
 import { readFile } from "node:fs/promises";
 import { renderPage, breadcrumb, ORIGIN } from "../api/_lib/shell.js";
 import { EVIDENCE_TIERS } from "../api/_lib/evidence-tiers.js";
@@ -413,7 +414,7 @@ export async function continuityBody() {
   return m[1].trim();
 }
 
-/** How Continuity works, shown after the rehearsal. Describes only what tools/continuity does. */
+/** How Continuity works, shown above the rehearsal. Describes only what tools/continuity does. */
 const CONTINUITY_SHOWCASE = `<section class="ct-show" aria-labelledby="ct-show-t">
   <h2 id="ct-show-t" class="sr-only">How Continuity works</h2>
   <ol class="ct-steps">
@@ -430,51 +431,51 @@ const CONTINUITY_SHOWCASE = `<section class="ct-show" aria-labelledby="ct-show-t
   <p class="ct-note">Built for exchanges, payment firms and custodians crediting RLUSD, EUR or any issued token. XRP payments are refused with a reason.</p>
 </section>`;
 
-const CONTINUITY_DEMO = `<section class="ct-demo" id="case-file" aria-labelledby="ct-demo-title">
-  <p class="eyebrow">Case file 01 / Simulated RLUSD deposit</p>
-  <h2 id="ct-demo-title">The ledger says it landed. Do your books agree?</h2>
-  <p>A customer was due 100 RLUSD. The ledger shows a successful payment. <strong>Would you close the case?</strong></p>
-  <div id="ct-sample-choices" class="ct-demo-actions" role="group" aria-label="Your initial decision" hidden>
-    <button class="btn" id="ct-sample-run" type="button">Check the books</button>
-    <button class="btn ghost" id="ct-sample-close" type="button">Close the case</button>
-  </div>
-  <noscript><p class="ct-note">Enable JavaScript to open the interactive case file.</p></noscript>
+const CONTINUITY_DEMO = `<section class="ct-demo" aria-labelledby="ct-demo-title">
+  <p class="eyebrow">Sample only / No live lookup</p>
+  <h2 id="ct-demo-title">One deposit. Two credits.</h2>
+  <p>See how Continuity flags a duplicate credit. This fictional example runs in your browser without an account, wallet, or ledger connection.</p>
+  <button class="btn" id="ct-sample-run" type="button">Run sample deposit check</button>
+  <noscript><p class="ct-note">Enable JavaScript to run the sample.</p></noscript>
+  <p id="ct-sample-status" role="status"></p>
   <div id="ct-sample-result" hidden>
-    <h3 id="ct-sample-status" tabindex="-1"></h3>
-    <p id="ct-sample-feedback"></p>
     <dl class="ct-demo-readout">
-      <div><dt>Approved</dt><dd id="ct-sample-approved"></dd></div>
-      <div><dt>Delivered</dt><dd id="ct-sample-delivered"></dd></div>
-      <div><dt>Credited</dt><dd id="ct-sample-credited"></dd></div>
+      <div><dt>Ledger delivered</dt><dd id="ct-sample-delivered"></dd></div>
+      <div><dt>Books credited</dt><dd id="ct-sample-credited"></dd></div>
+      <div><dt>Difference</dt><dd id="ct-sample-difference"></dd></div>
     </dl>
-    <details class="ct-demo-evidence" id="ct-sample-evidence">
-      <summary>Open the evidence</summary>
-      <p>Both credit entries point to the same simulated deposit, <code id="ct-sample-reference"></code>.</p>
-      <ul id="ct-sample-entries"></ul>
-      <p><strong id="ct-sample-difference"></strong> more was credited than arrived. Review the duplicate before closing the case.</p>
+    <p>Review the duplicate before closing the deposit case.</p>
+    <div class="ct-demo-actions">
       <button class="btn ghost" id="ct-sample-save" type="button">Export sample evidence</button>
-    </details>
-    <button class="btn ghost ct-demo-reset" id="ct-sample-reset" type="button">Start over</button>
+      <a class="btn ghost" href="/design-partners/?workflow=continuity#apply">Review one payment with us</a>
+    </div>
   </div>
-  <p class="ct-note">Fictional example. No account, wallet, or live ledger lookup.</p>
+  <details class="ct-clip">
+    <summary>Watch the 27-second example</summary>
+    <p class="ct-note">A silent, captioned illustration using a fictional RLUSD deposit. No customer data.</p>
+    <video controls playsinline preload="none" width="1280" height="720" aria-label="Continuity duplicate-credit example">
+      <source src="/assets/continuity-duplicate-credit.mp4" type="video/mp4">
+      <a href="/assets/continuity-duplicate-credit.mp4">Download the captioned example</a>
+    </video>
+  </details>
 </section>`;
 
-async function buildContinuity(write) {
+export async function buildContinuity(write, packageDir) {
   const script = await readFile(new URL("continuity.js", CONTINUITY_DIR), "utf8");
   await write("assets/continuity.js", script);
   const css = `<style>
-.ct-demo{scroll-margin-top:100px;margin:0 0 24px;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel,transparent)}
-.ct-demo h2{margin:8px 0}.ct-demo p{max-width:68ch}
-.ct-demo-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.ct-demo h3{margin:20px 0 6px;font-size:18px}
-.ct-demo-evidence{margin:14px 0 0;border-top:1px solid var(--rule);padding-top:12px}
-.ct-demo-evidence summary{cursor:pointer;font-weight:600}
-.ct-demo-evidence ul{padding-inline-start:22px}
-.ct-demo-reset{margin-top:12px}
+.ct-demo{margin:0 0 24px;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel,transparent)}
+.ct-demo h2{margin:8px 0}.ct-demo p{max-width:68ch}.ct-demo p[role=status]:empty{margin:0}
+.ct-demo p[role=status]:not(:empty){margin:20px 0 12px;font-weight:600}
 .ct-demo-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin:0;gap:0}
 .ct-demo-readout div{min-width:0;padding:12px 10px;border-top:1px solid var(--rule)}
 .ct-demo-readout dt{font:11px "IBM Plex Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .ct-demo-readout dd{margin:5px 0 0;font:600 18px/1.45 "Space Grotesk",sans-serif}
+.ct-demo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ct-demo-actions .btn{max-width:100%;box-sizing:border-box;white-space:normal;text-align:center}
+.ct-clip{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+.ct-clip summary{cursor:pointer;font-weight:600}
+.ct-clip video{display:block;width:min(100%,720px);height:auto;aspect-ratio:16/9;margin-top:12px;border:1px solid var(--rule);border-radius:var(--r);background:#141515;box-sizing:border-box}
 .ct-advanced{margin:0 0 24px;padding:14px 16px;border:1px solid var(--rule);border-radius:var(--r)}
 .ct-advanced summary{cursor:pointer;font-weight:600}
 .ct-advanced .ct{margin-top:18px}
@@ -494,7 +495,7 @@ async function buildContinuity(write) {
 .ct-dl .ct-steps{margin:18px 0}
 .ct-sum{overflow-wrap:anywhere;font-size:11.5px}
 </style>`;
-  const pkg = await writeContinuityPackage();
+  const pkg = await writeContinuityPackage(packageDir);
   const kb = (pkg.size / 1024).toFixed(1);
   const download = `<section class="ct-dl" id="download">
   <h2>Run it on your own books</h2>
@@ -523,7 +524,8 @@ async function buildContinuity(write) {
     <p>Compare what the XRP Ledger delivered with what your books credited.</p>
   </div>
   ${CONTINUITY_DEMO}
-  <p class="ct-note">Keep exploring: <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
+  <p class="ct-note"><a href="${CASE_PATH}">Try the interactive RLUSD case</a></p>
+  <p class="ct-note">Keep exploring: <a href="/settlement-desk/triage/">Route a deposit exception</a> · <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
   <details class="ct-advanced"><summary>Advanced checks and raw inputs</summary>
     <section class="ct" aria-label="Advanced deposit checks">
       <p>Local checks stay on this device. Live verification sends the transaction hash to two public Mainnet servers and, if selected, to your local read-only accounting adapter.</p>
@@ -1128,6 +1130,7 @@ export async function buildProducts(write) {
   await buildRippling(write);
   await buildPresignGuard(write);
   await buildContinuity(write);
+  await buildRlusdCase(write);
   await buildWatch(write);
   await buildVerified(write);
   await buildListing(write);

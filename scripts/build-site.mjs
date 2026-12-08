@@ -66,6 +66,7 @@ import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
 import { buildProducts, PRODUCT_SALES_PAGES } from "./build-products.mjs";
 import { buildSettlementDesk, SETTLEMENT_PAGES } from "./build-settlement-desk.mjs";
+import { buildWithdrawalRehearsal } from "./build-withdrawal-rehearsal.mjs";
 import { buildPaymentPortal, PORTAL_PAGES } from "./build-payment-portal.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1022,6 +1023,25 @@ async function buildStellarCertificate() {
        <a href="/certificate/">XRP Ledger certificate</a>. The same issuer at a later ledger is a
        different assertion and does not share the digest.</p>
   </div>
+</section>
+
+<section id="withdrawal-assurance" aria-labelledby="stellar-withdrawal-title">
+  <h2 id="stellar-withdrawal-title">Stellar USDC Withdrawal Assurance</h2>
+  <p>Check whether a Stellar account can receive an intended USDC amount, or compare that intent with a confirmed payment operation. Use public or synthetic cases. Enter public account IDs only and keep customer identifiers out of the memo.</p>
+  <form class="cert-form" id="stellar-withdrawal-form">
+    <label>Destination account <input name="destination" required autocomplete="off" spellcheck="false" maxlength="56" placeholder="G…"></label>
+    <label>USDC amount <input name="amount" required inputmode="decimal" maxlength="20" placeholder="25.00"></label>
+    <label>Expected memo ID, if required <input name="memoId" inputmode="numeric" maxlength="20"></label>
+    <label>Stellar payment operation ID, for reconciliation <input name="operationId" inputmode="numeric" maxlength="20"></label>
+    <div class="cert-actions">
+      <button class="btn" type="submit" value="preflight">Check destination</button>
+      <button class="btn ghost" type="submit" value="reconcile">Reconcile payment</button>
+    </div>
+    <p class="form-status" role="status"></p>
+    <a class="btn ghost" data-receipt hidden download="stellar-withdrawal-receipt.json">Download receipt</a>
+  </form>
+  <p class="micro">This preview covers direct Circle USDC payments on Stellar mainnet to standard G-addresses. The destination check covers the receiving trustline and available capacity. Confirm sender funds, fees, recipient ownership and routing instructions separately. The tool reads public ledger data and leaves signing and execution to your existing system.</p>
+  <p><a href="/design-partners/#apply">Discuss a Stellar pilot</a></p>
 </section>`;
 
   const head = `<style>
@@ -1162,7 +1182,8 @@ async function buildStellarCertificate() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },
     ],
-    scripts: script,
+    scripts: script + `
+<script type="module" src="/assets/stellar-withdrawal.mjs"></script>`,
   }));
 }
 
@@ -1828,6 +1849,20 @@ ${renderReleaseRecord(feed.releaseCatalog)}
   <div class="table-scroll"><table class="trust-flows"><thead><tr><th scope="col">Who</th><th scope="col">What</th><th scope="col">Why</th></tr></thead><tbody>${flows}</tbody></table></div></section>
 <section><div class="grid g2"><div class="panel"><p class="eyebrow">04 / Human oversight</p>${list(t.oversight)}</div>
   <div class="panel"><p class="eyebrow">05 / What this page does not claim</p>${list(t.limits)}</div></div></section>
+<section id="audit-readiness" aria-labelledby="audit-readiness-title">
+  <div class="section-head"><h2 id="audit-readiness-title">Audit readiness and release verification</h2></div>
+  <div class="grid g2">
+    <div class="panel">
+      <h3>Verify a sample receipt</h3>
+      <p><a href="/continuity-rehearsal/">Open the recorded payment rehearsal</a>. Choose Recorded payment, then verify or export the receipt. Compare a recomputed SHA-256 digest to a digest obtained through a trusted channel. A match confirms integrity against that reference. Issuer identity and issuance time require separate provenance.</p>
+    </div>
+    <div class="panel">
+      <h3>Procurement milestones</h3>
+      <p>Planned work covers Apple Developer ID signing and notarization, Windows Authenticode signing, and verification on clean supported devices. See the release record above for the status of published downloads.</p>
+      <p>The proposed SOC 2 path starts with scoping, documenting controls and collecting operating evidence, followed by independent Type I and Type II examinations. Timing depends on readiness and assessor engagement.</p>
+    </div>
+  </div>
+</section>
 <section><div class="panel"><p class="eyebrow">Scope</p><p>${esc(t.scope)}</p><p>Security questions or a disclosure: <a href="/contact/">contact us</a>. Institutional review: <a href="/enterprise/">Enterprise</a>.</p></div></section>`;
 
   await write("trust/index.html", renderPage({
@@ -1909,6 +1944,7 @@ async function buildDocs(feed) {
       head,
       body: `<div class="page-head"><p class="eyebrow"><a href="/docs/">DOCUMENTATION</a></p><h1>${esc(section.title)}</h1><p>${esc(section.intro)}</p></div>
 <section class="docs">${nav(section.slug)}<article class="doc-body">${section.slug === "release-notes" ? renderReleaseRecord(feed.releaseCatalog) : ""}${section.body}
+${section.slug === "api" ? '<h2>Withdrawal Rehearsal sample API</h2><p>Try the read-only <a href="/withdrawal-rehearsal/#api">Withdrawal Rehearsal API</a> using fixed synthetic data. The endpoint accepts no custom records or keys.</p>' : ""}
 <p class="doc-src mono">Generated from ${section.sources.map((p) => `<a href="https://github.com/Ignosha/noshashi/tree/main/${esc(p)}">${esc(p)}</a>`).join(" · ")}</p></article></section>`,
       structured: [breadcrumb(section.title, `/docs/${section.slug}/`)],
     }));
@@ -1940,6 +1976,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/continuity-v2/guide/", "monthly", "0.7"],
     ...PORTAL_PAGES,
     ...SETTLEMENT_PAGES,
+    ["/withdrawal-rehearsal/", "monthly", "0.7"],
     ...tokenPages,
     ...REPORT_PAGES,
     ...BRIEF_PAGES,
@@ -2056,6 +2093,7 @@ async function main() {
   await buildWorkspace(write, { release });
   await buildPaymentPortal(write);
   await buildSettlementDesk(write);
+  await buildWithdrawalRehearsal(write);
   await buildTerminal(write);
   await buildRLUSD(write);
   await buildStablecoins(write);

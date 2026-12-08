@@ -1,5 +1,8 @@
 // Regression checks: Continuity uses the existing Ledger Desk hero, not a competing visual system.
-import { readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildContinuity } from "./build-products.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const html = readFileSync("site/index.html", "utf8");
@@ -13,7 +16,7 @@ for (const page of [template, html]) {
   assert.match(page, /class="lx-headline rf-headline"/);
   // Reconciliation is the primary action without changing the Ledger Desk hero.
   assert.match(page, /<h1 class="lx-headline rf-headline">Reconcile XRP Ledger<br><em>payments\.<\/em><\/h1>/);
-  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/#case-file">Open a sample case/);
+  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
   // Keep the separate Continuity demo, download and guide.
   assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);
@@ -52,4 +55,17 @@ assert.match(app, /min-w-0 w-full/);
 assert.match(app, /overflow-auto/);
 assert.match(app, /aria-label="Continuity review results"/);
 assert.match(app, /No private keys/);
+// Render from the production generator so a checked-in artifact cannot hide a missing change.
+const productOutput = new Map();
+const packageDir = mkdtempSync(join(tmpdir(), "noshashi-continuity-site-"));
+try {
+  await buildContinuity(async (path, text) => productOutput.set(path, text), packageDir);
+} finally {
+  rmSync(packageDir, { recursive: true, force: true });
+}
+for (const page of [productOutput.get("continuity/index.html"), readFileSync("site/continuity/index.html", "utf8")]) {
+  assert.match(page, /id="ct-sample-result" hidden[\s\S]*?Export sample evidence[\s\S]*?href="\/design-partners\/\?workflow=continuity#apply">Review one payment with us/);
+  assert.match(page, /<details class="ct-clip">[\s\S]*?<video controls playsinline preload="none"[\s\S]*?src="\/assets\/continuity-duplicate-credit\.mp4"/);
+}
+assert.ok(statSync("site/assets/continuity-duplicate-credit.mp4").size > 0);
 console.log("Continuity Ledger Desk homepage and narrow-window static checks passed.");

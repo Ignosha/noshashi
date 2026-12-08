@@ -170,65 +170,29 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  // The fictional website case is isolated from live and advanced checks.
+  // The website-only demo is isolated from the operator's input and report.
   if (el("ct-sample-run")) {
-    var caseFile = {
-      reference: "SIM-RLUSD-001",
-      requirement: { destination: "demo-wallet", issuer: "demo-issuer", currency: "RLUSD", amount: "100" },
-      payment: { validated: true, result: "tesSUCCESS", destination: "demo-wallet", issuer: "demo-issuer", currency: "RLUSD", delivered: "100" },
-      credits: [
-        { id: "SIM-CREDIT-01", amount: "100", issuer: "demo-issuer", currency: "RLUSD" },
-        { id: "SIM-CREDIT-02", amount: "100", issuer: "demo-issuer", currency: "RLUSD" },
-      ],
-    };
     var sampleReport = null;
-    var choices = el("ct-sample-choices"), sampleResult = el("ct-sample-result");
-    var evidenceDetails = el("ct-sample-evidence"), sampleEntries = el("ct-sample-entries");
-    choices.hidden = false;
-    function revealSample(decision) {
-      // Whole-number amounts in this fixed fixture; not used to sum live deposits.
-      var delivered = Number(caseFile.payment.delivered);
-      var credited = caseFile.credits.reduce(function (total, row) { return total + Number(row.amount); }, 0);
+    el("ct-sample-run").onclick = function () {
+      var delivered = Number(sample.payment.delivered);
+      var credited = sample.credits.reduce(function (total, row) { return total + Number(row.amount); }, 0);
       var difference = credited - delivered;
-      var unit = " " + caseFile.payment.currency;
+      var unit = " " + sample.payment.currency;
       var comparison = {
-        approved: caseFile.requirement.amount + unit,
         ledgerDelivered: delivered + unit,
-        booksCredited: credited + unit + " across " + caseFile.credits.length + " credits",
+        booksCredited: credited + unit + " across " + sample.credits.length + " credits",
         difference: (difference > 0 ? "+" : "") + difference + unit,
       };
-      sampleReport = makeReport(caseFile, "Simulated deposit. No live ledger lookup or customer data.",
+      sampleReport = makeReport(sample, "Simulated deposit. No live ledger lookup or customer data.",
         { simulated: true, comparison: comparison });
-      el("ct-sample-approved").textContent = comparison.approved;
       el("ct-sample-delivered").textContent = comparison.ledgerDelivered;
       el("ct-sample-credited").textContent = comparison.booksCredited;
       el("ct-sample-difference").textContent = comparison.difference;
-      el("ct-sample-reference").textContent = caseFile.reference;
-      sampleEntries.replaceChildren();
-      caseFile.credits.forEach(function (row) {
-        var entry = document.createElement("li");
-        entry.textContent = row.id + " · " + row.amount + unit;
-        sampleEntries.appendChild(entry);
-      });
-      el("ct-sample-feedback").textContent = decision === "close"
-        ? "Not yet. The ledger confirmed delivery, not what the books posted."
-        : "Good call. The delivered amount matches the approval, but the books show two credits.";
+      el("ct-sample-result").hidden = false;
       el("ct-sample-status").textContent = sampleReport.verdict === "FAIL" ? "Mismatch: duplicate credit." : "No mismatch in the sample.";
-      choices.hidden = true;
-      sampleResult.hidden = false;
-      el("ct-sample-status").focus();
-    }
-    el("ct-sample-run").onclick = function () { revealSample("check"); };
-    el("ct-sample-close").onclick = function () { revealSample("close"); };
+    };
     el("ct-sample-save").onclick = function () {
       downloadEvidence(sampleReport, "continuity-sample-evidence.json");
-    };
-    el("ct-sample-reset").onclick = function () {
-      sampleReport = null;
-      evidenceDetails.open = false;
-      sampleResult.hidden = true;
-      choices.hidden = false;
-      el("ct-sample-run").focus();
     };
   }
   function lookup(url, hash) {
