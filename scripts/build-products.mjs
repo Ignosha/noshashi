@@ -29,6 +29,7 @@ import { renderConsoleDesktop } from "./console-desktop.mjs";
 
 import { buildMarketplace } from "./build-marketplace.mjs";
 import { buildBeta } from "./build-beta.mjs";
+import { buildRlusdCase, CASE_PATH } from "./build-rlusd-case.mjs";
 import { readFile } from "node:fs/promises";
 import { renderPage, breadcrumb, ORIGIN } from "../api/_lib/shell.js";
 import { EVIDENCE_TIERS } from "../api/_lib/evidence-tiers.js";
@@ -523,6 +524,7 @@ export async function buildContinuity(write, packageDir) {
     <p>Compare what the XRP Ledger delivered with what your books credited.</p>
   </div>
   ${CONTINUITY_DEMO}
+  <p class="ct-note"><a href="${CASE_PATH}">Try the interactive RLUSD case</a></p>
   <p class="ct-note">Keep exploring: <a href="/settlement-desk/triage/">Route a deposit exception</a> · <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
   <details class="ct-advanced"><summary>Advanced checks and raw inputs</summary>
     <section class="ct" aria-label="Advanced deposit checks">
@@ -1128,6 +1130,7 @@ export async function buildProducts(write) {
   await buildRippling(write);
   await buildPresignGuard(write);
   await buildContinuity(write);
+  await buildRlusdCase(write);
   await buildWatch(write);
   await buildVerified(write);
   await buildListing(write);
