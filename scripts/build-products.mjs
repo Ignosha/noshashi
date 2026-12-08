@@ -523,7 +523,7 @@ export async function buildContinuity(write, packageDir) {
     <p>Compare what the XRP Ledger delivered with what your books credited.</p>
   </div>
   ${CONTINUITY_DEMO}
-  <p class="ct-note">Keep exploring: <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
+  <p class="ct-note">Keep exploring: <a href="/settlement-desk/triage/">Route a deposit exception</a> · <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
   <details class="ct-advanced"><summary>Advanced checks and raw inputs</summary>
     <section class="ct" aria-label="Advanced deposit checks">
       <p>Local checks stay on this device. Live verification sends the transaction hash to two public Mainnet servers and, if selected, to your local read-only accounting adapter.</p>
