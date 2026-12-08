@@ -1,3 +1,4 @@
+import { renderConsoleDesktop } from "./console-desktop.mjs";
 /*
  * The pages for three products added on 2026-11-18:
  *
@@ -27,6 +28,7 @@
  */
 
 import { buildMarketplace } from "./build-marketplace.mjs";
+import { buildBeta } from "./build-beta.mjs";
 import { readFile } from "node:fs/promises";
 import { renderPage, breadcrumb, ORIGIN } from "../api/_lib/shell.js";
 import { EVIDENCE_TIERS } from "../api/_lib/evidence-tiers.js";
@@ -43,6 +45,7 @@ const HISTORY = usd(EVIDENCE_TIERS.history.cents);
 const WATCH = "$19";
 
 export const PRODUCT_SALES_PAGES = [
+  ["/beta/", "monthly", "0.7"],
   ["/marketplace/", "weekly", "0.9"],
   ["/watch/", "weekly", "0.8"],
   ["/verified/", "weekly", "0.8"],
@@ -427,10 +430,54 @@ const CONTINUITY_SHOWCASE = `<section class="ct-show" aria-labelledby="ct-show-t
   <p class="ct-note">Built for exchanges, payment firms and custodians crediting RLUSD, EUR or any issued token. XRP payments are refused with a reason.</p>
 </section>`;
 
-async function buildContinuity(write) {
+const CONTINUITY_DEMO = `<section class="ct-demo" aria-labelledby="ct-demo-title">
+  <p class="eyebrow">Sample only / No live lookup</p>
+  <h2 id="ct-demo-title">One deposit. Two credits.</h2>
+  <p>See how Continuity flags a duplicate credit. This fictional example runs in your browser without an account, wallet, or ledger connection.</p>
+  <button class="btn" id="ct-sample-run" type="button">Run sample deposit check</button>
+  <noscript><p class="ct-note">Enable JavaScript to run the sample.</p></noscript>
+  <p id="ct-sample-status" role="status"></p>
+  <div id="ct-sample-result" hidden>
+    <dl class="ct-demo-readout">
+      <div><dt>Ledger delivered</dt><dd id="ct-sample-delivered"></dd></div>
+      <div><dt>Books credited</dt><dd id="ct-sample-credited"></dd></div>
+      <div><dt>Difference</dt><dd id="ct-sample-difference"></dd></div>
+    </dl>
+    <p>Review the duplicate before closing the deposit case.</p>
+    <div class="ct-demo-actions">
+      <button class="btn ghost" id="ct-sample-save" type="button">Export sample evidence</button>
+      <a class="btn ghost" href="/design-partners/?workflow=continuity#apply">Review one payment with us</a>
+    </div>
+  </div>
+  <details class="ct-clip">
+    <summary>Watch the 27-second example</summary>
+    <p class="ct-note">A silent, captioned illustration using a fictional RLUSD deposit. No customer data.</p>
+    <video controls playsinline preload="none" width="1280" height="720" aria-label="Continuity duplicate-credit example">
+      <source src="/assets/continuity-duplicate-credit.mp4" type="video/mp4">
+      <a href="/assets/continuity-duplicate-credit.mp4">Download the captioned example</a>
+    </video>
+  </details>
+</section>`;
+
+export async function buildContinuity(write, packageDir) {
   const script = await readFile(new URL("continuity.js", CONTINUITY_DIR), "utf8");
   await write("assets/continuity.js", script);
   const css = `<style>
+.ct-demo{margin:0 0 24px;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel,transparent)}
+.ct-demo h2{margin:8px 0}.ct-demo p{max-width:68ch}.ct-demo p[role=status]:empty{margin:0}
+.ct-demo p[role=status]:not(:empty){margin:20px 0 12px;font-weight:600}
+.ct-demo-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin:0;gap:0}
+.ct-demo-readout div{min-width:0;padding:12px 10px;border-top:1px solid var(--rule)}
+.ct-demo-readout dt{font:11px "IBM Plex Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ct-demo-readout dd{margin:5px 0 0;font:600 18px/1.45 "Space Grotesk",sans-serif}
+.ct-demo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ct-demo-actions .btn{max-width:100%;box-sizing:border-box;white-space:normal;text-align:center}
+.ct-clip{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+.ct-clip summary{cursor:pointer;font-weight:600}
+.ct-clip video{display:block;width:min(100%,720px);height:auto;aspect-ratio:16/9;margin-top:12px;border:1px solid var(--rule);border-radius:var(--r);background:#141515;box-sizing:border-box}
+.ct-advanced{margin:0 0 24px;padding:14px 16px;border:1px solid var(--rule);border-radius:var(--r)}
+.ct-advanced summary{cursor:pointer;font-weight:600}
+.ct-advanced .ct{margin-top:18px}
 .ct textarea,.ct input[type=text],.ct pre{box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid var(--rule);
   border-radius:var(--r);background:var(--panel,transparent);color:var(--ink);font:12px/1.55 "IBM Plex Mono",monospace}
 .ct pre{white-space:pre-wrap;overflow:auto;min-height:120px}
@@ -447,11 +494,11 @@ async function buildContinuity(write) {
 .ct-dl .ct-steps{margin:18px 0}
 .ct-sum{overflow-wrap:anywhere;font-size:11.5px}
 </style>`;
-  const pkg = await writeContinuityPackage();
+  const pkg = await writeContinuityPackage(packageDir);
   const kb = (pkg.size / 1024).toFixed(1);
   const download = `<section class="ct-dl" id="download">
   <h2>Run it on your own books</h2>
-  <p>The rehearsal above checks the ledger side. To check real deposits against what your system actually posted, download
+  <p>To check real deposits against what your system actually posted, download
      Continuity and run it next to your accounting database. It reads your credits read-only, listens on 127.0.0.1 only,
      and sends nothing to NOSHASHI.</p>
   <p><a class="btn" href="/${CONTINUITY_ZIP}" download>Download Continuity (zip, ${kb} KB)</a>
@@ -466,20 +513,31 @@ async function buildContinuity(write) {
      MIT licence. Read-only; not legal, compliance, audit or accounting advice.
      Need it on Postgres or another database, or run for you? <a href="/contact/?topic=institutions">Talk to us</a>.</p>
 </section>`;
-  const body = (await continuityBody())
-    .replace(/<h1>/, `<div class="page-head"><p class="eyebrow">Ledger Desk · Continuity</p><h1>`)
-    // The intro paragraph joins the page head; the steps follow it, then the rehearsal.
-    .replace(/<\/h1>\s*(<p>[\s\S]*?<\/p>)/, (_, intro) => `</h1>${intro}</div>${CONTINUITY_SHOWCASE}<section class="ct">`)
+  const advanced = (await continuityBody())
+    .replace(/^<h1>[\s\S]*?<\/p>\s*/, "")
     .replace(/<button /g, '<button class="btn ghost" ')
     .replace(/<button class="btn ghost" id="verify"/, '<button class="btn" id="verify"');
+  const body = `<div class="page-head">
+    <p class="eyebrow">Ledger Desk · Continuity</p>
+    <h1>Reconcile a deposit.</h1>
+    <p>Compare what the XRP Ledger delivered with what your books credited.</p>
+  </div>
+  ${CONTINUITY_DEMO}
+  <p class="ct-note">Keep exploring: <a href="/settlement-desk/triage/">Route a deposit exception</a> · <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
+  <details class="ct-advanced"><summary>Advanced checks and raw inputs</summary>
+    <section class="ct" aria-label="Advanced deposit checks">
+      <p>Local checks stay on this device. Live verification sends the transaction hash to two public Mainnet servers and, if selected, to your local read-only accounting adapter.</p>
+      ${advanced}
+    </section>
+  </details>
+  ${CONTINUITY_SHOWCASE}
+  ${download}`;
   await write("continuity/index.html", renderPage({
     title: "Continuity — check an XRPL deposit was credited exactly once",
     description: "Check one issued-token deposit on the XRP Ledger against the credits your system posted for it: right token, right amount, exactly one credit. Read from two Mainnet servers; your records stay on your device.",
     path: "/continuity/",
     head: css,
-    body: `${body}
-</section>
-${download}`,
+    body,
     scripts: `<script src="/assets/continuity.js"></script>`,
     structured: [breadcrumb("Continuity", "/continuity/")],
   }));
@@ -808,6 +866,7 @@ async function buildConsole(write) {
 .cx-tool{display:block;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;padding:10px 18px;color:var(--muted);cursor:pointer;font:inherit}
 .cx-tool:hover,.cx-tool:focus-visible{color:var(--ink);background:var(--panel,rgba(255,255,255,.03))}
 .cx-tool[aria-current="true"]{color:var(--ink);border-left-color:var(--ink);background:var(--panel,rgba(255,255,255,.04))}
+.cx-tool[aria-current="true"] .cx-tool-p{color:var(--muted)}
 .cx-tool-q{display:block;font-size:14px;line-height:1.35}
 .cx-tool-p{display:block;font:11px "IBM Plex Mono",monospace;margin-top:3px;color:var(--faint,var(--muted))}
 .cx-main{padding:22px clamp(16px,3vw,32px);min-width:0}
@@ -834,23 +893,62 @@ async function buildConsole(write) {
 .cx-steps li{padding:14px 18px 6px 0;color:var(--muted);font-size:13.5px;line-height:1.55}
 .cx-steps li+li{padding-left:18px;border-left:1px solid var(--rule)}
 .cx-steps b{display:block;color:var(--ink);font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:20px;margin-bottom:4px}
+/* The console shell: a status bar with the live ledger, a collapsible
+   workspace list, the command palette and NOSH-X. Ledger Desk vocabulary:
+   hairlines, mono labels, square corners, no glow. */
+.cx-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-top:18px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--r);font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.cx-ledger{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.cx-ledger::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint,var(--muted))}
+.cx-ledger[data-state="live"]::before{background:var(--good,#85C6AD)}
+.cx-ledger[data-state="offline"]::before{background:var(--bad,#EE8790)}
+.cx-ledger[data-state="reconnecting"]::before{background:var(--warn,#D8B474)}
+.cx-ledger b{color:var(--ink);font-weight:500}
+.cx-bar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cx-bar button{font:12px "IBM Plex Mono",monospace;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:7px 10px;cursor:pointer;min-height:32px}
+.cx-bar button:hover,.cx-bar button:focus-visible{border-color:var(--ink)}
+.cx-bar kbd{font:inherit;color:var(--faint,var(--muted));margin-left:6px}
+/* display:grid on the form and the custom panel would otherwise beat [hidden]. */
+.cx [hidden]{display:none!important}
+.cx[data-collapsed]{grid-template-columns:0 1fr}
+.cx[data-collapsed] .cx-side{visibility:hidden;overflow:hidden;border-right:0;padding:0}
+.cx-account{margin:18px 18px 4px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:6px}
+.cx-account a{color:var(--muted);font-size:13px;text-decoration:none}
+.cx-account a:hover,.cx-account a:focus-visible{color:var(--ink);text-decoration:underline}
+.cx-result-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#cx-receipt-check{margin:6px 0 0}
+#cx-receipt-check[data-tone="good"]{color:var(--good,#85C6AD)}
+.cx-verify{min-height:160px}
+#cx-custom{display:grid;gap:10px;max-width:760px;margin-top:16px}
+#cx-custom label{font:12px "IBM Plex Mono",monospace;color:var(--muted)}
+#cx-custom textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:transparent;color:var(--ink);font:12.5px/1.5 "IBM Plex Mono",monospace}
+.nx-note{margin:0;color:var(--faint,var(--muted));font:12px/1.6 "IBM Plex Mono",monospace;border-left:2px solid var(--rule);padding-left:10px}
+.nx-log{display:grid;gap:12px;max-height:420px;overflow:auto;padding:2px 0}
+.nx-log:empty{display:none}
+.nx-msg{border-top:1px solid var(--rule);padding-top:10px}
+.nx-who{margin:0 0 4px;font:11px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--faint,var(--muted))}
+.nx-user .nx-text{color:var(--ink)}
+.nx-text{margin:0 0 8px;line-height:1.6;font-size:14.5px;color:var(--ink);max-width:72ch;white-space:pre-line}
+.nx-assistant .nx-text{color:var(--muted)}
+.nx-actions,.nx-starters{display:flex;flex-wrap:wrap;gap:8px}
+.nx-go,.nx-chip{font:12.5px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:2px;padding:8px 10px;cursor:pointer;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
+.nx-go:hover,.nx-go:focus-visible,.nx-chip:hover,.nx-chip:focus-visible{border-color:var(--ink)}
+.nx-form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.cx-palette{position:fixed;inset:0;margin:12vh auto auto;height:fit-content;border:1px solid var(--rule);border-radius:var(--r);background:var(--ground,#10100F);color:var(--ink);padding:0;width:min(640px,calc(100vw - 32px));max-height:min(560px,80vh)}
+.cx-palette::backdrop{background:rgba(0,0,0,.55)}
+.cx-palette input{box-sizing:border-box;width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;color:var(--ink);padding:16px 18px;font:15px Inter,system-ui,sans-serif;outline:none}
+.cx-palette ul{list-style:none;margin:0;padding:6px;max-height:420px;overflow:auto}
+.cx-pal-item{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-radius:2px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.cx-pal-item[data-active="true"],.cx-pal-item:hover,.cx-pal-item:focus-visible{background:var(--panel,rgba(255,255,255,.05))}
+.cx-pal-label{font-size:14px}.cx-pal-hint{font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+.cx-pal-empty{padding:14px 12px;color:var(--muted);font-size:13px}
+.cx-pal-foot{margin:0;padding:10px 18px;border-top:1px solid var(--rule);font:11px "IBM Plex Mono",monospace;color:var(--faint,var(--muted))}
+@media (prefers-reduced-motion:reduce){.cx *{scroll-behavior:auto}}
 @media (max-width:860px){.cx{grid-template-columns:1fr}.cx-side{border-right:0;border-bottom:1px solid var(--rule)}
+  .cx[data-collapsed]{grid-template-columns:1fr}.cx[data-collapsed] .cx-side{display:none}
+  .nx-form{grid-template-columns:1fr}
   .cx-steps{grid-template-columns:1fr}.cx-steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
 </style>`;
-  const body = `<div class="page-head">
-  <p class="eyebrow">NOSHASHI API Console · XRPL Mainnet · read-only</p>
-  <h1>Ask the ledger a question. Get a plain answer.</h1>
-  <p>Every NOSHASHI API in one place, without writing code. Pick a question, enter a public address, and read the answer in plain
-     language. The exact JSON and the one-line command your engineers need are underneath. Nothing here can sign, move funds or
-     see a private key.</p>
-  <p class="pv-note">New here? <a href="/tutorials/#i4-api-console">Watch the console tutorial</a>.</p>
-  <ol class="cx-steps">
-    <li><b>1 · Pick a question</b>Grouped by what you are responsible for: your holdings, your token, markets, treasury, payments.</li>
-    <li><b>2 · Enter a public address</b>Or press “Use an example” to load a well-known public account.</li>
-    <li><b>3 · Read the answer</b>A verdict, the key facts, what it means, and a receipt you can keep.</li>
-  </ol>
-</div>
-<section>
+  const tools = `<details class="ft-credentials"><summary>API credentials <span>Optional / paid fleet and issuer scans</span></summary>
   <div class="cx-keybar">
     <div><label class="cx-label" for="cx-key">Paid Rippling key (optional, only for fleet and issuer scans)</label>
       <input id="cx-key" type="password" autocomplete="off" spellcheck="false" placeholder="nsh_rip_…"></div>
@@ -858,19 +956,36 @@ async function buildConsole(write) {
   </div>
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
 
+</details>
+  <button class="desk-fold" type="button" id="cx-fold" aria-controls="cx-side" aria-expanded="true">Hide workspaces</button>
+  <div class="cx-space-strip"><nav id="cx-open-spaces" aria-label="Open instruments"></nav><button type="button" id="cx-close-space" aria-label="Close active instrument">Close</button></div>
   <div class="cx">
-    <nav class="cx-side" id="cx-nav" aria-label="Questions you can ask"></nav>
+    <div class="cx-side" id="cx-side">
+      <nav id="cx-nav" aria-label="Console workspaces"></nav>
+      <div class="cx-account" aria-label="Account">
+        <p class="cx-group" style="margin:0 0 4px">Account</p>
+        <a href="/marketplace/#plans">Plans and API keys</a>
+        <a href="/billing/">Billing</a>
+        <a href="/app/">Ledger Desk workspace</a>
+        <a href="/docs/api/">API reference</a>
+        <a href="/contact/?topic=support">Support</a>
+      </div>
+    </div>
     <div class="cx-main" id="cx-main">
+    <div id="cx-gui-panel">
       <p class="cx-label" id="cx-name">—</p>
       <h2 id="cx-q">Loading the console…</h2>
-      <p id="cx-explain"></p>
-      <p class="pv-note"><b>Who uses it:</b> <span id="cx-who"></span></p>
+      <details class="cx-instrument-about"><summary>About this instrument</summary><p id="cx-explain"></p>
+      <p class="pv-note"><b>Who uses it:</b> <span id="cx-who"></span></p></details>
       <p class="pv-note" id="cx-keynote" hidden>Needs a paid plan. <a href="/rippling/#plans">See the plans</a>.</p>
+      <div class="ft-investigation-input">
       <form class="cx-form" id="cx-form" novalidate>
         <div id="cx-fields" class="cx-form" style="margin:0"></div>
         <div class="cx-actions"><button class="btn" id="cx-run" type="submit">Run it</button>
           <button class="btn ghost" type="button" id="cx-example">Use an example</button></div>
       </form>
+      </div>
+      <div id="cx-custom" hidden></div>
       <p id="cx-status" role="status" class="pv-note" style="margin-top:10px"></p>
       <noscript><p class="pv-note">The console needs JavaScript. Every endpoint is also documented on <a href="/developers/">Developers</a>.</p></noscript>
 
@@ -881,25 +996,48 @@ async function buildConsole(write) {
           <dl class="cx-facts" id="cx-facts"></dl>
           <p class="cx-meaning" id="cx-meaning"></p>
           <p class="pv-note"><code id="cx-receipt"></code></p>
+          <p class="pv-note" id="cx-receipt-check" role="status"></p>
+          <div class="cx-result-actions"><button class="btn ghost" type="button" id="cx-explain-btn">Explain with NOSH-X</button>
+            <span class="pv-note" style="margin:0">An explanation, not part of the ledger reading.</span></div>
         </div>
         <details style="margin-top:16px"><summary>For your engineers: the command</summary>
           <pre class="cx-pre" id="cx-curl"></pre><button class="btn ghost" type="button" id="cx-copy">Copy command</button></details>
         <details style="margin-top:10px"><summary>The full answer (JSON)</summary><pre class="cx-pre" id="cx-json" tabindex="0"></pre></details>
       </div>
     </div>
+    </div>
   </div>
-  <p class="pv-note" style="margin-top:18px">Facts read from validated XRP Ledger state at the ledger index shown, not legal, compliance or investment
-     advice. Public tools are rate limited per visitor. Want this for your team, with your own wallets saved and checked on a schedule?
-     <a href="/contact/?topic=institutions">Talk to us</a>.</p>
-</section>`;
+  <p class="desk-tool-footer pv-note"><span id="cx-active-space">Choose an instrument</span> · Read-only validated ledger data</p>`;
+  const terminal = `<section id="cx-terminal-panel" class="cx-terminal">
+      <div class="cx-terminal-head"><span>NOSHASHI commands / read-only</span><button type="button" id="cx-terminal-help">Help</button></div>
+      <div id="cx-terminal-output" class="cx-terminal-output" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0"></div>
+      <form id="cx-terminal-form" class="cx-terminal-form"><label class="sr-only" for="cx-terminal-input">NOSHASHI command</label><span aria-hidden="true">noshashi &gt;</span><input id="cx-terminal-input" type="text" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help"><button type="submit">Enter</button></form>
+      <p class="cx-terminal-note">Supported NOSHASHI commands only. Public inputs; never enter a seed, private key or API credential.</p>
+    </section>`;
+  const body = `
+${renderConsoleDesktop(tools, terminal)}
+<details class="ft-console-intro"><summary>New to the Console? Start here</summary>
+  <ol class="cx-steps">
+    <li><b>1 · Choose a workspace</b>Before payment, after settlement, exceptions or audit.</li>
+    <li><b>2 · Enter a public address</b>Use your subject, or load the existing public example. No keys or signing.</li>
+    <li><b>3 · Inspect the evidence</b>Read the findings, source context, JSON and receipt.</li>
+  </ol>
+  <p class="pv-note"><a href="/tutorials/#i4-api-console">Watch the Console tutorial</a> · <a href="/beta/">Join beta evaluation</a>.</p>
+</details>
+<dialog class="cx-palette" id="cx-palette" aria-label="Command palette">
+  <label class="sr-only" for="cx-palette-q">Search workspaces and pages</label>
+  <input id="cx-palette-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search workspaces and pages…">
+  <ul id="cx-palette-list"></ul>
+  <p class="cx-pal-foot">↑ ↓ to move · Enter to open · Esc to close</p>
+</dialog>`;
   await write("console/index.html", renderPage({
     title: "API Console — ask the XRP Ledger a question, get a plain answer | NOSHASHI",
     description: "Every NOSHASHI API in one visual console: rippling exposure, fleet and issuer scans, issuer controls and history, asset risk, real market depth, treasury control and delivered payment amounts. Plain-language answers, the JSON, and the command to reproduce it. Read-only.",
     path: "/console/",
     current: "console",
-    head: CSS + css,
+    head: CSS + css + `<link rel="stylesheet" href="/assets/console-desktop.css">`,
     body,
-    scripts: `<script src="/assets/upgrade.js"></script><script src="/assets/console.js"></script>`,
+    scripts: `<script src="/assets/upgrade.js"></script><script src="/assets/console-desktop.js"></script><script src="/assets/console.js"></script>`,
     structured: [breadcrumb("API Console", "/console/")],
   }));
 }
@@ -985,6 +1123,7 @@ export async function buildProducts(write) {
   await buildTutorials(write);
   await buildProductsHub(write);
   await buildMarketplace(write);
+  await buildBeta(write);
   await buildConsole(write);
   await buildRippling(write);
   await buildPresignGuard(write);

@@ -273,8 +273,8 @@ ${band("Talk to the founder.", "A straight answer from the person who built it."
 
 /* ── /design-partners/ ────────────────────────────────────────────── */
 async function buildDesignPartners(write) {
-  const body = `<div class="desk">${head("Design partners", "Help shape the next generation of XRPL intelligence.",
-    "Work directly with the NOSHASHI team to evaluate real workflows, identify operational gaps, and help prioritize the next stage of development.")}
+  const body = `<div class="desk">${head("Enterprise pilot", "Evaluate one XRPL workflow.",
+    "Work with the NOSHASHI team to agree what you want to test, what evidence you need, and how you will measure success.")}
 
 <section>
   <div class="grid g2">
@@ -317,9 +317,58 @@ async function buildDesignPartners(write) {
   </div>
 </section>
 
+<section id="pilot-documents" aria-labelledby="pilot-documents-title">
+  <div class="sec-head">
+    <p class="eyebrow">Procurement review</p>
+    <h2 id="pilot-documents-title">Review the pilot before signing.</h2>
+    <p>The proposed $25,000 XRPL deposit pilot covers one workflow, up to 100 historical cases, and 30–45 days from kickoff. Review the scope and draft terms before requesting a pilot.</p>
+  </div>
+  <div class="grid g2">
+    <div class="panel">
+      <h3>Buyer brief</h3>
+      <p>See the inputs, deliverables, and how we would measure time to triage and whether a reviewer can reproduce the findings.</p>
+      <a class="btn ghost" href="/design-partners/xrpl-pilot-brief.md" download>Download the buyer brief (.md)</a>
+    </div>
+    <div class="panel">
+      <h3>Draft pilot agreement</h3>
+      <p>Review proposed responsibilities, data handling, reporting, and closeout terms. Final terms depend on the agreed scope and vendor review.</p>
+      <a class="btn ghost" href="/design-partners/draft-pilot-agreement.md" download>Download the draft agreement (.md)</a>
+    </div>
+  </div>
+  <p class="micro"><a href="/trust/">Trust &amp; security</a> · <a href="/docs/security/">Security documentation</a> · The <a href="/marketplace/pilot/">$1,250 historical payment review</a> is a separate offer.</p>
+</section>
+
+<section id="withdrawal-assurance" aria-labelledby="withdrawal-title">
+  <div class="sec-head">
+    <h2 id="withdrawal-title">Withdrawal Assurance pilot</h2>
+    <p>Evaluate one XRPL withdrawal workflow alongside your existing controls. Agree on a test set, replay approved and exception cases, and measure review time and evidence completeness. The proposed full pilot is \$25,000, subject to scope and written agreement.</p>
+    <p><a href="/continuity-rehearsal/">Open the recorded payment and verify its sample receipt</a> · <a href="/trust/#audit-readiness">Review audit readiness</a></p>
+    <p><a href="/stellar/#withdrawal-assurance">Try the Stellar USDC withdrawal preview</a></p>
+  </div>
+  <div class="panel">
+    <h3>Estimate the value of reviewer time saved</h3>
+    <p id="pilot-roi-note">Replace these illustrative annual inputs with your own. Count audit preparation separately from transaction review. Labor capacity is measured at loaded labor cost. The estimate excludes avoided fines, implementation costs and incident losses. Enter the full cost you want to compare over the same period.</p>
+    <form id="pilot-roi-form" class="form-grid" aria-describedby="pilot-roi-note">
+      <label for="roi-reviews">Reviews per year</label>
+      <input id="roi-reviews" name="reviews" type="number" min="0" step="1" value="12000" required>
+      <label for="roi-minutes">Minutes saved per review</label>
+      <input id="roi-minutes" name="minutesSaved" type="number" min="0" step="any" value="4" required>
+      <label for="roi-hourly">Loaded reviewer cost per hour (USD)</label>
+      <input id="roi-hourly" name="hourlyCost" type="number" min="0" step="any" value="65" required>
+      <label for="roi-audit">Additional audit preparation hours saved per year</label>
+      <input id="roi-audit" name="auditHours" type="number" min="0" step="any" value="30" required>
+      <label for="roi-fee">Fee for the comparison period (USD)</label>
+      <input id="roi-fee" name="fee" type="number" min="0" step="any" value="40000" required>
+      <output for="roi-reviews roi-minutes roi-hourly roi-audit roi-fee" aria-live="polite"></output>
+    </form>
+    <noscript><p>Enable JavaScript to calculate the estimate in this browser.</p></noscript>
+  </div>
+  <p><a class="btn" href="#apply">Request a pilot</a></p>
+</section>
+
 <section id="apply">
-  <div class="sec-head"><p class="eyebrow">Apply</p><h2>Tell us what you want to solve.</h2>
-    <p>Five fields. A person reads every one and replies. Want to see it first? <a href="/institutional-demo/">Try the interactive demo</a>.</p></div>
+  <div class="sec-head"><p class="eyebrow">Enterprise intake</p><h2>Request a scoped pilot.</h2>
+    <p>Tell us what you want to test. Use public or redacted examples, not customer records or secrets. Want to see it first? <a href="/institutional-demo/">Try the interactive demo</a>.</p></div>
   <form class="form-grid" id="partner-form" novalidate style="max-width:760px">
     <div class="form-row split">
       <div class="form-field"><label for="p-name">Name</label><input id="p-name" name="name" type="text" autocomplete="name" maxlength="120" required></div>
@@ -330,24 +379,25 @@ async function buildDesignPartners(write) {
       <div class="form-field"><label for="p-role">Role</label><input id="p-role" name="role" type="text" autocomplete="organization-title" maxlength="80" required></div>
     </div>
     <div class="form-row">
-      <div class="form-field"><label for="p-problem">The workflow, deliverables and success measures you want to test</label><textarea id="p-problem" name="problem" maxlength="3000" placeholder="For example: issuer onboarding; 20 public-ledger cases; exportable evidence and a discrepancy log; compare review time and required evidence fields against our current process." required></textarea></div>
+      <div class="form-field"><label for="p-problem">What would you like to evaluate?</label><textarea id="p-problem" name="problem" maxlength="3000" placeholder="For example: deposit reconciliation; check a small batch of public cases and compare minutes per review. For a private deployment, tell us what needs to stay in your environment." required></textarea></div>
     </div>
     <div class="form-trap" aria-hidden="true"><label for="p_company">Leave this field empty</label><input id="p_company" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
     <div class="form-actions">
-      <button class="btn" type="submit" id="p-send">Become a design partner</button>
+      <button class="btn" type="submit" id="p-send">Request a pilot</button>
       <p class="form-status" id="p-status" role="status" aria-live="polite"></p>
     </div>
   </form>
-  <p class="micro">Nothing on this page is an offer. Any pilot's scope and terms are agreed in writing first.</p>
+  <p class="micro">Prefer email? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>. A request does not commit you to a purchase. Any pilot scope and terms are agreed in writing first.</p>
 </section></div>`;
 
   await write("design-partners/index.html", renderPage({
-    title: "Design partners · NOSHASHI",
+    title: "Enterprise pilot & design partners · NOSHASHI",
     description: "Evaluate NOSHASHI against a real XRPL workflow with the team that builds it, and help set what gets built next.",
     path: "/design-partners/",
     current: "",
     body,
-    scripts: `<script src="/assets/partner.js" defer></script>`,
+    scripts: `<script src="/assets/partner.js" defer></script>
+<script type="module" src="/assets/pilot-roi.mjs"></script>`,
     structured: [breadcrumb("Design partners", "/design-partners/")],
   }));
 }

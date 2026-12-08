@@ -427,7 +427,7 @@ export default async function handler(req, res) {
       return fail(503, "Online checkout is unavailable. Request an invoice instead.", { reason: "stablecoin_invoice_only" });
     }
     return startCheckout(
-      stablecoinCheckoutForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin),
+      stablecoinCheckoutForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin, body.from === "marketplace" ? "marketplace" : "stablecoins"),
       { product: "stablecoin-api", plan: body.plan },
     );
   }

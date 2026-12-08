@@ -158,3 +158,7 @@ access, features or influence over what a reading says.
 Open a pull request against `main`. CI runs the type check, the tests, the
 Edge Function checks and a Rust compile. Keep every figure traceable to a
 ledger reading, and never add a feature that signs or holds keys.
+
+### XRP Ledger and Stellar settlement pilot
+
+The [settlement pilot](packages/settlement-pilot/README.md) prepares and signs native testnet payments, submits the saved transaction, checks ledger confirmation and reconciles a separate provider payout record.

@@ -432,6 +432,14 @@ describe("Stablecoin Desk checkout", () => {
     expect(stripeForm()).not.toHaveProperty("metadata[tier]");
   });
 
+  it("sends marketplace buyers back to the marketplace, and only there when asked", async () => {
+    vi.stubEnv("STABLECOIN_CARD_CHECKOUT", "true");
+    await handler(post({ product: "stablecoin-api", plan: "builder", sandbox: true, from: "marketplace" }), mockRes());
+    expect(stripeForm().success_url).toMatch(/\/marketplace\/\?checkout=stablecoin#claim=\{CHECKOUT_SESSION_ID\}$/);
+    await handler(post({ product: "stablecoin-api", plan: "builder", sandbox: true, from: "https://evil.example" }), mockRes());
+    expect(stripeForm().success_url).toMatch(/\/stablecoins\/\?checkout=submitted#claim=/);
+  });
+
   it("rejects the free plan and unknown plans", async () => {
     vi.stubEnv("STABLECOIN_CARD_CHECKOUT", "true");
     for (const plan of ["free", "__proto__", "starter"]) {

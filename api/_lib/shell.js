@@ -34,19 +34,30 @@ export const ORIGIN = (process.env.PUBLIC_SITE_URL || "https://www.noshashi.app"
 // console and the app icon cannot drift apart.
 export { MARK };
 
-// Six destinations. Everything else on the site is one click below one
-// of them (see FOOTER_GROUPS), so a visitor never has to scan a dozen
-// links to find where to start.
+// Seven destinations, in the order a buyer works through them: try it
+// (Console), see what can be integrated (APIs), what it costs, how to
+// build with it, the reference, the evidence behind it, and a person.
+// Products, the free tools and the company page are one click away in
+// the footer (FOOTER_GROUPS) and from the Console, so a visitor never
+// has to scan a dozen links to find where to start. None of the seven is
+// `optional`: every one stays in the bar down to the menu breakpoint,
+// and the phone menu copies all of them.
 export const NAV = [
-  { href: "/products/", label: "Products", key: "products" },
-  { href: "/research/", label: "Research", key: "research" },
-  { href: "/marketplace/", label: "API Marketplace", key: "marketplace" },
-  { href: "/console/", label: "Console", key: "console", optional: true },
-  { href: "/developers/", label: "Developers", key: "developers", optional: true },
-  { href: "/#public", label: "Free tools", i18n: "nav.tools", optional: true },
+  { href: "/console/", label: "Console", key: "console" },
+  { href: "/marketplace/", label: "APIs", key: "marketplace" },
   { href: "/pricing/", label: "Pricing", i18n: "nav.pricing" },
-  { href: "/about/", label: "Company", key: "about", optional: true, wide: true },
+  { href: "/developers/", label: "Developers", key: "developers" },
+  { href: "/docs/", label: "Documentation", key: "docs" },
+  { href: "/research/", label: "Research", key: "research" },
+  { href: "/contact/", label: "Support", key: "contact" },
 ];
+
+// The two actions in the bar. The Console is the product; a demo is for
+// teams that want a person to walk them through it first.
+export const NAV_ACTIONS = {
+  primary: { href: "/console/", label: "Open Console", i18n: "nav.console" },
+  secondary: { href: "/contact/?topic=institutions", label: "Request a demo", i18n: "nav.demo" },
+};
 
 // The footer is the full map of the site, grouped by the same six
 // destinations so a technical page is always findable without crowding
@@ -141,8 +152,8 @@ export function renderHeader(current = "") {
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
         <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
       </button>
-      <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
-      <a class="btn" href="/app/"><span data-i18n="nav.workspace">Open workspace</span></a>
+      <a class="btn ghost" href="${attrUrl(NAV_ACTIONS.secondary.href)}"><span data-i18n="${NAV_ACTIONS.secondary.i18n}">${esc(NAV_ACTIONS.secondary.label)}</span></a>
+      <a class="btn" href="${attrUrl(NAV_ACTIONS.primary.href)}"><span data-i18n="${NAV_ACTIONS.primary.i18n}">${esc(NAV_ACTIONS.primary.label)}</span></a>
     </nav>
   </div>
 </header>`;
@@ -243,6 +254,12 @@ export function breadcrumb(name, path) {
  * waits on JavaScript to have content — script on these pages only
  * refreshes what is already there.
  */
+/** The nav item a path sits under, for pages that do not name one. */
+export function currentFor(path = "") {
+  const item = NAV.find((i) => i.key && i.href !== "/" && path.startsWith(i.href));
+  return item ? item.key : "";
+}
+
 export function renderPage({
   title,
   description,
@@ -283,9 +300,10 @@ export function renderPage({
 ${THEME_BOOT}
 ${jsonLd([ORGANIZATION, ...structured])}
 ${head}
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body>
-${renderHeader(current)}
+<body data-fintech-refinement data-fintech-page="${esc(current || currentFor(path))}"${["/marketplace/", "/developers/", "/docs/", "/contact/", "/beta/"].includes(path) ? " data-fintech-landing" : ""}>
+${renderHeader(current || currentFor(path))}
 <main class="shell">
 ${body}
 </main>
