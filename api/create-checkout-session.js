@@ -52,6 +52,7 @@ import { RIPPLING_PLANS } from "./_lib/rippling-keys.js";
 import { PAID_PLANS as STABLECOIN_PAID_PLANS, claimStablecoinKey, stablecoinCheckoutForm, stablecoinCheckoutMode } from "./_lib/stablecoin-subscriptions.js";
 import { clientKey, take } from "./_lib/rate-limit.js";
 import { EVIDENCE_TIERS, DEFAULT_TIER, tierOf, VERIFIED_MONTHLY_CENTS } from "./_lib/evidence-tiers.js";
+import { CHECKOUT_PAUSED_MESSAGE, selfServeCheckoutEnabled } from "./_lib/checkout-switch.js";
 
 /**
  * Pro, by billing period. Both are overridable by environment because a
@@ -430,6 +431,14 @@ export default async function handler(req, res) {
       stablecoinCheckoutForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin, body.from === "marketplace" ? "marketplace" : "stablecoins"),
       { product: "stablecoin-api", plan: body.plan },
     );
+  }
+
+  // Everything below is self-serve card checkout on the website: Pro, the
+  // Ledger Evidence Report, Verified Issuer and Issuer Watch. It stays off
+  // until the owner turns it on (api/_lib/checkout-switch.js); buyers are
+  // sent a Payment Link or invoice instead (docs/BILLING.md).
+  if (!selfServeCheckoutEnabled()) {
+    return fail(503, CHECKOUT_PAUSED_MESSAGE, { reason: "checkout_paused" });
   }
 
   if (String(body.product ?? "") === "evidence-report") {

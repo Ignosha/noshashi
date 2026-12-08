@@ -1611,7 +1611,7 @@ async function buildPricingEnhancement() {
         <tbody>
           <tr class="group"><th scope="rowgroup" colspan="6">Commercial</th></tr>
           <tr><th scope="row">Price</th><td class="tier-price">$0<small>forever</small></td><td class="tier-price">$749<small>/ seat / month · $7,490 / year</small></td><td class="tier-price">$4,000<small>/ month · $40,000 / year</small></td><td class="tier-price">$10,000<small>/ month · $120,000 / year</small></td><td class="tier-price">$20,833<small>/ month · $250,000 / year</small></td></tr>
-          <tr><th scope="row">Purchase route</th><td>Download</td><td>Stripe Checkout</td><td>Contact sales</td><td><a class="tier-link" href="/enterprise/">Explore Enterprise ↗</a></td><td><a class="tier-link" href="/strategic-infrastructure/">Build with NOSHASHI ↗</a></td></tr>
+          <tr><th scope="row">Purchase route</th><td>Download</td><td>Request access, then a Stripe payment link</td><td>Contact sales</td><td><a class="tier-link" href="/enterprise/">Explore Enterprise ↗</a></td><td><a class="tier-link" href="/strategic-infrastructure/">Build with NOSHASHI ↗</a></td></tr>
           <tr><th scope="row">Commercial status</th><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td></tr>
           <tr class="group"><th scope="rowgroup" colspan="6">Asset intelligence &amp; controls</th></tr>
           <tr><th scope="row">Asset passports</th><td class="limited">Limited</td><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Included</td></tr>
