@@ -13,8 +13,9 @@ let hit, pending;
 
 async function readMarket(rpc = rippleRpcWithSource) {
   const ledger = await pinnedLedger(rpc);
+  const validatedIndex = ledger.index;
   const { result, endpoint } = await rpc("book_offers", {
-    taker_gets: ORDER, taker_pays: { currency: "XRP" }, ledger_hash: ledger.hash, limit: LIMIT,
+    taker_gets: ORDER, taker_pays: { currency: "XRP" }, ledger_index: validatedIndex, limit: LIMIT,
   }, 6000);
   if (Number(result?.ledger_index) !== ledger.index || (result.ledger_hash && result.ledger_hash !== ledger.hash)
       || result.validated === false || !Array.isArray(result.offers) || result.offers.length > LIMIT)
