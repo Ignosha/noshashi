@@ -173,22 +173,22 @@ describe.skipIf(!LIVE)("LIVE: four-eyes governance through the app's own code", 
     expect(after).toMatchObject({ status: "approved", requestedBy: ids.analyst, decidedBy: ids.approver, policyVersion: active.version });
     expect(after.decidedAt).toBeTruthy();
 
-    // Shared investigation: open on the verdict, close on the approved exception, verify the chain.
+    // A policy-only approval leaves an organization case open until signed evidence is reviewed.
     await as("analyst");
     const caseId = await openOrgCase(org, { entry, actor: ids.analyst });
     let c = (await listOrgCases(org)).find((x) => x.id === caseId)!;
     await appendOrgCase(c, { kind: "note", text: "Checked with the desk." }, ids.analyst);
     c = (await listOrgCases(org)).find((x) => x.id === caseId)!;
-    await appendOrgCase(c, { kind: "close", outcome: "exception-approved", rationale: "Exception approved by compliance.", exceptionId: pending.id }, ids.analyst);
+    await expect(appendOrgCase(c, { kind: "close", outcome: "exception-approved", rationale: "Exception approved by compliance.", exceptionId: pending.id }, ids.analyst)).rejects.toMatchObject({ code: "EXCEPTION_NOT_APPROVED" });
     c = (await listOrgCases(org)).find((x) => x.id === caseId)!;
-    expect(stateOf(c)).toMatchObject({ status: "closed", outcome: "exception-approved" });
+    expect(stateOf(c).status).toBe("open");
     expect(await verifyCase(c)).toMatchObject({ ok: true });
 
     // A viewer can read it but not write.
     await as("viewer");
     const seen = (await listOrgCases(org)).find((x) => x.id === caseId)!;
-    expect(seen.events.length).toBe(3);
-    await expect(appendOrgCase(seen, { kind: "reopen", reason: "Viewer should not be able to do this." }, ids.viewer)).rejects.toThrow(/read cases but not write/);
+    expect(seen.events.length).toBe(2);
+    await expect(appendOrgCase(seen, { kind: "note", text: "Viewer should not be able to do this." }, ids.viewer)).rejects.toThrow(/read cases but not write/);
   }, 180_000);
 
   it("server-side password screening: a known-breached password is refused; the account's own is accepted", async () => {

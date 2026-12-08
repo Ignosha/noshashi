@@ -5,7 +5,7 @@ import { NovaVault } from "@/components/nova/NovaIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveTextFile } from "@/lib/export";
-import { verifyEntry, type ReceiptCheck } from "@/lib/desk/evidence";
+import { verifyEntry, verifyLinkedVerdict, type ReceiptCheck } from "@/lib/desk/evidence";
 import type { LedgerEntry } from "@/lib/desk/ledger";
 import {
   OUTCOME_LABEL,
@@ -163,18 +163,24 @@ function CaseDetail({
 
   const linkable = entries.filter((e) => e.subject === c.subject && !s.linked.some((l) => l.entryId === e.id)).slice(0, 25);
   const closed = s.status === "closed";
-  // Approved exceptions whose receipt or subject belongs to this case (organization mode).
+  // Match the receipt recorded in the case and honor any explicit case restriction.
   const approvable = store.approvedExceptions.filter(
-    (x) => x.subject === c.subject || s.linked.some((l) => l.digest === x.receiptDigest)
+    (x) => x.subject === c.subject && (x.caseId === null || x.caseId === c.id) &&
+      s.linked.some((l) => l.subject === x.subject && l.digest === x.receiptDigest)
   );
   const broken = integrity && !integrity.ok;
 
-  const checkReceipt = async (entryId: string) => {
-    const e = entries.find((x) => x.id === entryId);
-    setReceipts((r) => ({ ...r, [entryId]: "not-held" }));
+  const checkReceipt = async (linked: (typeof s.linked)[number]) => {
+    if (linked.receiptBody) {
+      const res = await verifyLinkedVerdict(linked);
+      setReceipts((r) => ({ ...r, [linked.entryId]: res }));
+      return;
+    }
+    const e = entries.find((x) => x.id === linked.entryId);
+    setReceipts((r) => ({ ...r, [linked.entryId]: "not-held" }));
     if (e) {
       const res = await verifyEntry(e);
-      setReceipts((r) => ({ ...r, [entryId]: res }));
+      setReceipts((r) => ({ ...r, [linked.entryId]: res }));
     }
   };
 
@@ -219,7 +225,7 @@ function CaseDetail({
                 <p className="mono-font text-[10px] text-hold">FAILED RULES {l.exceptions.join(", ")}</p>
               )}
               <button
-                onClick={() => void checkReceipt(l.entryId)}
+                onClick={() => void checkReceipt(l)}
                 className="stencil mt-0.5 text-[10px] tracking-[0.14em] text-muted-foreground underline underline-offset-2 hover:text-foreground"
               >
                 VERIFY RECEIPT
@@ -229,7 +235,7 @@ function CaseDetail({
                   {r === "not-held"
                     ? "Verdict no longer on this ledger; the case keeps its recorded digest."
                     : r.state === "verified"
-                      ? "VERIFIED"
+                      ? l.receiptBody ? "VERIFIED · CASE RECEIPT BODY" : "VERIFIED · LEDGER RECORD"
                       : r.state === "mismatch"
                         ? "MISMATCH — ledger record changed after issue"
                         : "UNVERIFIABLE"}
@@ -342,7 +348,7 @@ function CaseDetail({
                 <div className="mt-1.5 flex gap-1.5">
                   <Button
                     size="sm"
-                    disabled={rationale.trim().length < 10 || (outcome === "exception-approved" && store.scope === "organization" && !exceptionId)}
+                    disabled={rationale.trim().length < 10 || (outcome === "exception-approved" && store.scope === "organization" && !approvable.some((x) => x.id === exceptionId))}
                     onClick={() => run("CLOSE", async () => { await store.mutate(c.id, { kind: "close", outcome, rationale, ...(outcome === "exception-approved" && exceptionId ? { exceptionId } : {}) }); setClosing(false); setRationale(""); setExceptionId(""); })}
                   >
                     CLOSE CASE

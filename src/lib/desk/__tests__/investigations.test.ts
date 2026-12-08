@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { exportCase, mutate, openCase, stateOf, verifyCase, type CaseData } from "../investigations";
 import { receiptToEntry, type LedgerEntry } from "../ledger";
 import { runPolicy, type PermissionedDomain } from "@/lib/policy";
-import { verifyEntry } from "../evidence";
+import { verifyEntry, verifyLinkedVerdict } from "../evidence";
 
 const domain: PermissionedDomain = { id: "d", name: "D", code: "DEX-US", institution: "D", requirements: ["KYC_LEVEL_1"], transferCeilingXrp: 1e6, governance: "active" };
 const account = { address: "rSubjectAAAA", balanceXrp: "1000", sequence: 3, ownerCount: 1, domain: "x.com" };
@@ -24,7 +24,24 @@ describe("investigations", () => {
     expect(c.id).toBe(id);
     expect(s).toMatchObject({ status: "open", priority: "high", openedBy: "alice@x" });
     expect(s.linked[0]).toMatchObject({ verdict: "no-go", digest: e.digest, exceptions: ["CREDENTIAL_KYC_LEVEL_1"] });
+    expect(s.linked[0].receiptBody).toEqual({ domainId: e.domainId, checks: e.checks });
+    expect(await verifyLinkedVerdict(s.linked[0])).toEqual({ state: "verified", digest: e.digest });
     expect((await verifyCase(c)).ok).toBe(true);
+  });
+
+  it("keeps a self-verifying receipt body after the source ledger entry is unavailable", async () => {
+    const e = await verdict();
+    const { data } = await openCase(empty(), { entry: e, actor: "alice@x", now: t(0) });
+    const linked = stateOf(data.cases[0]).linked[0];
+
+    expect((await verifyLinkedVerdict(linked)).state).toBe("verified");
+
+    const changed = structuredClone(linked);
+    changed.receiptBody!.checks[0].passed = !changed.receiptBody!.checks[0].passed;
+    expect((await verifyLinkedVerdict(changed)).state).toBe("mismatch");
+
+    const { receiptBody: _omitted, ...legacy } = linked;
+    expect((await verifyLinkedVerdict(legacy)).state).toBe("unverifiable");
   });
 
   it("records a person's resolution without touching the verdict or its receipt", async () => {

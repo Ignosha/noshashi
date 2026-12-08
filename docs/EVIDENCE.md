@@ -94,7 +94,7 @@ by the AI assistant.
 |---|---|
 | Audit-trail CSV with a SHA-256 manifest | Ledger & Policy → export |
 | Signed verdict export | Ledger & Policy |
-| Hash-chained case log | Investigations (`org_case_events`: each event hashes its body, which includes the previous hash) |
+| Hash-chained case log | Investigations (`org_case_events`: each event hashes its body, which includes the previous hash). Newly linked verdicts also freeze the receipt body, so the case can recompute its digest after the bounded workstation ledger rolls over. Older links without that body report unverifiable. |
 | Append-only organization audit log | `noshashi.audit_log` |
 | Exceptions | Recorded beside the verdict, never changing it; each approval has an expiry |
 

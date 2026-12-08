@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { readSetting, writeSetting } from "@/lib/store";
 import { canonicalJson, type PolicyRef } from "@/lib/desk/institutional";
 import type { LedgerEntry } from "@/lib/desk/ledger";
+import type { PolicyCheck } from "@/lib/policy";
 import type { Status } from "@/lib/xrpl/types";
 
 /**
@@ -43,6 +44,15 @@ export type LinkedVerdict = {
   at: string;
   digest: string;
   policy?: PolicyRef;
+  /**
+   * Frozen fields needed to recompute the verdict receipt after the source
+   * ledger entry has rolled out of the workstation's bounded history.
+   * Older cases do not have this body and remain explicitly unverifiable.
+   */
+  receiptBody?: {
+    domainId: string;
+    checks: PolicyCheck[];
+  };
   /** Rules that did not pass, as recorded. */
   exceptions: string[];
 };
@@ -140,6 +150,14 @@ export function linkOf(entry: LedgerEntry): LinkedVerdict {
     at: entry.at,
     digest: entry.digest,
     ...(entry.policy ? { policy: { ...entry.policy } } : {}),
+    ...(entry.domainId && entry.checks
+      ? {
+          receiptBody: {
+            domainId: entry.domainId,
+            checks: entry.checks.map((check) => ({ ...check })),
+          },
+        }
+      : {}),
     exceptions: (entry.checks ?? []).filter((c) => !c.passed).map((c) => c.id),
   };
 }
