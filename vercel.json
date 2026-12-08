@@ -84,6 +84,24 @@
       ]
     },
     {
+      "source": "/withdrawal-rehearsal/:path*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/withdrawal-rehearsal/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        }
+      ]
+    },
+    {
       "source": "/console/linux",
       "headers": [
         {
@@ -174,6 +192,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/noshx-explain", "destination": "/api/support-chat?mode=noshx-cloud-preview" },
     { "source": "/api/v1/signer-quorum", "destination": "/api/tools?tool=v1/signer-quorum" },
     { "source": "/api/v1/ticket-capacity", "destination": "/api/tools?tool=v1/ticket-capacity" },
     { "source": "/api/v1/destination-preflight", "destination": "/api/tools?tool=v1/destination-preflight" },
@@ -214,6 +233,10 @@
     {
       "source": "/api/book-health",
       "destination": "/api/tools?tool=book-health"
+    },
+    {
+      "source": "/api/v1/xrp-corridor/readiness",
+      "destination": "/api/tools?tool=v1/xrp-corridor/readiness"
     },
     {
       "source": "/api/v1/stablecoin/controls",
@@ -276,8 +299,16 @@
       "destination": "/api/tools?tool=rippling-issuer"
     },
     {
+      "source": "/api/v1/rehearsals/sample",
+      "destination": "/api/tools?tool=v1/rehearsals/sample"
+    },
+    {
       "source": "/api/v1/asset-risk",
       "destination": "/api/tools?tool=asset-risk"
+    },
+    {
+      "source": "/api/stellar/withdrawal",
+      "destination": "/api/tools?tool=stellar/withdrawal"
     },
     {
       "source": "/api/stellar/authority",

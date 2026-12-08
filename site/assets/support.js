@@ -65,7 +65,9 @@
       '<span class="who"><strong>NOSHX · SUPPORT</strong><span>Ask about NOSHASHI or any XRPL address</span></span>' +
       '<button class="support-close" type="button" aria-label="Close support console">✕</button>' +
     "</div>" +
+    '<div class="support-modes"><button type="button" id="ns-deposit" aria-expanded="false">Review this deposit</button></div>' +
     '<div class="support-log" id="ns-log" role="log" aria-live="polite" aria-atomic="false"></div>' +
+    '<div class="support-deposit" id="ns-deposit-pane" hidden></div>' +
     '<div class="support-suggest" id="ns-suggest"></div>' +
     '<form class="support-form" id="ns-form">' +
       '<label class="sr-only" for="ns-input">Your question</label>' +
@@ -158,16 +160,50 @@
   }
 
   function close() {
+    if (!depositPane.hidden) showDeposit(false);
     panel.hidden = true;
     launcher.hidden = false;
     launcher.setAttribute("aria-expanded", "false");
     launcher.focus();
   }
 
+  var depositButton = panel.querySelector("#ns-deposit");
+  var depositPane = panel.querySelector("#ns-deposit-pane");
+  var depositReady = false;
+  var depositView = null;
+  var depositLoading = null;
+
+  function showDeposit(show) {
+    depositButton.setAttribute("aria-expanded", String(show));
+    depositButton.textContent = show ? "Back to NOSHX chat" : "Review this deposit";
+    depositPane.hidden = !show;
+    log.hidden = suggest.hidden = form.hidden = show;
+    if (!show) {
+      if (depositView) depositView.clear();
+      return;
+    }
+    if (depositReady || depositLoading) return;
+    depositPane.textContent = "Opening the RLUSD deposit review…";
+    depositLoading = import("/assets/noshx-deposit-ui.mjs").then(function (mod) {
+      depositView = mod.mountDepositReview(depositPane);
+      depositReady = true;
+    }).catch(function () {
+      depositPane.textContent = "The review could not load. Open Continuity to try the deposit tools.";
+      var link = document.createElement("a");
+      link.href = "/continuity/";
+      link.textContent = "Open Continuity";
+      depositPane.appendChild(link);
+    }).finally(function () { depositLoading = null; });
+  }
+
+  depositButton.addEventListener("click", function () {
+    showDeposit(depositPane.hidden);
+  });
+
   launcher.addEventListener("click", open);
   // Lets other scripts (the plan picker in upgrade.js) open the assistant
   // with a question already asked. Opening is still the visitor's click.
-  window.noshashiSupportAsk = function (question) { open(); if (question) ask(String(question).slice(0, 400)); };
+  window.noshashiSupportAsk = function (question) { open(); if (!depositPane.hidden) showDeposit(false); if (question) ask(String(question).slice(0, 400)); };
   closeButton.addEventListener("click", close);
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !panel.hidden) close();
