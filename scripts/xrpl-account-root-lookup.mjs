@@ -3,7 +3,7 @@
  * Research only; no signing, account credentials or public HTTP endpoint.
  */
 import { UPSTREAMS } from "./autopsy-gateway.mjs";
-import { corroboratePinnedAccountRoot, parsePinnedAccountRoot } from "./xrpl-account-root-evidence.mjs";
+import { ACCOUNT_ROOT_CORROBORATED_SCHEMA, corroboratePinnedAccountRoot, parsePinnedAccountRoot } from "./xrpl-account-root-evidence.mjs";
 const HEX64=/^[A-F0-9]{64}$/i;
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
 const MAX_BYTES=1024*1024;
@@ -35,7 +35,7 @@ export async function fetchPinnedAccountInfo(server,request,fetchFn=fetch){
 }
 
 export async function lookupPinnedAccountRoot(request,{servers=UPSTREAMS,fetchFn=fetch}={}){
-  const base={schema:"noshashi.xrpl.account-root.corroborated.v0",
+  const base={schema:ACCOUNT_ROOT_CORROBORATED_SCHEMA,
     status:"UNKNOWN",account:request?.account??null,
     ledgerHash:typeof request?.ledgerHash==="string"?request.ledgerHash.toUpperCase():null,
     requireDestinationTag:null,globalFreeze:null,requireAuth:null,ledgerIndex:null,reasonCodes:[],sourceCount:0,

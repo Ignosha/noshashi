@@ -5,6 +5,7 @@
  * corroborated only when a currency and pinned RippleState are available.
  */
 import { lookupPinnedAccountRoot } from "./xrpl-account-root-lookup.mjs";
+import { ACCOUNT_ROOT_CORROBORATED_SCHEMA } from "./xrpl-account-root-evidence.mjs";
 import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
 import { normalizeIssuedCurrency, TRUSTLINE_CORROBORATED_SCHEMA } from "./xrpl-trustline-evidence.mjs";
 export async function lookupPinnedPaymentControls(request,
@@ -29,6 +30,7 @@ export async function lookupPinnedPaymentControls(request,
   base.evidence.issuer=i.status==="fulfilled"?i.value??null:null;
   if(d.status!=="fulfilled"||i.status!=="fulfilled"||
      d.value?.status!=="CORROBORATED"||i.value?.status!=="CORROBORATED"||
+     d.value.schema!==ACCOUNT_ROOT_CORROBORATED_SCHEMA||i.value.schema!==ACCOUNT_ROOT_CORROBORATED_SCHEMA||
      d.value?.account!==destination||i.value?.account!==issuer||
      d.value?.ledgerHash!==ledgerHash.toUpperCase()||
      i.value?.ledgerHash!==ledgerHash.toUpperCase()||

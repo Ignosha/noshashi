@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ACCOUNT_ROOT_CORROBORATED_SCHEMA } from "./xrpl-account-root-evidence.mjs";
 import { TRUSTLINE_CORROBORATED_SCHEMA } from "./xrpl-trustline-evidence.mjs";
 import { canonicalEvidence, verifyEvidenceReceipt, signAttestation, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
 export { canonicalEvidence, createEvidenceReceipt, verifyEvidenceReceipt, attestEvidenceReceipt, verifyEvidenceAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
@@ -22,6 +23,8 @@ function controlEvidenceDigest(receipt, controls) {
       controls.ledgerHash !== tx.ledgerHash || controls.ledgerIndex !== tx.ledgerIndex ||
       tx.disposition !== "SUCCESS" || !tx.paymentDestination || !asset || !pinned ||
       source.destination.account !== tx.paymentDestination || source.issuer.account !== asset.issuer ||
+      source.destination.schema !== ACCOUNT_ROOT_CORROBORATED_SCHEMA ||
+      source.issuer.schema !== ACCOUNT_ROOT_CORROBORATED_SCHEMA ||
       source.trustLine.schema !== TRUSTLINE_CORROBORATED_SCHEMA ||
       source.trustLine.holder !== tx.paymentDestination || source.trustLine.issuer !== asset.issuer ||
       source.trustLine.currency !== asset.currency) throw new Error("UNBOUND_CONTROL_EVIDENCE");

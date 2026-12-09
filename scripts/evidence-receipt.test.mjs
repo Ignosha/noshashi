@@ -58,13 +58,21 @@ test("control attestation binds the pinned controls to one transaction receipt a
   requireDestinationTag:false, issuerGlobalFreeze:false, issuerRequireAuth:true,
   issuerDeepFrozen:true, holderDeepFrozen:false,
   trustLineFrozen:true, trustLineAuthorized:false, issuerAuthorizationConditionMet:false, evidence:{
-   destination:{...pinned, account:holder, requireDestinationTag:false},
-   issuer:{...pinned, account:issuer, globalFreeze:false, requireAuth:true},
+   destination:{...pinned, schema:"noshashi.xrpl.account-root.corroborated.v0", account:holder, requireDestinationTag:false},
+   issuer:{...pinned, schema:"noshashi.xrpl.account-root.corroborated.v0", account:issuer, globalFreeze:false, requireAuth:true},
    trustLine:{...pinned, schema:"noshashi.xrpl.trustline.corroborated.v1", holder, issuer, currency:"USD", trustLineFrozen:true, trustLineAuthorized:false, issuerDeepFrozen:true, holderDeepFrozen:false},
   },
  };
  const {publicKey, privateKey} = generateKeyPairSync("ed25519");
  const attestation = attestControlEvidence(receipt, controls, privateKey);
+ for (const subject of ["destination", "issuer"]) {
+  for (const schema of [undefined, "noshashi.xrpl.account-root.research.v0", "future"]) {
+   const altered = {...controls, evidence:{...controls.evidence,
+    [subject]:{...controls.evidence[subject], schema}}};
+   assert.throws(() => attestControlEvidence(receipt, altered, privateKey), /UNBOUND_CONTROL_EVIDENCE/);
+   assert.equal(verifyControlEvidenceAttestation(receipt, altered, attestation, publicKey), false);
+  }
+ }
  for (const subject of ["destination", "issuer", "trustLine"]) {
   for (const evidenceSources of [undefined, ["InFTF"], ["InFTF", "InFTF"], ["InFTF", "Other"]]) {
    const altered = {...controls, evidence:{...controls.evidence,

@@ -78,3 +78,8 @@ Case composition also preserves blocking identity, ledger, snapshot-schema,
 receipt-eligibility, and attestation failures from the institutional reviewer.
 Those failures return HOLD before any additional control lookup. A corroborated
 transaction does not override an invalid case or an unavailable receipt.
+
+Both AccountRoot observations must carry the supported corroborated schema
+before the reviewer can use their flags. Missing, single-observation or
+unrecognized schemas leave the controls unknown and cannot produce a verified
+control attestation. This also applies when rechecking archived receipts.

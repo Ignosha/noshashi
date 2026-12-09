@@ -5,6 +5,7 @@
  * Callers must corroborate responses from independent providers separately.
  */
 const HEX64=/^[A-F0-9]{64}$/i;
+export const ACCOUNT_ROOT_CORROBORATED_SCHEMA = "noshashi.xrpl.account-root.corroborated.v0";
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
 const LSF_REQUIRE_DEST_TAG=0x00020000;
 const LSF_GLOBAL_FREEZE=0x00400000;
@@ -40,7 +41,7 @@ export function parsePinnedAccountRoot(raw,{account,ledgerHash}={}) {
 }
 export function corroboratePinnedAccountRoot(a,b,request){
   const left=parsePinnedAccountRoot(a,request),right=parsePinnedAccountRoot(b,request);
-  const base={schema:"noshashi.xrpl.account-root.corroborated.v0",
+  const base={schema:ACCOUNT_ROOT_CORROBORATED_SCHEMA,
     status:"UNKNOWN",account:request?.account??null,
     ledgerHash:request?.ledgerHash?.toUpperCase?.()??null,
     requireDestinationTag:null,globalFreeze:null,requireAuth:null,ledgerIndex:null,reasonCodes:[],

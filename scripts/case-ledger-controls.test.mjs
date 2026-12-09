@@ -8,7 +8,21 @@ const destination="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 const issuer="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
 const control={destination,issuer,ledgerHash:L};
 const lookup=async({account,ledgerHash})=>({
+ schema:"noshashi.xrpl.account-root.corroborated.v0",
  status:"CORROBORATED",account,ledgerHash,ledgerIndex:100,requireDestinationTag:true,globalFreeze:false,requireAuth:false});
+test("unknown AccountRoot formats cannot establish issuer or destination controls", async () => {
+ for (const target of [issuer, destination]) {
+  for (const schema of [undefined, "noshashi.xrpl.account-root.research.v0", "future"]) {
+   const result = await lookupPinnedPaymentControls(control, {lookup: async request => {
+    const observation = await lookup(request);
+    return request.account === target ? {...observation, schema} : observation;
+   }});
+   assert.equal(result.status, "UNKNOWN");
+   assert.equal(result.issuerGlobalFreeze, null);
+   assert.equal(result.requireDestinationTag, null);
+  }
+ }
+});
 test("destination tag and issuer freeze come from distinct pinned AccountRoots",async()=>{
  const seen=[];
  const r=await lookupPinnedPaymentControls(control,{lookup:async request=>{
