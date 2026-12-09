@@ -67,6 +67,7 @@ import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
 import { buildProducts, PRODUCT_SALES_PAGES } from "./build-products.mjs";
 import { buildSettlementDesk, SETTLEMENT_PAGES } from "./build-settlement-desk.mjs";
 import { buildWithdrawalRehearsal } from "./build-withdrawal-rehearsal.mjs";
+import { renderMilestones } from "./render-milestones.mjs";
 import { buildPaymentPortal, PORTAL_PAGES } from "./build-payment-portal.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -404,16 +405,18 @@ async function buildProgress({ feed, release, releases }) {
   ];
 
   const body = `<div class="page-head">
-  <p class="eyebrow">Progress</p>
-  <h1>Where this project actually is</h1>
-  <p>Written the way the product reports a verdict: each line says what is counted, and anything
-     unfinished says so plainly. Nothing below is aspirational — where it claims something shipped,
-     the release on the download page is the evidence.</p>
+  <p class="eyebrow">Progress &amp; releases</p>
+  <h1>What NOSHASHI has shipped</h1>
+  <p>See what changed, try it for yourself, and check the release evidence. Current build status and beta limitations are below the milestone record.</p>
 </div>
 
-<section>
+${renderMilestones()}
+
+<section id="build-status" aria-label="Current build status">
   ${rail}
 </section>
+
+${renderReleaseRecord(feed.releaseCatalog)}
 
 <section>
   <div class="section-head">
@@ -448,8 +451,7 @@ async function buildProgress({ feed, release, releases }) {
   <div class="grid g3">
     <div class="panel">
       <h3>What is solid</h3>
-      <p>The readings. The engine is deterministic, the tests cover the logic that makes claims,
-         and every number on screen came from the ledger or is not shown at all.</p>
+      <p>Live checks cite the ledger data they read. Fictional examples are labeled so you can tell which results come from sample data.</p>
     </div>
     <div class="panel">
       <h3>What is not</h3>
@@ -465,12 +467,12 @@ async function buildProgress({ feed, release, releases }) {
 </section>`;
 
   await write("progress/index.html", renderPage({
-    title: "Progress — what has shipped and what has not · NOSHASHI",
-    description:
-      "An honest build state for NOSHASHI: shipped capabilities with the releases that prove them, work in progress, and what has not been started.",
+    title: "Project milestones and release evidence · NOSHASHI",
+    description: "Track published NOSHASHI releases and public beta improvements, with live examples, change records, and developer feedback.",
     path: "/progress/",
     current: "progress",
-    body: renderReleaseRecord(feed.releaseCatalog) + body,
+    head: '<link rel="stylesheet" href="/assets/milestones.css">',
+    body,
     structured: [breadcrumb("Progress", "/progress/")],
   }));
 }
