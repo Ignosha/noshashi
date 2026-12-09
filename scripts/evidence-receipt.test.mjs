@@ -65,6 +65,12 @@ test("control attestation binds the pinned controls to one transaction receipt a
  };
  const {publicKey, privateKey} = generateKeyPairSync("ed25519");
  const attestation = attestControlEvidence(receipt, controls, privateKey);
+ for (const change of [{network:"xrpl-testnet"}, {network:null},
+                       {resultCode:"tecNO_DST"}, {resultCode:null}]) {
+  const inconsistent = createEvidenceReceipt({...transaction, ...change});
+  assert.throws(() => attestControlEvidence(inconsistent, controls, privateKey), /UNBOUND_CONTROL_EVIDENCE/);
+  assert.equal(verifyControlEvidenceAttestation(inconsistent, controls, attestation, publicKey), false);
+ }
  for (const subject of ["destination", "issuer"]) {
   for (const schema of [undefined, "noshashi.xrpl.account-root.research.v0", "future"]) {
    const altered = {...controls, evidence:{...controls.evidence,

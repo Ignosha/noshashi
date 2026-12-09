@@ -21,6 +21,7 @@ function controlEvidenceDigest(receipt, controls) {
   if (controls?.schema !== "noshashi.xrpl.payment-controls.research.v0" ||
       controls.status !== "CORROBORATED" || controls.authorizationGranted !== false ||
       controls.ledgerHash !== tx.ledgerHash || controls.ledgerIndex !== tx.ledgerIndex ||
+      tx.network !== "xrpl-mainnet" || tx.resultCode !== "tesSUCCESS" ||
       tx.disposition !== "SUCCESS" || !tx.paymentDestination || !asset || !pinned ||
       source.destination.account !== tx.paymentDestination || source.issuer.account !== asset.issuer ||
       source.destination.schema !== ACCOUNT_ROOT_CORROBORATED_SCHEMA ||

@@ -83,3 +83,7 @@ Both AccountRoot observations must carry the supported corroborated schema
 before the reviewer can use their flags. Missing, single-observation or
 unrecognized schemas leave the controls unknown and cannot produce a verified
 control attestation. This also applies when rechecking archived receipts.
+
+The control attestation requires an explicit mainnet receipt with both
+`tesSUCCESS` and a successful disposition, matching the authenticated case
+payment reviewer's network and transaction-result checks.
