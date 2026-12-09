@@ -5,7 +5,7 @@ import { NovaVault } from "@/components/nova/NovaIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveTextFile } from "@/lib/export";
-import { verifyEntry, verifyLinkedVerdict, type ReceiptCheck } from "@/lib/desk/evidence";
+import { verifyLinkedVerdict, type ReceiptCheck } from "@/lib/desk/evidence";
 import type { LedgerEntry } from "@/lib/desk/ledger";
 import {
   OUTCOME_LABEL,
@@ -171,17 +171,9 @@ function CaseDetail({
   const broken = integrity && !integrity.ok;
 
   const checkReceipt = async (linked: (typeof s.linked)[number]) => {
-    if (linked.receiptBody) {
-      const res = await verifyLinkedVerdict(linked);
-      setReceipts((r) => ({ ...r, [linked.entryId]: res }));
-      return;
-    }
     const e = entries.find((x) => x.id === linked.entryId);
-    setReceipts((r) => ({ ...r, [linked.entryId]: "not-held" }));
-    if (e) {
-      const res = await verifyEntry(e);
-      setReceipts((r) => ({ ...r, [linked.entryId]: res }));
-    }
+    const res = linked.receiptBody || e ? await verifyLinkedVerdict(linked, e) : "not-held";
+    setReceipts((r) => ({ ...r, [linked.entryId]: res }));
   };
 
   return (
@@ -237,7 +229,7 @@ function CaseDetail({
                     : r.state === "verified"
                       ? l.receiptBody ? "VERIFIED · CASE RECEIPT BODY" : "VERIFIED · LEDGER RECORD"
                       : r.state === "mismatch"
-                        ? "MISMATCH — ledger record changed after issue"
+                        ? "MISMATCH · CASE RECEIPT DIGEST"
                         : "UNVERIFIABLE"}
                 </span>
               )}

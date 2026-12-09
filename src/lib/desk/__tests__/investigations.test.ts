@@ -42,6 +42,10 @@ describe("investigations", () => {
 
     const { receiptBody: _omitted, ...legacy } = linked;
     expect((await verifyLinkedVerdict(legacy)).state).toBe("unverifiable");
+    expect((await verifyLinkedVerdict(legacy, e)).state).toBe("verified");
+    expect((await verifyLinkedVerdict({...legacy, digest:"0".repeat(64)}, e)).state).toBe("mismatch");
+    expect((await verifyLinkedVerdict({...legacy, amountXrp:legacy.amountXrp + 1}, e)).state).toBe("mismatch");
+    expect((await verifyLinkedVerdict(legacy, {...e, id:"different"})).state).toBe("unverifiable");
   });
 
   it("records a person's resolution without touching the verdict or its receipt", async () => {

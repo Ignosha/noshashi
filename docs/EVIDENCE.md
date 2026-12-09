@@ -100,6 +100,10 @@ by the AI assistant.
 
 ## Limits
 
+- For a legacy case link, Ledger Desk can recover missing receipt inputs
+  from the matching workstation entry. The case's original fields and
+  digest must still verify together.
+
 - The device store is not encrypted separately from the OS account. A local
   attacker can edit it; re-verification detects the edit but cannot
   prevent it.

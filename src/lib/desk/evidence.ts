@@ -51,8 +51,9 @@ export async function verifyEntry(entry: LedgerEntry): Promise<ReceiptCheck> {
 }
 
 /** Recompute a receipt from the body frozen into a case-linked verdict. */
-export async function verifyLinkedVerdict(link: LinkedVerdict): Promise<ReceiptCheck> {
-  if (!link.receiptBody) {
+export async function verifyLinkedVerdict(link: LinkedVerdict, ledgerEntry?: LedgerEntry): Promise<ReceiptCheck> {
+  const body = link.receiptBody ?? (ledgerEntry?.id === link.entryId ? ledgerEntry : undefined);
+  if (!body?.domainId || !body.checks) {
     return {
       state: "unverifiable",
       reason: "This verdict was linked before cases preserved the receipt body, so its digest cannot be independently recomputed from the case file.",
@@ -61,11 +62,11 @@ export async function verifyLinkedVerdict(link: LinkedVerdict): Promise<ReceiptC
   try {
     const recomputed = await receiptDigest({
       verdict: link.verdict,
-      domainId: link.receiptBody.domainId,
+      domainId: body.domainId,
       subject: link.subject,
       amountXrp: link.amountXrp,
       evaluatedAt: link.at,
-      checks: link.receiptBody.checks,
+      checks: body.checks,
       policy: link.policy,
     });
     return recomputed === link.digest
