@@ -60,8 +60,9 @@ describe('public withdrawal rehearsal',()=>{
       setAttribute(){},removeAttribute(){},append(){},replaceChildren(){},
     });
     const elements=Object.fromEntries([...html.matchAll(/id="(wr-[^"]+)"/g)].map(([,id])=>[id,node()]));
-    let selected='missing-journal';
-    elements['wr-cases'].querySelector=()=>({value:selected});
+    const choices=[{value:'clean',checked:true},{value:'missing-journal',checked:false},{value:'short-delivery',checked:false}];
+    elements['wr-cases'].querySelector=()=>choices.find(c=>c.checked);
+    elements['wr-cases'].querySelectorAll=()=>choices;
     const source=await readFile(new URL('../site/assets/withdrawal-rehearsal.js',import.meta.url),'utf8');
     runInNewContext(source,{
       document:{getElementById:id=>elements[id],createElement:node},
@@ -69,7 +70,7 @@ describe('public withdrawal rehearsal',()=>{
         const r=await call(new URL(url,'https://test.invalid').search);
         return {ok:r.status===200,headers:{get:()=> 'application/json'},json:()=>r.body};
       },
-      AbortController,setTimeout,clearTimeout,
+      AbortController,URLSearchParams,location:{search:'?case=missing-journal'},setTimeout,clearTimeout,
     });
     const run=()=>elements['wr-run'].handlers.click();
     const text=id=>elements['wr-'+id].textContent;
@@ -79,12 +80,15 @@ describe('public withdrawal rehearsal',()=>{
     expect(text('owner')).toBe('Finance operations');
     expect(text('why')).toBe('No accounting record supplied for this payout.');
     expect(elements['wr-why'].hidden).toBe(false);
-    expect(text('posted')).toBe('None supplied');
+    expect(choices[1].checked).toBe(true);
+    expect(text('posted')).toBe('0');
+    expect(text('payout-id')).toBe('order-after');
+    expect(text('run-id')).toBe('sample-after');
     expect(text('expected')).toBe('1 NEAR');
     expect(text('delivered')).toBe('1 NEAR');
     expect(text('expected-raw')).toBe('1000000000000000000000000 yoctoNEAR');
     expect(elements['wr-expected-details'].open).toBe(false);
-    selected='short-delivery';
+    choices[1].checked=false; choices[2].checked=true;
     await run();
     expect(text('gate')).toBe('NO-GO');
     expect(elements['wr-why'].hidden).toBe(true);
