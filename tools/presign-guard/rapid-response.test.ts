@@ -6,7 +6,7 @@ describe("rapid response safety", () => {
   });
   it("retries read infrastructure without signing", async () => {
     const read = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({validated:true});
-    expect(await recoverRead("ledger", ["a","b"], read, x => x.validated === true, {budgetMs:1000,attemptMs:100})).toEqual({validated:true});
+    expect(await recoverRead<{validated:boolean}>("ledger", ["a","b"], read, x => x.validated === true, {budgetMs:1000,attemptMs:100})).toEqual({validated:true});
     expect(read).toHaveBeenCalledTimes(2);
   });
   it("rejects write methods", async () => {
