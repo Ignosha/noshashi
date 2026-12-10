@@ -15,6 +15,25 @@ The attestation covers the transaction report. The separate control attestation 
 
 No API endpoint, signing key, billing or production storage is enabled by this prototype.
 
+## Offline composed-control verification
+
+`npm run evidence:verify-controls -- --input ARCHIVE.json --public-key TRUSTED.pem`
+performs a read-only offline check of a composed
+`noshashi.case-ledger-controls.research.v0` archive. The public key must be
+obtained independently; a key bundled beside an archive is not a trust anchor.
+The verifier requires both the transaction evidence attestation and the
+transaction-bound control attestation to match that Ed25519 key. It rechecks
+the receipt, validated XRPL mainnet success, AccountRoot/RippleState schemas,
+provider identities, pinned ledger coordinates and summarized freeze and
+authorization flags. Missing, malformed, contradictory, modified or
+differently signed evidence exits unsuccessfully.
+
+A successful result is labeled `VERIFIED_EVIDENCE` and always returns
+`authorizationGranted: false`. It does not authenticate the surrounding case
+snapshot, approval actors, tenant, policy, current ledger state, legal effect,
+or deployment. The command is an offline research verifier, not a production
+Ledger Desk integration or case authorization service.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary
