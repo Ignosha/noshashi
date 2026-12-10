@@ -9,6 +9,7 @@
  *   POST /v2/tx_sign_request             the decision, from guard.ts
  *   POST /v2/config_change_sign_request  the policy's configChanges answer
  *   POST /v1/check                       the same checks for any signing system (JSON; off unless enabled)
+ *   POST /v1/protect/diagnose            advisory remediation; same opt-in and authentication as /v1/check
  *   GET  /healthz                        200 when the policy and keys loaded
  *
  * Every decision is appended to the audit log as one JSON line whose hash
@@ -21,6 +22,7 @@ import type { KeyObject } from "node:crypto";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather } from "./ledger.ts";
+import { classifyResponse } from "./rapid-response.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -182,7 +184,7 @@ export function handler(deps: Deps) {
     if (req.method === "GET" && req.url === "/healthz") return send(200, "ok", "text/plain");
     const path = (req.url ?? "").split("?")[0];
 
-    if (path === "/v1/check") {
+    if (path === "/v1/check" || path === "/v1/protect/diagnose") {
       if (!deps.check) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
       const auth = String(req.headers.authorization ?? "");
@@ -208,7 +210,7 @@ export function handler(deps: Deps) {
         return send(200, JSON.stringify({ action: "RETRY", reason: "Not decided in time; ask again." }), "application/json");
       }
       deps.log({ kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
-      return send(200, JSON.stringify(checkAnswer(decision)), "application/json");
+      return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { ...checkAnswer(decision), advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse) } : checkAnswer(decision)), "application/json");
     }
 
     if (req.method !== "POST" || (path !== "/v2/tx_sign_request" && path !== "/v2/config_change_sign_request")) return send(404, "not found", "text/plain");
