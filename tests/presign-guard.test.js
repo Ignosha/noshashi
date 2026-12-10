@@ -389,6 +389,31 @@ describe("POST /v1/check, for signing systems other than Fireblocks", () => {
     expect((await post(deps({ token: null }), "/v2/tx_sign_request", "x.y.z")).status).toBe(404);
   });
 
+  it("diagnosis inherits authentication and opt-in", async () => {
+    const path = "/v1/protect/diagnose";
+    expect((await post(deps(null), path, { tx_json: payment(1) })).status).toBe(404);
+    expect((await post(deps({ token: TOKEN }), path, { tx_json: payment(1) })).status).toBe(401);
+    expect((await post(deps({ token: TOKEN }), path, "not json", { authorization: `Bearer ${TOKEN}` })).status).toBe(400);
+  });
+
+  it("diagnosis never grants authorization, even with a passing transaction", async () => {
+    const r = await post(deps({ token: TOKEN }), "/v1/protect/diagnose", { tx_json: payment(1) }, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "APPROVE", advisoryOnly: true, authorizationGranted: false });
+  });
+
+  it("diagnosis reports enforced rejection even in observe mode", async () => {
+    const r = await post(deps({ token: null }, { policy: policy({ mode: "observe" }) }), "/v1/protect/diagnose", { tx_json: payment() });
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "REJECT", authorizationGranted: false });
+    expect(r.body.remediation).toEqual(expect.arrayContaining([expect.objectContaining({ action: "BLOCK", automatic: false })]));
+  });
+
+  it("diagnosis returns retry advice on unreadable ledger", async () => {
+    const r = await post(deps({ token: null }, { gather: async () => { throw new Error("timeout"); } }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "RETRY", authorizationGranted: false });
+    expect(r.body.remediation).toEqual(expect.arrayContaining([expect.objectContaining({ action: "RETRY_READ", reason: "ledger_unread" })]));
+  });
+
   it("never listens beyond loopback without a token", () => {
     expect(checkSettings({ listen: { host: "0.0.0.0", port: 1 } })).toBeNull();
     expect(checkSettings({ listen: { host: "127.0.0.1", port: 1 }, check: { enabled: true } })).toEqual({ token: null });
