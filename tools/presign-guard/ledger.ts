@@ -42,11 +42,20 @@ export async function readInfrastructure(
 ): Promise<Json> {
   return recoverRead<Json>(method, servers, (server, attempt) => rpc(server, method, params, attempt), (result) => {
     if (method === "ledger") {
-      const index = Number(result.ledger_index ?? result.ledger?.ledger_index);
-      return result.validated === true && Number.isSafeInteger(index) && index > 0;
+      const rawIndex = result.ledger_index ?? result.ledger?.ledger_index;
+      const index = typeof rawIndex === "number" || (typeof rawIndex === "string" && /^[0-9]+$/.test(rawIndex)) ? Number(rawIndex) : NaN;
+      const hash = result.ledger_hash ?? result.ledger?.ledger_hash;
+      const close = result.ledger?.close_time;
+      // XRPL timestamps use the Ripple epoch (2000-01-01 UTC).
+      const age = Date.now() - (Number(close) + 946684800) * 1000;
+      return result.validated === true && Number.isSafeInteger(index) && index > 0
+        && typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash)
+        && typeof close === "number" && Number.isFinite(age) && age >= -5000 && age <= 60000;
     }
     const ledger = result.info?.validated_ledger;
-    return typeof ledger?.reserve_base_xrp === "number" && Number.isFinite(ledger.reserve_base_xrp) && ledger.reserve_base_xrp >= 0;
+    return typeof ledger?.reserve_base_xrp === "number" && Number.isFinite(ledger.reserve_base_xrp) && ledger.reserve_base_xrp >= 0
+      && typeof ledger.age === "number" && Number.isFinite(ledger.age) && ledger.age >= 0 && ledger.age <= 60
+      && Number.isSafeInteger(ledger.seq) && ledger.seq > 0;
   }, { budgetMs: 5000, attemptMs: 2000, signal });
 }
 
@@ -164,6 +173,8 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   const ledgerIndex = Number(ledger.ledger_index ?? ledger.ledger?.ledger_index);
   const reserveBaseXrp = Number(server.info?.validated_ledger?.reserve_base_xrp);
   if (!Number.isFinite(ledgerIndex) || !Number.isFinite(reserveBaseXrp)) throw new Error("The validated ledger could not be read.");
+  const reserveLedger = server.info.validated_ledger.seq as number;
+  if (Math.abs(ledgerIndex - reserveLedger) > 3) throw new Error("Infrastructure ledger views diverge; retry.");
 
   const issuerInfo = Object.fromEntries(
     await Promise.all(issuers.map(async (i) => [i, await accountInfo(servers, i, signal).catch(() => null)] as const))
