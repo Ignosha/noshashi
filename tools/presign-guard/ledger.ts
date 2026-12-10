@@ -59,6 +59,32 @@ export async function readInfrastructure(
   }, { budgetMs: 5000, attemptMs: 2000, signal });
 }
 
+/** Compare two distinct configured endpoint origins at the same validated ledger.
+ * This is an RPC cross-check, not proof of validator consensus or operator independence.
+ * If the second endpoint cannot corroborate the anchor, the caller must retry.
+ */
+export async function corroborateLedger(servers: string[], anchor: Json, signal: AbortSignal): Promise<void> {
+  const origins = new Map<string, string>();
+  for (const server of servers) {
+    const origin = new URL(server).origin;
+    if (!origins.has(origin)) origins.set(origin, server);
+  }
+  if (origins.size < 2) throw new Error("Two distinct ledger endpoints required; retry.");
+  const index = Number(anchor.ledger_index ?? anchor.ledger?.ledger_index);
+  const hash = String(anchor.ledger_hash ?? anchor.ledger?.ledger_hash).toUpperCase();
+  if (!Number.isSafeInteger(index) || index <= 0 || !/^[0-9A-F]{64}$/.test(hash)) throw new Error("Invalid ledger anchor; retry.");
+  const results = await Promise.all([...origins.values()].slice(0, 2).map(server =>
+    recoverRead<Json>("ledger", [server], (endpoint, attempt) => rpc(endpoint, "ledger", { ledger_index: index }, attempt),
+      result => result.validated === true
+        && Number(result.ledger_index ?? result.ledger?.ledger_index) === index
+        && typeof (result.ledger_hash ?? result.ledger?.ledger_hash) === "string",
+      { budgetMs: 2000, attemptMs: 1500, signal })
+  ));
+  if (results.some(result => String(result.ledger_hash ?? result.ledger?.ledger_hash).toUpperCase() !== hash)) {
+    throw new Error("Conflicting validated ledger hashes; retry.");
+  }
+}
+
 /** First server that answers. */
 async function anyServer(servers: string[], method: string, params: Json, signal: AbortSignal): Promise<Json> {
   let last: unknown;
@@ -175,6 +201,7 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   if (!Number.isFinite(ledgerIndex) || !Number.isFinite(reserveBaseXrp)) throw new Error("The validated ledger could not be read.");
   const reserveLedger = server.info.validated_ledger.seq as number;
   if (Math.abs(ledgerIndex - reserveLedger) > 3) throw new Error("Infrastructure ledger views diverge; retry.");
+  await corroborateLedger(servers, ledger, signal);
 
   const issuerInfo = Object.fromEntries(
     await Promise.all(issuers.map(async (i) => [i, await accountInfo(servers, i, signal).catch(() => null)] as const))
