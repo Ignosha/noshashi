@@ -207,10 +207,10 @@ export function handler(deps: Deps) {
         ]);
       } catch (e) {
         deps.log({ kind: "check_undecided", error: (e as Error).message, at: deps.now().toISOString() });
-        return send(200, JSON.stringify({ action: "RETRY", reason: "Not decided in time; ask again." }), "application/json");
+        return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { action: "ADVISORY", assessedAction: "RETRY", advisoryOnly: true, authorizationGranted: false, reason: "Not decided in time; ask again.", remediation: [] } : { action: "RETRY", reason: "Not decided in time; ask again." }), "application/json");
       }
       deps.log({ kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
-      return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { ...checkAnswer(decision), advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse) } : checkAnswer(decision)), "application/json");
+      return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { ...checkAnswer(decision), action: "ADVISORY", assessedAction: decision.enforced, advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse) } : checkAnswer(decision)), "application/json");
     }
 
     if (req.method !== "POST" || (path !== "/v2/tx_sign_request" && path !== "/v2/config_change_sign_request")) return send(404, "not found", "text/plain");
