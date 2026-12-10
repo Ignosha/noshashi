@@ -6,6 +6,7 @@
  */
 import { activationOf, type FundingHop, type SanctionEntry, type ThreatEntry } from "../../supabase/functions/_shared/xrplEvents.ts";
 import { accountsToRead, type Facts } from "./guard.ts";
+import { recoverRead } from "./rapid-response.ts";
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
@@ -30,6 +31,23 @@ export async function rpc(server: string, method: string, params: Json, signal: 
   const result = (body.result ?? {}) as Json;
   if (result.status === "error" || result.error) throw new RpcError(String(result.error ?? "error"), `${method}: ${result.error_message ?? result.error}`);
   return result;
+}
+
+/** Bounded failover for non-account-specific infrastructure reads only.
+ * Preserve account-not-found semantics and independent simulation paths.
+ * Shape checks here do not establish independent ledger consensus.
+ */
+export async function readInfrastructure(
+  servers: string[], method: "ledger" | "server_info", params: Json, signal: AbortSignal,
+): Promise<Json> {
+  return recoverRead<Json>(method, servers, (server, attempt) => rpc(server, method, params, attempt), (result) => {
+    if (method === "ledger") {
+      const index = Number(result.ledger_index ?? result.ledger?.ledger_index);
+      return result.validated === true && Number.isSafeInteger(index) && index > 0;
+    }
+    const ledger = result.info?.validated_ledger;
+    return typeof ledger?.reserve_base_xrp === "number" && Number.isFinite(ledger.reserve_base_xrp) && ledger.reserve_base_xrp >= 0;
+  }, { budgetMs: 5000, attemptMs: 2000, signal });
 }
 
 /** First server that answers. */
@@ -140,8 +158,8 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
 
   const simulations = Promise.all(servers.slice(0, 2).map((s) => simulateOn(s, tx, signal)));
   const [ledger, server] = await Promise.all([
-    anyServer(servers, "ledger", { ledger_index: "validated" }, signal),
-    anyServer(servers, "server_info", {}, signal),
+    readInfrastructure(servers, "ledger", { ledger_index: "validated" }, signal),
+    readInfrastructure(servers, "server_info", {}, signal),
   ]);
   const ledgerIndex = Number(ledger.ledger_index ?? ledger.ledger?.ledger_index);
   const reserveBaseXrp = Number(server.info?.validated_ledger?.reserve_base_xrp);
