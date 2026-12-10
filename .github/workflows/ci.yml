@@ -269,6 +269,12 @@ jobs:
           workspaces: src-tauri
       - name: Install locked JavaScript dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install WebKit for the Intel Ledger Desk smoke
+        if: matrix.architecture == 'x86_64'
+        run: npx playwright install webkit
+      - name: Exercise signed and altered control archives in WebKit
+        if: matrix.architecture == 'x86_64'
+        run: node scripts/control-archive-webkit-smoke.mjs
       - name: Compile Ledger Desk without packaging
         env:
           TARGET: ${{ matrix.target }}

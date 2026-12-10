@@ -48,6 +48,13 @@ fingerprint. A browser without Ed25519 support reports the archive as
 unverified. This independent check creates no case event and does not link
 the evidence to the selected case.
 
+The Intel macOS CI job runs a Playwright WebKit walkthrough of the Ledger
+Desk panel with an ephemeral signed fixture. It checks the displayed ledger
+and signer fingerprint, then changes a signed freeze observation and checks
+that the panel clears the old result and reports the archive as unverified.
+The walkthrough runs in a browser on the CI runner. A native app walkthrough
+on the target Mac remains a separate acceptance check.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary
