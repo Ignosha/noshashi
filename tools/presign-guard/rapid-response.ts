@@ -5,14 +5,35 @@
 import type { Finding } from "./guard.ts";
 
 export type ResponseAction = "BLOCK" | "REAPPROVE" | "RETRY_READ" | "REVIEW" | "INFORMATION";
-export type ResponsePlan = Readonly<{ action: ResponseAction; reason: string; automatic: boolean }>;
+export type ResponsePlan = Readonly<{ action: ResponseAction; reason: string; automatic: boolean; nextStep: string; requiresFreshApproval: boolean }>;
 
+const STEPS: Readonly<Record<string, string>> = Object.freeze({
+  hash_mismatch: "Discard the signing request and independently rebuild the approved intent.",
+  destination_mismatch: "Verify the beneficiary through a trusted channel; rebuild the intent.",
+  tag_mismatch: "Obtain the recipient's authenticated destination tag; rebuild the intent.",
+  will_fail_tag: "Obtain the recipient's authenticated destination tag; rebuild the intent.",
+  amount_mismatch: "Compare with the approved invoice or payment instruction; rebuild the intent.",
+  counterfeit_issuer: "Verify the exact issuer against the approved asset registry; do not substitute automatically.",
+  issuer_frozen: "Escalate to the issuer or authorized asset operations team; do not bypass the freeze.",
+  sanctions_unread: "Restore the approved sanctions evidence source before reassessment.",
+  registry_unread: "Restore the approved threat evidence source before reassessment.",
+  ledger_unread: "Re-establish fresh corroborated ledger observations before reassessment.",
+  simulation_disagrees: "Investigate node divergence; repeat independent simulation before reassessment.",
+  simulation_unavailable: "Restore independent simulation availability before reassessment.",
+  fee_below_open_ledger: "If changing the fee, create a new intent and obtain approval before signing.",
+  already_signed: "Do not resubmit blindly; investigate the existing transaction status.",
+});
+const CHANGES = new Set(["hash_mismatch", "destination_mismatch", "tag_mismatch", "will_fail_tag", "amount_mismatch", "counterfeit_issuer", "fee_below_open_ledger"]);
 export function classifyResponse(finding: Finding): ResponsePlan {
-  // Severity dominates identifiers: a critical finding must never be retried away.
-  if (finding.severity === "critical") return { action: "BLOCK", reason: finding.id, automatic: false };
-  if (finding.severity === "retry") return { action: "RETRY_READ", reason: finding.id, automatic: false };
-  if (finding.severity === "warn") return { action: "REVIEW", reason: finding.id, automatic: false };
-  return { action: "INFORMATION", reason: finding.id, automatic: false };
+  const action: ResponseAction = finding.severity === "critical" ? "BLOCK" :
+    finding.severity === "retry" ? "RETRY_READ" : finding.severity === "warn" ? "REVIEW" : "INFORMATION";
+  const fallback = action === "BLOCK" ? "Stop signing and escalate to the authorized policy owner." :
+    action === "RETRY_READ" ? "Restore required evidence and reassess; do not sign while unknown." :
+    action === "REVIEW" ? "Route to an authorized reviewer before proceeding under policy." :
+    "Record the observation and follow the existing signing policy.";
+  return { action, reason: finding.id, automatic: false,
+    nextStep: Object.hasOwn(STEPS, finding.id) ? STEPS[finding.id] : fallback,
+    requiresFreshApproval: CHANGES.has(finding.id) };
 }
 
 /** Explicitly read-only failover; callers must validate ledger provenance/freshness.
