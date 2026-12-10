@@ -34,6 +34,12 @@ snapshot, approval actors, tenant, policy, current ledger state, legal effect,
 or deployment. The command is an offline research verifier, not a production
 Ledger Desk integration or case authorization service.
 
+The live XRPL smoke workflow also serializes a composed review of a historical
+issued-asset payment and checks it with the offline verifier. It asserts that
+the archived evidence matches the expected transaction and pinned ledger,
+returns no authorization, and fails verification under a second public key.
+Both keys are ephemeral test keys.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary

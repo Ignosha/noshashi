@@ -10,6 +10,7 @@ import { fetchPinnedTrustLine, lookupPinnedTrustLine } from "./xrpl-trustline-lo
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
 import { reviewCaseWithLedgerControls } from "./case-ledger-controls.mjs";
 import { verifyControlEvidenceAttestation, verifyEvidenceAttestation, verifyEvidenceReceipt } from "./evidence-receipt.mjs";
+import { verifyControlArchive } from "./verify-control-archive.mjs";
 
 // Validated historical example from https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/transaction-methods/tx
 const hash = "C53ECF838647FA5A4C780377025FEC7999AB4182590510CA461444B207AB74A9";
@@ -75,9 +76,17 @@ assert.equal(reviewed.authorizationGranted, false);
 assert.equal(verifyEvidenceReceipt(reviewed.caseReview.receipt), true);
 assert.equal(verifyEvidenceAttestation(reviewed.caseReview.receipt, reviewed.caseReview.evidenceAttestation, publicKey), true);
 assert.equal(verifyControlEvidenceAttestation(reviewed.caseReview.receipt, reviewed.controls, reviewed.controlAttestation, publicKey), true);
+const archive = JSON.parse(JSON.stringify(reviewed));
+const verification = verifyControlArchive(archive, publicKey);
+assert.equal(verification?.status, "VERIFIED_EVIDENCE");
+assert.equal(verification.transactionHash, snapshot.transactionHash);
+assert.equal(verification.ledgerHash, snapshot.ledgerHash);
+assert.equal(verification.authorizationGranted, false);
+assert.equal(verifyControlArchive(archive, generateKeyPairSync("ed25519").publicKey), null);
 console.log(JSON.stringify({
   ledgerIndex:snapshot.ledgerIndex, controls:reviewed.controls.status, verdict:reviewed.verdict,
-  ephemeralSignerVerified:true, controlAttestationVerified:true, syntheticApprovalSnapshots:true, reasonCodes:reviewed.reasonCodes,
+  ephemeralSignerVerified:true, controlAttestationVerified:true, offlineArchiveVerified:true,
+  syntheticApprovalSnapshots:true, reasonCodes:reviewed.reasonCodes,
 }, null, 2));
 
 // Historical public RippleState with issuer-side freeze, deep freeze, and owner reserve.
