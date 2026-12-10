@@ -10,6 +10,7 @@ import {
   createEvidenceReceipt,
 } from "./evidence-receipt.mjs";
 import { main, verifyControlArchive } from "./verify-control-archive.mjs";
+import { verifyControlArchiveFiles } from "../src/lib/desk/control-archive.mjs";
 
 const holder = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 const issuer = "r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
@@ -110,6 +111,18 @@ test("fails closed for tampering, missing proof, or an untrusted key", () => {
     verifyControlArchive({ ...archive, controls: { ...archive.controls, issuerGlobalFreeze: true } }, keys.publicKey),
     null,
   );
+});
+
+test("Ledger Desk Web Crypto verifies the same archive and rejects missing or altered evidence", async () => {
+  const { archive, keys } = fixture();
+  const pem = (key) => new Blob([key.export({ type: "spki", format: "pem" })]);
+  const json = (data) => new Blob([JSON.stringify(data)]);
+  const key = pem(keys.publicKey);
+  assert.equal((await verifyControlArchiveFiles(json(archive), key))?.ledgerIndex, 123);
+  assert.equal(await verifyControlArchiveFiles(json(archive), pem(generateKeyPairSync("ed25519").publicKey)), null);
+  assert.equal(await verifyControlArchiveFiles(json({ ...archive, controlAttestation: null }), key), null);
+  assert.equal(await verifyControlArchiveFiles(json({ ...archive, controls: { ...archive.controls, issuerGlobalFreeze: true } }), key), null);
+  assert.equal(await verifyControlArchiveFiles(new Blob([" ".repeat(65_537)]), key), null);
 });
 
 test("CLI reads a bounded archive and independently supplied Ed25519 key", async () => {

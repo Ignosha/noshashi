@@ -5,37 +5,11 @@
  */
 import { createHash, createPublicKey, KeyObject, sign, timingSafeEqual, verify } from "node:crypto";
 import { Buffer } from "node:buffer";
-const HEX64 = /^[0-9A-F]{64}$/;
-const MAX = 16_384;
-function stable(value) {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
-  if (typeof value === "number") {
-    if (!Number.isSafeInteger(value)) throw new Error("UNSAFE_NUMBER");
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) return "["+Array.from(value, stable).join(",")+"]";
-  if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-    return "{"+Object.keys(value).sort().map(k => JSON.stringify(k)+":"+stable(value[k])).join(",")+"}";
-  }
-  throw new Error("UNSUPPORTED_EVIDENCE_VALUE");
-}
-export function canonicalEvidence(value) {
-  const encoded = stable(value);
-  if (Buffer.byteLength(encoded,"utf8") > MAX) throw new Error("EVIDENCE_TOO_LARGE");
-  return encoded;
-}
+import { assertReceiptEligibility, canonicalEvidence } from "./control-evidence-contract.mjs";
+export { canonicalEvidence } from "./control-evidence-contract.mjs";
+
 export function createEvidenceReceipt(report) {
-  if (!report || report.schema !== "noshashi.autopsy.v1" ||
-      report.status !== "VERIFIED_FACT" || report.validated !== true ||
-      report.simulated !== false || typeof report.hash !== "string" ||
-      !HEX64.test(report.hash) || typeof report.ledgerHash !== "string" ||
-      !HEX64.test(report.ledgerHash) || !Number.isSafeInteger(report.ledgerIndex) ||
-      report.ledgerIndex <= 0 || report.provenance !== "two-rpc-providers" ||
-      !Array.isArray(report.evidenceSources) || report.evidenceSources.length !== 2 ||
-      report.evidenceSources.some(s=>typeof s !== "string" || !s.trim()) ||
-      new Set(report.evidenceSources.map(s=>s.trim().toLowerCase())).size !== 2) {
-    throw new Error("INSUFFICIENT_VERIFIED_EVIDENCE");
-  }
+  assertReceiptEligibility(report);
   const evidence = JSON.parse(canonicalEvidence(report));
   const digest = createHash("sha256").update(canonicalEvidence(evidence)).digest("hex");
   return {

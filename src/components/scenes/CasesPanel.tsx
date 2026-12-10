@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ControlArchiveReview } from "./ControlArchiveReview";
 import { EmptyState } from "@/components/nova/EmptyState";
 import { Eyebrow } from "@/components/nova/Panel";
 import { NovaVault } from "@/components/nova/NovaIcon";
@@ -200,6 +201,7 @@ function CaseDetail({
         </p>
       </div>
 
+      <ControlArchiveReview key={c.id} />
       <section>
         <Eyebrow className="mb-2">LINKED VERDICTS · AS RECORDED WHEN LINKED</Eyebrow>
         {s.linked.map((l) => {

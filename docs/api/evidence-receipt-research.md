@@ -40,6 +40,14 @@ the archived evidence matches the expected transaction and pinned ledger,
 returns no authorization, and fails verification under a second public key.
 Both keys are ephemeral test keys.
 
+Ledger Desk offers the same read-only check inside Investigations under
+**Verify an XRPL control archive**. Choose the archive and a separately
+obtained public-key PEM file. The workstation checks both signatures locally
+using Web Crypto and displays the transaction, ledger index and signer
+fingerprint. A browser without Ed25519 support reports the archive as
+unverified. This independent check creates no case event and does not link
+the evidence to the selected case.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary
