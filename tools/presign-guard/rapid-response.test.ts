@@ -27,3 +27,27 @@ describe("rapid response safety", () => {
     expect(read).not.toHaveBeenCalled();
   });
 });
+
+import { readInfrastructure } from "./ledger.ts";
+import { afterEach } from "vitest";
+
+describe("infrastructure recovery integration", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const valid = () => ({ validated: true, ledger_index: 100, ledger_hash: "a".repeat(64), ledger: { close_time: Math.floor(Date.now()/1000) - 946684800 } });
+  const response = (result: unknown) => ({ ok: true, json: async () => ({result}) });
+  it("fails over when an endpoint returns stale ledger data", async () => {
+    const stale = valid(); stale.ledger.close_time -= 120;
+    const fetch = vi.fn().mockResolvedValueOnce(response(stale)).mockResolvedValueOnce(response(valid()));
+    vi.stubGlobal("fetch", fetch);
+    await expect(readInfrastructure(["https://a.invalid","https://b.invalid"], "ledger", {ledger_index:"validated"}, new AbortController().signal)).resolves.toMatchObject({validated:true,ledger_index:100});
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("rejects invalid hashes", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({...valid(),ledger_hash:"bad"})));
+    await expect(readInfrastructure(["https://a.invalid"],"ledger",{},new AbortController().signal)).rejects.toThrow("HOLD");
+  });
+  it("rejects a stale reserve observation", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({info:{validated_ledger:{seq:100,age:120,reserve_base_xrp:1}}})));
+    await expect(readInfrastructure(["https://a.invalid"],"server_info",{},new AbortController().signal)).rejects.toThrow("HOLD");
+  });
+});
