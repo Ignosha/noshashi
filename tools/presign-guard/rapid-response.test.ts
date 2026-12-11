@@ -28,7 +28,7 @@ describe("rapid response safety", () => {
   });
 });
 
-import { readInfrastructure } from "./ledger.ts";
+import { readInfrastructure, corroborateLedger } from "./ledger.ts";
 import { afterEach } from "vitest";
 
 describe("infrastructure recovery integration", () => {
@@ -49,5 +49,35 @@ describe("infrastructure recovery integration", () => {
   it("rejects a stale reserve observation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({info:{validated_ledger:{seq:100,age:120,reserve_base_xrp:1}}})));
     await expect(readInfrastructure(["https://a.invalid"],"server_info",{},new AbortController().signal)).rejects.toThrow("HOLD");
+  });
+});
+
+describe("multi-node corroboration", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const anchor = {validated:true,ledger_index:100,ledger_hash:"a".repeat(64)};
+  const response = (result: unknown) => ({ok:true,json:async()=>({result})});
+  const servers = ["https://a.invalid","https://b.invalid"];
+  it("accepts matching independently requested ledger hashes", async () => {
+    const fetch = vi.fn().mockResolvedValue(response(anchor));
+    vi.stubGlobal("fetch",fetch);
+    await expect(corroborateLedger(servers,anchor,new AbortController().signal)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const call of fetch.mock.calls) expect(JSON.parse(call[1].body).params).toEqual([{ledger_index:100}]);
+  });
+  it("rejects conflicting hashes", async () => {
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(response(anchor)).mockResolvedValueOnce(response({...anchor,ledger_hash:"b".repeat(64)})));
+    await expect(corroborateLedger(servers,anchor,new AbortController().signal)).rejects.toThrow("Conflicting");
+  });
+  it("rejects duplicate endpoint origins", async () => {
+    const fetch=vi.fn(); vi.stubGlobal("fetch",fetch);
+    await expect(corroborateLedger(["https://a.invalid/one","https://a.invalid/two"],anchor,new AbortController().signal)).rejects.toThrow("distinct");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("rejects unvalidated corroboration", async () => {
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(response(anchor)).mockResolvedValueOnce(response({...anchor,validated:false})));
+    await expect(corroborateLedger(servers,anchor,new AbortController().signal)).rejects.toThrow("HOLD");
+  });
+  it("requires fresh approval for a destination-tag correction", () => {
+    expect(classifyResponse({id:"will_fail_tag",severity:"critical",title:"tag",detail:"missing"})).toMatchObject({action:"BLOCK",requiresFreshApproval:true,automatic:false});
   });
 });
