@@ -35,6 +35,7 @@ import { issueHybridPassport, issueHybridPassportWithSigner, localHybridEvidence
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 import { loadApiAccess, requireScopedTransport, type AccessConfig, type ApiAccess, type Scope } from "./api-access.ts";
 import { managedHybridSigner, type ManagedSignerConfig } from "./managed-signer.ts";
+import { expectedAuditCheckpoint } from "./checkpoint-archive.ts";
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
@@ -233,11 +234,11 @@ export function encryptedAuditLog(path: string, key: Buffer, keyId: string, cont
 }
 function configuredAudit(config: Config) {
   if (!config.auditEncryption) return auditLog(config.auditLog);
-  const { keyId, context, checkpointPath } = config.auditEncryption;
+  const { keyId, context } = config.auditEncryption;
   const history = loadAuditKeys(config.auditEncryption);
   const key = history.get(keyId)!;
   history.delete(keyId);
-  const checkpoint = checkpointPath === undefined ? undefined : JSON.parse(readFileSync(checkpointPath, "utf8"));
+  const checkpoint = expectedAuditCheckpoint(config.auditEncryption);
   return encryptedAuditLog(config.auditLog, key, keyId, context, history, checkpoint);
 }
 

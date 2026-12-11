@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { tmpdir } from "node:os";
@@ -13,13 +13,14 @@ const guardTokenName = "PROTECT_SMOKE_GUARD_TOKEN";
 const encryptionName = "PROTECT_SMOKE_AUDIT_KEY";
 const auditPath = "/data/protect.jsonl";
 const auditContext = "synthetic-container-smoke";
+const archiveContext = "synthetic-independent-archive";
 const hybridGroup = "X25519MLKEM768";
 
 function runDocker(args, options) {
   return execFileSync("docker", args, { encoding: "utf8", timeout: 30_000, ...options });
 }
 
-function runSmoke(image) {
+async function runSmoke(image) {
   assert.ok(image && !image.startsWith("-"), "Pass a locally built Protect image");
   const scratch = mkdtempSync(join(tmpdir(), "protect-docker-smoke-"));
   const fixture = join(scratch, "fixture");
@@ -40,6 +41,22 @@ function runSmoke(image) {
       fixtureFile(`${algorithm}.key`, privateKey.export({ type: "pkcs8", format: "pem" }));
       fixtureFile(`${algorithm}.pub`, publicKey.export({ type: "spki", format: "pem" }));
     }
+
+    const { auditGenesis } = await import("./audit-chain.ts");
+    const { checkpointArchive, checkpointExtension } = await import("./checkpoint-archive.ts");
+    const { localHybridEvidenceSigner, signHybridEvidence } = await import("./hybrid-passport.ts");
+    const pem = (algorithm, kind) => readFileSync(join(fixture, `${algorithm}.${kind}`));
+    const signer = localHybridEvidenceSigner({ ed25519: createPrivateKey(pem("ed25519", "key")), mlDsa65: createPrivateKey(pem("ml-dsa-65", "key")) },
+      { ed25519: createPublicKey(pem("ed25519", "pub")), mlDsa65: createPublicKey(pem("ml-dsa-65", "pub")) });
+    const archiveDirectory = join(fixture, "archive");
+    mkdirSync(archiveDirectory, { mode: 0o755 });
+    const previous = auditGenesis(archiveContext);
+    const checkpoint = { ...previous, count: 1, headHash: "c".repeat(64) };
+    const extension = checkpointExtension(previous, checkpoint);
+    const hybridEvidence = await signHybridEvidence("audit-checkpoint-extension", extension, signer);
+    checkpointArchive({ directory: archiveDirectory, keys: [{ status: "active", ed25519PublicKey: join(fixture, "ed25519.pub"),
+      mlDsa65PublicKey: join(fixture, "ml-dsa-65.pub") }] }, archiveContext).publish({ extension, hybridEvidence });
+    chmodSync(join(archiveDirectory, "000000000001.json"), 0o444);
 
     execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
       "-nodes", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-days", "1",
@@ -93,6 +110,8 @@ async function probe() {
   const { verifyHybridEvidence } = await import("./tools/presign-guard/hybrid-passport.ts");
   const { decryptEvidence } = await import("./tools/presign-guard/evidence-encryption.ts");
   const { inspectEncryptedAudit } = await import("./tools/presign-guard/audit-chain.ts");
+  const { checkpointArchive } = await import("./tools/presign-guard/checkpoint-archive.ts");
+  const { start } = await import("./tools/presign-guard/server.ts");
   const ca = readFileSync(`${fixturePath}/tls.crt`);
 
   function call(path, { token, body, group = hybridGroup } = {}) {
@@ -150,6 +169,17 @@ async function probe() {
   assert.equal(last.algorithm, "AES-256-GCM");
   assert.equal(decryptEvidence(last, key, "smoke", auditContext).receiptHash, report.receiptHash);
 
+  const archive = { directory: `${fixturePath}/archive`, keys: [{ status: "active", ed25519PublicKey: `${fixturePath}/ed25519.pub`,
+    mlDsa65PublicKey: `${fixturePath}/ml-dsa-65.pub` }] };
+  const archivedHead = checkpointArchive(archive, archiveContext).latest();
+  assert.equal(archivedHead.count, 1);
+  assert.throws(() => writeFileSync(`${fixturePath}/archive/probe`, "synthetic", { flag: "wx" }), { code: /^(EROFS|EACCES)$/ });
+  const deletedAuditConfig = "/data/deleted-audit-guard.json";
+  const original = JSON.parse(readFileSync(`${fixturePath}/guard.json`, "utf8"));
+  writeFileSync(deletedAuditConfig, JSON.stringify({ ...original, auditLog: "/data/missing-audit.jsonl",
+    auditEncryption: { ...original.auditEncryption, context: archiveContext, checkpointArchive: archive } }), { mode: 0o600 });
+  assert.throws(() => start(deletedAuditConfig), /shorter than its external checkpoint/);
+
   const monitorConfig = "/data/monitor.json";
   const monitorKey = "/data/monitor.key";
   const monitorWatch = "/data/monitor-watch.json";
@@ -165,8 +195,8 @@ async function probe() {
   assert.equal(watch.id, id);
   assert.equal(watch.notify, "off");
   assert.equal(watch.state, "active");
-  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signature verification, encrypted audit readback and monitoring persistence.");
+  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
 }
 
 if (process.argv[2] === "--probe") await probe();
-else runSmoke(process.argv[2]);
+else await runSmoke(process.argv[2]);

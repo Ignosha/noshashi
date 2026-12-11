@@ -1,5 +1,6 @@
 import { canonical, sha256 } from "./guard.ts";
 import { decryptEvidence, encryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
+import type { CheckpointArchiveConfig } from "./checkpoint-archive.ts";
 
 export const AUDIT_GENESIS = "0".repeat(64);
 const HASH = /^[a-f0-9]{64}$/;
@@ -17,7 +18,21 @@ export type AuditEncryptionConfig = {
   context: string;
   historicalKeys?: { keyId: string; keyEnv: string }[];
   checkpointPath?: string;
+  checkpointArchive?: CheckpointArchiveConfig;
 };
+
+export function auditGenesis(context: string): AuditCheckpoint {
+  return { schema: SCHEMA, context, count: 0, headHash: AUDIT_GENESIS };
+}
+
+export function isAuditCheckpoint(value: unknown, context: string): value is AuditCheckpoint {
+  if (!value || typeof value !== "object") return false;
+  const checkpoint = value as Partial<AuditCheckpoint>;
+  return checkpoint.schema === SCHEMA && checkpoint.context === context && typeof checkpoint.count === "number" &&
+    Number.isSafeInteger(checkpoint.count) && checkpoint.count >= 0 &&
+    typeof checkpoint.headHash === "string" && HASH.test(checkpoint.headHash) &&
+    (checkpoint.count === 0 ? checkpoint.headHash === AUDIT_GENESIS : checkpoint.headHash !== AUDIT_GENESIS);
+}
 
 export function loadAuditKeys(config: AuditEncryptionConfig, env = process.env): Map<string, Buffer> {
   const keys = new Map<string, Buffer>();
@@ -57,10 +72,7 @@ export function inspectEncryptedAudit(
   expected?: AuditCheckpoint,
 ): AuditCheckpoint {
   if (!context || context.length > 256) throw new Error("Invalid audit context");
-  if (expected !== undefined && (!expected || expected.schema !== SCHEMA || expected.context !== context ||
-      !Number.isSafeInteger(expected.count) || expected.count < 0 ||
-      typeof expected.headHash !== "string" || !HASH.test(expected.headHash) ||
-      (expected.count === 0 && expected.headHash !== AUDIT_GENESIS))) throw new Error("Invalid external audit checkpoint");
+  if (expected !== undefined && !isAuditCheckpoint(expected, context)) throw new Error("Invalid external audit checkpoint");
   const lines = auditRecords(text);
   if (expected && lines.length < expected.count) throw new Error("Audit log is shorter than its external checkpoint");
   let headHash = AUDIT_GENESIS;

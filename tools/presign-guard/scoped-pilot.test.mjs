@@ -183,4 +183,22 @@ it("issues verifier-compatible managed hybrid evidence and withholds signer appr
   expect(verifyHybridEvidence("audit-checkpoint", attestation.checkpoint, attestation.hybridEvidence, publicKeys)).toBe(true);
   expect(attestation.checkpoint).toEqual(inspectEncryptedAudit(audit, keys, institution));
   expect(() => inspectEncryptedAudit("", keys, institution, attestation.checkpoint)).toThrow(/shorter/);
+
+  const directory = join(dir, "archive");
+  mkdirSync(directory);
+  const archive = { directory, keys: [{ status: "active", ed25519PublicKey: config.managedEvidenceSigner.ed25519PublicKey,
+    mlDsa65PublicKey: config.managedEvidenceSigner.mlDsa65PublicKey }] };
+  const archivedConfig = { ...config, auditEncryption: { ...config.auditEncryption, checkpointArchive: archive } };
+  const invoke = (tool, ...args) => promisify(execFile)(process.execPath,
+    [fileURLToPath(new URL(tool, import.meta.url)), ...args], { timeout: 3000 });
+  const publisherPath = file("publisher.json", { context: institution, archive });
+  const archivedConfigPath = file("guard-with-archive.json", archivedConfig);
+  const extension = await invoke("./audit-tool.ts", "attest-extension", archivedConfigPath);
+  const publication = await invoke("./checkpoint-tool.ts", "publish", publisherPath, file("extension.json", extension.stdout));
+  expect(JSON.parse(publication.stdout)).toEqual(attestation.checkpoint);
+  await expect(invoke("./audit-tool.ts", "attest-extension", archivedConfigPath)).rejects.toThrow();
+  const restoredConfig = file("guard-with-deleted-audit.json", { ...archivedConfig, auditLog: join(dir, "missing.jsonl") });
+  expect(() => start(restoredConfig)).toThrow(/shorter than its external checkpoint/);
+  rmSync(directory, { recursive: true });
+  expect(() => start(archivedConfigPath)).toThrow(/ENOENT/);
 }, 15_000);

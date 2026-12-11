@@ -25,3 +25,5 @@ jobs:
         run: docker build --file tools/presign-guard/Dockerfile --tag noshashi-protect:ci .
       - name: Verify the nonroot container offline
         run: node tools/presign-guard/docker-smoke.mjs noshashi-protect:ci
+      - name: Verify tenancy across two isolated containers
+        run: node tools/presign-guard/docker-tenant-smoke.mjs noshashi-protect:ci

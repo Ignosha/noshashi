@@ -84,7 +84,7 @@ function verifyBoth(bytes: Buffer, signatures: HybridSignatures, keys: HybridKey
 }
 
 const EVIDENCE_VERSION = "noshashi.protect.hybrid-evidence/1";
-export type EvidencePurpose = "settlement-reconciliation" | "quantum-assurance" | "audit-checkpoint";
+export type EvidencePurpose = "settlement-reconciliation" | "quantum-assurance" | "audit-checkpoint" | "audit-checkpoint-extension";
 export type HybridEvidenceProof = {
   version: typeof EVIDENCE_VERSION;
   suite: typeof SUITE;

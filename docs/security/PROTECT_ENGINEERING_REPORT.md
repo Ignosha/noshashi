@@ -7,7 +7,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | Phase | Implemented and exercised | Remaining |
 | --- | --- | --- |
 | 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
-| 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs, verifier-compatible passports and exported audit checkpoints with both algorithms. | Validating an institution's KMS/HSM, key custody ceremonies, immutable checkpoint publishing, and trusted historical timestamps. |
+| 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs and verifier-compatible passports. An independent POSIX publisher authenticates checkpoint predecessors, serializes concurrent writes and supports a pinned minimum. | Institution KMS/HSM validation, key custody ceremonies, independently administered retention storage, and trusted historical timestamps. |
 | 3 · Protect | Preserved Fireblocks callback and direct checks, added hash binding to corroborated settlement, retained advisory diagnosis and Rapid Response, and made audit write errors fail closed. | Authenticated payout/beneficiary binding, duplicate-event persistence, incident lifecycle, and recovery coordination. Finalized blockchain payments cannot be promised reversal. |
 | 4 · Continuous protection | Single-tenant worker with persistent hash watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
@@ -25,7 +25,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 - Keep the assurance bearer separate from the transaction-check bearer. A leaked assurance bearer cannot use the transaction-check routes. Deploy one institution per process and isolate config, key material, log volumes and network identity. Scoped deployments add institution-bound credential digests and audit context. Tenancy still relies on separate configured service boundaries.
 - The inventory is offline. It parses public certificate bytes and separates those properties from customer claims. It does not validate certificate ownership, trust paths, actual deployment, or actual negotiated settings.
 - Hybrid TLS is key establishment. Certificate authentication retains its configured algorithm, and XRPL and Stellar account algorithms remain unchanged. Hybrid evidence requires two signatures over versioned data with independently obtained verification keys.
-- Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. An audit startup validates its local chain and, when configured, the latest independent checkpoint. Uncheckpointed tail loss and a rolled-back external checkpoint are not detectable by the local chain alone. Use independent checkpoint permissions and monotonically retained history.
+- Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. Audit startup validates the local chain against the latest authenticated archive head when configured. Keep later checkpoints and the minimum pin under independent custody to detect rollback beyond the retained boundary.
 - Protect has a bounded JSON body but it does not provide upstream admission control or cross-instance quotas. Deploy ingress limits, network restrictions and operational logging paces. Persistent callback-replay controls and tenant audit locks still need a validated deployment design.
 - Monitor state is bound to one institution, network, evidence key and optional receiver URL. The worker encrypts payment and event payloads and exposes administration through local service-user commands. Use a private local volume and explicit egress restrictions. Preserving the receiver's deduplication state is required for retry safety.
 
@@ -92,6 +92,24 @@ and key boundaries, signer acceptance checks, and checkpoint custody. A producti
 pilot still needs an authorized customer signer and HTTPS receiver, deployed
 tenant-isolation review, a compatible managed key provider and independently
 retained checkpoint history.
+
+### Checkpoint archive and isolation validation
+
+The strict Protect typecheck and all 27 dedicated Protect tests passed locally on
+Linux x64 with Node 24.22.3. New checks covered concurrent first publication,
+idempotent retries, stale forks, foreign context, signature mutation, retired
+and revoked keys, missing generations, and rollback below an independently
+pinned checkpoint. The existing synthetic broker drill also published a signed
+extension and verified refusal on Guard startup after complete log loss or an
+unavailable archive. The repository suite passed 2,211 tests with four opt-in
+external cases skipped. npm audit reported zero JavaScript dependency findings.
+
+GitHub's offline container workflow includes a read-only archive mount and a
+two-container scoped isolation smoke test. A local archive enforces append-only
+publication through the publisher and authenticated recovery through the reader.
+Institution-enforced retention, actual customer identity and key custody, an
+independent assessment, and a customer deployment exercise remain release gates.
+[Checkpoint archive runbook](../../tools/presign-guard/CHECKPOINT_ARCHIVE.md)
 
 ### Reproducible benchmark
 
