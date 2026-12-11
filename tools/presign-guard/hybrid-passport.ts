@@ -44,3 +44,19 @@ export function verifyHybridPassport(passport:HybridPassport, trustedKeys:Hybrid
       verify(null,bytes,trustedKeys.mlDsa65,decode(signatures.mlDsa65,3309));
   } catch {return false;}
 }
+
+/** Trust policy supplied out of band by the institution. Revocation is conservative:
+ * a revoked key invalidates all evidence under that key, regardless of receipt time.
+ * A trusted external timestamp and historical policy are needed for archival exceptions.
+ */
+export type TrustedHybridPair = { keys: HybridKeys; status: "active" | "retired" | "revoked" };
+export function verifyTrustedHybridPassport(passport: HybridPassport, pairs: readonly TrustedHybridPair[], revokedKeyIds: ReadonlySet<string>): boolean {
+  try {
+    if (revokedKeyIds.has(passport.keyIds.ed25519) || revokedKeyIds.has(passport.keyIds.mlDsa65)) return false;
+    const matches = pairs.filter(pair => checkKeys(pair.keys,"public") &&
+      fingerprint(pair.keys.ed25519) === passport.keyIds.ed25519 &&
+      fingerprint(pair.keys.mlDsa65) === passport.keyIds.mlDsa65);
+    if (matches.length !== 1 || !["active","retired"].includes(matches[0].status)) return false;
+    return verifyHybridPassport(passport,matches[0].keys);
+  } catch { return false; }
+}
