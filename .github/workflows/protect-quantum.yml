@@ -21,3 +21,7 @@ jobs:
         with:
           name: protect-node-production-sbom
           path: protect-sbom.cdx.json
+      - name: Build the Protect container
+        run: docker build --file tools/presign-guard/Dockerfile --tag noshashi-protect:ci .
+      - name: Verify the nonroot container offline
+        run: node tools/presign-guard/docker-smoke.mjs noshashi-protect:ci
