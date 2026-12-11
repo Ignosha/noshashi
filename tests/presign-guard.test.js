@@ -414,6 +414,30 @@ describe("POST /v1/check, for signing systems other than Fireblocks", () => {
     expect(r.body.remediation).toEqual(expect.arrayContaining([expect.objectContaining({ action: "RETRY_READ", reason: "ledger_unread" })]));
   });
 
+  it("returns a verifiable signed assessment passport when configured", async () => {
+    const { verifyPassport } = await import("../tools/presign-guard/passport.ts");
+    const keys = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: TOKEN }, { passportKeys: keys }), "/v1/protect/diagnose", { tx_json: payment(1) }, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ action: "ADVISORY", authorizationGranted: false, passportStatus: "signed", passport: { authorizationGranted: false, assessedAction: "APPROVE" } });
+    expect(verifyPassport(r.body.passport, keys.publicKey)).toBe(true);
+    expect(r.body.passport.receiptHash).toBe(r.body.receiptHash);
+  });
+
+  it("explicitly reports when evidence signing is not configured", async () => {
+    const r = await post(deps({ token: null }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.body).toMatchObject({ passport: null, passportStatus: "not_configured", authorizationGranted: false });
+  });
+
+  it("fails closed when the passport key pair is inconsistent", async () => {
+    const keys = generateKeyPairSync("ed25519");
+    const other = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: null }, { passportKeys: { privateKey: keys.privateKey, publicKey: other.publicKey } }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "RETRY", authorizationGranted: false });
+    expect(r.body.passport).toBeUndefined();
+  });
+
   it("never listens beyond loopback without a token", () => {
     expect(checkSettings({ listen: { host: "0.0.0.0", port: 1 } })).toBeNull();
     expect(checkSettings({ listen: { host: "127.0.0.1", port: 1 }, check: { enabled: true } })).toEqual({ token: null });
