@@ -1,0 +1,17 @@
+name: Protect quantum evidence
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hybrid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --input-type=module -e "import {generateKeyPairSync} from 'node:crypto'; generateKeyPairSync('ml-dsa-65')"
+      - run: npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs
