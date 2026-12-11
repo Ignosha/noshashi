@@ -14,4 +14,10 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: node --input-type=module -e "import {generateKeyPairSync} from 'node:crypto'; generateKeyPairSync('ml-dsa-65')"
+      - run: npx tsc --project tools/presign-guard/tsconfig.json
       - run: npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs
+      - run: npm sbom --omit=dev --sbom-format=cyclonedx > protect-sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protect-node-production-sbom
+          path: protect-sbom.cdx.json

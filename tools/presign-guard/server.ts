@@ -11,6 +11,7 @@
  *   POST /v1/check                       the same checks for any signing system (JSON; off unless enabled)
  *   POST /v1/protect/diagnose            advisory remediation; same opt-in and authentication as /v1/check
  *   GET  /healthz                        200 when the policy and keys loaded
+ *   GET  /readyz                         503 after an audit write fails
  *
  * Every decision is appended to the audit log as one JSON line whose hash
  * chains to the line before, so a deleted or edited line shows.
@@ -23,10 +24,14 @@ import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
+import { assessCryptoInventory } from "./quantum-assurance.ts";
 import { classifyResponse } from "./rapid-response.ts";
-import { encryptEvidence, decryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
+import { encryptEvidence } from "./evidence-encryption.ts";
+import { AUDIT_GENESIS, auditRecords, inspectEncryptedAudit, loadAuditKeys, verifyAuditEntry,
+  type AuditCheckpoint, type AuditEncryptionConfig } from "./audit-chain.ts";
 import { issuePassport, type Passport } from "./passport.ts";
-import { issueHybridPassport, type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
+import { issueHybridPassport, localHybridEvidenceSigner, signHybridEvidence, type HybridEvidenceSigner,
+  type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -42,16 +47,18 @@ export type Config = {
   policy: string;
   auditLog: string;
   /** Optional encrypted audit file. Use a distinct path from legacy plaintext logs. */
-  auditEncryption?: { keyEnv: string; keyId: string; context: string; historicalKeys?: { keyId: string; keyEnv: string }[] };
+  auditEncryption?: AuditEncryptionConfig;
   /** Optional dedicated Ed25519 evidence-signing key PEM; never a transaction key. */
   passportPrivateKey?: string;
   /** Explicit hybrid mode requires both dedicated evidence keys; no fallback. */
   passportMode?: "classical" | "hybrid-required";
   passportMlDsaPrivateKey?: string;
+  /** Offline inventory assessment. Requires token authentication and hybrid evidence signing. */
+  quantumAssurance?: { tokenEnv: string; requestsPerMinute?: number };
   servers?: string[];
   noshashiApi?: string;
   /** POST /v1/check for signing systems other than Fireblocks. tokenEnv names the environment variable holding its bearer token (never the token itself, so it stays out of config files). */
-  check?: { enabled: boolean; tokenEnv?: string };
+  check?: { enabled: boolean; tokenEnv?: string; requestsPerMinute?: number };
 };
 
 /** Decisions must be back well inside the Co-signer's 30 seconds. */
@@ -66,13 +73,16 @@ export type Deps = {
   handlerKey: KeyObject | null;
   gather: (tx: Json) => Promise<Facts>;
   log: (line: Json) => void;
+  auditHealthy?: () => boolean;
   now: () => Date;
   /** POST /v1/check, when enabled. A token is required unless the guard listens on loopback only. */
-  check?: { token: string | null } | null;
+  check?: { token: string | null; requestsPerMinute?: number } | null;
   passportKeys?: { privateKey: KeyObject; publicKey: KeyObject };
   hybridPassportKeys?: { privateKeys: HybridKeys; publicKeys: HybridKeys };
+  hybridEvidenceSigner?: HybridEvidenceSigner;
   hybridRequired?: boolean;
-  reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<unknown>;
+  quantumAssurance?: { token: string; requestsPerMinute: number };
+  reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<Json>;
 };
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -83,7 +93,28 @@ export function checkSettings(config: Pick<Config, "listen" | "check">): Deps["c
   const token = config.check.tokenEnv ? process.env[config.check.tokenEnv] ?? "" : "";
   if (config.check.tokenEnv && token.length < 32) throw new Error(`check.tokenEnv names ${config.check.tokenEnv}, which must hold a token of at least 32 characters.`);
   if (!token && !LOOPBACK.has(config.listen.host)) throw new Error("/v1/check listens beyond loopback: set check.tokenEnv to an environment variable holding a bearer token.");
-  return { token: token || null };
+  const requestsPerMinute = config.check.requestsPerMinute;
+  validateLimit(requestsPerMinute);
+  return { token: token || null, ...(requestsPerMinute === undefined ? {} : { requestsPerMinute }) };
+}
+
+function validateLimit(limit: number | undefined) {
+  if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > 100_000)) throw new Error("Invalid requestsPerMinute");
+}
+
+function minuteLimiter(limit: number | undefined) {
+  let resetsAt = 0, used = 0;
+  return () => {
+    if (limit === undefined) return 0;
+    const now = performance.now();
+    if (now >= resetsAt) {
+      resetsAt = now + 60_000;
+      used = 0;
+    }
+    if (used >= limit) return Math.max(1, Math.ceil((resetsAt - now) / 1000));
+    used++;
+    return 0;
+  };
 }
 
 /** One tx_sign_request (the verified JWT payload) to a decision. */
@@ -149,71 +180,57 @@ const sameSecret = (a: string, b: string) => {
 
 /** The audit log: one JSON line per decision, each hashing the one before. */
 export function auditLog(path: string): (line: Json) => void {
-  let prev = "0".repeat(64);
-  if (existsSync(path)) {
-    const lines = readFileSync(path, "utf8").trim().split("\n").filter(Boolean);
-    if (lines.length) prev = String(JSON.parse(lines[lines.length - 1]).entryHash);
-  }
+  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+  let prev = AUDIT_GENESIS;
+  for (const line of auditRecords(text)) prev = verifyAuditEntry(JSON.parse(line), prev);
+  let separator = text && !text.endsWith("\n") ? "\n" : "";
   return (line) => {
     const entry = { ...line, prevHash: prev };
     const entryHash = sha256(canonical(entry));
-    appendFileSync(path, JSON.stringify({ ...entry, entryHash }) + "\n", { mode: 0o600 });
+    appendFileSync(path, separator + JSON.stringify({ ...entry, entryHash }) + "\n", { mode: 0o600, flush: true });
+    separator = "";
     prev = entryHash;
   };
 }
 
 /** Recompute the chain; returns the first broken line number, or null when intact. */
 export function verifyAuditLog(text: string): number | null {
-  let prev = "0".repeat(64);
-  const lines = text.trim().split("\n").filter(Boolean);
-  for (let i = 0; i < lines.length; i++) {
-    const { entryHash, ...entry } = JSON.parse(lines[i]) as Json;
-    if (entry.prevHash !== prev || sha256(canonical(entry)) !== entryHash) return i + 1;
-    prev = entryHash;
+  let prev = AUDIT_GENESIS;
+  for (const [index, line] of auditRecords(text).entries()) {
+    try { prev = verifyAuditEntry(JSON.parse(line), prev); }
+    catch { return index + 1; }
   }
   return null;
 }
 
 /** Single-writer encrypted audit log. Context must uniquely identify this log. */
-export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string, historicalKeys: ReadonlyMap<string, Buffer> = new Map()): (line: Json) => void {
+export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string, historicalKeys: ReadonlyMap<string, Buffer> = new Map(), checkpoint?: AuditCheckpoint): (line: Json) => void {
   const keys = new Map(historicalKeys);
   if (keys.has(keyId)) throw new Error("Duplicate active audit key ID");
   keys.set(keyId, key);
   for (const [id, material] of keys) {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(id) || material.length !== 32) throw new Error("Invalid audit key");
   }
-  let prev = "0".repeat(64);
-  if (existsSync(path)) {
-    for (const raw of readFileSync(path, "utf8").split("\n").filter(Boolean)) {
-      const envelope = JSON.parse(raw) as EvidenceEnvelope;
-      const historical = keys.get(envelope.keyId);
-      if (!historical) throw new Error("Unknown audit key ID");
-      const entry = decryptEvidence(envelope, historical, envelope.keyId, context) as Json;
-      const { entryHash, ...body } = entry;
-      if (body.prevHash !== prev || sha256(canonical(body)) !== entryHash) throw new Error("Encrypted audit chain invalid");
-      prev = entryHash;
-    }
-  }
+  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+  let prev = inspectEncryptedAudit(text, keys, context, checkpoint).headHash;
+  let separator = text && !text.endsWith("\n") ? "\n" : "";
   return line => {
     const body = {...line, prevHash: prev};
     const entryHash = sha256(canonical(body));
     const envelope = encryptEvidence({...body, entryHash}, key, keyId, context);
-    appendFileSync(path, JSON.stringify(envelope) + "\n", {mode:0o600});
+    appendFileSync(path, separator + JSON.stringify(envelope) + "\n", { mode: 0o600, flush: true });
+    separator = "";
     prev = entryHash;
   };
 }
 function configuredAudit(config: Config) {
   if (!config.auditEncryption) return auditLog(config.auditLog);
-  const {keyEnv, keyId, context} = config.auditEncryption;
-  const raw = process.env[keyEnv] ?? "";
-  if (!/^[0-9a-fA-F]{64}$/.test(raw) || !/^[A-Za-z0-9._-]{1,80}$/.test(keyId) || !context || context.length > 256) throw new Error("Invalid encrypted audit configuration");
-  const history = new Map<string, Buffer>();
-  for (const previous of config.auditEncryption.historicalKeys ?? []) {
-    const material = process.env[previous.keyEnv] ?? "";
-    if (!/^[0-9a-fA-F]{64}$/.test(material) || previous.keyId === keyId || history.has(previous.keyId)) throw new Error("Invalid historical audit key configuration");
-    history.set(previous.keyId, Buffer.from(material, "hex"));
-  }
-  return encryptedAuditLog(config.auditLog, Buffer.from(raw,"hex"), keyId, context, history);
+  const { keyId, context, checkpointPath } = config.auditEncryption;
+  const history = loadAuditKeys(config.auditEncryption);
+  const key = history.get(keyId)!;
+  history.delete(keyId);
+  const checkpoint = checkpointPath === undefined ? undefined : JSON.parse(readFileSync(checkpointPath, "utf8"));
+  return encryptedAuditLog(config.auditLog, key, keyId, context, history, checkpoint);
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -233,28 +250,52 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 export function handler(deps: Deps) {
-  return async (req: IncomingMessage, res: ServerResponse) => {
+  const limitCheck = minuteLimiter(deps.check?.requestsPerMinute);
+  const limitAssurance = minuteLimiter(deps.quantumAssurance?.requestsPerMinute);
+  const dispatch = async (req: IncomingMessage, res: ServerResponse) => {
     const send = (status: number, body: string, type = "application/jwt") => {
       res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
       res.end(body);
     };
     if (req.method === "GET" && req.url === "/healthz") return send(200, "ok", "text/plain");
+    if (req.method === "GET" && req.url === "/readyz") {
+      return deps.auditHealthy?.() === false ? send(503, "unavailable", "text/plain") : send(200, "ready", "text/plain");
+    }
     const path = (req.url ?? "").split("?")[0];
 
-    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile") {
+    const quantum = path === "/v1/protect/quantum/assess";
+    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum) {
       if (!deps.check) return send(404, "not found", "text/plain");
+      if (quantum && !deps.quantumAssurance) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
       const auth = String(req.headers.authorization ?? "");
-      if (deps.check.token && !sameSecret(auth, `Bearer ${deps.check.token}`)) {
+      const token = quantum ? deps.quantumAssurance?.token : deps.check.token;
+      if (token && !sameSecret(auth, `Bearer ${token}`)) {
         deps.log({ kind: "check_unauthenticated", at: deps.now().toISOString() });
         return send(401, JSON.stringify({ error: "unauthorized" }), "application/json");
+      }
+      const wait = quantum ? limitAssurance() : limitCheck();
+      if (wait) {
+        res.setHeader("retry-after", String(wait));
+        return send(429, JSON.stringify({ error: "Request limit reached" }), "application/json");
       }
       let body: Json;
       try {
         body = JSON.parse(await readBody(req));
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("not an object");
       } catch {
-        return send(400, JSON.stringify({ error: "Send a JSON object: { \"tx_json\": {...} } or { \"tx_blob\": \"…\" }." }), "application/json");
+        return send(400, JSON.stringify({ error: quantum ? "Send a JSON inventory object." : "Send a JSON object: { \"tx_json\": {...} } or { \"tx_blob\": \"…\" }." }), "application/json");
+      }
+      if (quantum) {
+        const signer = deps.hybridEvidenceSigner;
+        if (!signer) return send(503, JSON.stringify({ error: "Quantum assurance evidence unavailable" }), "application/json");
+        let report: ReturnType<typeof assessCryptoInventory>;
+        try { report = assessCryptoInventory(body, deps.now()); }
+        catch { return send(400, JSON.stringify({ error: "Invalid cryptographic inventory" }), "application/json"); }
+        const hybridEvidence = await signHybridEvidence("quantum-assurance", report, signer);
+        deps.log({ kind: "quantum_assurance", receiptHash: report.receiptHash, assetCount: report.assets.length,
+          evidenceKeyIds: hybridEvidence.keyIds, at: report.evaluatedAt });
+        return send(200, JSON.stringify({ ...report, hybridEvidence }), "application/json");
       }
       if (path === "/v1/protect/reconcile") {
         if (!deps.reconcile) return send(404, "not found", "text/plain");
@@ -262,7 +303,16 @@ export function handler(deps: Deps) {
         try { input = parseReconciliation(body); } catch { return send(400, JSON.stringify({ error: "Invalid reconciliation expectation or transaction hash" }), "application/json"); }
         try {
           const report = await deps.reconcile(input);
-          return send(200, JSON.stringify(report), "application/json");
+          const requiresProof = deps.hybridRequired || !!deps.hybridPassportKeys || !!deps.hybridEvidenceSigner;
+          const signer = deps.hybridEvidenceSigner;
+          if (requiresProof && !signer) throw new Error("Hybrid settlement signer unavailable");
+          if (signer && (report.authorizationGranted !== false || report.schema !== "noshashi.protect.reconcile/1")) {
+            throw new Error("Invalid settlement evidence");
+          }
+          const proof = signer ? await signHybridEvidence("settlement-reconciliation", report, signer) : undefined;
+          deps.log({ kind: "settlement_reconciliation", transactionHash: input.hash, status: report.status ?? null,
+            receiptHash: report.receiptHash ?? null, evidenceKeyIds: proof?.keyIds ?? null, at: deps.now().toISOString() });
+          return send(200, JSON.stringify(proof ? { ...report, hybridEvidence: proof } : report), "application/json");
         } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false, error: "Settlement evidence unavailable" }), "application/json"); }
       }
       let decision: Decision;
@@ -330,18 +380,39 @@ export function handler(deps: Deps) {
     if (decision.rejectionReason) body.rejectionReason = `${decision.rejectionReason} [receipt ${decision.receiptHash.slice(0, 16)}]`;
     return send(200, signJwt(body, handlerKey));
   };
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      await dispatch(req, res);
+    } catch {
+      // A failed evidence write or an internal error must not issue an approval.
+      if (res.headersSent) return res.destroy();
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ authorizationGranted: false, error: "Protection evidence unavailable" }));
+    }
+  };
 }
 
 export function start(configPath: string) {
   const config = JSON.parse(readFileSync(configPath, "utf8")) as Config;
   const policyText = readFileSync(config.policy, "utf8");
+  const writeAudit = configuredAudit(config);
+  let auditHealthy = true;
   const deps: Deps = {
     policy: loadPolicy(JSON.parse(policyText)),
     policyHash: sha256(policyText),
     cosignerKey: config.cosignerPublicKey ? publicKey(readFileSync(config.cosignerPublicKey)) : null,
     handlerKey: config.handlerPrivateKey ? privateKey(readFileSync(config.handlerPrivateKey)) : null,
     gather: (tx) => gather(tx, { servers: config.servers, noshashiApi: config.noshashiApi, deadlineMs: DEADLINE_MS }),
-    log: configuredAudit(config),
+    log: line => {
+      if (!auditHealthy) throw new Error("Audit writer unavailable");
+      try { writeAudit(line); }
+      catch {
+        auditHealthy = false;
+        console.error("Audit write failed. Verify the audit chain before restarting the guard.");
+        throw new Error("Audit writer unavailable");
+      }
+    },
+    auditHealthy: () => auditHealthy,
     now: () => new Date(),
     check: checkSettings(config),
     reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
@@ -357,11 +428,21 @@ export function start(configPath: string) {
     if (ed25519.asymmetricKeyType !== "ed25519" || String(mlDsa65.asymmetricKeyType) !== "ml-dsa-65") throw new Error("Incorrect hybrid evidence key algorithms.");
     deps.hybridRequired = true;
     deps.hybridPassportKeys = { privateKeys: { ed25519, mlDsa65 }, publicKeys: { ed25519: createPublicKey(ed25519), mlDsa65: createPublicKey(mlDsa65) } };
+    deps.hybridEvidenceSigner = localHybridEvidenceSigner(deps.hybridPassportKeys.privateKeys, deps.hybridPassportKeys.publicKeys);
   } else if (config.passportPrivateKey) {
     if (!deps.check) throw new Error("Passport signing requires check.enabled.");
     const key = createPrivateKey(readFileSync(config.passportPrivateKey));
     if (key.asymmetricKeyType !== "ed25519") throw new Error("Passport signing requires a dedicated Ed25519 key.");
     deps.passportKeys = { privateKey: key, publicKey: createPublicKey(key) };
+  }
+  if (config.quantumAssurance !== undefined) {
+    const { tokenEnv, requestsPerMinute = 60 } = config.quantumAssurance;
+    const token = typeof tokenEnv === "string" ? process.env[tokenEnv] ?? "" : "";
+    validateLimit(requestsPerMinute);
+    if (token.length < 32 || /\s/.test(token) || token === deps.check?.token || !deps.hybridEvidenceSigner) {
+      throw new Error("Quantum Assurance requires a separate bearer token and hybrid-required passport mode.");
+    }
+    deps.quantumAssurance = { token, requestsPerMinute };
   }
   const h = handler(deps);
   if (config.tls?.mode !== undefined && !["standard","hybrid-required"].includes(config.tls.mode)) throw new Error("Unsupported TLS mode");

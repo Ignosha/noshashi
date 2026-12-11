@@ -17,7 +17,7 @@ export type Passport = {
 export function issuePassport(decision: Decision, privateKey: KeyObject, publicKey: KeyObject): Passport {
   if (privateKey.type !== "private" || publicKey.type !== "public" || privateKey.asymmetricKeyType !== "ed25519" || publicKey.asymmetricKeyType !== "ed25519") throw new Error("Ed25519 key pair required");
   if (sha256(canonical(decision.receipt)) !== decision.receiptHash || decision.receipt.enforced !== decision.enforced) throw new Error("Inconsistent receipt");
-  const payload = {version: VERSION, keyId: fingerprint(publicKey), receipt: decision.receipt, receiptHash: decision.receiptHash, assessedAction: decision.enforced, authorizationGranted: false as const};
+  const payload: Omit<Passport, "signature"> = {version: VERSION, keyId: fingerprint(publicKey), receipt: decision.receipt, receiptHash: decision.receiptHash, assessedAction: decision.enforced, authorizationGranted: false};
   const signature = sign(null, Buffer.from(canonical(payload)), privateKey).toString("base64url");
   const passport = {...payload, signature};
   if (!verifyPassport(passport, publicKey)) throw new Error("Passport key mismatch");

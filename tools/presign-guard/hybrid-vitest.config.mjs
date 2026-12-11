@@ -1,2 +1,11 @@
 import { defineConfig } from "vitest/config";
-export default defineConfig({test:{environment:"node",include:["tools/presign-guard/hybrid-passport.test.mjs"]}});
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: [
+      "tools/presign-guard/hybrid-passport.test.mjs",
+      "tools/presign-guard/hybrid-tls.test.mjs",
+      "tools/presign-guard/hybrid-evidence-api.test.mjs",
+    ],
+  },
+});

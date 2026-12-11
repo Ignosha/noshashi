@@ -21,7 +21,8 @@ describe("encrypted evidence",()=>{
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { encryptedAuditLog } from "../tools/presign-guard/server.ts";
+import { auditLog, encryptedAuditLog, verifyAuditLog } from "../tools/presign-guard/server.ts";
+import { inspectEncryptedAudit, migratePlaintextAudit } from "../tools/presign-guard/audit-chain.ts";
 describe("encrypted audit persistence",()=>{
   it("reopens an encrypted chain and detects deleted middle records and wrong keys",()=>{
     const dir=mkdtempSync(join(tmpdir(),"protect-encrypted-"));
@@ -54,4 +55,46 @@ it("rotates active encryption keys while preserving historical evidence",()=>{
     expect(()=>encryptedAuditLog(path,next,"next","audit")).toThrow();
     expect(()=>encryptedAuditLog(path,next,"next","audit",new Map([["next",old]]))).toThrow();
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+it("checks the external checkpoint on restart, including truncated and absent files", () => {
+  const dir = mkdtempSync(join(tmpdir(), "protect-checkpoint-"));
+  try {
+    const path = join(dir, "audit.jsonl"), key = randomBytes(32), context = "institution/log-1";
+    const keys = new Map([["active", key]]);
+    const log = encryptedAuditLog(path, key, "active", context);
+    log({ status: "FIRST" });
+    const first = readFileSync(path, "utf8");
+    log({ status: "SECOND" });
+    const checkpoint = inspectEncryptedAudit(readFileSync(path, "utf8"), keys, context);
+    expect(checkpoint.count).toBe(2);
+    log({ status: "THIRD" });
+    expect(inspectEncryptedAudit(readFileSync(path, "utf8"), keys, context, checkpoint).count).toBe(3);
+    expect(() => encryptedAuditLog(path, key, "active", context, new Map(), { ...checkpoint, headHash: "f".repeat(64) })).toThrow();
+    writeFileSync(path, first);
+    expect(() => encryptedAuditLog(path, key, "active", context, new Map(), checkpoint)).toThrow();
+    rmSync(path);
+    expect(() => encryptedAuditLog(path, key, "active", context, new Map(), checkpoint)).toThrow();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it("migrates intact plaintext records without trusting a corrupted source chain", () => {
+  const dir = mkdtempSync(join(tmpdir(), "protect-migration-"));
+  try {
+    const path = join(dir, "plaintext.jsonl");
+    const log = auditLog(path);
+    log({ status: "BEFORE" });
+    log({ status: "AFTER" });
+    const text = readFileSync(path, "utf8"), key = randomBytes(32);
+    const migrated = migratePlaintextAudit(text, key, "active", "benchmark-audit");
+    expect(migrated.text).not.toContain("BEFORE");
+    expect(migrated.checkpoint).toMatchObject({ count: 2, headHash: JSON.parse(text.trim().split("\n")[1]).entryHash });
+    expect(inspectEncryptedAudit(migrated.text, new Map([["active", key]]), "benchmark-audit", migrated.checkpoint))
+      .toEqual(migrated.checkpoint);
+    const tampered = text.replace("BEFORE", "EDITED");
+    expect(verifyAuditLog(tampered)).toBe(1);
+    expect(() => migratePlaintextAudit(tampered, key, "active", "benchmark-audit")).toThrow();
+    writeFileSync(path, tampered);
+    expect(() => auditLog(path)).toThrow();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
