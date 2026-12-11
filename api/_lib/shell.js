@@ -112,6 +112,7 @@ export const FOOTER_GROUPS = [
   { title: "Resources", links: [
     { href: "/resources/", label: "All resources" },
     { href: "/research/", label: "Research findings" },
+    { href: "/press/", label: "Press & Media" },
     { href: "/misread/", label: "The ledger can be misread" },
     { href: "/learn/", label: "Learn NOSHASHI (course)" },
     { href: "/guide/", label: "Plain-language guide" },
