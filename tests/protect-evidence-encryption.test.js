@@ -17,3 +17,26 @@ describe("encrypted evidence",()=>{
     expect(()=>decryptEvidence({...a,tag:(a.tag[0]==="A"?"B":"A")+a.tag.slice(1)},key,"k1","audit")).toThrow();
   });
 });
+
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { encryptedAuditLog } from "../tools/presign-guard/server.ts";
+describe("encrypted audit persistence",()=>{
+  it("reopens an encrypted chain and detects deleted middle records and wrong keys",()=>{
+    const dir=mkdtempSync(join(tmpdir(),"protect-encrypted-"));
+    try {
+      const path=join(dir,"audit.jsonl"), key=randomBytes(32);
+      const log=encryptedAuditLog(path,key,"k1","institution-audit");
+      log({invoice:"private-reference"});log({status:"MATCHED"});
+      encryptedAuditLog(path,key,"k1","institution-audit")({status:"REVIEW"});
+      const raw=readFileSync(path,"utf8");
+      expect(raw).not.toContain("private-reference");
+      expect(raw.trim().split("\n")).toHaveLength(3);
+      expect(()=>encryptedAuditLog(path,randomBytes(32),"k1","institution-audit")).toThrow();
+      const lines=raw.trim().split("\n");
+      writeFileSync(path,[lines[0],lines[2]].join("\n")+"\n");
+      expect(()=>encryptedAuditLog(path,key,"k1","institution-audit")).toThrow();
+    } finally {rmSync(dir,{recursive:true,force:true});}
+  });
+});
