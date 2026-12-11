@@ -375,6 +375,9 @@ state. Keep the external checkpoint read-only to the writer. Use explicit
 network egress policy and a single instance per audit file. Qualify image
 digests, OS packages, backup and restore, secret delivery, health probes and
 the institution's ingress before a pilot. Run the following for local evidence.
+A registry behind an organization proxy can use the Docker build secret
+`--secret id=registry_ca,src=/path/to/approved-ca.pem`. Registry cert
+verification stays enabled, and the CA mount is limited to the build step.
 
 ```sh
 npx tsc --project tools/presign-guard/tsconfig.json

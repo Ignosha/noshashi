@@ -38,6 +38,22 @@ direct egress. In a network that requires an HTTPS proxy, run Node 24 with
 verification enabled. The Tiny Core URL served bytes matching
 `778fc3788d9df3de72970827968b2b195aca827401db6f6f9cbdb737d4300bda`.
 
+| Check | Local result |
+| --- | --- |
+| `npm test` | 2,211 passed and 4 skipped across the full repository suite |
+| `npx tsc --noEmit` and `npx tsc --project tools/presign-guard/tsconfig.json` | Both passed |
+| `npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs` | 10 passed on Node 24.22.3, including Node TLS and OpenSSL CLI 3.5.7 |
+| `npm run build`, `npm run site:build`, and `npm run noshrepair:build` | All passed, with the site using the trusted HTTPS proxy |
+| `npm run check:academy-web` | Passed from a clean checkout on CI's Node 20.20.2. Output produced during a full site build had caused an initial dirty-checkout mismatch. |
+| Chromium browser checks | Products navigation, keyboard controls, OpenAPI, and both product pages at 320, 390, 768 and 1,440 pixels passed |
+| `npm sbom --omit=dev --sbom-format=cyclonedx` | CycloneDX 1.5 generated with 101 components |
+| Single-tenant Docker | Image built using the trusted registry proxy CA. Final smoke test was blocked when the local VFS storage driver ran out of space while creating the container. Repeat on a runner with capacity. |
+
+The local suite used synthetic data and loopback endpoints. It does not replace
+an institution's sandbox replay, a physical macOS run, or a managed-KMS test.
+On CI images with an OpenSSL CLI older than 3.5, the standalone CLI case is
+skipped and the Node-linked OpenSSL handshake cases still run.
+
 ### Reproducible benchmark
 
 Run `node tools/presign-guard/benchmark.mjs`. This was a synthetic Linux x64,
