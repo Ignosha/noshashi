@@ -183,3 +183,61 @@ record.
   resolve entities or names.
 
 These are ledger facts read at signing time, not legal or compliance advice.
+
+## NOSHASHI Protect diagnosis and signed assessment evidence (development branch)
+
+`POST /v1/protect/diagnose` accepts the same unsigned transaction body as
+`/v1/check` and inherits its opt-in and authentication settings. It returns
+`action: "ADVISORY"`, an `assessedAction` reflecting enforce-mode policy,
+`authorizationGranted: false`, findings, and remediation guidance. It never
+grants permission to sign or modifies the payment.
+
+For a private evaluation deployment, configure check.enabled and a strong
+bearer token, use HTTPS, and optionally configure a **dedicated** Ed25519
+evidence key. Generate it locally (never commit the private key):
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out passport_private.pem
+openssl pkey -in passport_private.pem -pubout -out passport_public.pem
+```
+
+Add `"passportPrivateKey": "passport_private.pem"` to the local guard
+configuration. Use a protected key directory and distribute the public
+key through an authenticated, independent onboarding channel. Do not reuse
+a wallet or custody signing key. Store signed assessment evidence with
+appropriate access controls and retention limits; receipts contain
+transaction metadata.
+
+With evidence signing enabled, diagnosis returns `passportStatus: "signed"`
+and a passport object. Without it, the response explicitly reports
+`passportStatus: "not_configured"`. Signing failures return HTTP 503.
+A decision deadline may return advisory retry without a passport.
+
+To verify a saved passport JSON object using the repository module:
+
+```ts
+import { readFileSync } from "node:fs";
+import { createPublicKey } from "node:crypto";
+import { verifyPassport } from "./tools/presign-guard/passport.ts";
+
+const trustedKey = createPublicKey(readFileSync("passport_public.pem"));
+const passport = JSON.parse(readFileSync("passport.json", "utf8"));
+if (!verifyPassport(passport, trustedKey)) throw new Error("Invalid evidence");
+```
+
+Verification establishes signature and receipt integrity under the supplied
+trusted key. It does not establish settlement, accuracy of every upstream
+fact, current authorization, insurance coverage, or beneficiary identity.
+The passport is historical evidence; never treat it as a reusable approval.
+
+Infrastructure reads use bounded failover and validated-ledger freshness
+checks. Two distinct configured RPC origins must corroborate the same
+ledger hash. This is not a validator-consensus proof; configure independently
+operated endpoints on the intended network. Missing or conflicting evidence
+requires retry in enforce mode. Observe mode is non-enforcing.
+
+Release gates: verify CI, exercise actual RPC response shapes on testnet,
+measure p50/p95/p99 end-to-end latency and outage recovery, review key
+management and privacy, and complete a shadow-mode institutional evaluation.
+No production latency guarantee or insurance claim is made.
