@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe,expect,it } from "vitest";
-import { canonical,sha256 } from "../tools/presign-guard/guard.ts";
-import { issueHybridPassport,verifyHybridPassport } from "../tools/presign-guard/hybrid-passport.ts";
+import { canonical,sha256 } from "./guard.ts";
+import { issueHybridPassport,verifyHybridPassport } from "./hybrid-passport.ts";
 describe("hybrid passport on PQ-capable runtime",()=>{
   it("requires both genuine signatures and rejects downgrade, tamper and untrusted keys",()=>{
     const a=generateKeyPairSync("ed25519"), b=generateKeyPairSync("ml-dsa-65"), other=generateKeyPairSync("ml-dsa-65");
