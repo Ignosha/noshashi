@@ -54,6 +54,8 @@ export const PRODUCT_SALES_PAGES = [
   ["/history/", "weekly", "0.7"],
   ["/continuity/", "monthly", "0.6"],
   ["/presign-guard/", "monthly", "0.6"],
+  ["/protect/", "monthly", "0.6"],
+  ["/quantum-shield/", "monthly", "0.6"],
   ["/products/", "weekly", "0.9"],
   ["/rippling/", "weekly", "0.8"],
   ["/console/", "weekly", "0.9"],
@@ -628,6 +630,80 @@ async function buildPresignGuard(write) {
   }));
 }
 
+async function buildProtectPages(write) {
+  const docs = "https://github.com/Ignosha/noshashi/tree/protect/rapid-response-v1/tools/presign-guard";
+  const head = CSS + `<style>
+.protect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.protect-example pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.protect-grid{grid-template-columns:1fr}}
+</style>`;
+  const protect = `<div class="page-head">
+    <p class="eyebrow">NOSHASHI Protect · Self-hosted evaluation</p>
+    <h1>Review the payment.<br>Keep the evidence.</h1>
+    <p>Review an XRPL transaction before signing and reconcile its validated delivery against the amount and recipient you expected.</p>
+    <p class="pv-actions"><a class="btn" href="/design-partners/#apply">Request an institutional evaluation</a>
+      <a class="btn ghost" href="#api">Explore API examples</a></p>
+  </div>
+  <section class="grid protect-grid" aria-label="Protection workflow">
+    <article class="panel"><h2>Before signing</h2><p>The institution-hosted <a href="/presign-guard/">Pre-Sign Guard</a> evaluates policy, destination tags, token issuers and ledger simulation. An advisory diagnosis can attach a signed Protection Passport.</p></article>
+    <article class="panel"><h2>After settlement</h2><p>Compare the reported delivered amount, asset and destination against your expectation. Two configured RPC origins must agree on the validated ledger hash before Protect corroborates a result.</p></article>
+  </section>
+  <section class="panel protect-example" id="api"><h2>Inspect a synthetic API case</h2>
+    <p>These examples use sample data and run without calling a guard or a ledger.</p>
+    <details><summary>Diagnosis response</summary><pre><code>{
+  "action": "ADVISORY",
+  "assessedAction": "RETRY",
+  "authorizationGranted": false,
+  "passportStatus": "not_configured"
+}</code></pre></details>
+    <details><summary>Settlement with conflicting RPC evidence</summary><pre><code>{
+  "status": "UNRESOLVED",
+  "findings": ["RPC_EVIDENCE_CONFLICT"],
+  "ledger_hash": null,
+  "corroborated": false,
+  "authorizationGranted": false
+}</code></pre></details>
+    <p><a href="${docs}#noshashi-protect-and-quantum-shield">Integration and deployment guide</a> · <a href="/protect/openapi.json">OpenAPI definition</a></p>
+  </section>
+  <section class="panel"><h2>Scope of the evaluation</h2><p>XRPL is the implemented network. Your signer controls approvals and execution. Continuous monitoring, managed recovery and hosted multi-tenant enforcement require further work. Finalized blockchain payments cannot be promised a reversal.</p>
+  <p><a href="/quantum-shield/">Quantum Shield</a> · <a href="/trust/">Trust Center</a></p></section>`;
+  const quantum = `<div class="page-head">
+    <p class="eyebrow">NOSHASHI Quantum Shield · Self-hosted evaluation</p>
+    <h1>Hybrid protection for the evidence you keep.</h1>
+    <p>Verify both signatures on assessment and settlement evidence. Protect the transport with an explicit hybrid TLS policy and store audit records under authenticated encryption.</p>
+    <p class="pv-actions"><a class="btn" href="/design-partners/#apply">Request an institutional evaluation</a>
+      <a class="btn ghost" href="#assurance">Explore Quantum Assurance</a></p>
+  </div>
+  <section class="grid protect-grid" aria-label="Quantum Shield capabilities">
+    <article class="panel"><h2>Verify both signatures</h2><p>Ed25519 and ML-DSA-65 bind evidence to keys your institution trusts. Revoked keys fail verification. Retired keys can remain available for historical verification.</p></article>
+    <article class="panel"><h2>Enforce and inspect the transport</h2><p>Hybrid-required mode selects the X25519MLKEM768 group over TLS 1.3 and rejects clients offering only classical groups. Certificate authentication keeps its configured algorithm.</p></article>
+  </section>
+  <section class="panel protect-example" id="assurance"><h2>Quantum Assurance</h2>
+    <p>Submit an inventory of cryptographic assets and public certificates to your guard. The signed report separates certificate properties it parsed from the TLS settings and key use your team supplied.</p>
+    <details><summary>Inventory example</summary><pre><code>{
+  "inventoryId": "synthetic-evaluation",
+  "assets": [{
+    "assetId": "service-edge",
+    "purpose": "transport",
+    "algorithm": "rsa",
+    "dataLifetimeYears": 7,
+    "tls": { "minimumVersion": "TLSv1.3", "keyExchangeGroups": ["X25519"] }
+  }]
+}</code></pre></details>
+    <p><a href="/protect/openapi.json">OpenAPI definition</a> · <a href="${docs}#noshashi-protect-and-quantum-shield">Security architecture and key handling</a></p>
+  </section>
+  <section class="panel"><h2>What changes in your deployment</h2><p>Quantum Shield applies to the guard transport and evidence. XRPL and Stellar account-signing algorithms are unchanged. Configure independently retained audit checkpoints and review key custody before enforcement. The inventory endpoint works from supplied data and does not scan networks.</p>
+  <p><a href="/protect/">NOSHASHI Protect</a> · <a href="/trust/">Trust Center</a></p></section>`;
+  for (const [slug, title, description, body] of [
+    ["protect", "NOSHASHI Protect", "Self-hosted XRPL payment review, signed assessment evidence and settlement reconciliation.", protect],
+    ["quantum-shield", "NOSHASHI Quantum Shield", "Hybrid signatures, hybrid TLS and cryptographic inventory assessment for institution-hosted Protect.", quantum],
+  ]) {
+    await write(`${slug}/index.html`, renderPage({ title, description, path: `/${slug}/`, head, body,
+      structured: [breadcrumb(title, `/${slug}/`)] }));
+  }
+  await write("protect/openapi.json", await readFile(new URL("../tools/presign-guard/openapi.json", import.meta.url), "utf8"));
+}
+
 /* ── /rippling/ ─────────────────────────────────────────────────── */
 /*
  * The Rippling Exposure check: api/_lib/routes/rippling.js, served at
@@ -789,6 +865,8 @@ export const PRODUCTS = [
     text: "Find the currencies anyone's payment can swap between an account's own trust lines, how much can move, and the unsigned NoRipple fixes." },
   { href: "/presign-guard/", name: "Pre-Sign Guard", tag: "Self-hosted · institutions", price: "Open source",
     text: "APPROVE, REJECT or RETRY before an XRPL transaction is signed: a Fireblocks Co-signer Callback Handler, or /v1/check for any signer." },
+  { href: "/protect/", name: "NOSHASHI Protect", tag: "Self-hosted · evaluation", price: "Scoped evaluation",
+    text: "Compare payment intent with reported XRPL delivery. Export evidence, review exceptions and evaluate Quantum Shield." },
   { href: "/watch/", name: "Issuer Watch", tag: "Alerts", price: `${WATCH} a month per token`,
     text: "An email the moment a token's issuer switches on a freeze, enables clawback, changes its keys or its fee." },
   { href: "/verified/", name: "Verified Issuer", tag: "For token issuers", price: `${VERIFIED} a month`,
@@ -1129,6 +1207,7 @@ export async function buildProducts(write) {
   await buildConsole(write);
   await buildRippling(write);
   await buildPresignGuard(write);
+  await buildProtectPages(write);
   await buildContinuity(write);
   await buildRlusdCase(write);
   await buildWatch(write);

@@ -1,0 +1,425 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NOSHASHI Protect and Quantum Assurance",
+    "version": "1.0.0",
+    "description": "Institution-hosted evaluation API. Set the base URL to your guard."
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Process liveness",
+        "responses": {
+          "200": {
+            "description": "Running"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Local audit writer readiness",
+        "responses": {
+          "200": {
+            "description": "Ready"
+          },
+          "503": {
+            "description": "Audit writer unavailable"
+          }
+        }
+      }
+    },
+    "/v1/check": {
+      "post": {
+        "summary": "Review an unsigned XRPL transaction",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unsigned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Policy action, findings and an evidence receipt"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        }
+      }
+    },
+    "/v1/protect/diagnose": {
+      "post": {
+        "summary": "Review advisory remediation",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unsigned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory assessment, remediation and an optional Protection Passport"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        }
+      }
+    },
+    "/v1/protect/reconcile": {
+      "post": {
+        "summary": "Reconcile a validated XRPL payment with a caller-asserted expectation",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reconciliation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corroborated match, exception or unresolved evidence. Hybrid-required mode attaches hybridEvidence"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        }
+      }
+    },
+    "/v1/protect/quantum/assess": {
+      "post": {
+        "summary": "Assess supplied public certificates and cryptographic inventory",
+        "security": [
+          {
+            "assuranceBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inventory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed inventory assessment with separate customer assertions and parsed certificate observations"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "guardBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Guard credential. A loopback-only development configuration can allow tokenless guard requests."
+      },
+      "assuranceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Separate Quantum Assurance credential. Requires hybrid signing."
+      }
+    },
+    "schemas": {
+      "Unsigned": {
+        "type": "object",
+        "oneOf": [
+          {
+            "required": [
+              "tx_json"
+            ]
+          },
+          {
+            "required": [
+              "tx_blob"
+            ]
+          }
+        ],
+        "properties": {
+          "tx_json": {
+            "type": "object"
+          },
+          "tx_blob": {
+            "type": "string"
+          },
+          "signingHash": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Reconciliation": {
+        "type": "object",
+        "required": [
+          "transaction_hash",
+          "expectation"
+        ],
+        "properties": {
+          "transaction_hash": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "expectation": {
+            "type": "object",
+            "required": [
+              "invoice_id",
+              "destination",
+              "expected_amount",
+              "asset"
+            ],
+            "properties": {
+              "invoice_id": {
+                "type": "string"
+              },
+              "destination": {
+                "type": "string"
+              },
+              "destination_tag": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "source": {
+                "type": "string"
+              },
+              "expected_amount": {
+                "type": "string"
+              },
+              "asset": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "xrp"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "currency",
+                      "issuer"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "issued"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "issuer": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Inventory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "inventoryId",
+          "assets"
+        ],
+        "properties": {
+          "inventoryId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "assets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/InventoryAsset"
+            }
+          }
+        }
+      },
+      "InventoryAsset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "purpose"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "purpose": {
+            "enum": [
+              "signature",
+              "key-establishment",
+              "transport",
+              "other"
+            ]
+          },
+          "algorithm": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "certificatePem": {
+            "type": "string",
+            "maxLength": 24000,
+            "description": "One public certificate. Do not supply a private key."
+          },
+          "dataLifetimeYears": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "tls": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "minimumVersion": {
+                "enum": [
+                  "TLSv1",
+                  "TLSv1.1",
+                  "TLSv1.2",
+                  "TLSv1.3"
+                ]
+              },
+              "keyExchangeGroups": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

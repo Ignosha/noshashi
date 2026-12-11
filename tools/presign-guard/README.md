@@ -165,8 +165,9 @@ JSON line. A receipt records:
 - the validated ledger index;
 - the policy version and its SHA-256.
 
-Each log line's SHA-256 covers the line before it, so an edited or deleted
-line breaks the chain. `verifyAuditLog()` in `server.ts` checks the chain.
+Each log line's SHA-256 includes the preceding hash. `verifyAuditLog()` checks
+links and record content. Detecting a removed suffix or a deleted log requires
+an independently retained checkpoint.
 A REJECT's `rejectionReason` ends with the first 16 hex characters of the
 receipt hash. Fireblocks doesn't store rejection reasons, so the log is the
 record.
@@ -241,3 +242,146 @@ Release gates: verify CI, exercise actual RPC response shapes on testnet,
 measure p50/p95/p99 end-to-end latency and outage recovery, review key
 management and privacy, and complete a shadow-mode institutional evaluation.
 No production latency guarantee or insurance claim is made.
+
+## NOSHASHI Protect and Quantum Shield
+
+Use Node 24 with OpenSSL support for ML-DSA and the X25519MLKEM768 TLS group.
+Start with one institution per process and one audit writer. Obtain the
+configuration and policy paths from your deployment operator. Keep signing
+keys, checkpoints and audit data on separate mounts with distinct access.
+
+An example configuration fragment for evaluation follows. Every referenced
+path and environment variable must be provisioned by the operator.
+
+```json
+{
+  "listen": { "host": "0.0.0.0", "port": 8443 },
+  "tls": { "cert": "/etc/noshashi/tls.crt", "key": "/etc/noshashi/tls.key", "mode": "hybrid-required" },
+  "policy": "/etc/noshashi/policy.json",
+  "auditLog": "/data/protect.enc.jsonl",
+  "auditEncryption": {
+    "keyEnv": "PROTECT_AUDIT_KEY",
+    "keyId": "audit-2026-12",
+    "context": "opaque-deployment-audit-id"
+  },
+  "check": { "enabled": true, "tokenEnv": "PROTECT_GUARD_TOKEN", "requestsPerMinute": 120 },
+  "passportMode": "hybrid-required",
+  "passportPrivateKey": "/etc/noshashi/passport-ed25519.pem",
+  "passportMlDsaPrivateKey": "/etc/noshashi/passport-mldsa65.pem",
+  "quantumAssurance": { "tokenEnv": "PROTECT_ASSURANCE_TOKEN", "requestsPerMinute": 60 }
+}
+```
+
+Generate dedicated evidence keys using a compatible OpenSSL and restrict the
+files to the guard OS identity. Publish the matching SPKI public keys over
+an authenticated onboarding channel. The audit key is a separate random
+32-byte secret supplied in hex. The two bearer credentials must be distinct.
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out passport-ed25519.pem
+openssl genpkey -algorithm ML-DSA-65 -out passport-mldsa65.pem
+node tools/presign-guard/server.ts /etc/noshashi/guard.json
+```
+
+Hybrid-required TLS pins TLS 1.3 and X25519MLKEM768. Confirm the configured
+client can negotiate that group before enabling the mode. If a reverse proxy
+terminates TLS, enforce the group there and restrict the downstream listener.
+Existing Fireblocks callbacks and conventional TLS remain available independently.
+The certificate's authentication algorithm and XRPL account signatures are
+separate from the hybrid TLS key exchange.
+
+### Evidence API
+
+| Endpoint | Credential | Response |
+| --- | --- | --- |
+| `POST /v1/check` | Guard bearer | Existing Fireblocks-compatible policy action, receipt and findings |
+| `POST /v1/protect/diagnose` | Guard bearer | Advisory action, remediation and a Protection Passport when configured |
+| `POST /v1/protect/reconcile` | Guard bearer | Match, exception or unresolved outcome, two-node evidence and an optional hybrid proof |
+| `POST /v1/protect/quantum/assess` | Separate Assurance bearer | Signed assessment of submitted inventory and public certificates |
+| `GET /healthz` and `GET /readyz` | Deployment network controls | Process state and local audit writer readiness |
+
+Use the [OpenAPI definition](openapi.json) and [TypeScript client](client.ts) against the origin of your private guard. For reconciliation, send the transaction hash and the expected invoice reference, destination, optional tag and source, asset, and amount. Only the hash reaches the configured RPC nodes. A corroborated report requires both configured origins to agree on the validated ledger hash and payment observations. Operate or onboard independent nodes. The report does not certify that an internal credit was posted.
+
+The assurance route accepts opaque inventory and asset IDs, the purpose,
+asserted algorithm, optional data lifetime, declared TLS configuration and
+one public PEM certificate per asset. It parses certificate fields offline
+and never connects to supplied assets. The API rates are per single process.
+Use upstream network policy and quotas for a production evaluation.
+
+In hybrid mode, retain the entire response. Remove `hybridEvidence` and
+pass the remaining report, proof, and expected purpose to
+`verifyTrustedHybridEvidence()`. The evidence envelope binds its version,
+purpose and trusted key pair into a SHA-512 digest of canonical JSON. Each
+algorithm signs that digest as the message. It is separate from the version
+2 Passport wire format, which signs its canonical payload directly. Use
+`verifyTrustedHybridPassport()` for those passports. Use
+`compareCryptoAssessments()` for two ordered, trusted reports from the same
+inventory and policy. Revocation invalidates all signatures under that key.
+Only a separately designed trusted timestamp and archival policy could
+support an exception.
+
+An enterprise adapter can implement `HybridEvidenceSigner` using HSM or
+KMS operations for both algorithms. The verifier checks both outputs against
+the published public keys before the API releases a report. The default
+server uses local PEM keys. Qualify provider algorithms, availability,
+timeouts and key isolation before replacing that provider. There is no
+automatic fallback to a classical signature.
+
+### Audit migration, checkpoints and rotation
+
+1. Stop the single writer. Back up plaintext and policy files to a controlled
+   location. Preserve logs subject to a retention hold.
+2. Configure a **new** audit destination and a unique audit context. Supply
+   the new key via protected secret delivery. Set restrictive directory
+   permissions for the guard UID.
+3. Run the offline migration. It validates the original chain, preserves
+   entry hashes and refuses to overwrite an existing destination. Store the
+   emitted checkpoint outside the audit writer's administrative domain.
+4. Retrieve the latest verified checkpoint from your append-only control
+   store. Provide its read-only path as `auditEncryption.checkpointPath`
+   when starting the guard. Restart fails if the audit has fewer records or
+   a different head at that checkpoint. An uncheckpointed tail remains
+   outside the deletion protection window. Maintain a monotonic checkpoint
+   history and protect it against deletion and rollback.
+5. Rotate keys offline. Configure a new active `keyId` and key secret and
+   add each retained prior key under `historicalKeys`. The guard can read old
+   records only with their matching keys and context. Re-verify the chain
+   before removing any key referenced by retained records.
+
+```sh
+node tools/presign-guard/audit-tool.ts migrate guard.config.json plaintext-audit.jsonl
+node tools/presign-guard/audit-tool.ts inspect guard.config.json
+```
+
+Keep audit/checkpoint retention aligned with key retention and the agreed
+incident evidence scope. If audit writing fails, the guard withholds approvals,
+reports unready, and requires operator investigation and restart. On an
+integrity failure, preserve the failed file and the highest trusted checkpoint
+before restoring from an independently verified backup.
+
+### Single-tenant container evaluation
+
+```sh
+docker build -f tools/presign-guard/Dockerfile -t noshashi-protect:evaluation .
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  --env-file /secure/path/protect.env -p 127.0.0.1:8443:8443 \
+  --mount type=bind,src=/secure/path/config,dst=/etc/noshashi,readonly \
+  --mount type=bind,src=/secure/path/state,dst=/data noshashi-protect:evaluation
+```
+
+Provision mounts so the image's `node` user can read config and write audit
+state. Keep the external checkpoint read-only to the writer. Use explicit
+network egress policy and a single instance per audit file. Qualify image
+digests, OS packages, backup and restore, secret delivery, health probes and
+the institution's ingress before a pilot. Run the following for local evidence.
+
+```sh
+npx tsc --project tools/presign-guard/tsconfig.json
+npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs
+node tools/presign-guard/benchmark.mjs
+npm sbom --omit=dev --sbom-format=cyclonedx > protect-sbom.cdx.json
+```
+
+The [evaluation report](../../docs/security/PROTECT_ENGINEERING_REPORT.md)
+records measured scope, acceptance criteria and outstanding controls.

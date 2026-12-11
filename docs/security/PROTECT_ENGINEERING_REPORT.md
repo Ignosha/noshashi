@@ -1,0 +1,82 @@
+# NOSHASHI Protect and Quantum Shield engineering report
+
+Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield evidence and transport controls. Review tracks PR #272 and issue #271. The evaluation target is isolated shadow mode.
+
+## Implementation checklist
+
+| Phase | Implemented and exercised | Remaining |
+| --- | --- | --- |
+| 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
+| 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. Local provider and a managed signer interface are included for report evidence. | Provider-backed signing integration, key custody ceremonies, authenticated checkpoint publishing to a WORM or equivalent store, and trusted historical timestamps. |
+| 3 · Protect | Preserved Fireblocks callback and direct checks, added hash binding to corroborated settlement, retained advisory diagnosis and Rapid Response, and made audit write errors fail closed. | Authenticated payout/beneficiary binding, duplicate-event persistence, incident lifecycle, and recovery coordination. Finalized blockchain payments cannot be promised reversal. |
+| 4 · Continuous protection | The existing guard runs bounded request-time reads. | Persistent subscriptions, SSRF-resistant webhook delivery, replay protection and idempotency, retries, dead-letter queue, history, dashboards and customer notification policy. Require an authenticated tenant store and an approved outbound destination strategy. |
+| 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
+| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. | Scoped key lifecycle and roles beyond the two route credentials, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
+| 7 · Network scope | XRPL remains the implemented chain for Protect payment checks. | Stellar payment adapter, network-specific policy, fixtures and validation before any live support claim. |
+| 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
+| 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
+| 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
+| 11 · Commercial readiness | Deployment and integration instructions, key handling and audit migration, pilot gates below, and a workflow-generated production JavaScript SBOM. | Contract and support terms, data-processing approval, remediation ownership, and independent audit/certification work. |
+
+## Controls and trust boundaries
+
+- The authority for execution remains the institution's signer. Advisory and reconciliation evidence carry `authorizationGranted: false`. Check what happens when the signer receives a timeout, 503, declined read, or unavailable audit mount before enabling enforcement.
+- The two RPC origins are operator-selected. Require distinct operators and monitor endpoint ownership. Matching upstream results do not establish validator consensus or identify the recipient's beneficial owner. Protect logs settlement status and evidence digests without logging the invoice reference on that route.
+- Keep the assurance bearer separate from the transaction-check bearer. A leaked assurance bearer cannot use the transaction-check routes. Deploy one institution per process and isolate config, key material, log volumes and network identity. Multi-tenant isolation and role administration inside a process remain release blockers.
+- The inventory is offline. It parses public certificate bytes and separates those properties from customer claims. It does not validate certificate ownership, trust paths, actual deployment, or actual negotiated settings.
+- Hybrid TLS is key establishment. Certificate authentication retains its configured algorithm, and XRPL and Stellar account algorithms remain unchanged. Hybrid evidence requires two signatures over versioned data with independently obtained verification keys.
+- Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. An audit startup validates its local chain and, when configured, the latest independent checkpoint. Uncheckpointed tail loss and a rolled-back external checkpoint are not detectable by the local chain alone. Use independent checkpoint permissions and monotonically retained history.
+- Protect has a bounded JSON body but it does not provide upstream admission control or cross-instance quotas. Deploy ingress limits, network restrictions and operational logging paces. Persistent callback-replay controls and tenant audit locks still need a validated deployment design.
+
+## Test and audit evidence
+
+Initial PR #272 head `b1d87425` passed the two ordinary verify jobs, the two Continuity and SQL jobs, the quantum workflow and the Vercel preview. The narrowly scoped Intel macOS job was skipped by its branch condition. The ordinary workflow's audit step is advisory by design. A fresh local audit identified four high classifications arising from the single transitive `ws` advisory [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Updated `ws` from 8.22.0 to 8.23.2 using the existing `^8.20.0` constraint. `npm ci` checked the new lockfile integrity. A repeat `npm audit --omit=dev` reported zero findings across the current production JavaScript graph.
+
+The first local website build failed to fetch the pinned ISO using Node's
+direct egress. In a network that requires an HTTPS proxy, run Node 24 with
+`NODE_USE_ENV_PROXY=1 npm run site:build`. Keep the existing asset download
+verification enabled. The Tiny Core URL served bytes matching
+`778fc3788d9df3de72970827968b2b195aca827401db6f6f9cbdb737d4300bda`.
+
+### Reproducible benchmark
+
+Run `node tools/presign-guard/benchmark.mjs`. This was a synthetic Linux x64,
+3-vCPU Xeon Platinum 8573C workspace using Node 24.22.3 / linked OpenSSL
+3.5.9. The assessment contains one declared inventory asset. The loopback
+endpoint uses hybrid TLS, signs and verifies each report, and writes to an
+AES-GCM encrypted local audit file with a flush on append.
+
+| Operation | Samples | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Warm Quantum Assurance HTTPS assessment | 100 | 3.366 | 5.534 | 7.493 |
+| Fresh hybrid TLS handshake and health request | 40 | 3.160 | 5.669 | 6.393 |
+| Hybrid evidence sign including self-verification | 150 | 1.438 | 3.545 | 5.750 |
+| Hybrid evidence verification | 150 | 0.386 | 0.813 | 1.177 |
+| Evidence encryption | 150 | 0.014 | 0.075 | 0.189 |
+| Evidence decryption | 150 | 0.028 | 0.079 | 0.137 |
+| Immediate synthetic RPC error and fallback | 100 | 0.023 | 0.304 | 0.520 |
+
+Listen startup was 12.745 ms, the first assessment 32.237 ms, and measured
+throughput was 283.3 requests per second at concurrency 8. The process
+reported 95 MiB RSS. These results exclude process-launch time before the
+benchmark's startup measurement, external RPC, managed KMS and WAN latency.
+The 250 ms p95 and 750 ms p99 targets remain unverified for institutional
+traffic. Healthy live failover within 5 seconds and monitoring alert latency
+within 2 seconds remain targets.
+
+## Pilot, recovery and due diligence
+
+1. Begin in isolated shadow mode with synthetic accounts and an institution-owned signer sandbox. Verify the exact payload path, the two RPC operators, audit mounts and checkpoint retention. Identify the role responsible for reviewing HOLD and changing policy.
+2. Replay at least 100 representative cases. Acceptance requires zero false approvals in the seeded critical cases, all signed-payload mutations blocked at the signer, no duplicate side effects, and reproducible verification of evidence and expiry. Measure reviewer agreement, false holds, and end-to-end latency before quoting performance.
+3. Record explicit fail-closed behavior for audit errors, unavailable sources, wrong keys, anomalous settlement and tenant boundaries. Capture a verified backup/restore drill and an operator-approved rollback procedure before moving beyond shadow mode.
+4. Share the threat boundaries, OpenAPI, key rotation procedures, current SBOM, dependency audit and benchmark scope as the due diligence package. The quantum CI artifact produces a CycloneDX JavaScript SBOM. Capture a separate OS/container SBOM for the tested image.
+5. Set written retention and destruction limits for each audit, receipt and backup. Enforce legal holds independently. Treat invoice references and transaction metadata as sensitive, and publish only synthetic evidence outside the evaluation.
+6. SOC 2 Type II preparation starts with control ownership, access reviews, change approvals, dependency triage, monitoring, evidence retention and incident exercises. Agree the scope and observation period with an independent auditor.
+
+**Readiness decision.** Suitable for isolated developer evaluation after
+applicable CI passes. An institutional pilot also needs institution-owned
+test infrastructure, a validated signer configuration, approved data
+retention and recovery procedures, and an independent security review
+plan. Production enforcement remains a no-go pending tested tenant access
+controls, durable monitoring and observability, deployment and key custody
+validation, and explicit release approval.

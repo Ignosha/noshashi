@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!tools/
+!tools/presign-guard/
+!tools/presign-guard/*.ts
+!api/
+!api/_lib/
+!api/_lib/classic-address.js
+!api/_lib/settlement-exceptions.js
+!supabase/
+!supabase/functions/
+!supabase/functions/_shared/
+!supabase/functions/_shared/xrplEvents.ts
