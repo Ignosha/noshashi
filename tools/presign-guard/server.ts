@@ -19,10 +19,11 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createServer as createHttp, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createHttps } from "node:https";
 import type { KeyObject } from "node:crypto";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "node:crypto";
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather } from "./ledger.ts";
 import { classifyResponse } from "./rapid-response.ts";
+import { issuePassport } from "./passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -37,6 +38,8 @@ export type Config = {
   handlerPrivateKey?: string;
   policy: string;
   auditLog: string;
+  /** Optional dedicated Ed25519 evidence-signing key PEM; never a transaction key. */
+  passportPrivateKey?: string;
   servers?: string[];
   noshashiApi?: string;
   /** POST /v1/check for signing systems other than Fireblocks. tokenEnv names the environment variable holding its bearer token (never the token itself, so it stays out of config files). */
@@ -58,6 +61,7 @@ export type Deps = {
   now: () => Date;
   /** POST /v1/check, when enabled. A token is required unless the guard listens on loopback only. */
   check?: { token: string | null } | null;
+  passportKeys?: { privateKey: KeyObject; publicKey: KeyObject };
 };
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -210,7 +214,18 @@ export function handler(deps: Deps) {
         return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { action: "ADVISORY", assessedAction: "RETRY", advisoryOnly: true, authorizationGranted: false, reason: "Not decided in time; ask again.", remediation: [] } : { action: "RETRY", reason: "Not decided in time; ask again." }), "application/json");
       }
       deps.log({ kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
-      return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { ...checkAnswer(decision), action: "ADVISORY", assessedAction: decision.enforced, advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse) } : checkAnswer(decision)), "application/json");
+      if (path === "/v1/protect/diagnose") {
+        let passport = null;
+        if (deps.passportKeys) {
+          try {
+            passport = issuePassport(decision, deps.passportKeys.privateKey, deps.passportKeys.publicKey);
+          } catch {
+            return send(503, JSON.stringify({ action: "ADVISORY", assessedAction: "RETRY", advisoryOnly: true, authorizationGranted: false, error: "assessment evidence unavailable" }), "application/json");
+          }
+        }
+        return send(200, JSON.stringify({ ...checkAnswer(decision), action: "ADVISORY", assessedAction: decision.enforced, advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse), passport, passportStatus: passport ? "signed" : "not_configured" }), "application/json");
+      }
+      return send(200, JSON.stringify(checkAnswer(decision)), "application/json");
     }
 
     if (req.method !== "POST" || (path !== "/v2/tx_sign_request" && path !== "/v2/config_change_sign_request")) return send(404, "not found", "text/plain");
@@ -265,6 +280,12 @@ export function start(configPath: string) {
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");
+  if (config.passportPrivateKey) {
+    if (!deps.check) throw new Error("Passport signing requires check.enabled.");
+    const key = createPrivateKey(readFileSync(config.passportPrivateKey));
+    if (key.asymmetricKeyType !== "ed25519") throw new Error("Passport signing requires a dedicated Ed25519 key.");
+    deps.passportKeys = { privateKey: key, publicKey: createPublicKey(key) };
+  }
   const h = handler(deps);
   const server = config.tls
     ? createHttps({ cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) }, h)
