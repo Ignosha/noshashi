@@ -2148,6 +2148,10 @@ async function accentLast(dir) {
         .replace(/<img class="brand-mark" src="\/assets\/flower-mark-128\.png" width="(\d+)" height="\d+"[^>]*>/g,
           (_, w) => MARK.replace('width="26" height="26"', `width="${w}" height="${w}"`));
       if (/--ground:\s*#/.test(html) && !html.includes("data-skin-last")) html = html.replace("</head>", `${LINK}\n</head>`);
+      // Apply the editorial skin to public site chrome, not embedded application builds.
+      if (/<(?:main|body)\b/i.test(html) && /class="[^"]*\b(?:nav-links|brand)\b/.test(html) && !html.includes('/assets/editorial-site.css')) {
+        html = html.replace("</head>", '<link rel="stylesheet" href="/assets/editorial-site.css">\n</head>');
+      }
       if (html !== before) await writeFile(full, html);
     }
   };
