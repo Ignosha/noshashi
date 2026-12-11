@@ -438,6 +438,29 @@ describe("POST /v1/check, for signing systems other than Fireblocks", () => {
     expect(r.body.passport).toBeUndefined();
   });
 
+  it("reconciliation inherits authentication and opt-in, rejects invalid input", async () => {
+    const path = "/v1/protect/reconcile";
+    const input = { transaction_hash: "A".repeat(64), expectation: { invoice_id: "test", destination: BITSTAMP, expected_amount: "1", asset: { kind: "xrp" } } };
+    let calls = 0;
+    const reconcile = async () => { calls++; return { status: "MATCHED", authorizationGranted: false }; };
+    expect((await post(deps(null, { reconcile }), path, input)).status).toBe(404);
+    expect((await post(deps({ token: TOKEN }, { reconcile }), path, input)).status).toBe(401);
+    expect((await post(deps({ token: TOKEN }, { reconcile }), path, { transaction_hash: "bad" }, { authorization: `Bearer ${TOKEN}` })).status).toBe(400);
+    expect(calls).toBe(0);
+    const r = await post(deps({ token: TOKEN }, { reconcile }), path, input, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: "MATCHED", authorizationGranted: false });
+    expect(calls).toBe(1);
+  });
+
+  it("reconciliation returns unresolved without leaking upstream failures", async () => {
+    const input = { transaction_hash: "A".repeat(64), expectation: { invoice_id: "test", destination: BITSTAMP, expected_amount: "1", asset: { kind: "xrp" } } };
+    const r = await post(deps({ token: null }, { reconcile: async () => { throw new Error("private upstream detail"); } }), "/v1/protect/reconcile", input);
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({ status: "UNRESOLVED", authorizationGranted: false });
+    expect(JSON.stringify(r.body)).not.toContain("private upstream detail");
+  });
+
   it("never listens beyond loopback without a token", () => {
     expect(checkSettings({ listen: { host: "0.0.0.0", port: 1 } })).toBeNull();
     expect(checkSettings({ listen: { host: "127.0.0.1", port: 1 }, check: { enabled: true } })).toEqual({ token: null });
