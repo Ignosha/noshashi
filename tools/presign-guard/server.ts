@@ -24,6 +24,7 @@ import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, 
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
 import { classifyResponse } from "./rapid-response.ts";
+import { encryptEvidence, decryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
 import { issuePassport, type Passport } from "./passport.ts";
 import { issueHybridPassport, type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
@@ -40,6 +41,8 @@ export type Config = {
   handlerPrivateKey?: string;
   policy: string;
   auditLog: string;
+  /** Optional encrypted audit file. Use a distinct path from legacy plaintext logs. */
+  auditEncryption?: { keyEnv: string; keyId: string; context: string };
   /** Optional dedicated Ed25519 evidence-signing key PEM; never a transaction key. */
   passportPrivateKey?: string;
   /** Explicit hybrid mode requires both dedicated evidence keys; no fallback. */
@@ -171,6 +174,33 @@ export function verifyAuditLog(text: string): number | null {
   return null;
 }
 
+/** Single-writer encrypted audit log. Context must uniquely identify this log. */
+export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string): (line: Json) => void {
+  let prev = "0".repeat(64);
+  if (existsSync(path)) {
+    for (const raw of readFileSync(path, "utf8").split("\n").filter(Boolean)) {
+      const entry = decryptEvidence(JSON.parse(raw) as EvidenceEnvelope, key, keyId, context) as Json;
+      const { entryHash, ...body } = entry;
+      if (body.prevHash !== prev || sha256(canonical(body)) !== entryHash) throw new Error("Encrypted audit chain invalid");
+      prev = entryHash;
+    }
+  }
+  return line => {
+    const body = {...line, prevHash: prev};
+    const entryHash = sha256(canonical(body));
+    const envelope = encryptEvidence({...body, entryHash}, key, keyId, context);
+    appendFileSync(path, JSON.stringify(envelope) + "\n", {mode:0o600});
+    prev = entryHash;
+  };
+}
+function configuredAudit(config: Config) {
+  if (!config.auditEncryption) return auditLog(config.auditLog);
+  const {keyEnv, keyId, context} = config.auditEncryption;
+  const raw = process.env[keyEnv] ?? "";
+  if (!/^[0-9a-fA-F]{64}$/.test(raw) || !/^[A-Za-z0-9._-]{1,80}$/.test(keyId) || !context || context.length > 256) throw new Error("Invalid encrypted audit configuration");
+  return encryptedAuditLog(config.auditLog, Buffer.from(raw,"hex"), keyId, context);
+}
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -296,7 +326,7 @@ export function start(configPath: string) {
     cosignerKey: config.cosignerPublicKey ? publicKey(readFileSync(config.cosignerPublicKey)) : null,
     handlerKey: config.handlerPrivateKey ? privateKey(readFileSync(config.handlerPrivateKey)) : null,
     gather: (tx) => gather(tx, { servers: config.servers, noshashiApi: config.noshashiApi, deadlineMs: DEADLINE_MS }),
-    log: auditLog(config.auditLog),
+    log: configuredAudit(config),
     now: () => new Date(),
     check: checkSettings(config),
     reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
