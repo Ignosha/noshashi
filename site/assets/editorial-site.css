@@ -34,3 +34,19 @@ body:has(header .nav-links) .nav-panel-foot a{border-radius:999px}
 }
 @media(max-width:380px){body:has(header .nav-links) header .brand span{font-size:11px;letter-spacing:.08em}body:has(header .nav-links) header .brand{gap:5px}body:has(header .nav-links) header #themeLabel{display:none}body:has(header .nav-links) .nav-menu-btn{gap:5px}}
 @media(prefers-reduced-motion:reduce){body:has(header .nav-links) :is(.btn,.rh-btn,.card-link){transition:none}}
+
+/* Home-specific editorial modules, without changing tool functionality. */
+body[data-fintech-page="home"] :is(.lx-case-grid,.lx-lab-grid){gap:var(--editorial-gap,16px)}
+body[data-fintech-page="home"] :is(.lx-case-grid>article,.lx-lab-input,.lx-lab-record,.ft-assurance-overview){border:1px solid var(--rule);border-radius:var(--editorial-radius,20px);min-width:0}
+body[data-fintech-page="home"] :is(.lx-case-grid>article,.lx-lab-input,.lx-lab-record){padding:clamp(18px,3vw,32px)}
+body[data-fintech-page="home"] .rh-title-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+body[data-fintech-page="home"] .rh-title-cta a{max-width:100%}
+body[data-fintech-page="home"] :is(.rh-tablewrap,.ed-index){max-width:100%;overflow-x:auto}
+@media(max-width:760px){
+ body[data-fintech-page="home"] :is(.lx-case-grid,.lx-two-col,.lx-lab-grid,.lx-section-heading){grid-template-columns:minmax(0,1fr)}
+ body[data-fintech-page="home"] :is(.lx-section-heading,.lx-record-actions,.lx-table-actions,.lx-layer-controls){flex-wrap:wrap;gap:12px}
+ body[data-fintech-page="home"] .lx-machine-stage svg{max-width:100%;height:auto}
+ body[data-fintech-page="home"] :is(.lx-lab-input,.lx-lab-record,.lx-case-grid>article){padding:18px}
+ body[data-fintech-page="home"] .rh-mast{flex-wrap:wrap;gap:8px}
+ body[data-fintech-page="home"] .rh-title-cta>a{flex:1 1 180px}
+}
