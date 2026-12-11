@@ -35,7 +35,7 @@ type Json = Record<string, any>;
 export type Config = {
   listen: { host: string; port: number };
   /** PEM paths. Without them, serve plain HTTP behind your own TLS terminator; Fireblocks requires HTTPS at the edge. */
-  tls?: { cert: string; key: string };
+  tls?: { cert: string; key: string; mode?: "standard" | "hybrid-required" };
   /** PEM paths for the Fireblocks Co-signer routes. Leave both out to run /v1/check only. */
   cosignerPublicKey?: string;
   handlerPrivateKey?: string;
@@ -364,8 +364,10 @@ export function start(configPath: string) {
     deps.passportKeys = { privateKey: key, publicKey: createPublicKey(key) };
   }
   const h = handler(deps);
+  if (config.tls?.mode !== undefined && !["standard","hybrid-required"].includes(config.tls.mode)) throw new Error("Unsupported TLS mode");
   const server = config.tls
-    ? createHttps({ cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) }, h)
+    ? createHttps({ cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key),
+        ...(config.tls.mode === "hybrid-required" ? { minVersion: "TLSv1.3" as const, maxVersion: "TLSv1.3" as const, ecdhCurve: "X25519MLKEM768" } : {}) }, h)
     : createHttp(h);
   server.listen(config.listen.port, config.listen.host, () => {
     console.log(`Pre-Sign Guard ${deps.policy.mode} mode, policy ${deps.policy.version} (${deps.policyHash.slice(0, 12)}), on ${config.tls ? "https" : "http"}://${config.listen.host}:${config.listen.port}${deps.check ? `; /v1/check on${deps.check.token ? " (bearer token)" : " (loopback, no token)"}` : ""}`);
