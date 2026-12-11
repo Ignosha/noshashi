@@ -40,3 +40,18 @@ describe("encrypted audit persistence",()=>{
     } finally {rmSync(dir,{recursive:true,force:true});}
   });
 });
+
+it("rotates active encryption keys while preserving historical evidence",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"protect-rotate-"));
+  try {
+    const path=join(dir,"audit.jsonl"),old=randomBytes(32),next=randomBytes(32);
+    encryptedAuditLog(path,old,"old","audit")({status:"FIRST"});
+    const history=new Map([["old",old]]);
+    encryptedAuditLog(path,next,"next","audit",history)({status:"SECOND"});
+    const records=readFileSync(path,"utf8").trim().split("\n").map(JSON.parse);
+    expect(records.map(r=>r.keyId)).toEqual(["old","next"]);
+    expect(()=>encryptedAuditLog(path,next,"next","audit",history)).not.toThrow();
+    expect(()=>encryptedAuditLog(path,next,"next","audit")).toThrow();
+    expect(()=>encryptedAuditLog(path,next,"next","audit",new Map([["next",old]]))).toThrow();
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
