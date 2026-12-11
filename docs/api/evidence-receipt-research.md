@@ -55,6 +55,12 @@ that the panel clears the old result and reports the archive as unverified.
 The walkthrough runs in a browser on the CI runner. A native app walkthrough
 on the target Mac remains a separate acceptance check.
 
+The draft CI run also builds an Intel `NOSHASHI.app`, checks the packaged
+bundle identifier and executable architecture, and verifies its ad hoc
+signature. This step keeps its output on the runner and disables updater
+artifact generation. Distribution signing, notarization, and a launch on
+the target Mac are separate checks.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary

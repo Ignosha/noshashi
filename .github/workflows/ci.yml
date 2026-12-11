@@ -276,9 +276,25 @@ jobs:
         if: matrix.architecture == 'x86_64'
         run: node scripts/control-archive-webkit-smoke.mjs
       - name: Compile Ledger Desk without packaging
+        if: matrix.architecture != 'x86_64'
         env:
           TARGET: ${{ matrix.target }}
         run: npm run tauri:build -- --no-bundle --target "$TARGET" -- --locked
+      - name: Package Intel Ledger Desk for validation
+        if: matrix.architecture == 'x86_64'
+        env:
+          TARGET: ${{ matrix.target }}
+          APPLE_SIGNING_IDENTITY: '-'
+        run: |
+          npm run tauri:build -- --bundles app --target "$TARGET" \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+          app="src-tauri/target/$TARGET/release/bundle/macos/NOSHASHI.app"
+          plist="$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.noshashi.compliance
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = x86_64
+          codesign --verify --deep --strict "$app"
+          xcrun vtool -show-build "$app/Contents/MacOS/$executable"
       - name: Verify architecture and print deployment target
         env:
           TARGET: ${{ matrix.target }}
