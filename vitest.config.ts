@@ -18,6 +18,6 @@ export default defineConfig({
     environment: "node",
     // tests/ covers the public site's server-rendered layer, which lives
     // in api/_lib and is plain ESM JavaScript rather than app TypeScript.
-    include: ["src/**/*.test.ts", "tests/**/*.test.js", "tools/presign-guard/rapid-response.test.ts"],
+    include: ["src/**/*.test.ts", "tests/**/*.test.js", "tools/presign-guard/rapid-response.test.ts", "tools/presign-guard/passport.test.ts"],
   },
 });
