@@ -1,0 +1,52 @@
+/* Shared public-site editorial skin. Keep application workstations and semantic status colors intact. */
+body:has(header .nav-links){--editorial-radius:20px;--editorial-gap:clamp(12px,2vw,24px)}
+body:has(header .nav-links) main.shell{min-width:0}
+body:has(header .nav-links) :is(.page-head,.section-head) p{max-width:65ch;line-height:1.65}
+body:has(header .nav-links) main :is(.panel,.card-link,.band,.ft-assurance-overview,.ft-research-citation,.press-card,.mp-family,.mp-api-card){border-radius:var(--editorial-radius);min-width:0}
+body:has(header .nav-links) main :is(.panel,.card-link,.band,.mp-family,.mp-api-card){overflow-wrap:anywhere}
+body:has(header .nav-links) main :is(.grid,.press-grid){gap:var(--editorial-gap)}
+body:has(header .nav-links) main :is(.grid,.press-grid)>*{min-width:0}
+body:has(header .nav-links) :is(a.btn,button.btn,a.rh-btn,button.rh-btn,.theme-toggle,.nav-menu-btn){border-radius:999px;min-height:44px}
+body:has(header .nav-links) :is(.btn,.rh-btn){white-space:normal;gap:12px;text-align:center}
+body:has(header .nav-links) main :is(.card-link,.ft-text-link) {text-underline-offset:4px}
+body:has(header .nav-links) main :is(img,video){max-width:100%;height:auto}
+body:has(header .nav-links) main :is(pre,.pv-scroll,.mp-code,.cx-terminal-output){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+body:has(header .nav-links) main :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-width:0}
+body:has(header .nav-links) .nav-panel:not([hidden]){max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
+body:has(header .nav-links) .nav-panel-foot a{border-radius:999px}
+@media(max-width:760px){
+ body:has(header .nav-links){--shell:calc(100% - 32px);--editorial-radius:16px}
+ body:has(header .nav-links) .nav{width:calc(100% - 24px);gap:8px}
+ body:has(header .nav-links) .nav-links{min-width:0;gap:5px}
+ body:has(header .nav-links) .nav-links.has-menu .btn{display:none}
+ body:has(header .nav-links) .nav-menu-btn,body:has(header .nav-links) header .theme-toggle{min-width:44px;min-height:44px;padding:8px}
+ body:has(header .nav-links) main :is(.grid.g2,.grid.g3,.grid.g4,.press-api-grid){grid-template-columns:minmax(0,1fr)}
+ body:has(header .nav-links) main .press-api-grid>.press-card:first-child{grid-column:auto}
+ body:has(header .nav-links) main :is(.page-head,.section-head) h1{font-size:clamp(32px,8vw,46px);overflow-wrap:anywhere}
+ body:has(header .nav-links) main :is(.panel,.band,.mp-family){padding:clamp(16px,4vw,24px)}
+ body:has(header .nav-links) main :is(.press-actions,.pv-actions,.checkbar){flex-wrap:wrap}
+ body:has(header .nav-links) main :is(.press-actions,.pv-actions,.checkbar)>.btn{max-width:100%;flex:1 1 160px}
+ body:has(header .nav-links) main :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+ body:has(header .nav-links) main :is(.page-head,.section-head){padding-inline:0}
+ body[data-fintech-page=home] .rh-title{min-height:0;padding-block:clamp(40px,10vw,80px)}
+ body[data-fintech-page=home] .lx-headline{overflow-wrap:anywhere}
+ body:has(header .nav-links) main .press-hero h1{font-size:clamp(36px,10vw,60px)}
+}
+@media(max-width:380px){body:has(header .nav-links) header .brand span{font-size:11px;letter-spacing:.08em}body:has(header .nav-links) header .brand{gap:5px}body:has(header .nav-links) header #themeLabel{display:none}body:has(header .nav-links) .nav-menu-btn{gap:5px}}
+@media(prefers-reduced-motion:reduce){body:has(header .nav-links) :is(.btn,.rh-btn,.card-link){transition:none}}
+
+/* Home-specific editorial modules, without changing tool functionality. */
+body[data-fintech-page="home"] :is(.lx-case-grid,.lx-lab-grid){gap:var(--editorial-gap,16px)}
+body[data-fintech-page="home"] :is(.lx-case-grid>article,.lx-lab-input,.lx-lab-record,.ft-assurance-overview){border:1px solid var(--rule);border-radius:var(--editorial-radius,20px);min-width:0}
+body[data-fintech-page="home"] :is(.lx-case-grid>article,.lx-lab-input,.lx-lab-record){padding:clamp(18px,3vw,32px)}
+body[data-fintech-page="home"] .rh-title-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+body[data-fintech-page="home"] .rh-title-cta a{max-width:100%}
+body[data-fintech-page="home"] :is(.rh-tablewrap,.ed-index){max-width:100%;overflow-x:auto}
+@media(max-width:760px){
+ body[data-fintech-page="home"] :is(.lx-case-grid,.lx-two-col,.lx-lab-grid,.lx-section-heading){grid-template-columns:minmax(0,1fr)}
+ body[data-fintech-page="home"] :is(.lx-section-heading,.lx-record-actions,.lx-table-actions,.lx-layer-controls){flex-wrap:wrap;gap:12px}
+ body[data-fintech-page="home"] .lx-machine-stage svg{max-width:100%;height:auto}
+ body[data-fintech-page="home"] :is(.lx-lab-input,.lx-lab-record,.lx-case-grid>article){padding:18px}
+ body[data-fintech-page="home"] .rh-mast{flex-wrap:wrap;gap:8px}
+ body[data-fintech-page="home"] .rh-title-cta>a{flex:1 1 180px}
+}
