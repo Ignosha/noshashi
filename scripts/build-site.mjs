@@ -5,6 +5,7 @@ import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanG
 import { buildTerminal, TERMINAL_PAGES } from "./build-terminal.mjs";
 import { buildRLUSD, RLUSD_PAGES } from "./build-rlusd.mjs";
 import { buildStablecoins, STABLECOIN_PAGES } from "./build-stablecoins.mjs";
+import { buildPress, PRESS_PAGES } from "./build-press.mjs";
 import { buildNewsroom, NEWSROOM_PAGES } from "./build-newsroom.mjs";
 import { capturedView } from "../site/assets/desk-experience-core.mjs";
 /*
@@ -1763,6 +1764,7 @@ async function buildResearchShell() {
     <h2 id="reporting-title">NOSHASHI data, in context.</h2>
     <p>CryptoSlate cited NOSHASHI’s XRP/RLUSD liquidity measurements and linked to the underlying dated inputs in its market analysis.</p>
     <a href="https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/">Read the CryptoSlate analysis <span aria-hidden="true">↗</span></a>
+    <p><a href="/press/">More press coverage and media inquiries</a></p>
     <p class="pv-note">An editorial citation, not a customer, partnership or endorsement. The article’s execution estimates are modeled outcomes, not completed trades.</p>
   </section>`;
   if (!html.includes("data-reporting-citation")) html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
@@ -1960,6 +1962,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/", "daily", "1.0"],
     ["/news/", "hourly", "0.9"],
     ...NEWSROOM_PAGES,
+    ...PRESS_PAGES,
     ...TERMINAL_PAGES,
     ["/console/linux/", "monthly", "0.7"],
     ...RLUSD_PAGES,
@@ -2104,6 +2107,7 @@ async function main() {
   await buildTrust(feed);
   await buildMisread();
   await buildResearchShell();
+  await buildPress(write);
   const docs = await buildDocs(feed);
   const intelligencePages = await buildNewsroom(write);
   await buildSitemap(docs, tokenPages, intelligencePages);
