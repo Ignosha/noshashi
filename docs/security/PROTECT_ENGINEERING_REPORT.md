@@ -32,6 +32,8 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 
 Initial PR #272 head `b1d87425` passed the two ordinary verify jobs, the two Continuity and SQL jobs, the quantum workflow and the Vercel preview. The narrowly scoped Intel macOS job was skipped by its branch condition. The ordinary workflow's audit step is advisory by design. A fresh local audit identified four high classifications arising from the single transitive `ws` advisory [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Updated `ws` from 8.22.0 to 8.23.2 using the existing `^8.20.0` constraint. `npm ci` checked the new lockfile integrity. A repeat `npm audit --omit=dev` reported zero findings across the current production JavaScript graph.
 
+The full audit then surfaced five development-tool findings. Compatible lockfile updates refreshed Vite, the nested Vitest Vite dependency, Vitest and source-map-js, and removed an obsolete optional Terser dependency. A clean `npm ci` and full `npm audit` reported zero findings. These updates did not change the production dependency graph.
+
 The first local website build failed to fetch the pinned ISO using Node's
 direct egress. In a network that requires an HTTPS proxy, run Node 24 with
 `NODE_USE_ENV_PROXY=1 npm run site:build`. Keep the existing asset download
