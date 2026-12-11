@@ -50,8 +50,10 @@ function docker(args, extra = {}) {
 function start(institution) {
   const key = () => `nshp_${randomBytes(32).toString("base64url")}`;
   const operator = key(), reader = key();
+  const recoveryOperator = key(), recoveryReader = key();
   const expiresAt = new Date(Date.now() + 60 * 60_000).toISOString();
-  const keys = [ ["monitor_operator", operator], ["monitor_reader", reader] ].map(([role, secret]) => ({
+  const keys = [["monitor_operator", operator], ["monitor_reader", reader], ["recovery_operator", recoveryOperator],
+    ["recovery_reader", recoveryReader]].map(([role, secret]) => ({
     id: role, role, expiresAt, digest: accessDigest(institution, secret),
   }));
   const id = docker(["run", "--detach", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
@@ -59,7 +61,7 @@ function start(institution) {
     "--env", fixtureEnv, "--entrypoint", "node", image, "--input-type=module", "-e", boot],
   { env: { ...process.env, [fixtureEnv]: JSON.stringify({ institution, keys }) } });
   containers.push(id);
-  return { operator, reader, call(path, secret, body) {
+  return { operator, reader, recoveryOperator, recoveryReader, call(path, secret, body) {
     return JSON.parse(docker(["exec", "-i", id, "node", "--input-type=module", "-e", probe], {
       input: JSON.stringify({ path, secret, body }),
     }));
@@ -81,7 +83,17 @@ try {
   assert.equal(second.call(`${watches}/${id}/history`, second.operator).status, 404);
   assert.deepEqual(second.call(watches, second.reader), { status: 200, result: { watches: [] } });
   assert.equal(first.call(watches, first.reader).result.watches[0].id, id);
-  console.log("Two nonroot containers passed institution credential isolation, watch isolation, scope, and idempotency checks.");
+  const cases = "/v1/protect/recovery/cases";
+  const opened = first.call(cases, first.recoveryOperator, { kind: "missing_deposit", watchIds: [id] });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.result.assessment.outcome, "HOLD");
+  assert.equal(opened.result.authorizationGranted, false);
+  const casePath = `${cases}/${opened.result.id}`;
+  assert.equal(first.call(casePath, first.reader).status, 403);
+  assert.deepEqual(first.call(casePath, first.recoveryReader), opened);
+  assert.equal(second.call(casePath, first.recoveryReader).status, 401);
+  assert.equal(second.call(casePath, second.recoveryReader).status, 404);
+  console.log("Two nonroot containers passed institution credential, watch and recovery-case isolation, scope, and idempotency checks.");
 } finally {
   for (const id of containers) docker(["rm", "--force", id], { stdio: "ignore" });
 }

@@ -307,6 +307,8 @@ Run the separate [continuous payment monitoring worker](MONITORING.md) to retain
 
 The [shadow-mode pilot guide](PILOT.md) covers scoped access, the managed hybrid evidence broker, and export of signed checkpoints for an independent archive.
 
+The [recovery coordination API](RECOVERY.md) uses linked monitoring watches to investigate suspected duplicate payments and missing deposits and retain a revision history.
+
 The assurance route accepts opaque inventory and asset IDs, the purpose,
 asserted algorithm, optional data lifetime, declared TLS configuration and
 one public PEM certificate per asset. It parses certificate fields offline

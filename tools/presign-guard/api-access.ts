@@ -6,6 +6,8 @@ export const roleScopes = {
   assurance: ["assess"],
   monitor_reader: ["monitor:read"],
   monitor_operator: ["monitor:read", "monitor:write"],
+  recovery_reader: ["recovery:read"],
+  recovery_operator: ["recovery:read", "recovery:write"],
 } as const;
 
 export type Scope = typeof roleScopes[keyof typeof roleScopes][number];

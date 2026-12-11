@@ -8,10 +8,10 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | --- | --- | --- |
 | 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
 | 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs and verifier-compatible passports. An independent POSIX publisher authenticates checkpoint predecessors, serializes concurrent writes and supports a pinned minimum. | Institution KMS/HSM validation, key custody ceremonies, independently administered retention storage, and trusted historical timestamps. |
-| 3 · Protect | Preserved Fireblocks callback and direct checks, added hash binding to corroborated settlement, retained advisory diagnosis and Rapid Response, and made audit write errors fail closed. | Authenticated payout/beneficiary binding, duplicate-event persistence, incident lifecycle, and recovery coordination. Finalized blockchain payments cannot be promised reversal. |
+| 3 · Protect | Preserved Fireblocks and direct checks. Added hash-bound reconciliation and an advisory recovery API for suspected duplicates and missing deposits. Cases bind monitored evidence and retain encrypted, credential-attributed revisions with transactional idempotency. | A ledger-wide duplicate search, customer credit confirmation, deployed customer recovery procedures, and externally archived case evidence. |
 | 4 · Continuous protection | Single-tenant worker with persistent hash watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
-| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, five roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
+| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
 | 7 · Network scope | XRPL remains the implemented chain for Protect payment checks. | Stellar payment adapter, network-specific policy, fixtures and validation before any live support claim. |
 | 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
 | 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
@@ -110,6 +110,21 @@ publication through the publisher and authenticated recovery through the reader.
 Institution-enforced retention, actual customer identity and key custody, an
 independent assessment, and a customer deployment exercise remain release gates.
 [Checkpoint archive runbook](../../tools/presign-guard/CHECKPOINT_ARCHIVE.md)
+
+### Recovery coordination validation
+
+The dedicated Node 24 Protect suite passed 32 tests. The five recovery checks
+covered distinct and repeated hashes, contradictory or stale observations,
+exact-decimal expectation comparisons, partial and failed payments, encrypted
+case evidence after restart, review and closure rules, concurrent revisions,
+idempotent retries and institution-scoped access. A match to the asserted
+payment leaves internal credit unconfirmed. The API and assessments always
+withhold transaction authority.
+
+The API runs on the existing monitoring listener. It adds no outbound service
+connections and reads the current observations from explicitly linked watches.
+The [recovery runbook](../../tools/presign-guard/RECOVERY.md) documents the API
+and the checks operators must perform in their own credit and recovery systems.
 
 ### Reproducible benchmark
 

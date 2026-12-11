@@ -17,6 +17,8 @@ Opt into institutional API credentials with `check: { "enabled": true }`, `scope
 | `assurance` | `POST /v1/protect/quantum/assess`, with hybrid signing configured |
 | `monitor_reader` | Monitor history, watches, queue and dead-letter reads |
 | `monitor_operator` | Monitor reads, watch creation, pause and resume |
+| `recovery_reader` | Recovery case summaries, evidence and revision history |
+| `recovery_operator` | Recovery reads, opening cases, and recording review, refresh and closure actions |
 
 Clients authenticate with `Authorization: Bearer …`. Institution and role come from server configuration. Separate service instances can run on isolated hostnames or ports. Shared databases, distributed quotas and a hosted identity or key-admin console require a separate deployment design and validation.
 

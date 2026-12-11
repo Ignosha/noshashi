@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { decryptEvidence, encryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
 import { canonical, sha256 } from "./guard.ts";
 import type { parseReconciliation } from "./reconcile.ts";
+import { assessInvestigation, InvestigationConflict, InvestigationNotFound, type CaseUpdate, type Investigation, type RecoveryCase } from "./recovery.ts";
 
 export type Payment = ReturnType<typeof parseReconciliation>;
 export type Observation = {
@@ -25,6 +26,8 @@ export class SubscriptionConflict extends Error {}
 export class InvalidSubscription extends Error {}
 type Subscription = { id: string; payment: string; interval_ms: number; notify: Notify; fingerprint: string | null };
 type Delivery = { id: string; payload: string; attempts: number };
+type RecoveryRequest = { credentialId: string; key: string };
+type RecoveryRow = { case_id: string; revision: number; payload: string };
 
 const leaseMs = 30_000;
 const maxAttempts = 5;
@@ -51,6 +54,16 @@ const schema = `
     last_result TEXT
   );
   CREATE INDEX IF NOT EXISTS due_deliveries ON deliveries (state, due);
+  CREATE TABLE IF NOT EXISTS recovery_cases (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS recent_cases ON recovery_cases (updated_at DESC, id);
+  CREATE TABLE IF NOT EXISTS recovery_revisions (
+    case_id TEXT NOT NULL REFERENCES recovery_cases(id), revision INTEGER NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY (case_id, revision)
+  );
+  CREATE TABLE IF NOT EXISTS recovery_requests (
+    scope TEXT PRIMARY KEY, request_hash TEXT NOT NULL, case_id TEXT NOT NULL, revision INTEGER NOT NULL,
+    FOREIGN KEY (case_id, revision) REFERENCES recovery_revisions(case_id, revision)
+  );
 `;
 
 /** One operator and one institution per private database. All record payloads use purpose-specific AAD. */
@@ -220,6 +233,90 @@ export class MonitorStore {
   deadLetters() {
     return this.db.prepare(`SELECT d.id AS event_id, e.subscription_id, d.attempts, d.last_result FROM deliveries d
       JOIN events e ON e.id = d.id WHERE d.state = 'dead' ORDER BY e.observed_at DESC LIMIT 100`).all();
+  }
+
+  private assessRecovery(investigation: Investigation, now: number) {
+    const get = this.db.prepare(`SELECT s.payment, s.interval_ms, s.last_checked, s.expires, s.paused,
+      e.id AS event_id, e.payload FROM subscriptions s LEFT JOIN events e ON e.id =
+      (SELECT id FROM events WHERE subscription_id = s.id ORDER BY observed_at DESC, rowid DESC LIMIT 1) WHERE s.id = ?`);
+    const watches = investigation.watchIds.map(id => {
+      const row = get.get(id);
+      if (!row) throw new InvestigationNotFound("Linked watch unavailable");
+      return { id, payment: this.unseal("payment", id, String(row.payment)) as Payment,
+        intervalMs: Number(row.interval_ms), lastCheckedAt: row.last_checked === null ? null : Number(row.last_checked),
+        active: row.paused === 0 && Number(row.expires) > now,
+        event: row.event_id === null ? null : this.unseal("event", String(row.event_id), String(row.payload)) as MonitorEvent };
+    });
+    return assessInvestigation(investigation, watches, this.networkId, now);
+  }
+
+  private recoverySnapshot(row: RecoveryRow): RecoveryCase {
+    return this.unseal("recovery", `${row.case_id}:${row.revision}`, row.payload) as RecoveryCase;
+  }
+
+  recovery(id: string) {
+    const row = this.db.prepare(`SELECT r.case_id, r.revision, r.payload FROM recovery_cases c JOIN recovery_revisions r
+      ON c.id = r.case_id AND c.revision = r.revision WHERE c.id = ?`).get(id);
+    return row ? this.recoverySnapshot(row as RecoveryRow) : null;
+  }
+
+  recoveries() {
+    const rows = this.db.prepare(`SELECT r.case_id, r.revision, r.payload FROM recovery_cases c JOIN recovery_revisions r
+      ON c.id = r.case_id AND c.revision = r.revision ORDER BY c.updated_at DESC, c.id LIMIT 100`).all();
+    return rows.map(row => {
+      const { id, revision, investigation, state, disposition, update, assessment } = this.recoverySnapshot(row as RecoveryRow);
+      return { id, revision, kind: investigation.kind, state, disposition, updatedAt: update.at, outcome: assessment.outcome };
+    });
+  }
+
+  recoveryHistory(id: string) {
+    const rows = this.db.prepare(`SELECT case_id, revision, payload FROM recovery_revisions WHERE case_id = ? ORDER BY revision DESC LIMIT 100`).all(id);
+    return rows.map(row => this.recoverySnapshot(row as RecoveryRow));
+  }
+
+  private recordRecovery(request: RecoveryRequest, operation: unknown, apply: () => RecoveryCase) {
+    const scope = sha256(canonical(request));
+    const requestHash = sha256(canonical(operation));
+    return this.transaction(() => {
+      const prior = this.db.prepare(`SELECT q.request_hash, r.case_id, r.revision, r.payload FROM recovery_requests q
+        JOIN recovery_revisions r ON q.case_id = r.case_id AND q.revision = r.revision WHERE q.scope = ?`).get(scope);
+      if (prior) {
+        if (prior.request_hash !== requestHash) throw new InvestigationConflict("Idempotency key already used");
+        return this.recoverySnapshot(prior as RecoveryRow);
+      }
+      const snapshot = apply();
+      const { id, revision, update } = snapshot;
+      this.db.prepare(`INSERT INTO recovery_cases VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET
+        revision = excluded.revision, updated_at = excluded.updated_at`).run(id, revision, update.at);
+      this.db.prepare("INSERT INTO recovery_revisions VALUES (?, ?, ?)").run(id, revision, this.seal("recovery", `${id}:${revision}`, snapshot));
+      this.db.prepare("INSERT INTO recovery_requests VALUES (?, ?, ?, ?)").run(scope, requestHash, id, revision);
+      return snapshot;
+    });
+  }
+
+  openRecovery(investigation: Investigation, now: number, request: RecoveryRequest) {
+    return this.recordRecovery(request, { action: "open", investigation }, () => ({
+      schema: "noshashi.protect.recovery-case/1", id: randomUUID(), revision: 1, investigation, state: "OPEN", disposition: null,
+      update: { action: "open", credentialId: request.credentialId, at: now },
+      assessment: this.assessRecovery(investigation, now), authorizationGranted: false,
+    }));
+  }
+
+  updateRecovery(id: string, input: CaseUpdate, now: number, request: RecoveryRequest) {
+    return this.recordRecovery(request, { id, input }, () => {
+      const prior = this.recovery(id);
+      if (!prior) throw new InvestigationNotFound("Recovery case unavailable");
+      if (prior.state === "CLOSED" || prior.revision !== input.revision) throw new InvestigationConflict("Case closed or revision changed");
+      if (input.action === "review" && prior.state !== "OPEN" || input.action === "close" && prior.state !== "UNDER_REVIEW") {
+        throw new InvestigationConflict("Case action conflicts with its current state");
+      }
+      return { ...prior, revision: prior.revision + 1,
+        state: input.action === "close" ? "CLOSED" : input.action === "review" ? "UNDER_REVIEW" : prior.state,
+        disposition: input.action === "close" ? input.disposition : null,
+        update: { action: input.action, credentialId: request.credentialId, at: now },
+        assessment: this.assessRecovery(prior.investigation, now),
+      };
+    });
   }
 
   close() { this.db.close(); }

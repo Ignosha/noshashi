@@ -4,6 +4,7 @@ import { createServer as createHttps } from "node:https";
 import { loadApiAccess, requireScopedTransport, type AccessConfig } from "./api-access.ts";
 import { configureMonitor, parseWatch, readConfig } from "./monitor-config.ts";
 import { InvalidSubscription, SubscriptionConflict } from "./monitor-store.ts";
+import { InvestigationConflict, InvestigationNotFound, InvalidInvestigation, parseCaseUpdate, parseInvestigation, uuidPattern } from "./recovery.ts";
 
 type Config = {
   listen: { host: string; port: number };
@@ -12,9 +13,10 @@ type Config = {
   scopedAccess: AccessConfig;
 };
 
-const idPattern = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
-const watchRoute = new RegExp(`^/v1/protect/monitor/watches/(${idPattern})/(history|pause|resume)$`);
+const watchRoute = new RegExp(`^/v1/protect/monitor/watches/(${uuidPattern})/(history|pause|resume)$`);
 const watches = "/v1/protect/monitor/watches";
+const cases = "/v1/protect/recovery/cases";
+const caseRoute = new RegExp(`^${cases}/(${uuidPattern})(?:/(history|actions))?$`);
 const maxBodyBytes = 16_384;
 
 async function jsonBody(req: IncomingMessage): Promise<unknown> {
@@ -32,9 +34,9 @@ async function jsonBody(req: IncomingMessage): Promise<unknown> {
 export function startMonitorApi(configPath: string) {
   const config = readConfig(configPath) as Config;
   const access = loadApiAccess(config?.scopedAccess);
-  if (!access.capabilities.has("monitor:read") || !config.listen || typeof config.listen.host !== "string" || !config.listen.host ||
+  if ((!access.capabilities.has("monitor:read") && !access.capabilities.has("recovery:read")) || !config.listen || typeof config.listen.host !== "string" || !config.listen.host ||
       !Number.isInteger(config.listen.port) || config.listen.port < 0 || config.listen.port > 65535 || typeof config.monitorConfig !== "string") {
-    throw new Error("Valid monitor API listener, configuration path and monitoring credential required");
+    throw new Error("Valid monitor API listener, configuration path and monitoring or recovery credential required");
   }
   requireScopedTransport(config.listen, config.tls);
   const tls = config.tls && { cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) };
@@ -55,14 +57,29 @@ export function startMonitorApi(configPath: string) {
     const pauseOrResume = (operation === "pause" || operation === "resume") && req.method === "POST";
     const queue = req.method === "GET" && path === "/v1/protect/monitor/queue";
     const dead = req.method === "GET" && path === "/v1/protect/monitor/dead-letters";
-    if (!list && !add && !history && !pauseOrResume && !queue && !dead) return send(404, { error: "Not found" });
-    const write = add || pauseOrResume;
-    const actor = access.authorize(req.headers.authorization, write ? "monitor:write" : "monitor:read");
+    const [, caseId, caseAction] = path.match(caseRoute) ?? [];
+    const caseList = req.method === "GET" && path === cases;
+    const caseRead = req.method === "GET" && caseId && caseAction !== "actions";
+    const caseOpen = req.method === "POST" && path === cases;
+    const caseUpdate = req.method === "POST" && caseId && caseAction === "actions";
+    const recovery = caseList || caseRead || caseOpen || caseUpdate;
+    if (!list && !add && !history && !pauseOrResume && !queue && !dead && !recovery) return send(404, { error: "Not found" });
+    const scope = recovery ? (caseOpen || caseUpdate ? "recovery:write" : "recovery:read") : (add || pauseOrResume ? "monitor:write" : "monitor:read");
+    const actor = access.authorize(req.headers.authorization, scope);
     if (actor.status !== 200) {
       if (actor.status === 429) res.setHeader("retry-after", String(actor.retryAfter));
       return send(actor.status, { error: "Request denied" });
     }
     try {
+      if (caseList) return send(200, { cases: store.recoveries() });
+      if (caseRead) {
+        if (caseAction === "history") {
+          const revisions = store.recoveryHistory(caseId);
+          return revisions.length ? send(200, { revisions }) : send(404, { error: "Recovery case unavailable" });
+        }
+        const snapshot = store.recovery(caseId);
+        return snapshot ? send(200, snapshot) : send(404, { error: "Recovery case unavailable" });
+      }
       if (list) return send(200, { watches: store.list(Date.now()) });
       if (queue) return send(200, { deliveries: store.queueStatus() });
       if (dead) return send(200, { deadLetters: store.deadLetters() });
@@ -71,14 +88,21 @@ export function startMonitorApi(configPath: string) {
         ? send(200, { id, state: operation === "pause" ? "paused" : "active" }) : send(404, { error: "Active watch not found" });
       const key = req.headers["idempotency-key"];
       if (typeof key !== "string" || !/^[A-Za-z0-9._-]{16,128}$/.test(key)) return send(400, { error: "A valid Idempotency-Key is required" });
-      let watch: ReturnType<typeof parseWatch>;
-      try { watch = parseWatch(await jsonBody(req)); }
-      catch { res.setHeader("connection", "close"); return send(400, { error: "Invalid watch request" }); }
+      let body: unknown;
+      try { body = await jsonBody(req); }
+      catch { res.setHeader("connection", "close"); return send(400, { error: "Invalid JSON request" }); }
       const now = Date.now();
-      return send(200, { id: store.add(watch.payment, watch.intervalMs, now + watch.lifetimeMs, watch.notify, now, { credentialId: actor.id, key }) });
+      const request = { credentialId: actor.id, key };
+      if (caseOpen) return send(200, store.openRecovery(parseInvestigation(body), now, request));
+      if (caseUpdate) return send(200, store.updateRecovery(caseId, parseCaseUpdate(body), now, request));
+      let watch: ReturnType<typeof parseWatch>;
+      try { watch = parseWatch(body); }
+      catch { return send(400, { error: "Invalid watch request" }); }
+      return send(200, { id: store.add(watch.payment, watch.intervalMs, now + watch.lifetimeMs, watch.notify, now, request) });
     } catch (error) {
-      if (error instanceof SubscriptionConflict) return send(409, { error: error.message });
-      if (error instanceof InvalidSubscription) return send(400, { error: error.message });
+      if (error instanceof SubscriptionConflict || error instanceof InvestigationConflict) return send(409, { error: error.message });
+      if (error instanceof InvalidSubscription || error instanceof InvalidInvestigation) return send(400, { error: error.message });
+      if (error instanceof InvestigationNotFound) return send(404, { error: error.message });
       return send(503, { error: "Monitoring data unavailable" });
     }
   }

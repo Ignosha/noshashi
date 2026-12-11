@@ -9,6 +9,7 @@ export default defineConfig({
       "tools/presign-guard/monitor.test.mjs",
       "tools/presign-guard/scoped-pilot.test.mjs",
       "tools/presign-guard/checkpoint-archive.test.mjs",
+      "tools/presign-guard/recovery.test.mjs",
     ],
   },
 });

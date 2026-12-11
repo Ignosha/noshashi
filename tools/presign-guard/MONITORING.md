@@ -52,6 +52,8 @@ Run `node tools/presign-guard/monitor-api.ts API_CONFIG`. The API config require
 
 Authenticated watch creation requires `Content-Type: application/json` and an `Idempotency-Key` of 16–128 letters, digits, periods, underscores or hyphens. Retry with the original credential and key to receive the original ID. The store commits the subscription and request record together. A changed request with the same key returns `409`. Other responses include `401` for missing or expired credentials, `403` for insufficient scope, `404` for unknown watches and `429` for exhausted quota. The worker remains responsible for polls and delivery.
 
+Use [recovery coordination](RECOVERY.md) on the same listener to investigate linked duplicate payments or missing deposits with dedicated recovery credentials.
+
 ## Interpret observations
 
 | Observation | Severity | Meaning |
