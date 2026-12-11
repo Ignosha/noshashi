@@ -42,7 +42,7 @@ export type Config = {
   policy: string;
   auditLog: string;
   /** Optional encrypted audit file. Use a distinct path from legacy plaintext logs. */
-  auditEncryption?: { keyEnv: string; keyId: string; context: string };
+  auditEncryption?: { keyEnv: string; keyId: string; context: string; historicalKeys?: { keyId: string; keyEnv: string }[] };
   /** Optional dedicated Ed25519 evidence-signing key PEM; never a transaction key. */
   passportPrivateKey?: string;
   /** Explicit hybrid mode requires both dedicated evidence keys; no fallback. */
@@ -175,11 +175,20 @@ export function verifyAuditLog(text: string): number | null {
 }
 
 /** Single-writer encrypted audit log. Context must uniquely identify this log. */
-export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string): (line: Json) => void {
+export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string, historicalKeys: ReadonlyMap<string, Buffer> = new Map()): (line: Json) => void {
+  const keys = new Map(historicalKeys);
+  if (keys.has(keyId)) throw new Error("Duplicate active audit key ID");
+  keys.set(keyId, key);
+  for (const [id, material] of keys) {
+    if (!/^[A-Za-z0-9._-]{1,80}$/.test(id) || material.length !== 32) throw new Error("Invalid audit key");
+  }
   let prev = "0".repeat(64);
   if (existsSync(path)) {
     for (const raw of readFileSync(path, "utf8").split("\n").filter(Boolean)) {
-      const entry = decryptEvidence(JSON.parse(raw) as EvidenceEnvelope, key, keyId, context) as Json;
+      const envelope = JSON.parse(raw) as EvidenceEnvelope;
+      const historical = keys.get(envelope.keyId);
+      if (!historical) throw new Error("Unknown audit key ID");
+      const entry = decryptEvidence(envelope, historical, envelope.keyId, context) as Json;
       const { entryHash, ...body } = entry;
       if (body.prevHash !== prev || sha256(canonical(body)) !== entryHash) throw new Error("Encrypted audit chain invalid");
       prev = entryHash;
@@ -198,7 +207,13 @@ function configuredAudit(config: Config) {
   const {keyEnv, keyId, context} = config.auditEncryption;
   const raw = process.env[keyEnv] ?? "";
   if (!/^[0-9a-fA-F]{64}$/.test(raw) || !/^[A-Za-z0-9._-]{1,80}$/.test(keyId) || !context || context.length > 256) throw new Error("Invalid encrypted audit configuration");
-  return encryptedAuditLog(config.auditLog, Buffer.from(raw,"hex"), keyId, context);
+  const history = new Map<string, Buffer>();
+  for (const previous of config.auditEncryption.historicalKeys ?? []) {
+    const material = process.env[previous.keyEnv] ?? "";
+    if (!/^[0-9a-fA-F]{64}$/.test(material) || previous.keyId === keyId || history.has(previous.keyId)) throw new Error("Invalid historical audit key configuration");
+    history.set(previous.keyId, Buffer.from(material, "hex"));
+  }
+  return encryptedAuditLog(config.auditLog, Buffer.from(raw,"hex"), keyId, context, history);
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
