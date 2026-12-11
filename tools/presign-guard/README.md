@@ -374,10 +374,21 @@ Provision mounts so the image's `node` user can read config and write audit
 state. Keep the external checkpoint read-only to the writer. Use explicit
 network egress policy and a single instance per audit file. Qualify image
 digests, OS packages, backup and restore, secret delivery, health probes and
-the institution's ingress before a pilot. Run the following for local evidence.
+the institution's ingress before a pilot.
+
 A registry behind an organization proxy can use the Docker build secret
 `--secret id=registry_ca,src=/path/to/approved-ca.pem`. Registry cert
 verification stays enabled, and the CA mount is limited to the build step.
+
+On a Linux Docker runner with room to create a container, verify the built
+image using Node 24 and OpenSSL. The test uses disposable credentials, a
+read-only root filesystem, a temporary audit volume, and no external network.
+
+```sh
+node tools/presign-guard/docker-smoke.mjs noshashi-protect:evaluation
+```
+
+Run the following for additional local evidence.
 
 ```sh
 npx tsc --project tools/presign-guard/tsconfig.json

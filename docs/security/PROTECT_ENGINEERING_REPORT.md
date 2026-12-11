@@ -49,7 +49,7 @@ verification enabled. The Tiny Core URL served bytes matching
 | `npm run check:academy-web` | Passed from a clean checkout on CI's Node 20.20.2. Output produced during a full site build had caused an initial dirty-checkout mismatch. |
 | Chromium browser checks | Products navigation, keyboard controls, OpenAPI, and both product pages at 320, 390, 768 and 1,440 pixels passed |
 | `npm sbom --omit=dev --sbom-format=cyclonedx` | CycloneDX 1.5 generated with 101 components |
-| Single-tenant Docker | Image built using the trusted registry proxy CA. Final smoke test was blocked when the local VFS storage driver ran out of space while creating the container. Repeat on a runner with capacity. |
+| Single-tenant Docker | GitHub Actions built the image and passed the network-isolated nonroot smoke test. It verified hybrid TLS, rejection of classical-only negotiation, scoped authentication, both report signatures, and encrypted audit readback. The local workspace's VFS storage limit remains an environment constraint. [CI run](https://github.com/Ignosha/noshashi/actions/runs/48796327652) |
 
 The local suite used synthetic data and loopback endpoints. It does not replace
 an institution's sandbox replay, a physical macOS run, or a managed-KMS test.
