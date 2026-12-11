@@ -24,7 +24,8 @@ import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, 
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
 import { classifyResponse } from "./rapid-response.ts";
-import { issuePassport } from "./passport.ts";
+import { issuePassport, type Passport } from "./passport.ts";
+import { issueHybridPassport, type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -41,6 +42,9 @@ export type Config = {
   auditLog: string;
   /** Optional dedicated Ed25519 evidence-signing key PEM; never a transaction key. */
   passportPrivateKey?: string;
+  /** Explicit hybrid mode requires both dedicated evidence keys; no fallback. */
+  passportMode?: "classical" | "hybrid-required";
+  passportMlDsaPrivateKey?: string;
   servers?: string[];
   noshashiApi?: string;
   /** POST /v1/check for signing systems other than Fireblocks. tokenEnv names the environment variable holding its bearer token (never the token itself, so it stays out of config files). */
@@ -63,6 +67,8 @@ export type Deps = {
   /** POST /v1/check, when enabled. A token is required unless the guard listens on loopback only. */
   check?: { token: string | null } | null;
   passportKeys?: { privateKey: KeyObject; publicKey: KeyObject };
+  hybridPassportKeys?: { privateKeys: HybridKeys; publicKeys: HybridKeys };
+  hybridRequired?: boolean;
   reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<unknown>;
 };
 
@@ -226,10 +232,15 @@ export function handler(deps: Deps) {
       }
       deps.log({ kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
       if (path === "/v1/protect/diagnose") {
-        let passport = null;
-        if (deps.passportKeys) {
+        let passport: Passport | HybridPassport | null = null;
+        if (deps.hybridRequired || deps.hybridPassportKeys || deps.passportKeys) {
           try {
-            passport = issuePassport(decision, deps.passportKeys.privateKey, deps.passportKeys.publicKey);
+            if (deps.hybridRequired || deps.hybridPassportKeys) {
+              if (!deps.hybridPassportKeys) throw new Error("Hybrid evidence keys missing");
+              passport = issueHybridPassport(decision, deps.hybridPassportKeys.privateKeys, deps.hybridPassportKeys.publicKeys);
+            } else if (deps.passportKeys) {
+              passport = issuePassport(decision, deps.passportKeys.privateKey, deps.passportKeys.publicKey);
+            }
           } catch {
             return send(503, JSON.stringify({ action: "ADVISORY", assessedAction: "RETRY", advisoryOnly: true, authorizationGranted: false, error: "assessment evidence unavailable" }), "application/json");
           }
@@ -292,7 +303,16 @@ export function start(configPath: string) {
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");
-  if (config.passportPrivateKey) {
+  if (config.passportMode !== undefined && config.passportMode !== "classical" && config.passportMode !== "hybrid-required") throw new Error("Unsupported passport mode.");
+  if (config.passportMlDsaPrivateKey && config.passportMode !== "hybrid-required") throw new Error("ML-DSA key requires hybrid-required mode.");
+  if (config.passportMode === "hybrid-required") {
+    if (!deps.check || !config.passportPrivateKey || !config.passportMlDsaPrivateKey) throw new Error("Hybrid evidence requires both key paths and check.enabled.");
+    const ed25519 = createPrivateKey(readFileSync(config.passportPrivateKey));
+    const mlDsa65 = createPrivateKey(readFileSync(config.passportMlDsaPrivateKey));
+    if (ed25519.asymmetricKeyType !== "ed25519" || String(mlDsa65.asymmetricKeyType) !== "ml-dsa-65") throw new Error("Incorrect hybrid evidence key algorithms.");
+    deps.hybridRequired = true;
+    deps.hybridPassportKeys = { privateKeys: { ed25519, mlDsa65 }, publicKeys: { ed25519: createPublicKey(ed25519), mlDsa65: createPublicKey(mlDsa65) } };
+  } else if (config.passportPrivateKey) {
     if (!deps.check) throw new Error("Passport signing requires check.enabled.");
     const key = createPrivateKey(readFileSync(config.passportPrivateKey));
     if (key.asymmetricKeyType !== "ed25519") throw new Error("Passport signing requires a dedicated Ed25519 key.");
