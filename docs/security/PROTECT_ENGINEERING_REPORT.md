@@ -121,6 +121,15 @@ idempotent retries and institution-scoped access. A match to the asserted
 payment leaves internal credit unconfirmed. The API and assessments always
 withhold transaction authority.
 
+The HTTP fixture now creates its database through the normal service startup
+and asserts mode `0600`; all 32 tests passed with `umask 022` after correcting the
+fixture. Root TypeScript passed. The repository suite passed 2,211 tests with
+four opt-in live tests skipped, and npm audit reported zero published JavaScript
+dependency findings. A read-only XRPL Testnet exercise used two public RPC
+origins and a synthetic invoice at ledger `409901`. The missing deposit remained
+credit unconfirmed. A second watch on the same hash yielded one distinct match
+and `HOLD`. The two polls and case creation took 2,144 ms in this one exercise.
+
 The API runs on the existing monitoring listener. It adds no outbound service
 connections and reads the current observations from explicitly linked watches.
 The [recovery runbook](../../tools/presign-guard/RECOVERY.md) documents the API

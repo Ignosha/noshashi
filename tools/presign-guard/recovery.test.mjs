@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -119,7 +119,6 @@ it("keeps partial and failed payments as exceptions instead of credit confirmati
 it("authorizes recovery roles and isolates cases while handling simultaneous actions and retries", async () => {
   async function api(tenant) {
     const setup = installation(tenant);
-    const store = setup.open();
     const file = (name, value) => {
       const path = join(setup.directory, name);
       writeFileSync(path, typeof value === "string" ? value : JSON.stringify(value), { mode: 0o600 });
@@ -134,8 +133,9 @@ it("authorizes recovery roles and isolates cases while handling simultaneous act
     const server = startMonitorApi(apiConfig);
     servers.push(server);
     await once(server, "listening");
+    expect(statSync(setup.path).mode & 0o777).toBe(0o600);
     const origin = `http://127.0.0.1:${server.address().port}`;
-    return { store, credentials, origin };
+    return { store: setup.open(), credentials, origin };
   }
   const a = await api("first-recovery-tenant"), b = await api("second-recovery-tenant");
   const id = watch(a.store, "A", expectation, Date.now());
