@@ -1,6 +1,6 @@
 # Protect continuous payment monitoring
 
-The Node.js 24 worker polls known XRPL payment hashes and records changes in corroborated settlement observations. Run it beside the existing Protect guard with a separate service identity and storage volume. Each database has one institution, one XRPL network and, optionally, one operator-selected HTTPS receiver. The worker has no HTTP listener or signer access.
+The Node.js 24 worker polls known XRPL payment hashes and records changes in corroborated settlement observations. Run it beside the existing Protect guard with a separate service identity and storage volume. Each database has one institution, one XRPL network and, optionally, one operator-selected HTTPS receiver. A separate scoped HTTP service can administer the same local store.
 
 ## Set up an isolated evaluation
 
@@ -36,6 +36,22 @@ node tools/presign-guard/monitor-cli.ts /etc/noshashi/monitor.json dead-letters
 
 Use `run` under your service supervisor for continuous polling with graceful shutdown. The Protect container can run the same worker with `--entrypoint node` and the arguments `tools/presign-guard/monitor-cli.ts /etc/noshashi/monitor.json run`. Mount a writable, local database directory owned by the image's UID 1000 and separate read-only config and key mounts. `pause ID` stops new checks and delivery claims. Requests already sent can still reach the receiver. `resume ID` re-enables unexpired watches. Expiry stops new observations, while already queued deliveries for unpaused watches continue through the retry policy.
 
+## Scoped management API
+
+Run `node tools/presign-guard/monitor-api.ts API_CONFIG`. The API config requires `listen` (`host`, `port`), `monitorConfig` (the path to the worker config), and `scopedAccess` as described in the [pilot guide](PILOT.md). For a non-loopback listener also set `tls` (`cert`, `key` PEM paths). Use the worker's institution in both configs. The API runs alongside the worker with access to the same private local volume. Deployment requires unique service identities and storage per institution. The [monitor OpenAPI contract](monitor-openapi.json) documents the listener.
+
+| Method and path | Role | Result |
+| --- | --- | --- |
+| `GET /v1/protect/monitor/watches` | Reader or operator | Subscriptions and schedule metadata |
+| `POST /v1/protect/monitor/watches` | Operator | Creates a watch from the same JSON used by the CLI and returns its `id` |
+| `GET /v1/protect/monitor/watches/{id}/history` | Reader or operator | Recent encrypted-at-rest observation history and delivery outcomes |
+| `POST /v1/protect/monitor/watches/{id}/pause` | Operator | Pauses an active or already paused watch |
+| `POST /v1/protect/monitor/watches/{id}/resume` | Operator | Ensures an unexpired watch is active |
+| `GET /v1/protect/monitor/queue` | Reader or operator | Delivery counts by state |
+| `GET /v1/protect/monitor/dead-letters` | Reader or operator | Recent exhausted or uncertain deliveries |
+
+Authenticated watch creation requires `Content-Type: application/json` and an `Idempotency-Key` of 16–128 letters, digits, periods, underscores or hyphens. Retry with the original credential and key to receive the original ID. The store commits the subscription and request record together. A changed request with the same key returns `409`. Other responses include `401` for missing or expired credentials, `403` for insufficient scope, `404` for unknown watches and `429` for exhausted quota. The worker remains responsible for polls and delivery.
+
 ## Interpret observations
 
 | Observation | Severity | Meaning |
@@ -61,4 +77,4 @@ The receiver is set in the operator's config and bound to the database. Delivery
 - The SQLite database uses WAL, full sync and private file permissions. AES-256-GCM protects payment and event contents. Subscription identifiers, timestamps and outbox state are operational metadata. Keep each tenant's database, keys, backups and service identity separate.
 - Manage the SQLite volume and keys as a pair. Use a SQLite-consistent backup or stop the service before snapshotting. Set retention and disk alerts, supervise worker exit and track queue state. The CLI surfaces counts and recent dead letters. Evidence purging and dead-letter recovery require an operator procedure.
 - A database is bound to its configured institution, network, receiver URL and evidence key. A webhook key can be replaced with the worker paused and the receiver updated. Changing the receiver or rotating stored evidence needs an approved data migration or a new evaluation database. Keep old evidence and the corresponding key under the institution's retention policy.
-- Hosted API management and dashboards, tenant RBAC, managed evidence keys, backup/restore drills, external integrity checkpoints for this store, live webhook latency and institution-owned receiver validation remain release gates. Remote customer-chosen destinations require a separate network security design.
+- Hosted provisioning, dashboards, validation of deployed tenant isolation, managed evidence keys, customer backup/restore drills, external integrity checkpoints for this store, live webhook latency and institution-owned receiver validation remain release gates. Remote customer-chosen destinations require a separate network security design.

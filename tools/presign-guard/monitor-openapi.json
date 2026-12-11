@@ -1,0 +1,157 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NOSHASHI Protect Monitoring",
+    "version": "1.0.0",
+    "description": "Single-institution monitoring service. Set the origin to the monitoring API listener. GET routes accept reader and operator keys. POST routes require an operator key."
+  },
+  "security": [{ "monitorBearer": [] }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Monitor API liveness",
+        "security": [],
+        "responses": { "200": { "description": "Running" } }
+      }
+    },
+    "/v1/protect/monitor/watches": {
+      "get": {
+        "summary": "List local monitoring subscriptions",
+        "responses": {
+          "200": { "description": "Watch records under watches" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "post": {
+        "summary": "Create an idempotent monitoring subscription",
+        "parameters": [{
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{16,128}$" }
+        }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [{ "$ref": "./openapi.json#/components/schemas/Reconciliation" }],
+                "properties": {
+                  "interval_seconds": { "type": "integer", "minimum": 15, "maximum": 3600, "default": 60 },
+                  "lifetime_seconds": { "type": "integer", "minimum": 15, "maximum": 2592000, "default": 604800 },
+                  "notify": { "enum": ["off", "all", "review", "high"], "default": "off" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created or previously committed watch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": { "id": { "type": "string", "format": "uuid" } }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid JSON, watch settings or request key" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "description": "Conflicting request key or watch capacity reached" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/history": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "get": {
+        "summary": "Read recent observation and delivery history",
+        "responses": {
+          "200": { "description": "Observation and delivery records under events" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch not found in this installation" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/pause": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "post": {
+        "summary": "Pause an unexpired watch",
+        "responses": {
+          "200": { "description": "Watch id and paused state" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch unknown or expired" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/resume": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "post": {
+        "summary": "Resume an unexpired watch",
+        "responses": {
+          "200": { "description": "Watch id and active state" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch unknown or expired" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/queue": {
+      "get": {
+        "summary": "Count deliveries by state",
+        "responses": {
+          "200": { "description": "Delivery counts under deliveries" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/dead-letters": {
+      "get": {
+        "summary": "Read recent dead letters",
+        "responses": {
+          "200": { "description": "Recent exhausted deliveries under deadLetters" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "monitorBearer": { "type": "http", "scheme": "bearer" }
+    },
+    "parameters": {
+      "WatchId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
+    "responses": {
+      "Unauthorized": { "description": "Missing, invalid or expired credential" },
+      "Forbidden": { "description": "Credential lacks the required role" },
+      "Quota": {
+        "description": "Credential quota exhausted",
+        "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } }
+      },
+      "Unavailable": { "description": "Monitoring data unavailable" }
+    }
+  }
+}

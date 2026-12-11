@@ -21,6 +21,8 @@ export type MonitorEvent = Observation & {
   severity: "info" | "high" | "review";
 };
 export type Notify = "off" | "all" | "review" | "high";
+export class SubscriptionConflict extends Error {}
+export class InvalidSubscription extends Error {}
 type Subscription = { id: string; payment: string; interval_ms: number; notify: Notify; fingerprint: string | null };
 type Delivery = { id: string; payload: string; attempts: number };
 
@@ -35,6 +37,9 @@ const schema = `
     fingerprint TEXT, last_checked INTEGER, lease TEXT, lease_until INTEGER
   );
   CREATE INDEX IF NOT EXISTS due_subscriptions ON subscriptions (paused, next_check);
+  CREATE TABLE IF NOT EXISTS watch_requests (
+    scope TEXT PRIMARY KEY, request TEXT NOT NULL, subscription_id TEXT NOT NULL REFERENCES subscriptions(id)
+  );
   CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY, subscription_id TEXT NOT NULL REFERENCES subscriptions(id),
     observed_at INTEGER NOT NULL, payload TEXT NOT NULL
@@ -96,25 +101,46 @@ export class MonitorStore {
     }
   }
 
-  add(payment: Payment, intervalMs: number, expires: number, notify: Notify, now: number) {
+  add(payment: Payment, intervalMs: number, expires: number, notify: Notify, now: number, request?: { credentialId: string; key: string }) {
     if (!Number.isSafeInteger(intervalMs) || intervalMs < 15_000 || intervalMs > 3_600_000 ||
         !Number.isSafeInteger(expires) || expires < now + intervalMs || expires > now + 30 * 86_400_000) {
-      throw new Error("Poll interval must be 15–3600 seconds and lifetime must be between one interval and 30 days");
+      throw new InvalidSubscription("Poll interval must be 15–3600 seconds and lifetime must be between one interval and 30 days");
     }
-    if (notify !== "off" && !this.webhookConfigured) throw new Error("Webhook opt-in requires a configured receiver");
-    const id = randomUUID();
-    const result = this.db.prepare(`INSERT INTO subscriptions (id, payment, interval_ms, expires, notify, next_check)
-      SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM subscriptions WHERE expires > ?) < 1000`)
-      .run(id, this.seal("payment", id, payment), intervalMs, expires, notify, now, now);
-    if (!result.changes) throw new Error("Monitoring subscription capacity reached");
-    return id;
+    if (notify !== "off" && !this.webhookConfigured) throw new InvalidSubscription("Webhook opt-in requires a configured receiver");
+    const scope = request && sha256(canonical(request));
+    const details = { payment, intervalMs, lifetimeMs: expires - now, notify };
+    return this.transaction(() => {
+      if (scope) {
+        const existing = this.db.prepare("SELECT request, subscription_id FROM watch_requests WHERE scope = ?").get(scope) as
+          { request: string; subscription_id: string } | undefined;
+        if (existing) {
+          if (canonical(this.unseal("request", scope, existing.request)) !== canonical(details)) throw new SubscriptionConflict("Idempotency key already used");
+          return existing.subscription_id;
+        }
+      }
+      const id = randomUUID();
+      const result = this.db.prepare(`INSERT INTO subscriptions (id, payment, interval_ms, expires, notify, next_check)
+        SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM subscriptions WHERE expires > ?) < 1000`)
+        .run(id, this.seal("payment", id, payment), intervalMs, expires, notify, now, now);
+      if (!result.changes) throw new SubscriptionConflict("Monitoring subscription capacity reached");
+      if (scope) this.db.prepare("INSERT INTO watch_requests VALUES (?, ?, ?)").run(scope, this.seal("request", scope, details), id);
+      return id;
+    });
   }
 
   setPaused(id: string, paused: boolean, now: number) {
-    const result = this.db.prepare(`UPDATE subscriptions SET paused = ?, next_check = ?, lease = NULL, lease_until = NULL
-      WHERE id = ? AND expires > ?`).run(Number(paused), now, id, now);
-    if (!result.changes) throw new Error("Active subscription missing or expired");
+    return this.transaction(() => {
+      const current = this.db.prepare("SELECT paused FROM subscriptions WHERE id = ? AND expires > ?").get(id, now);
+      if (!current) return false;
+      if (current.paused !== Number(paused)) {
+        this.db.prepare("UPDATE subscriptions SET paused = ?, next_check = ?, lease = NULL, lease_until = NULL WHERE id = ?")
+          .run(Number(paused), now, id);
+      }
+      return true;
+    });
   }
+
+  has(id: string) { return !!this.db.prepare("SELECT 1 FROM subscriptions WHERE id = ?").get(id); }
 
   claimCheck(now: number) {
     const lease = randomUUID();

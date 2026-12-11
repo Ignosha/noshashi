@@ -27,13 +27,18 @@ function decode(s: unknown, length: number): Buffer {
   if(b.length!==length || b.toString("base64url")!==s) throw new Error("Invalid signature");
   return b;
 }
-export function issueHybridPassport(decision:Decision, privateKeys:HybridKeys, publicKeys:HybridKeys):HybridPassport {
-  if(!checkKeys(privateKeys,"private") || !checkKeys(publicKeys,"public")) throw new Error("Hybrid keys required");
+function passportPayload(decision: Decision, publicKeys: HybridKeys): Omit<HybridPassport, "signatures"> {
+  if (!checkKeys(publicKeys, "public")) throw new Error("Hybrid verification keys required");
   if(sha256(canonical(decision.receipt))!==decision.receiptHash || decision.receipt.enforced!==decision.enforced) throw new Error("Inconsistent receipt");
-  const payload: Omit<HybridPassport, "signatures"> = {
+  return {
     version: VERSION, suite: SUITE, keyIds: keyIds(publicKeys), receipt: decision.receipt,
     receiptHash: decision.receiptHash, assessedAction: decision.enforced, authorizationGranted: false,
   };
+}
+
+export function issueHybridPassport(decision:Decision, privateKeys:HybridKeys, publicKeys:HybridKeys):HybridPassport {
+  if (!checkKeys(privateKeys, "private")) throw new Error("Hybrid signing keys required");
+  const payload = passportPayload(decision, publicKeys);
   const bytes=Buffer.from(canonical(payload));
   const passport={...payload,signatures:{ed25519:sign(null,bytes,privateKeys.ed25519).toString("base64url"),mlDsa65:sign(null,bytes,privateKeys.mlDsa65).toString("base64url")}};
   if(!verifyHybridPassport(passport,publicKeys)) throw new Error("Hybrid evidence signing failed");
@@ -79,7 +84,7 @@ function verifyBoth(bytes: Buffer, signatures: HybridSignatures, keys: HybridKey
 }
 
 const EVIDENCE_VERSION = "noshashi.protect.hybrid-evidence/1";
-export type EvidencePurpose = "settlement-reconciliation" | "quantum-assurance";
+export type EvidencePurpose = "settlement-reconciliation" | "quantum-assurance" | "audit-checkpoint";
 export type HybridEvidenceProof = {
   version: typeof EVIDENCE_VERSION;
   suite: typeof SUITE;
@@ -91,14 +96,23 @@ export type HybridEvidenceProof = {
 /** Provider adapters receive only a domain-bound digest. Return the raw signatures for both algorithms. */
 export type HybridEvidenceSigner = {
   publicKeys: HybridKeys;
-  signDigest(digest: Buffer): Promise<{ ed25519: Buffer; mlDsa65: Buffer }>;
+  signDigest(digest: Buffer, purpose: EvidencePurpose): Promise<{ ed25519: Buffer; mlDsa65: Buffer }>;
+  signPassport?(payload: Buffer): Promise<{ ed25519: Buffer; mlDsa65: Buffer }>;
 };
 
 export function localHybridEvidenceSigner(privateKeys: HybridKeys, publicKeys: HybridKeys): HybridEvidenceSigner {
   if (!checkKeys(privateKeys, "private") || !checkKeys(publicKeys, "public")) throw new Error("Hybrid keys required");
-  return { publicKeys, async signDigest(digest) {
-    return { ed25519: sign(null, digest, privateKeys.ed25519), mlDsa65: sign(null, digest, privateKeys.mlDsa65) };
-  } };
+  const signPair = async (input: Buffer) => ({ ed25519: sign(null, input, privateKeys.ed25519), mlDsa65: sign(null, input, privateKeys.mlDsa65) });
+  return { publicKeys, signDigest: signPair, signPassport: signPair };
+}
+
+export async function issueHybridPassportWithSigner(decision: Decision, signer: HybridEvidenceSigner): Promise<HybridPassport> {
+  if (!signer.signPassport) throw new Error("Hybrid passport provider unavailable");
+  const payload = passportPayload(decision, signer.publicKeys);
+  const raw = await signer.signPassport(Buffer.from(canonical(payload)));
+  const passport = { ...payload, signatures: { ed25519: raw.ed25519.toString("base64url"), mlDsa65: raw.mlDsa65.toString("base64url") } };
+  if (!verifyHybridPassport(passport, signer.publicKeys)) throw new Error("Hybrid passport signing failed");
+  return passport;
 }
 
 function evidenceDigest(header: Omit<HybridEvidenceProof, "signatures">, evidence: unknown): Buffer {
@@ -112,7 +126,7 @@ export async function signHybridEvidence(
   const header: Omit<HybridEvidenceProof, "signatures"> = {
     version: EVIDENCE_VERSION, suite: SUITE, purpose, keyIds: keyIds(signer.publicKeys),
   };
-  const raw = await signer.signDigest(evidenceDigest(header, evidence));
+  const raw = await signer.signDigest(evidenceDigest(header, evidence), purpose);
   const proof = { ...header, signatures: { ed25519: raw.ed25519.toString("base64url"), mlDsa65: raw.mlDsa65.toString("base64url") } };
   if (!verifyHybridEvidence(purpose, evidence, proof, signer.publicKeys)) throw new Error("Hybrid evidence signing failed");
   return proof;

@@ -30,9 +30,11 @@ import { encryptEvidence } from "./evidence-encryption.ts";
 import { AUDIT_GENESIS, auditRecords, inspectEncryptedAudit, loadAuditKeys, verifyAuditEntry,
   type AuditCheckpoint, type AuditEncryptionConfig } from "./audit-chain.ts";
 import { issuePassport, type Passport } from "./passport.ts";
-import { issueHybridPassport, localHybridEvidenceSigner, signHybridEvidence, type HybridEvidenceSigner,
+import { issueHybridPassport, issueHybridPassportWithSigner, localHybridEvidenceSigner, signHybridEvidence, type HybridEvidenceSigner,
   type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
+import { loadApiAccess, requireScopedTransport, type AccessConfig, type ApiAccess, type Scope } from "./api-access.ts";
+import { managedHybridSigner, type ManagedSignerConfig } from "./managed-signer.ts";
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
@@ -53,6 +55,10 @@ export type Config = {
   /** Explicit hybrid mode requires both dedicated evidence keys; no fallback. */
   passportMode?: "classical" | "hybrid-required";
   passportMlDsaPrivateKey?: string;
+  managedEvidenceSigner?: ManagedSignerConfig;
+  scopedAccess?: AccessConfig;
+  /** Replay target. Signer-facing decisions are withheld even if the policy accepts a fixture. */
+  shadowOnly?: boolean;
   /** Offline inventory assessment. Requires token authentication and hybrid evidence signing. */
   quantumAssurance?: { tokenEnv: string; requestsPerMinute?: number };
   servers?: string[];
@@ -82,6 +88,8 @@ export type Deps = {
   hybridEvidenceSigner?: HybridEvidenceSigner;
   hybridRequired?: boolean;
   quantumAssurance?: { token: string; requestsPerMinute: number };
+  apiAccess?: ApiAccess;
+  shadowOnly?: boolean;
   reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<Json>;
 };
 
@@ -266,18 +274,29 @@ export function handler(deps: Deps) {
     const quantum = path === "/v1/protect/quantum/assess";
     if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum) {
       if (!deps.check) return send(404, "not found", "text/plain");
-      if (quantum && !deps.quantumAssurance) return send(404, "not found", "text/plain");
+      if (quantum && !deps.quantumAssurance && !deps.apiAccess?.capabilities.has("assess")) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
-      const auth = String(req.headers.authorization ?? "");
-      const token = quantum ? deps.quantumAssurance?.token : deps.check.token;
-      if (token && !sameSecret(auth, `Bearer ${token}`)) {
-        deps.log({ kind: "check_unauthenticated", at: deps.now().toISOString() });
-        return send(401, JSON.stringify({ error: "unauthorized" }), "application/json");
-      }
-      const wait = quantum ? limitAssurance() : limitCheck();
-      if (wait) {
-        res.setHeader("retry-after", String(wait));
-        return send(429, JSON.stringify({ error: "Request limit reached" }), "application/json");
+      let actor = {};
+      if (deps.apiAccess) {
+        const scope: Scope = quantum ? "assess" : path.endsWith("/diagnose") ? "diagnose" : path.endsWith("/reconcile") ? "reconcile" : "check";
+        const access = deps.apiAccess.authorize(req.headers.authorization, scope);
+        if (access.status !== 200) {
+          if (access.status === 429) res.setHeader("retry-after", String(access.retryAfter));
+          return send(access.status, JSON.stringify({ error: "Request denied" }), "application/json");
+        }
+        actor = { institution: access.institution, credentialId: access.id };
+      } else {
+        const auth = String(req.headers.authorization ?? "");
+        const token = quantum ? deps.quantumAssurance?.token : deps.check.token;
+        if (token && !sameSecret(auth, `Bearer ${token}`)) {
+          deps.log({ kind: "check_unauthenticated", at: deps.now().toISOString() });
+          return send(401, JSON.stringify({ error: "unauthorized" }), "application/json");
+        }
+        const wait = quantum ? limitAssurance() : limitCheck();
+        if (wait) {
+          res.setHeader("retry-after", String(wait));
+          return send(429, JSON.stringify({ error: "Request limit reached" }), "application/json");
+        }
       }
       let body: Json;
       try {
@@ -293,7 +312,7 @@ export function handler(deps: Deps) {
         try { report = assessCryptoInventory(body, deps.now()); }
         catch { return send(400, JSON.stringify({ error: "Invalid cryptographic inventory" }), "application/json"); }
         const hybridEvidence = await signHybridEvidence("quantum-assurance", report, signer);
-        deps.log({ kind: "quantum_assurance", receiptHash: report.receiptHash, assetCount: report.assets.length,
+        deps.log({ ...actor, kind: "quantum_assurance", receiptHash: report.receiptHash, assetCount: report.assets.length,
           evidenceKeyIds: hybridEvidence.keyIds, at: report.evaluatedAt });
         return send(200, JSON.stringify({ ...report, hybridEvidence }), "application/json");
       }
@@ -310,7 +329,7 @@ export function handler(deps: Deps) {
             throw new Error("Invalid settlement evidence");
           }
           const proof = signer ? await signHybridEvidence("settlement-reconciliation", report, signer) : undefined;
-          deps.log({ kind: "settlement_reconciliation", transactionHash: input.hash, status: report.status ?? null,
+          deps.log({ ...actor, kind: "settlement_reconciliation", transactionHash: input.hash, status: report.status ?? null,
             receiptHash: report.receiptHash ?? null, evidenceKeyIds: proof?.keyIds ?? null, at: deps.now().toISOString() });
           return send(200, JSON.stringify(proof ? { ...report, hybridEvidence: proof } : report), "application/json");
         } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false, error: "Settlement evidence unavailable" }), "application/json"); }
@@ -325,14 +344,16 @@ export function handler(deps: Deps) {
         deps.log({ kind: "check_undecided", error: (e as Error).message, at: deps.now().toISOString() });
         return send(200, JSON.stringify(path === "/v1/protect/diagnose" ? { action: "ADVISORY", assessedAction: "RETRY", advisoryOnly: true, authorizationGranted: false, reason: "Not decided in time; ask again.", remediation: [] } : { action: "RETRY", reason: "Not decided in time; ask again." }), "application/json");
       }
-      deps.log({ kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
+      deps.log({ ...actor, kind: "check", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings,
+        ...(deps.shadowOnly ? { shadowOnly: true } : {}) });
       if (path === "/v1/protect/diagnose") {
         let passport: Passport | HybridPassport | null = null;
-        if (deps.hybridRequired || deps.hybridPassportKeys || deps.passportKeys) {
+        if (deps.hybridRequired || deps.hybridPassportKeys || deps.hybridEvidenceSigner || deps.passportKeys) {
           try {
-            if (deps.hybridRequired || deps.hybridPassportKeys) {
-              if (!deps.hybridPassportKeys) throw new Error("Hybrid evidence keys missing");
-              passport = issueHybridPassport(decision, deps.hybridPassportKeys.privateKeys, deps.hybridPassportKeys.publicKeys);
+            if (deps.hybridRequired || deps.hybridPassportKeys || deps.hybridEvidenceSigner) {
+              if (deps.hybridEvidenceSigner) passport = await issueHybridPassportWithSigner(decision, deps.hybridEvidenceSigner);
+              else if (deps.hybridPassportKeys) passport = issueHybridPassport(decision, deps.hybridPassportKeys.privateKeys, deps.hybridPassportKeys.publicKeys);
+              else throw new Error("Hybrid evidence keys missing");
             } else if (deps.passportKeys) {
               passport = issuePassport(decision, deps.passportKeys.privateKey, deps.passportKeys.publicKey);
             }
@@ -342,6 +363,7 @@ export function handler(deps: Deps) {
         }
         return send(200, JSON.stringify({ ...checkAnswer(decision), action: "ADVISORY", assessedAction: decision.enforced, advisoryOnly: true, authorizationGranted: false, remediation: decision.findings.map(classifyResponse), passport, passportStatus: passport ? "signed" : "not_configured" }), "application/json");
       }
+      if (deps.shadowOnly) return send(200, JSON.stringify({ action: "RETRY", shadowOnly: true, authorizationGranted: false }), "application/json");
       return send(200, JSON.stringify(checkAnswer(decision)), "application/json");
     }
 
@@ -359,7 +381,7 @@ export function handler(deps: Deps) {
     const requestId = String(payload.requestId ?? "");
 
     if (path === "/v2/config_change_sign_request") {
-      const action = deps.policy.configChanges.toUpperCase();
+      const action = deps.shadowOnly ? "REJECT" : deps.policy.configChanges.toUpperCase();
       deps.log({ kind: "config_change", requestId, action, type: payload.type ?? null, at: deps.now().toISOString() });
       return send(200, signJwt({ action, requestId, ...(action === "REJECT" ? { rejectionReason: "Configuration changes are refused by the Pre-Sign Guard policy." } : {}) }, handlerKey));
     }
@@ -375,7 +397,9 @@ export function handler(deps: Deps) {
       deps.log({ kind: "undecided", requestId, error: (e as Error).message, at: deps.now().toISOString() });
       return send(200, signJwt({ action: "RETRY", requestId }, handlerKey));
     }
-    deps.log({ kind: "decision", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings });
+    deps.log({ kind: "decision", receipt: decision.receipt, receiptHash: decision.receiptHash, findings: decision.findings,
+      ...(deps.shadowOnly ? { shadowOnly: true } : {}) });
+    if (deps.shadowOnly) return send(200, signJwt({ action: "RETRY", requestId }, handlerKey));
     const body: Json = { action: decision.action, requestId };
     if (decision.rejectionReason) body.rejectionReason = `${decision.rejectionReason} [receipt ${decision.receiptHash.slice(0, 16)}]`;
     return send(200, signJwt(body, handlerKey));
@@ -394,6 +418,15 @@ export function handler(deps: Deps) {
 
 export function start(configPath: string) {
   const config = JSON.parse(readFileSync(configPath, "utf8")) as Config;
+  const apiAccess = config.scopedAccess === undefined ? undefined : loadApiAccess(config.scopedAccess);
+  if (config.shadowOnly !== undefined && typeof config.shadowOnly !== "boolean") throw new Error("Invalid shadow-only setting");
+  if (apiAccess) {
+    requireScopedTransport(config.listen, config.tls);
+    if (!config.check?.enabled || config.check.tokenEnv || config.check.requestsPerMinute !== undefined || config.quantumAssurance ||
+        config.auditEncryption?.context !== apiAccess.institution) {
+      throw new Error("Scoped access requires check.enabled and institution-bound encrypted audit; configure limits and credentials only under scopedAccess");
+    }
+  }
   const policyText = readFileSync(config.policy, "utf8");
   const writeAudit = configuredAudit(config);
   let auditHealthy = true;
@@ -414,27 +447,37 @@ export function start(configPath: string) {
     },
     auditHealthy: () => auditHealthy,
     now: () => new Date(),
-    check: checkSettings(config),
+    check: apiAccess ? { token: null } : checkSettings(config), apiAccess, shadowOnly: config.shadowOnly,
     reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");
   if (config.passportMode !== undefined && config.passportMode !== "classical" && config.passportMode !== "hybrid-required") throw new Error("Unsupported passport mode.");
   if (config.passportMlDsaPrivateKey && config.passportMode !== "hybrid-required") throw new Error("ML-DSA key requires hybrid-required mode.");
+  if (config.managedEvidenceSigner !== undefined && (config.passportMode !== "hybrid-required" || config.passportPrivateKey || config.passportMlDsaPrivateKey ||
+      (apiAccess && config.managedEvidenceSigner?.institution !== apiAccess.institution))) {
+    throw new Error("Managed signing requires hybrid mode, matching institution, and no local passport private keys");
+  }
   if (config.passportMode === "hybrid-required") {
-    if (!deps.check || !config.passportPrivateKey || !config.passportMlDsaPrivateKey) throw new Error("Hybrid evidence requires both key paths and check.enabled.");
-    const ed25519 = createPrivateKey(readFileSync(config.passportPrivateKey));
-    const mlDsa65 = createPrivateKey(readFileSync(config.passportMlDsaPrivateKey));
-    if (ed25519.asymmetricKeyType !== "ed25519" || String(mlDsa65.asymmetricKeyType) !== "ml-dsa-65") throw new Error("Incorrect hybrid evidence key algorithms.");
+    if (!deps.check) throw new Error("Hybrid evidence requires check.enabled.");
     deps.hybridRequired = true;
-    deps.hybridPassportKeys = { privateKeys: { ed25519, mlDsa65 }, publicKeys: { ed25519: createPublicKey(ed25519), mlDsa65: createPublicKey(mlDsa65) } };
-    deps.hybridEvidenceSigner = localHybridEvidenceSigner(deps.hybridPassportKeys.privateKeys, deps.hybridPassportKeys.publicKeys);
+    if (config.managedEvidenceSigner !== undefined) deps.hybridEvidenceSigner = managedHybridSigner(config.managedEvidenceSigner);
+    else {
+      if (!config.passportPrivateKey || !config.passportMlDsaPrivateKey) throw new Error("Hybrid evidence requires both key paths or a managed signer.");
+      const ed25519 = createPrivateKey(readFileSync(config.passportPrivateKey));
+      const mlDsa65 = createPrivateKey(readFileSync(config.passportMlDsaPrivateKey));
+      if (ed25519.asymmetricKeyType !== "ed25519" || String(mlDsa65.asymmetricKeyType) !== "ml-dsa-65") throw new Error("Incorrect hybrid evidence key algorithms.");
+      const privateKeys = { ed25519, mlDsa65 };
+      const publicKeys = { ed25519: createPublicKey(ed25519), mlDsa65: createPublicKey(mlDsa65) };
+      deps.hybridEvidenceSigner = localHybridEvidenceSigner(privateKeys, publicKeys);
+    }
   } else if (config.passportPrivateKey) {
     if (!deps.check) throw new Error("Passport signing requires check.enabled.");
     const key = createPrivateKey(readFileSync(config.passportPrivateKey));
     if (key.asymmetricKeyType !== "ed25519") throw new Error("Passport signing requires a dedicated Ed25519 key.");
     deps.passportKeys = { privateKey: key, publicKey: createPublicKey(key) };
   }
+  if (apiAccess?.capabilities.has("assess") && !deps.hybridEvidenceSigner) throw new Error("Assurance scope requires hybrid signing");
   if (config.quantumAssurance !== undefined) {
     const { tokenEnv, requestsPerMinute = 60 } = config.quantumAssurance;
     const token = typeof tokenEnv === "string" ? process.env[tokenEnv] ?? "" : "";
@@ -451,7 +494,7 @@ export function start(configPath: string) {
         ...(config.tls.mode === "hybrid-required" ? { minVersion: "TLSv1.3" as const, maxVersion: "TLSv1.3" as const, ecdhCurve: "X25519MLKEM768" } : {}) }, h)
     : createHttp(h);
   server.listen(config.listen.port, config.listen.host, () => {
-    console.log(`Pre-Sign Guard ${deps.policy.mode} mode, policy ${deps.policy.version} (${deps.policyHash.slice(0, 12)}), on ${config.tls ? "https" : "http"}://${config.listen.host}:${config.listen.port}${deps.check ? `; /v1/check on${deps.check.token ? " (bearer token)" : " (loopback, no token)"}` : ""}`);
+    console.log(`Pre-Sign Guard ${deps.shadowOnly ? "shadow-only" : deps.policy.mode} mode, policy ${deps.policy.version} (${deps.policyHash.slice(0, 12)}), on ${config.tls ? "https" : "http"}://${config.listen.host}:${config.listen.port}${deps.check ? `; /v1/check on${apiAccess ? " (scoped access)" : deps.check.token ? " (bearer token)" : " (loopback, no token)"}` : ""}`);
   });
   return server;
 }
