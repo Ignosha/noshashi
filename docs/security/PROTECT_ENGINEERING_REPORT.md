@@ -9,7 +9,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
 | 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. Local provider and a managed signer interface are included for report evidence. | Provider-backed signing integration, key custody ceremonies, authenticated checkpoint publishing to a WORM or equivalent store, and trusted historical timestamps. |
 | 3 · Protect | Preserved Fireblocks callback and direct checks, added hash binding to corroborated settlement, retained advisory diagnosis and Rapid Response, and made audit write errors fail closed. | Authenticated payout/beneficiary binding, duplicate-event persistence, incident lifecycle, and recovery coordination. Finalized blockchain payments cannot be promised reversal. |
-| 4 · Continuous protection | The existing guard runs bounded request-time reads. | Persistent subscriptions, SSRF-resistant webhook delivery, replay protection and idempotency, retries, dead-letter queue, history, dashboards and customer notification policy. Require an authenticated tenant store and an approved outbound destination strategy. |
+| 4 · Continuous protection | Single-tenant worker with persistent hash watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | Hosted RBAC, subscription API and dashboards, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
 | 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. | Scoped key lifecycle and roles beyond the two route credentials, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
 | 7 · Network scope | XRPL remains the implemented chain for Protect payment checks. | Stellar payment adapter, network-specific policy, fixtures and validation before any live support claim. |
@@ -27,6 +27,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 - Hybrid TLS is key establishment. Certificate authentication retains its configured algorithm, and XRPL and Stellar account algorithms remain unchanged. Hybrid evidence requires two signatures over versioned data with independently obtained verification keys.
 - Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. An audit startup validates its local chain and, when configured, the latest independent checkpoint. Uncheckpointed tail loss and a rolled-back external checkpoint are not detectable by the local chain alone. Use independent checkpoint permissions and monotonically retained history.
 - Protect has a bounded JSON body but it does not provide upstream admission control or cross-instance quotas. Deploy ingress limits, network restrictions and operational logging paces. Persistent callback-replay controls and tenant audit locks still need a validated deployment design.
+- Monitor state is bound to one institution, network, evidence key and optional receiver URL. The worker encrypts payment and event payloads and exposes administration through local service-user commands. Use a private local volume and explicit egress restrictions. Preserving the receiver's deduplication state is required for retry safety.
 
 ## Test and audit evidence
 
@@ -55,6 +56,24 @@ The local suite used synthetic data and loopback endpoints. It does not replace
 an institution's sandbox replay, a physical macOS run, or a managed-KMS test.
 On CI images with an OpenSSL CLI older than 3.5, the standalone CLI case is
 skipped and the Node-linked OpenSSL handshake cases still run.
+
+### Continuous monitoring validation
+
+On Linux x64 with Node `24.22.3`, `npx tsc --project tools/presign-guard/tsconfig.json`
+passed and `npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs`
+passed all 20 checks. The 10 monitoring checks cover encrypted persistence across
+restart, scope and key mismatch, concurrent leases, bounded retries, dead letters,
+severity filters, webhook tampering and freshness, trusted loopback HTTPS,
+receiver deduplication, redirect rejection, RPC conflict and outage, and CLI
+file permissions. The full repository suite passed 2,211 tests and skipped
+four. A fresh `npm audit --audit-level=high` reported zero findings.
+
+A read-only end-to-end worker tick on XRPL Testnet used two public RPC origins,
+validated ledger `402737` and an expectation derived from a public Testnet
+payment. The final tick recorded a corroborated `MATCHED` event in 1,127 ms
+with delivery disabled. An earlier run against ledger `402686` took 1,226 ms.
+Hosted alert latency, throughput and operation against institution-owned
+endpoints await measurement.
 
 ### Reproducible benchmark
 
@@ -95,6 +114,7 @@ within 2 seconds remain targets.
 applicable CI passes. An institutional pilot also needs institution-owned
 test infrastructure, a validated signer configuration, approved data
 retention and recovery procedures, and an independent security review
-plan. Production enforcement remains a no-go pending tested tenant access
-controls, durable monitoring and observability, deployment and key custody
-validation, and explicit release approval.
+plan. Production enforcement remains a no-go pending tested hosted tenant
+access controls, operational monitoring and recovery exercises, deployment
+and managed key custody validation, independent assessment, and explicit
+release approval.

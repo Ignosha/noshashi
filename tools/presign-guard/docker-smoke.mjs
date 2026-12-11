@@ -149,7 +149,23 @@ async function probe() {
   const last = JSON.parse(audit.trimEnd().split("\n").at(-1));
   assert.equal(last.algorithm, "AES-256-GCM");
   assert.equal(decryptEvidence(last, key, "smoke", auditContext).receiptHash, report.receiptHash);
-  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signature verification, and encrypted audit readback.");
+
+  const monitorConfig = "/data/monitor.json";
+  const monitorKey = "/data/monitor.key";
+  const monitorWatch = "/data/monitor-watch.json";
+  writeFileSync(monitorKey, randomBytes(32).toString("hex"), { mode: 0o600 });
+  writeFileSync(monitorConfig, JSON.stringify({ tenant: "synthetic-smoke", database: "/data/monitor.sqlite", networkId: 1,
+    xrpl: ["https://one.invalid/", "https://two.invalid/"], evidenceKeyId: "smoke-monitor", evidenceKeyFile: monitorKey }));
+  writeFileSync(monitorWatch, JSON.stringify({ transaction_hash: "A".repeat(64), expectation: { invoice_id: "synthetic",
+    destination: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", expected_amount: "1", asset: { kind: "xrp" } } }));
+  const monitor = (...args) => JSON.parse(execFileSync(process.execPath, ["tools/presign-guard/monitor-cli.ts", monitorConfig, ...args],
+    { encoding: "utf8", timeout: 5000 }));
+  const { id } = monitor("add", monitorWatch);
+  const [watch] = monitor("list");
+  assert.equal(watch.id, id);
+  assert.equal(watch.notify, "off");
+  assert.equal(watch.state, "active");
+  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signature verification, encrypted audit readback and monitoring persistence.");
 }
 
 if (process.argv[2] === "--probe") await probe();

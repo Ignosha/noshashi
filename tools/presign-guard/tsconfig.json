@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["server.ts", "audit-tool.ts", "check.ts", "client.ts"]
+  "include": ["server.ts", "audit-tool.ts", "check.ts", "client.ts", "monitor-cli.ts"]
 }

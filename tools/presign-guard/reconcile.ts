@@ -8,7 +8,7 @@ export function parseReconciliation(body: Record<string, unknown>) {
   if (typeof body.transaction_hash !== "string" || !HASH.test(body.transaction_hash)) throw new Error("Valid transaction hash required");
   return { hash: body.transaction_hash.toUpperCase(), expectation: validateExpectation(body.expectation) };
 }
-export async function reconcilePayment(input: ReturnType<typeof parseReconciliation>, servers: string[], signal: AbortSignal) {
+export async function reconcilePayment(input: ReturnType<typeof parseReconciliation>, servers: string[], signal: AbortSignal, read = rpc) {
   const origins = [...new Map(servers.map(s => [new URL(s).origin,s])).values()].slice(0,2);
   const finish = (report: ReturnType<typeof unresolvedSettlement>, ledgerHash: string | null) => {
     const evidence = { schema:"noshashi.protect.reconcile/1", ...report, ledger_hash: ledgerHash,
@@ -20,7 +20,7 @@ export async function reconcilePayment(input: ReturnType<typeof parseReconciliat
   if (origins.length !== 2) return unknown("TWO_ENDPOINTS_REQUIRED");
   try {
     const observations = await Promise.all(origins.map(async server => {
-      const result = await recoverRead("tx",[server],(endpoint,attempt)=>rpc(endpoint,"tx",{transaction:input.hash,binary:false},attempt),
+      const result = await recoverRead("tx",[server],(endpoint,attempt)=>read(endpoint,"tx",{transaction:input.hash,binary:false},attempt),
         r=>r.validated===true,{budgetMs:4000,attemptMs:3500,signal});
       const report = evaluateSettlement(input.expectation,result,input.hash);
       if (report.status === "UNRESOLVED") return { report, ledgerHash: null };
@@ -29,7 +29,7 @@ export async function reconcilePayment(input: ReturnType<typeof parseReconciliat
         // Older RPC transaction replies omit the hash. Resolve the same historical index on that very node.
         const index = report.ledger_index;
         const ledger = await recoverRead("ledger", [server],
-          (endpoint, attempt) => rpc(endpoint, "ledger", { ledger_index: index }, attempt),
+          (endpoint, attempt) => read(endpoint, "ledger", { ledger_index: index }, attempt),
           r => r.validated === true && Number(r.ledger_index ?? r.ledger?.ledger_index) === index,
           { budgetMs: 1500, attemptMs: 1500, signal });
         ledgerHash = ledger.ledger_hash ?? ledger.ledger?.ledger_hash;

@@ -303,6 +303,8 @@ separate from the hybrid TLS key exchange.
 
 Use the [OpenAPI definition](openapi.json) and [TypeScript client](client.ts) against the origin of your private guard. For reconciliation, send the transaction hash and the expected invoice reference, destination, optional tag and source, asset, and amount. Only the hash reaches the configured RPC nodes. A corroborated report requires both configured origins to agree on the validated ledger hash and payment observations. Operate or onboard independent nodes. The report does not certify that an internal credit was posted.
 
+Run the separate [continuous payment monitoring worker](MONITORING.md) to retain changes to XRPL settlement observations and optionally send signed webhooks to a single operator-configured receiver.
+
 The assurance route accepts opaque inventory and asset IDs, the purpose,
 asserted algorithm, optional data lifetime, declared TLS configuration and
 one public PEM certificate per asset. It parses certificate fields offline

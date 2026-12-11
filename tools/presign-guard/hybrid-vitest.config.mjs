@@ -6,6 +6,7 @@ export default defineConfig({
       "tools/presign-guard/hybrid-passport.test.mjs",
       "tools/presign-guard/hybrid-tls.test.mjs",
       "tools/presign-guard/hybrid-evidence-api.test.mjs",
+      "tools/presign-guard/monitor.test.mjs",
     ],
   },
 });

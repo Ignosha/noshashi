@@ -24,8 +24,8 @@ export class RpcError extends Error {
   }
 }
 
-export async function rpc(server: string, method: string, params: Json, signal: AbortSignal): Promise<Json> {
-  const response = await fetch(server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method, params: [params] }), signal });
+export async function rpc(server: string, method: string, params: Json, signal: AbortSignal, redirect: RequestRedirect = "follow"): Promise<Json> {
+  const response = await fetch(server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method, params: [params] }), signal, redirect });
   if (!response.ok) throw new RpcError("http", `${server} answered HTTP ${response.status} to ${method}`);
   const body = (await response.json()) as Json;
   const result = (body.result ?? {}) as Json;
