@@ -21,7 +21,8 @@ import { createServer as createHttps } from "node:https";
 import type { KeyObject } from "node:crypto";
 import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "node:crypto";
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
-import { gather } from "./ledger.ts";
+import { gather, DEFAULT_SERVERS } from "./ledger.ts";
+import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
 import { classifyResponse } from "./rapid-response.ts";
 import { issuePassport } from "./passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
@@ -62,6 +63,7 @@ export type Deps = {
   /** POST /v1/check, when enabled. A token is required unless the guard listens on loopback only. */
   check?: { token: string | null } | null;
   passportKeys?: { privateKey: KeyObject; publicKey: KeyObject };
+  reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<unknown>;
 };
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -188,7 +190,7 @@ export function handler(deps: Deps) {
     if (req.method === "GET" && req.url === "/healthz") return send(200, "ok", "text/plain");
     const path = (req.url ?? "").split("?")[0];
 
-    if (path === "/v1/check" || path === "/v1/protect/diagnose") {
+    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile") {
       if (!deps.check) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
       const auth = String(req.headers.authorization ?? "");
@@ -202,6 +204,15 @@ export function handler(deps: Deps) {
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("not an object");
       } catch {
         return send(400, JSON.stringify({ error: "Send a JSON object: { \"tx_json\": {...} } or { \"tx_blob\": \"…\" }." }), "application/json");
+      }
+      if (path === "/v1/protect/reconcile") {
+        if (!deps.reconcile) return send(404, "not found", "text/plain");
+        let input: ReturnType<typeof parseReconciliation>;
+        try { input = parseReconciliation(body); } catch { return send(400, JSON.stringify({ error: "Invalid reconciliation expectation or transaction hash" }), "application/json"); }
+        try {
+          const report = await deps.reconcile(input);
+          return send(200, JSON.stringify(report), "application/json");
+        } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false, error: "Settlement evidence unavailable" }), "application/json"); }
       }
       let decision: Decision;
       try {
@@ -277,6 +288,7 @@ export function start(configPath: string) {
     log: auditLog(config.auditLog),
     now: () => new Date(),
     check: checkSettings(config),
+    reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");
