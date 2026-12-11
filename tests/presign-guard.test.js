@@ -461,6 +461,14 @@ describe("POST /v1/check, for signing systems other than Fireblocks", () => {
     expect(JSON.stringify(r.body)).not.toContain("private upstream detail");
   });
 
+  it("never downgrades to classical evidence when hybrid mode is required", async () => {
+    const keys = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: null }, { passportKeys: keys, hybridRequired: true }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.status).toBe(503);
+    expect(r.body.authorizationGranted).toBe(false);
+    expect(r.body.passport).toBeUndefined();
+  });
+
   it("never listens beyond loopback without a token", () => {
     expect(checkSettings({ listen: { host: "0.0.0.0", port: 1 } })).toBeNull();
     expect(checkSettings({ listen: { host: "127.0.0.1", port: 1 }, check: { enabled: true } })).toEqual({ token: null });
