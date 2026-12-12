@@ -309,6 +309,8 @@ The [shadow-mode pilot guide](PILOT.md) covers scoped access, the managed hybrid
 
 The [recovery coordination API](RECOVERY.md) uses linked monitoring watches to investigate suspected duplicate payments and missing deposits and retain a revision history.
 
+The [Stellar settlement adapter](STELLAR.md) adds an opt-in read-only reconciliation route for supported XLM and USDC classic payments.
+
 The assurance route accepts opaque inventory and asset IDs, the purpose,
 asserted algorithm, optional data lifetime, declared TLS configuration and
 one public PEM certificate per asset. It parses certificate fields offline

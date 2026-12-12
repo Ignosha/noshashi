@@ -24,6 +24,7 @@ import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
+import { parseStellarIntent, reconcileStellarPayment, stellarEndpoints, type StellarConfig } from "./stellar-reconcile.ts";
 import { assessCryptoInventory } from "./quantum-assurance.ts";
 import { classifyResponse } from "./rapid-response.ts";
 import { encryptEvidence } from "./evidence-encryption.ts";
@@ -63,6 +64,8 @@ export type Config = {
   /** Offline inventory assessment. Requires token authentication and hybrid evidence signing. */
   quantumAssurance?: { tokenEnv: string; requestsPerMinute?: number };
   servers?: string[];
+  /** Optional independently operated Horizon sources for read-only settlement. */
+  stellarSettlement?: StellarConfig;
   noshashiApi?: string;
   /** POST /v1/check for signing systems other than Fireblocks. tokenEnv names the environment variable holding its bearer token (never the token itself, so it stays out of config files). */
   check?: { enabled: boolean; tokenEnv?: string; requestsPerMinute?: number };
@@ -92,6 +95,7 @@ export type Deps = {
   apiAccess?: ApiAccess;
   shadowOnly?: boolean;
   reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<Json>;
+  stellarSettlement?: { network: StellarConfig["network"]; reconcile: (input: ReturnType<typeof parseStellarIntent>) => Promise<Json> };
 };
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -273,9 +277,11 @@ export function handler(deps: Deps) {
     const path = (req.url ?? "").split("?")[0];
 
     const quantum = path === "/v1/protect/quantum/assess";
-    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum) {
+    const stellar = path === "/v1/protect/stellar/reconcile";
+    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum || stellar) {
       if (!deps.check) return send(404, "not found", "text/plain");
       if (quantum && !deps.quantumAssurance && !deps.apiAccess?.capabilities.has("assess")) return send(404, "not found", "text/plain");
+      if (stellar && !deps.stellarSettlement) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
       let actor = {};
       if (deps.apiAccess) {
@@ -317,20 +323,37 @@ export function handler(deps: Deps) {
           evidenceKeyIds: hybridEvidence.keyIds, at: report.evaluatedAt });
         return send(200, JSON.stringify({ ...report, hybridEvidence }), "application/json");
       }
-      if (path === "/v1/protect/reconcile") {
-        if (!deps.reconcile) return send(404, "not found", "text/plain");
-        let input: ReturnType<typeof parseReconciliation>;
-        try { input = parseReconciliation(body); } catch { return send(400, JSON.stringify({ error: "Invalid reconciliation expectation or transaction hash" }), "application/json"); }
+      if (path === "/v1/protect/reconcile" || stellar) {
+        const xrpl = stellar ? undefined : deps.reconcile;
+        const horizon = stellar ? deps.stellarSettlement : undefined;
+        let evaluate: () => Promise<Json>;
+        let fields: Json;
         try {
-          const report = await deps.reconcile(input);
+          if (horizon) {
+            const input = parseStellarIntent(body, horizon.network);
+            evaluate = () => horizon.reconcile(input);
+            fields = { network: horizon.network, operationId: input.operationId, transactionHash: input.transactionHash };
+          } else if (xrpl) {
+            const input = parseReconciliation(body);
+            evaluate = () => xrpl(input);
+            fields = { transactionHash: input.hash };
+          } else return send(404, "not found", "text/plain");
+        } catch {
+          const error = stellar ? "Invalid Stellar settlement intent" : "Invalid reconciliation expectation or transaction hash";
+          return send(400, JSON.stringify({ error }), "application/json");
+        }
+        try {
+          const report = await evaluate();
           const requiresProof = deps.hybridRequired || !!deps.hybridPassportKeys || !!deps.hybridEvidenceSigner;
           const signer = deps.hybridEvidenceSigner;
+          const schema = stellar ? "noshashi.protect.stellar-reconcile/1" : "noshashi.protect.reconcile/1";
+          const purpose = stellar ? "stellar-settlement-reconciliation" : "settlement-reconciliation";
           if (requiresProof && !signer) throw new Error("Hybrid settlement signer unavailable");
-          if (signer && (report.authorizationGranted !== false || report.schema !== "noshashi.protect.reconcile/1")) {
+          if (signer && (report.authorizationGranted !== false || report.schema !== schema)) {
             throw new Error("Invalid settlement evidence");
           }
-          const proof = signer ? await signHybridEvidence("settlement-reconciliation", report, signer) : undefined;
-          deps.log({ ...actor, kind: "settlement_reconciliation", transactionHash: input.hash, status: report.status ?? null,
+          const proof = signer ? await signHybridEvidence(purpose, report, signer) : undefined;
+          deps.log({ ...actor, ...fields, kind: "settlement_reconciliation", status: report.status ?? null,
             receiptHash: report.receiptHash ?? null, evidenceKeyIds: proof?.keyIds ?? null, at: deps.now().toISOString() });
           return send(200, JSON.stringify(proof ? { ...report, hybridEvidence: proof } : report), "application/json");
         } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false, error: "Settlement evidence unavailable" }), "application/json"); }
@@ -453,6 +476,11 @@ export function start(configPath: string) {
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");
+  if (config.stellarSettlement !== undefined) {
+    if (!deps.check) throw new Error("Stellar settlement requires check.enabled");
+    const horizon = stellarEndpoints(config.stellarSettlement);
+    deps.stellarSettlement = { network: horizon.network, reconcile: input => reconcileStellarPayment(input, horizon, AbortSignal.timeout(6500)) };
+  }
   if (config.passportMode !== undefined && config.passportMode !== "classical" && config.passportMode !== "hybrid-required") throw new Error("Unsupported passport mode.");
   if (config.passportMlDsaPrivateKey && config.passportMode !== "hybrid-required") throw new Error("ML-DSA key requires hybrid-required mode.");
   if (config.managedEvidenceSigner !== undefined && (config.passportMode !== "hybrid-required" || config.passportPrivateKey || config.passportMlDsaPrivateKey ||

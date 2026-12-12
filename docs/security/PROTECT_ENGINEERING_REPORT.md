@@ -12,7 +12,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | 4 · Continuous protection | Single-tenant worker with persistent hash watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
 | 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
-| 7 · Network scope | XRPL remains the implemented chain for Protect payment checks. | Stellar payment adapter, network-specific policy, fixtures and validation before any live support claim. |
+| 7 · Network scope | XRPL remains the primary Protect network. The opt-in Stellar adapter reconciles classic XLM and pinned Public Network USDC payments against two network-identified Horizon sources and can issue hybrid settlement evidence. | Stellar admission policy, muxed and nonclassic payments, Stellar monitoring and recovery, and institution-owned provider validation. |
 | 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
 | 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
 | 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
@@ -134,6 +134,28 @@ The API runs on the existing monitoring listener. It adds no outbound service
 connections and reads the current observations from explicitly linked watches.
 The [recovery runbook](../../tools/presign-guard/RECOVERY.md) documents the API
 and the checks operators must perform in their own credit and recovery systems.
+
+### Stellar settlement validation
+
+The strict Protect typecheck and 39 dedicated tests passed locally. The
+Stellar regression cases cover exact amounts and memo IDs, canonical issuer
+identity, malformed and unsupported operations, wrong networks, ledger or
+provider disagreement, Horizon outage and body limits, analyst scope, and
+purpose-bound hybrid receipts. The existing Stellar withdrawal route retains
+its prior wire format and shares the original amount and account validators.
+
+A bounded read-only exercise with public Stellar Development Foundation and
+LOBSTR Horizon origins corroborated one Public Network USDC payment at ledger
+`65952191` and one Public Network XLM payment at ledger `65952212`. Assertions
+were derived from public ledger records. Whole-reconciliation samples were
+1,387 ms and 1,647 ms. One separate XLM observation on SDF's public Testnet
+Horizon at ledger `6200822` verified single-origin parsing and network binding.
+A second independent Testnet provider was outside the exercise.
+
+The [Stellar evaluation runbook](../../tools/presign-guard/STELLAR.md) documents
+the network, asset and operation boundaries. Stellar has no signer callback,
+watch scheduler or recovery cases in this adapter. Institution-approved Horizon
+routing, historical coverage and production key custody still need validation.
 
 ### Reproducible benchmark
 

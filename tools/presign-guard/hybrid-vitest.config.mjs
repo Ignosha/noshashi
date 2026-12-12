@@ -10,6 +10,7 @@ export default defineConfig({
       "tools/presign-guard/scoped-pilot.test.mjs",
       "tools/presign-guard/checkpoint-archive.test.mjs",
       "tools/presign-guard/recovery.test.mjs",
+      "tools/presign-guard/stellar-reconcile.test.mjs",
     ],
   },
 });

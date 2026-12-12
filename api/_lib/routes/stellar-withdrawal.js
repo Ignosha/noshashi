@@ -1,21 +1,9 @@
 import { createHash } from "node:crypto";
 import { HORIZON, horizonGet, isStellarAccountId } from "../stellar.js";
+import { STELLAR_USDC_ISSUER as USDC_ISSUER, MAX_STELLAR_AMOUNT as MAX_AMOUNT, stellarAmountUnits as units, isStellarUint64 as isUint64 } from "../stellar-payment.js";
 
-const USDC_ISSUER = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
-const MAX_AMOUNT = 9223372036854775807n;
-const MAX_UINT64 = 18446744073709551615n;
 const HASH = /^[a-f0-9]{64}$/;
 const MAX_LEDGER_AGE_SECONDS = 120;
-
-function units(value) {
-  if (typeof value !== "string" || !/^\d{1,12}(?:\.\d{1,7})?$/.test(value)) return null;
-  const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole) * 10000000n + BigInt(fraction.padEnd(7, "0"));
-}
-
-function isUint64(value) {
-  return typeof value === "string" && /^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) <= MAX_UINT64;
-}
 
 function readIntent(body) {
   const { mode, destination, amount, memoId = null, operationId = null } = body ?? {};

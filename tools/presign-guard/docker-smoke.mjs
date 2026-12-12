@@ -76,6 +76,7 @@ async function runSmoke(image) {
       passportPrivateKey: `${fixturePath}/ed25519.key`,
       passportMlDsaPrivateKey: `${fixturePath}/ml-dsa-65.key`,
       quantumAssurance: { tokenEnv: tokenName },
+      stellarSettlement: { network: "stellar-testnet", horizonUrls: ["https://127.0.0.1:64510/", "https://127.0.0.2:64510/"] },
     }));
 
     const secrets = Object.fromEntries([tokenName, guardTokenName, encryptionName]
@@ -169,6 +170,20 @@ async function probe() {
   assert.equal(last.algorithm, "AES-256-GCM");
   assert.equal(decryptEvidence(last, key, "smoke", auditContext).receiptHash, report.receiptHash);
 
+  const stellar = await call("/v1/protect/stellar/reconcile", { token: process.env[guardTokenName], body: {
+    operationId: String((100n << 32n) + (1n << 12n) + 1n), transactionHash: "a".repeat(64), destination: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    asset: "XLM", amount: "1",
+  } });
+  assert.equal(stellar.status, 200);
+  const { hybridEvidence: stellarProof, ...stellarReport } = JSON.parse(stellar.text);
+  assert.equal(stellarReport.status, "UNRESOLVED");
+  assert.equal(stellarReport.authorizationGranted, false);
+  assert.deepEqual(stellarReport.findings, ["STELLAR_HORIZON_UNAVAILABLE"]);
+  assert.equal(verifyHybridEvidence("stellar-settlement-reconciliation", stellarReport, stellarProof, {
+    ed25519: createPublicKey(readFileSync(`${fixturePath}/ed25519.pub`)),
+    mlDsa65: createPublicKey(readFileSync(`${fixturePath}/ml-dsa-65.pub`)),
+  }), true);
+
   const archive = { directory: `${fixturePath}/archive`, keys: [{ status: "active", ed25519PublicKey: `${fixturePath}/ed25519.pub`,
     mlDsa65PublicKey: `${fixturePath}/ml-dsa-65.pub` }] };
   const archivedHead = checkpointArchive(archive, archiveContext).latest();
@@ -195,7 +210,7 @@ async function probe() {
   assert.equal(watch.id, id);
   assert.equal(watch.notify, "off");
   assert.equal(watch.state, "active");
-  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
+  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, Stellar outage handling, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
 }
 
 if (process.argv[2] === "--probe") await probe();

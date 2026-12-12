@@ -185,6 +185,32 @@
         "description": "In a scoped installation this route requires the analyst role."
       }
     },
+    "/v1/protect/stellar/reconcile": {
+      "post": {
+        "summary": "Reconcile a classic Stellar payment operation",
+        "description": "Opt in with stellarSettlement on your Guard. Uses the analyst role in scoped mode. Both networks allow XLM, and Public Network also allows the pinned canonical USDC issuer.",
+        "security": [{ "guardBearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarIntent" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only settlement evidence and optional hybrid proof",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarSettlement" } } }
+          },
+          "400": { "description": "Invalid Stellar settlement intent" },
+          "401": { "description": "Missing or invalid credential" },
+          "403": { "description": "Credential lacks the required role" },
+          "404": { "description": "Endpoint disabled" },
+          "429": {
+            "description": "Request limit reached",
+            "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } }
+          },
+          "503": { "description": "Required signing or audit storage was unavailable" }
+        }
+      }
+    },
     "/v1/protect/quantum/assess": {
       "post": {
         "summary": "Assess supplied public certificates and cryptographic inventory",
@@ -252,6 +278,41 @@
       }
     },
     "schemas": {
+      "StellarIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operationId", "transactionHash", "destination", "asset", "amount"],
+        "properties": {
+          "operationId": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$", "description": "Horizon classic payment operation ID" },
+          "transactionHash": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+          "destination": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+          "source": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+          "asset": { "enum": ["XLM", "USDC"] },
+          "amount": { "type": "string", "pattern": "^[0-9]{1,12}(\\.[0-9]{1,7})?$", "description": "Positive exact Stellar amount, at most 922337203685.4775807" },
+          "memoId": {
+            "description": "Unsigned 64-bit decimal string. Null or omission asserts the transaction has no memo.",
+            "oneOf": [{ "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" }, { "type": "null" }]
+          }
+        }
+      },
+      "StellarSettlement": {
+        "type": "object",
+        "required": ["schema", "network", "intent", "assertedAsset", "status", "findings", "observed", "sources", "corroborated", "authorizationGranted", "receiptHash"],
+        "properties": {
+          "schema": { "const": "noshashi.protect.stellar-reconcile/1" },
+          "network": { "enum": ["stellar-pubnet", "stellar-testnet"] },
+          "intent": { "type": "object", "description": "Normalized caller assertion and decoded settlement coordinates" },
+          "assertedAsset": { "type": "object", "description": "Expected code and network-specific issuer, null issuer means native XLM" },
+          "status": { "enum": ["MATCHED", "EXCEPTION", "UNRESOLVED"] },
+          "findings": { "type": "array", "items": { "type": "string" } },
+          "observed": { "type": ["object", "null"], "description": "Corroborated payment evidence and ledger anchor, when available" },
+          "sources": { "type": "array", "items": { "type": "object" } },
+          "corroborated": { "type": "boolean" },
+          "authorizationGranted": { "const": false },
+          "receiptHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "hybridEvidence": { "type": "object", "description": "Hybrid proof with the stellar-settlement-reconciliation purpose" }
+        }
+      },
       "Unsigned": {
         "type": "object",
         "oneOf": [
