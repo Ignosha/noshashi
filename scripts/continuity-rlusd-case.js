@@ -5,10 +5,14 @@ const result = byId("rc-result");
 const status = byId("rc-status");
 const details = byId("rc-evidence");
 const check = byId("rc-check");
+const pendingAmount = byId("rc-pending-amount");
+const booksAmount = byId("rc-book-amount");
 
 function reveal(feedback) {
   byId("rc-feedback").textContent = feedback;
   choices.hidden = true;
+  pendingAmount.hidden = true;
+  booksAmount.hidden = false;
   result.hidden = false;
   status.focus();
 }
@@ -21,6 +25,8 @@ byId("rc-close").addEventListener("click", () => reveal(
 ));
 byId("rc-reset").addEventListener("click", () => {
   details.open = false;
+  pendingAmount.hidden = false;
+  booksAmount.hidden = true;
   result.hidden = true;
   choices.hidden = false;
   check.focus();
