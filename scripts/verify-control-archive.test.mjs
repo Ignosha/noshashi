@@ -56,3 +56,31 @@ test("CLI reads a bounded archive and independently supplied Ed25519 key", async
     /invalid|Ed25519/i,
   );
 });
+
+test("native acceptance kit exports only public fixtures and refuses reuse", async (t) => {
+  const { execFileSync } = await import("node:child_process");
+  const { readdir, rm } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const root = await mkdtemp(join(tmpdir(), "desk-kit-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const output = join(root, "kit");
+  const script = fileURLToPath(new URL("./prepare-control-archive-acceptance.mjs", import.meta.url));
+  const generate = () => execFileSync(process.execPath, [script, output], {
+    encoding: "utf8", stdio: "pipe",
+  });
+  const meta = JSON.parse(generate());
+  assert.throws(generate, /EEXIST/);
+  assert.deepEqual((await readdir(output)).sort(), [
+    "synthetic-altered.json", "synthetic-public-key.pem", "synthetic-signed.json",
+  ]);
+  const check = (kind) => main([
+    "--input", join(output, `synthetic-${kind}.json`),
+    "--public-key", join(output, "synthetic-public-key.pem"),
+  ]);
+  const result = await check("signed");
+  assert.equal(result.authorizationGranted, false);
+  assert.equal(result.keyId, meta.expectedSignerFingerprint);
+  assert.equal(result.transactionHash, meta.expectedTransactionHash);
+  assert.equal(result.ledgerIndex, meta.expectedLedgerIndex);
+  await assert.rejects(check("altered"), /failed closed/);
+});

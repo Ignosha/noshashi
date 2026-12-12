@@ -81,8 +81,10 @@ The generator creates a new folder and emits only the public test key.
    transaction hash, ledger index and signer fingerprint printed by the generator.
 2. Switch to `synthetic-altered.json`. The old result should clear. Click Verify
    and expect **Archive unverified**.
+
 3. Record the commit, macOS version, and observed results for both cases.
    These fixtures are synthetic and intended solely for acceptance testing.
+The local kit regression runs with `node --test scripts/verify-control-archive.test.mjs`. It checks both files and refuses output folder reuse. It does not run the installed app.
 
 ## Control flag consistency
 
