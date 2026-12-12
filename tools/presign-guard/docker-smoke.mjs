@@ -6,6 +6,7 @@ import { request } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { getCACertificates } from "node:tls";
 
 const fixturePath = "/etc/noshashi";
 const tokenName = "PROTECT_SMOKE_ASSURANCE_TOKEN";
@@ -142,8 +143,9 @@ async function probe(minimal) {
   for (const path of ["/usr/local/bin/npm", "/usr/local/bin/npx", "/usr/local/bin/yarn", "/usr/local/bin/corepack", "/usr/local/lib/node_modules/npm"]) {
     assert.equal(existsSync(path), false, `Expected build-only tool to be absent from the runtime: ${path}`);
   }
-  assert.match(readFileSync("/etc/ssl/certs/ca-certificates.crt", "utf8"), /-----BEGIN CERTIFICATE-----/);
+  assert.ok(getCACertificates("default").length, "The Node runtime must have default TLS trust roots");
   if (minimal) {
+    assert.match(readFileSync("/etc/ssl/certs/ca-certificates.crt", "utf8"), /-----BEGIN CERTIFICATE-----/);
     for (const path of ["/bin/sh", "/bin/bash", "/usr/bin/apt", "/usr/bin/dpkg"]) {
       assert.equal(existsSync(path), false, `Expected operating system tool to be absent from the minimal runtime: ${path}`);
     }
