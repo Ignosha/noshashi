@@ -1,0 +1,71 @@
+name: Protect quantum evidence
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hybrid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --input-type=module -e "import {generateKeyPairSync} from 'node:crypto'; generateKeyPairSync('ml-dsa-65')"
+      - run: npx tsc --project tools/presign-guard/tsconfig.json
+      - run: npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs
+      - run: npm sbom --omit=dev --sbom-format=cyclonedx > protect-sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protect-node-production-sbom
+          path: protect-sbom.cdx.json
+      - name: Build the Protect container
+        run: docker build --file tools/presign-guard/Dockerfile --tag noshashi-protect:ci .
+      - name: Inventory Debian packages in the built image
+        run: node tools/presign-guard/container-sbom.mjs noshashi-protect:ci > protect-container-sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protect-container-os-sbom
+          path: protect-container-sbom.cdx.json
+      - name: Verify the nonroot container offline
+        run: node tools/presign-guard/docker-smoke.mjs noshashi-protect:ci
+      - name: Verify tenancy across two isolated containers
+        run: node tools/presign-guard/docker-tenant-smoke.mjs noshashi-protect:ci
+      - name: Scan the exact built container for vulnerabilities
+        shell: bash
+        env:
+          GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+          GRYPE_DB_VALIDATE_AGE: 'true'
+          GRYPE_DB_VALIDATE_BY_HASH_ON_START: 'true'
+          GRYPE_VERSION: '0.122.1'
+          GRYPE_AMD64_SHA256: 'f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538'
+        run: |
+          scanner_dir=$(mktemp -d "$RUNNER_TEMP/protect-grype.XXXXXX")
+          trap 'rm -rf "$scanner_dir"' EXIT
+          archive="$scanner_dir/grype.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz" --output "$archive"
+          printf '%s  %s\n' "$GRYPE_AMD64_SHA256" "$archive" | sha256sum --check --status
+          tar -xzf "$archive" -C "$scanner_dir" grype
+          export GRYPE_DB_CACHE_DIR="$scanner_dir/database"
+          image_id=$(docker image inspect --format '{{.Id}}' noshashi-protect:ci)
+          test "$image_id" = "$(jq -er '.metadata.component.version' protect-container-sbom.cdx.json)"
+          image_archive="$scanner_dir/runtime.tar"
+          docker image save --platform linux/amd64 --output "$image_archive" "$image_id"
+          config_path=$(tar -xOf "$image_archive" manifest.json | jq -er 'if length == 1 then .[0].Config else error("Expected one runtime image configuration") end')
+          config_id="sha256:$(tar -xOf "$image_archive" "$config_path" | sha256sum | cut -d ' ' -f 1)"
+          "$scanner_dir/grype" "docker-archive:$image_archive" --output json > "$scanner_dir/report.json"
+          jq 'del(.descriptor.configuration)' "$scanner_dir/report.json" > protect-container-vulnerabilities.json
+          "$scanner_dir/grype" db status --output json > protect-container-scan-db.json
+          node tools/presign-guard/container-scan-summary.mjs protect-container-vulnerabilities.json "$image_id" "$config_id" > "$scanner_dir/summary.md"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$scanner_dir/summary.md"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: protect-container-vulnerability-report
+          path: |
+            protect-container-vulnerabilities.json
+            protect-container-scan-db.json
+          if-no-files-found: ignore

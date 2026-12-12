@@ -6,6 +6,7 @@
  */
 import { activationOf, type FundingHop, type SanctionEntry, type ThreatEntry } from "../../supabase/functions/_shared/xrplEvents.ts";
 import { accountsToRead, type Facts } from "./guard.ts";
+import { recoverRead } from "./rapid-response.ts";
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
@@ -23,13 +24,65 @@ export class RpcError extends Error {
   }
 }
 
-export async function rpc(server: string, method: string, params: Json, signal: AbortSignal): Promise<Json> {
-  const response = await fetch(server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method, params: [params] }), signal });
+export async function rpc(server: string, method: string, params: Json, signal: AbortSignal, redirect: RequestRedirect = "follow"): Promise<Json> {
+  const response = await fetch(server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method, params: [params] }), signal, redirect });
   if (!response.ok) throw new RpcError("http", `${server} answered HTTP ${response.status} to ${method}`);
   const body = (await response.json()) as Json;
   const result = (body.result ?? {}) as Json;
   if (result.status === "error" || result.error) throw new RpcError(String(result.error ?? "error"), `${method}: ${result.error_message ?? result.error}`);
   return result;
+}
+
+/** Bounded failover for non-account-specific infrastructure reads only.
+ * Preserve account-not-found semantics and independent simulation paths.
+ * Shape checks here do not establish independent ledger consensus.
+ */
+export async function readInfrastructure(
+  servers: string[], method: "ledger" | "server_info", params: Json, signal: AbortSignal,
+): Promise<Json> {
+  return recoverRead<Json>(method, servers, (server, attempt) => rpc(server, method, params, attempt), (result) => {
+    if (method === "ledger") {
+      const rawIndex = result.ledger_index ?? result.ledger?.ledger_index;
+      const index = typeof rawIndex === "number" || (typeof rawIndex === "string" && /^[0-9]+$/.test(rawIndex)) ? Number(rawIndex) : NaN;
+      const hash = result.ledger_hash ?? result.ledger?.ledger_hash;
+      const close = result.ledger?.close_time;
+      // XRPL timestamps use the Ripple epoch (2000-01-01 UTC).
+      const age = Date.now() - (Number(close) + 946684800) * 1000;
+      return result.validated === true && Number.isSafeInteger(index) && index > 0
+        && typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash)
+        && typeof close === "number" && Number.isFinite(age) && age >= -5000 && age <= 60000;
+    }
+    const ledger = result.info?.validated_ledger;
+    return typeof ledger?.reserve_base_xrp === "number" && Number.isFinite(ledger.reserve_base_xrp) && ledger.reserve_base_xrp >= 0
+      && typeof ledger.age === "number" && Number.isFinite(ledger.age) && ledger.age >= 0 && ledger.age <= 60
+      && Number.isSafeInteger(ledger.seq) && ledger.seq > 0;
+  }, { budgetMs: 5000, attemptMs: 2000, signal });
+}
+
+/** Compare two distinct configured endpoint origins at the same validated ledger.
+ * This is an RPC cross-check, not proof of validator consensus or operator independence.
+ * If the second endpoint cannot corroborate the anchor, the caller must retry.
+ */
+export async function corroborateLedger(servers: string[], anchor: Json, signal: AbortSignal): Promise<void> {
+  const origins = new Map<string, string>();
+  for (const server of servers) {
+    const origin = new URL(server).origin;
+    if (!origins.has(origin)) origins.set(origin, server);
+  }
+  if (origins.size < 2) throw new Error("Two distinct ledger endpoints required; retry.");
+  const index = Number(anchor.ledger_index ?? anchor.ledger?.ledger_index);
+  const hash = String(anchor.ledger_hash ?? anchor.ledger?.ledger_hash).toUpperCase();
+  if (!Number.isSafeInteger(index) || index <= 0 || !/^[0-9A-F]{64}$/.test(hash)) throw new Error("Invalid ledger anchor; retry.");
+  const results = await Promise.all([...origins.values()].slice(0, 2).map(server =>
+    recoverRead<Json>("ledger", [server], (endpoint, attempt) => rpc(endpoint, "ledger", { ledger_index: index }, attempt),
+      result => result.validated === true
+        && Number(result.ledger_index ?? result.ledger?.ledger_index) === index
+        && typeof (result.ledger_hash ?? result.ledger?.ledger_hash) === "string",
+      { budgetMs: 2000, attemptMs: 1500, signal })
+  ));
+  if (results.some(result => String(result.ledger_hash ?? result.ledger?.ledger_hash).toUpperCase() !== hash)) {
+    throw new Error("Conflicting validated ledger hashes; retry.");
+  }
 }
 
 /** First server that answers. */
@@ -140,12 +193,15 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
 
   const simulations = Promise.all(servers.slice(0, 2).map((s) => simulateOn(s, tx, signal)));
   const [ledger, server] = await Promise.all([
-    anyServer(servers, "ledger", { ledger_index: "validated" }, signal),
-    anyServer(servers, "server_info", {}, signal),
+    readInfrastructure(servers, "ledger", { ledger_index: "validated" }, signal),
+    readInfrastructure(servers, "server_info", {}, signal),
   ]);
   const ledgerIndex = Number(ledger.ledger_index ?? ledger.ledger?.ledger_index);
   const reserveBaseXrp = Number(server.info?.validated_ledger?.reserve_base_xrp);
   if (!Number.isFinite(ledgerIndex) || !Number.isFinite(reserveBaseXrp)) throw new Error("The validated ledger could not be read.");
+  const reserveLedger = server.info.validated_ledger.seq as number;
+  if (Math.abs(ledgerIndex - reserveLedger) > 3) throw new Error("Infrastructure ledger views diverge; retry.");
+  await corroborateLedger(servers, ledger, signal);
 
   const issuerInfo = Object.fromEntries(
     await Promise.all(issuers.map(async (i) => [i, await accountInfo(servers, i, signal).catch(() => null)] as const))

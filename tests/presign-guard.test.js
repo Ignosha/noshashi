@@ -389,6 +389,86 @@ describe("POST /v1/check, for signing systems other than Fireblocks", () => {
     expect((await post(deps({ token: null }), "/v2/tx_sign_request", "x.y.z")).status).toBe(404);
   });
 
+  it("diagnosis inherits authentication and opt-in", async () => {
+    const path = "/v1/protect/diagnose";
+    expect((await post(deps(null), path, { tx_json: payment(1) })).status).toBe(404);
+    expect((await post(deps({ token: TOKEN }), path, { tx_json: payment(1) })).status).toBe(401);
+    expect((await post(deps({ token: TOKEN }), path, "not json", { authorization: `Bearer ${TOKEN}` })).status).toBe(400);
+  });
+
+  it("diagnosis never grants authorization, even with a passing transaction", async () => {
+    const r = await post(deps({ token: TOKEN }), "/v1/protect/diagnose", { tx_json: payment(1) }, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "APPROVE", advisoryOnly: true, authorizationGranted: false });
+  });
+
+  it("diagnosis reports enforced rejection even in observe mode", async () => {
+    const r = await post(deps({ token: null }, { policy: policy({ mode: "observe" }) }), "/v1/protect/diagnose", { tx_json: payment() });
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "REJECT", authorizationGranted: false });
+    expect(r.body.remediation).toEqual(expect.arrayContaining([expect.objectContaining({ action: "BLOCK", automatic: false })]));
+  });
+
+  it("diagnosis returns retry advice on unreadable ledger", async () => {
+    const r = await post(deps({ token: null }, { gather: async () => { throw new Error("timeout"); } }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "RETRY", authorizationGranted: false });
+    expect(r.body.remediation).toEqual(expect.arrayContaining([expect.objectContaining({ action: "RETRY_READ", reason: "ledger_unread" })]));
+  });
+
+  it("returns a verifiable signed assessment passport when configured", async () => {
+    const { verifyPassport } = await import("../tools/presign-guard/passport.ts");
+    const keys = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: TOKEN }, { passportKeys: keys }), "/v1/protect/diagnose", { tx_json: payment(1) }, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ action: "ADVISORY", authorizationGranted: false, passportStatus: "signed", passport: { authorizationGranted: false, assessedAction: "APPROVE" } });
+    expect(verifyPassport(r.body.passport, keys.publicKey)).toBe(true);
+    expect(r.body.passport.receiptHash).toBe(r.body.receiptHash);
+  });
+
+  it("explicitly reports when evidence signing is not configured", async () => {
+    const r = await post(deps({ token: null }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.body).toMatchObject({ passport: null, passportStatus: "not_configured", authorizationGranted: false });
+  });
+
+  it("fails closed when the passport key pair is inconsistent", async () => {
+    const keys = generateKeyPairSync("ed25519");
+    const other = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: null }, { passportKeys: { privateKey: keys.privateKey, publicKey: other.publicKey } }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({ action: "ADVISORY", assessedAction: "RETRY", authorizationGranted: false });
+    expect(r.body.passport).toBeUndefined();
+  });
+
+  it("reconciliation inherits authentication and opt-in, rejects invalid input", async () => {
+    const path = "/v1/protect/reconcile";
+    const input = { transaction_hash: "A".repeat(64), expectation: { invoice_id: "test", destination: BITSTAMP, expected_amount: "1", asset: { kind: "xrp" } } };
+    let calls = 0;
+    const reconcile = async () => { calls++; return { status: "MATCHED", authorizationGranted: false }; };
+    expect((await post(deps(null, { reconcile }), path, input)).status).toBe(404);
+    expect((await post(deps({ token: TOKEN }, { reconcile }), path, input)).status).toBe(401);
+    expect((await post(deps({ token: TOKEN }, { reconcile }), path, { transaction_hash: "bad" }, { authorization: `Bearer ${TOKEN}` })).status).toBe(400);
+    expect(calls).toBe(0);
+    const r = await post(deps({ token: TOKEN }, { reconcile }), path, input, { authorization: `Bearer ${TOKEN}` });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: "MATCHED", authorizationGranted: false });
+    expect(calls).toBe(1);
+  });
+
+  it("reconciliation returns unresolved without leaking upstream failures", async () => {
+    const input = { transaction_hash: "A".repeat(64), expectation: { invoice_id: "test", destination: BITSTAMP, expected_amount: "1", asset: { kind: "xrp" } } };
+    const r = await post(deps({ token: null }, { reconcile: async () => { throw new Error("private upstream detail"); } }), "/v1/protect/reconcile", input);
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({ status: "UNRESOLVED", authorizationGranted: false });
+    expect(JSON.stringify(r.body)).not.toContain("private upstream detail");
+  });
+
+  it("never downgrades to classical evidence when hybrid mode is required", async () => {
+    const keys = generateKeyPairSync("ed25519");
+    const r = await post(deps({ token: null }, { passportKeys: keys, hybridRequired: true }), "/v1/protect/diagnose", { tx_json: payment(1) });
+    expect(r.status).toBe(503);
+    expect(r.body.authorizationGranted).toBe(false);
+    expect(r.body.passport).toBeUndefined();
+  });
+
   it("never listens beyond loopback without a token", () => {
     expect(checkSettings({ listen: { host: "0.0.0.0", port: 1 } })).toBeNull();
     expect(checkSettings({ listen: { host: "127.0.0.1", port: 1 }, check: { enabled: true } })).toEqual({ token: null });

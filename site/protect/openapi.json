@@ -1,0 +1,534 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NOSHASHI Protect and Quantum Assurance",
+    "version": "1.0.0",
+    "description": "Institution-hosted evaluation API. Set the base URL to your guard. Scoped profiles use separate signer, analyst and assurance credentials."
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Process liveness",
+        "responses": {
+          "200": {
+            "description": "Running"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Local audit writer readiness",
+        "responses": {
+          "200": {
+            "description": "Ready"
+          },
+          "503": {
+            "description": "Audit writer unavailable"
+          }
+        }
+      }
+    },
+    "/v1/check": {
+      "post": {
+        "summary": "Review an unsigned XRPL transaction",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unsigned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Policy action, findings and an evidence receipt. In shadow-only mode returns RETRY with shadowOnly true and authorizationGranted false."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "403": {
+            "description": "Credential lacks the required role"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        },
+        "description": "In a scoped installation this route requires the signer role."
+      }
+    },
+    "/v1/protect/diagnose": {
+      "post": {
+        "summary": "Review advisory remediation",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unsigned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory assessment, remediation and an optional Protection Passport"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "403": {
+            "description": "Credential lacks the required role"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        },
+        "description": "In a scoped installation this route requires the analyst role."
+      }
+    },
+    "/v1/protect/reconcile": {
+      "post": {
+        "summary": "Reconcile a validated XRPL payment with a caller-asserted expectation",
+        "security": [
+          {
+            "guardBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reconciliation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corroborated match, exception or unresolved evidence. Hybrid-required mode attaches hybridEvidence"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "403": {
+            "description": "Credential lacks the required role"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        },
+        "description": "In a scoped installation this route requires the analyst role."
+      }
+    },
+    "/v1/protect/stellar/preflight": {
+      "post": {
+        "summary": "Review classic Stellar payment readiness",
+        "description": "Opt in with stellarSettlement. Uses the analyst role in scoped mode. Corroborates fresh account and USDC trustline observations. Memo policy, fees, reserves and transaction signing require separate verification.",
+        "security": [{ "guardBearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarPreflightIntent" } } }
+        },
+        "responses": {
+          "200": { "description": "READY_FOR_REVIEW, EXCEPTION or UNRESOLVED with advisory evidence and optional stellar-preflight hybrid proof" },
+          "400": { "description": "Invalid Stellar preflight intent" },
+          "401": { "description": "Missing or invalid credential" },
+          "403": { "description": "Credential lacks the required role" },
+          "404": { "description": "Endpoint disabled" },
+          "429": { "description": "Request limit reached" },
+          "503": { "description": "Required signing or audit storage was unavailable" }
+        }
+      }
+    },
+    "/v1/protect/stellar/reconcile": {
+      "post": {
+        "summary": "Reconcile a classic Stellar payment operation",
+        "description": "Opt in with stellarSettlement on your Guard. Uses the analyst role in scoped mode. Both networks allow XLM, and Public Network also allows the pinned canonical USDC issuer.",
+        "security": [{ "guardBearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarIntent" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only settlement evidence and optional hybrid proof",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarSettlement" } } }
+          },
+          "400": { "description": "Invalid Stellar settlement intent" },
+          "401": { "description": "Missing or invalid credential" },
+          "403": { "description": "Credential lacks the required role" },
+          "404": { "description": "Endpoint disabled" },
+          "429": {
+            "description": "Request limit reached",
+            "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } }
+          },
+          "503": { "description": "Required signing or audit storage was unavailable" }
+        }
+      }
+    },
+    "/v1/protect/quantum/assess": {
+      "post": {
+        "summary": "Assess supplied public certificates and cryptographic inventory",
+        "security": [
+          {
+            "assuranceBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inventory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed inventory assessment with separate customer assertions and parsed certificate observations"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credential"
+          },
+          "403": {
+            "description": "Credential lacks the required role"
+          },
+          "404": {
+            "description": "Endpoint disabled"
+          },
+          "429": {
+            "description": "Request limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required evidence, signing or audit storage was unavailable"
+          }
+        },
+        "description": "In a scoped installation this route requires the assurance role."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "guardBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Guard credential. A loopback-only development configuration can allow tokenless guard requests."
+      },
+      "assuranceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Separate Quantum Assurance credential. Requires hybrid signing."
+      }
+    },
+    "schemas": {
+      "StellarPreflightIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["destination", "asset", "amount"],
+        "properties": {
+          "destination": { "$ref": "#/components/schemas/StellarIntent/properties/destination" },
+          "source": { "$ref": "#/components/schemas/StellarIntent/properties/source" },
+          "asset": { "$ref": "#/components/schemas/StellarIntent/properties/asset" },
+          "amount": { "$ref": "#/components/schemas/StellarIntent/properties/amount" },
+          "memoId": { "$ref": "#/components/schemas/StellarIntent/properties/memoId" }
+        }
+      },
+      "StellarIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operationId", "transactionHash", "destination", "asset", "amount"],
+        "properties": {
+          "operationId": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$", "description": "Horizon classic payment operation ID" },
+          "transactionHash": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+          "destination": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+          "source": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+          "asset": { "enum": ["XLM", "USDC"] },
+          "amount": { "type": "string", "pattern": "^[0-9]{1,12}(\\.[0-9]{1,7})?$", "description": "Positive exact Stellar amount, at most 922337203685.4775807" },
+          "memoId": {
+            "description": "Unsigned 64-bit decimal string. Null or omission asserts the transaction has no memo.",
+            "oneOf": [{ "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" }, { "type": "null" }]
+          }
+        }
+      },
+      "StellarSettlement": {
+        "type": "object",
+        "required": ["schema", "network", "intent", "assertedAsset", "status", "findings", "observed", "sources", "corroborated", "authorizationGranted", "receiptHash"],
+        "properties": {
+          "schema": { "const": "noshashi.protect.stellar-reconcile/1" },
+          "network": { "enum": ["stellar-pubnet", "stellar-testnet"] },
+          "intent": { "type": "object", "description": "Normalized caller assertion and decoded settlement coordinates" },
+          "assertedAsset": { "type": "object", "description": "Expected code and network-specific issuer, null issuer means native XLM" },
+          "status": { "enum": ["MATCHED", "EXCEPTION", "UNRESOLVED"] },
+          "findings": { "type": "array", "items": { "type": "string" } },
+          "observed": { "type": ["object", "null"], "description": "Corroborated payment evidence and ledger anchor, when available" },
+          "sources": { "type": "array", "items": { "type": "object" } },
+          "corroborated": { "type": "boolean" },
+          "authorizationGranted": { "const": false },
+          "receiptHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "hybridEvidence": { "type": "object", "description": "Hybrid proof with the stellar-settlement-reconciliation purpose" }
+        }
+      },
+      "Unsigned": {
+        "type": "object",
+        "oneOf": [
+          {
+            "required": [
+              "tx_json"
+            ]
+          },
+          {
+            "required": [
+              "tx_blob"
+            ]
+          }
+        ],
+        "properties": {
+          "tx_json": {
+            "type": "object"
+          },
+          "tx_blob": {
+            "type": "string"
+          },
+          "signingHash": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Reconciliation": {
+        "type": "object",
+        "required": [
+          "transaction_hash",
+          "expectation"
+        ],
+        "properties": {
+          "transaction_hash": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "expectation": {
+            "type": "object",
+            "required": [
+              "invoice_id",
+              "destination",
+              "expected_amount",
+              "asset"
+            ],
+            "properties": {
+              "invoice_id": {
+                "type": "string"
+              },
+              "destination": {
+                "type": "string"
+              },
+              "destination_tag": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "source": {
+                "type": "string"
+              },
+              "expected_amount": {
+                "type": "string"
+              },
+              "asset": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "xrp"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "currency",
+                      "issuer"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "issued"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "issuer": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Inventory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "inventoryId",
+          "assets"
+        ],
+        "properties": {
+          "inventoryId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "assets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/InventoryAsset"
+            }
+          }
+        }
+      },
+      "InventoryAsset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assetId",
+          "purpose"
+        ],
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "purpose": {
+            "enum": [
+              "signature",
+              "key-establishment",
+              "transport",
+              "other"
+            ]
+          },
+          "algorithm": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+          },
+          "certificatePem": {
+            "type": "string",
+            "maxLength": 24000,
+            "description": "One public certificate. Do not supply a private key."
+          },
+          "dataLifetimeYears": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "tls": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "minimumVersion": {
+                "enum": [
+                  "TLSv1",
+                  "TLSv1.1",
+                  "TLSv1.2",
+                  "TLSv1.3"
+                ]
+              },
+              "keyExchangeGroups": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

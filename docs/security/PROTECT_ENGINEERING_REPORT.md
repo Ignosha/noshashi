@@ -1,0 +1,228 @@
+# NOSHASHI Protect and Quantum Shield engineering report
+
+Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield evidence and transport controls. Review tracks PR #272 and issue #271. The evaluation target is isolated shadow mode.
+
+## Implementation checklist
+
+| Phase | Implemented and exercised | Remaining |
+| --- | --- | --- |
+| 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
+| 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs and verifier-compatible passports. An independent POSIX publisher authenticates checkpoint predecessors, serializes concurrent writes and supports a pinned minimum. | Institution KMS/HSM validation, key custody ceremonies, independently administered retention storage, and trusted historical timestamps. |
+| 3 · Protect | Preserved Fireblocks and direct checks. Added hash-bound reconciliation and an advisory recovery API for suspected duplicates and missing deposits. Cases bind monitored evidence and retain encrypted, credential-attributed revisions with transactional idempotency. | A ledger-wide duplicate search, customer credit confirmation, deployed customer recovery procedures, and externally archived case evidence. |
+| 4 · Continuous protection | Single-tenant worker with persistent XRP Ledger transaction and Stellar operation watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
+| 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
+| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
+| 7 · Network scope | XRPL remains primary. The opt-in Stellar adapter now supports advisory preflight, reconciliation, watches and recovery for classic XLM and pinned Public Network USDC through two network-identified Horizon sources. | Full Stellar signer policy, muxed and nonclassic payments, customer-owned provider validation and deployed operating evidence. |
+| 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
+| 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
+| 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
+| 11 · Commercial readiness | Deployment and integration instructions, key handling and audit migration, pilot gates below, separate CycloneDX inventories, and a vulnerability scan of the exact built image. | Release-time review of image findings, contract and support terms, data-processing approval, remediation ownership, and independent audit work. |
+
+## Controls and trust boundaries
+
+- The authority for execution remains the institution's signer. Advisory and reconciliation evidence carry `authorizationGranted: false`. Check what happens when the signer receives a timeout, 503, declined read, or unavailable audit mount before enabling enforcement.
+- The two RPC origins are operator-selected. Require distinct operators and monitor endpoint ownership. Matching upstream results do not establish validator consensus or identify the recipient's beneficial owner. Protect logs settlement status and evidence digests without logging the invoice reference on that route.
+- Keep the assurance bearer separate from the transaction-check bearer. A leaked assurance bearer cannot use the transaction-check routes. Deploy one institution per process and isolate config, key material, log volumes and network identity. Scoped deployments add institution-bound credential digests and audit context. Tenancy still relies on separate configured service boundaries.
+- The inventory is offline. It parses public certificate bytes and separates those properties from customer claims. It does not validate certificate ownership, trust paths, actual deployment, or actual negotiated settings.
+- Hybrid TLS is key establishment. Certificate authentication retains its configured algorithm, and XRPL and Stellar account algorithms remain unchanged. Hybrid evidence requires two signatures over versioned data with independently obtained verification keys.
+- Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. Audit startup validates the local chain against the latest authenticated archive head when configured. Keep later checkpoints and the minimum pin under independent custody to detect rollback beyond the retained boundary.
+- Protect has a bounded JSON body but it does not provide upstream admission control or cross-instance quotas. Deploy ingress limits, network restrictions and operational logging paces. Persistent callback-replay controls and tenant audit locks still need a validated deployment design.
+- Monitor state is bound to one institution, network, evidence key and optional receiver URL. The worker encrypts payment and event payloads and exposes administration through local service-user commands. Use a private local volume and explicit egress restrictions. Preserving the receiver's deduplication state is required for retry safety.
+
+## Test and audit evidence
+
+Initial PR #272 head `b1d87425` passed the two ordinary verify jobs, the two Continuity and SQL jobs, the quantum workflow and the Vercel preview. The narrowly scoped Intel macOS job was skipped by its branch condition. The ordinary workflow's audit step is advisory by design. A fresh local audit identified four high classifications arising from the single transitive `ws` advisory [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Updated `ws` from 8.22.0 to 8.23.2 using the existing `^8.20.0` constraint. `npm ci` checked the new lockfile integrity. A repeat `npm audit --omit=dev` reported zero findings across the current production JavaScript graph.
+
+The full audit then surfaced five development-tool findings. Compatible lockfile updates refreshed Vite, the nested Vitest Vite dependency, Vitest and source-map-js, and removed an obsolete optional Terser dependency. A clean `npm ci` and full `npm audit` reported zero findings. These updates did not change the production dependency graph.
+
+The first local website build failed to fetch the pinned ISO using Node's
+direct egress. In a network that requires an HTTPS proxy, run Node 24 with
+`NODE_USE_ENV_PROXY=1 npm run site:build`. Keep the existing asset download
+verification enabled. The Tiny Core URL served bytes matching
+`778fc3788d9df3de72970827968b2b195aca827401db6f6f9cbdb737d4300bda`.
+
+| Check | Local result |
+| --- | --- |
+| `npm test` | 2,211 passed and 4 skipped across the full repository suite |
+| `npx tsc --noEmit` and `npx tsc --project tools/presign-guard/tsconfig.json` | Both passed |
+| `npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs` | 10 passed on Node 24.22.3, including Node TLS and OpenSSL CLI 3.5.7 |
+| `npm run build`, `npm run site:build`, and `npm run noshrepair:build` | All passed, with the site using the trusted HTTPS proxy |
+| `npm run check:academy-web` | Passed from a clean checkout on CI's Node 20.20.2. Output produced during a full site build had caused an initial dirty-checkout mismatch. |
+| Chromium browser checks | Products navigation, keyboard controls, OpenAPI, and both product pages at 320, 390, 768 and 1,440 pixels passed |
+| `npm sbom --omit=dev --sbom-format=cyclonedx` | CycloneDX 1.5 generated with 101 components |
+| Single-tenant Docker | GitHub Actions built the image and passed the network-isolated nonroot smoke test. It verified hybrid TLS, rejection of classical-only negotiation, scoped authentication, both report signatures, and encrypted audit readback. The local workspace's VFS storage limit remains an environment constraint. [CI run](https://github.com/Ignosha/noshashi/actions/runs/48796327652) |
+
+The local suite used synthetic data and loopback endpoints. It does not replace
+an institution's sandbox replay, a physical macOS run, or a managed-KMS test.
+On CI images with an OpenSSL CLI older than 3.5, the standalone CLI case is
+skipped and the Node-linked OpenSSL handshake cases still run.
+
+### Continuous monitoring validation
+
+On Linux x64 with Node `24.22.3`, `npx tsc --project tools/presign-guard/tsconfig.json`
+passed and `npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs`
+passed all 20 checks. The 10 monitoring checks cover encrypted persistence across
+restart, scope and key mismatch, concurrent leases, bounded retries, dead letters,
+severity filters, webhook tampering and freshness, trusted loopback HTTPS,
+receiver deduplication, redirect rejection, RPC conflict and outage, and CLI
+file permissions. The full repository suite passed 2,211 tests and skipped
+four. A fresh `npm audit --audit-level=high` reported zero findings.
+
+A read-only end-to-end worker tick on XRPL Testnet used two public RPC origins,
+validated ledger `402737` and an expectation derived from a public Testnet
+payment. The final tick recorded a corroborated `MATCHED` event in 1,127 ms
+with delivery disabled. An earlier run against ledger `402686` took 1,226 ms.
+Hosted alert latency, throughput and operation against institution-owned
+endpoints await measurement.
+
+### Scoped pilot validation
+
+A Node 24.22.3 Linux x64 run passed the strict Protect typecheck and the full
+repository suite (2,211 passed, four external opt-in tests skipped). The dedicated
+Protect suite passed 23 tests, including a two-installation access exercise,
+concurrent and conflicting watch creation, expired credentials, per-key rate
+limits, managed-signature verification and failure injection, 100 synthetic
+Fireblocks-compatible shadow callbacks, and signed checkpoint verification
+against complete log deletion. The managed broker used a local Unix socket,
+ephemeral software keys and synthetic credentials. npm audit reported zero
+JavaScript dependency findings.
+
+The [pilot guide](../../tools/presign-guard/PILOT.md) documents independent socket
+and key boundaries, signer acceptance checks, and checkpoint custody. A production
+pilot still needs an authorized customer signer and HTTPS receiver, deployed
+tenant-isolation review, a compatible managed key provider and independently
+retained checkpoint history.
+
+### Checkpoint archive and isolation validation
+
+The strict Protect typecheck and all 27 dedicated Protect tests passed locally on
+Linux x64 with Node 24.22.3. New checks covered concurrent first publication,
+idempotent retries, stale forks, foreign context, signature mutation, retired
+and revoked keys, missing generations, and rollback below an independently
+pinned checkpoint. The existing synthetic broker drill also published a signed
+extension and verified refusal on Guard startup after complete log loss or an
+unavailable archive. The repository suite passed 2,211 tests with four opt-in
+external cases skipped. npm audit reported zero JavaScript dependency findings.
+
+GitHub's offline container workflow includes a read-only archive mount and a
+two-container scoped isolation smoke test. A local archive enforces append-only
+publication through the publisher and authenticated recovery through the reader.
+Institution-enforced retention, actual customer identity and key custody, an
+independent assessment, and a customer deployment exercise remain release gates.
+[Checkpoint archive runbook](../../tools/presign-guard/CHECKPOINT_ARCHIVE.md)
+
+### Recovery coordination validation
+
+The dedicated Node 24 Protect suite passed 32 tests. The five recovery checks
+covered distinct and repeated hashes, contradictory or stale observations,
+exact-decimal expectation comparisons, partial and failed payments, encrypted
+case evidence after restart, review and closure rules, concurrent revisions,
+idempotent retries and institution-scoped access. A match to the asserted
+payment leaves internal credit unconfirmed. The API and assessments always
+withhold transaction authority.
+
+The HTTP fixture now creates its database through the normal service startup
+and asserts mode `0600`; all 32 tests passed with `umask 022` after correcting the
+fixture. Root TypeScript passed. The repository suite passed 2,211 tests with
+four opt-in live tests skipped, and npm audit reported zero published JavaScript
+dependency findings. A read-only XRPL Testnet exercise used two public RPC
+origins and a synthetic invoice at ledger `409901`. The missing deposit remained
+credit unconfirmed. A second watch on the same hash yielded one distinct match
+and `HOLD`. The two polls and case creation took 2,144 ms in this one exercise.
+
+The API runs on the existing monitoring listener. It adds no outbound service
+connections and reads the current observations from explicitly linked watches.
+The [recovery runbook](../../tools/presign-guard/RECOVERY.md) documents the API
+and the checks operators must perform in their own credit and recovery systems.
+
+### Stellar settlement validation
+
+The strict Protect typecheck and 39 dedicated tests passed locally. The
+Stellar regression cases cover exact amounts and memo IDs, canonical issuer
+identity, malformed and unsupported operations, wrong networks, ledger or
+provider disagreement, Horizon outage and body limits, analyst scope, and
+purpose-bound hybrid receipts. The existing Stellar withdrawal route retains
+its prior wire format and shares the original amount and account validators.
+
+A bounded read-only exercise with public Stellar Development Foundation and
+LOBSTR Horizon origins corroborated one Public Network USDC payment at ledger
+`65952191` and one Public Network XLM payment at ledger `65952212`. Assertions
+were derived from public ledger records. Whole-reconciliation samples were
+1,387 ms and 1,647 ms. One separate XLM observation on SDF's public Testnet
+Horizon at ledger `6200822` verified single-origin parsing and network binding.
+A second independent Testnet provider was outside the exercise.
+
+The [Stellar evaluation runbook](../../tools/presign-guard/STELLAR.md) documents
+the network, asset and operation boundaries. Stellar has no signer callback,
+watch scheduler or recovery cases in this adapter. Institution-approved Horizon
+routing, historical coverage and production key custody still need validation.
+
+### Stellar lifecycle validation
+
+The configured Guard now checks a fresh corroborated account snapshot before
+a classic Stellar payment, including the authorization and available capacity
+of the pinned USDC trustline. The result is advisory. A separate institution-
+and network-bound monitoring database retains Stellar operation watches and
+recovery revisions without changing existing XRPL watch payloads or database
+bindings. Recovery groups by Stellar operation ID so two distinct operations
+can match the same invoice even within one transaction.
+
+The strict Protect typecheck and all 44 dedicated tests passed locally under
+`umask 022`. The new cases cover exact trustline arithmetic, disagreement,
+stale and changing snapshots, signature purpose and scope, the webhook queue,
+per-network storage and operation-level duplicate handling. A read-only
+Public Network exercise returned two unresolved snapshots during provider
+drift and then `READY_FOR_REVIEW` for a synthetic USDC amount at ledger
+`65953156`. A second exercise used two public Horizon origins to monitor an
+XLM operation at ledger `65953208`. It left internal credit unconfirmed and
+counted repeated watches as one operation. Both exercises used synthetic
+expectations, with alerts disabled in the watch exercise.
+
+Reviewed scope and configuration are in the
+[Stellar runbook](../../tools/presign-guard/STELLAR.md). Production still
+requires institution-side sender and receiver validation, managed custody,
+independent retention and independent security review.
+
+### Reproducible benchmark
+
+Run `node tools/presign-guard/benchmark.mjs`. This was a synthetic Linux x64,
+3-vCPU Xeon Platinum 8573C workspace using Node 24.22.3 / linked OpenSSL
+3.5.9. The assessment contains one declared inventory asset. The loopback
+endpoint uses hybrid TLS, signs and verifies each report, and writes to an
+AES-GCM encrypted local audit file with a flush on append.
+
+| Operation | Samples | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Warm Quantum Assurance HTTPS assessment | 100 | 3.366 | 5.534 | 7.493 |
+| Fresh hybrid TLS handshake and health request | 40 | 3.160 | 5.669 | 6.393 |
+| Hybrid evidence sign including self-verification | 150 | 1.438 | 3.545 | 5.750 |
+| Hybrid evidence verification | 150 | 0.386 | 0.813 | 1.177 |
+| Evidence encryption | 150 | 0.014 | 0.075 | 0.189 |
+| Evidence decryption | 150 | 0.028 | 0.079 | 0.137 |
+| Immediate synthetic RPC error and fallback | 100 | 0.023 | 0.304 | 0.520 |
+
+Listen startup was 12.745 ms, the first assessment 32.237 ms, and measured
+throughput was 283.3 requests per second at concurrency 8. The process
+reported 95 MiB RSS. These results exclude process-launch time before the
+benchmark's startup measurement, external RPC, managed KMS and WAN latency.
+The 250 ms p95 and 750 ms p99 targets remain unverified for institutional
+traffic. Healthy live failover within 5 seconds and monitoring alert latency
+within 2 seconds remain targets.
+
+## Pilot, recovery and due diligence
+
+1. Begin in isolated shadow mode with synthetic accounts and an institution-owned signer sandbox. Verify the exact payload path, the two RPC operators, audit mounts and checkpoint retention. Identify the role responsible for reviewing HOLD and changing policy.
+2. Replay at least 100 representative cases. Acceptance requires zero false approvals in the seeded critical cases, all signed-payload mutations blocked at the signer, no duplicate side effects, and reproducible verification of evidence and expiry. Measure reviewer agreement, false holds, and end-to-end latency before quoting performance.
+3. Record explicit fail-closed behavior for audit errors, unavailable sources, wrong keys, anomalous settlement and tenant boundaries. Capture a verified backup/restore drill and an operator-approved rollback procedure before moving beyond shadow mode.
+4. Share the threat boundaries, OpenAPI, key rotation procedures, dependency audit, benchmark scope, CycloneDX inventories and exact-image vulnerability report. Verify the image ID across those records and review vulnerability findings before releasing that image.
+5. Set written retention and destruction limits for each audit, receipt and backup. Enforce legal holds independently. Treat invoice references and transaction metadata as sensitive, and publish only synthetic evidence outside the evaluation.
+6. SOC 2 Type II preparation starts with control ownership, access reviews, change approvals, dependency triage, monitoring, evidence retention and incident exercises. Agree the scope and observation period with an independent auditor.
+
+**Readiness decision.** Suitable for isolated developer evaluation after
+applicable CI passes. An institutional pilot also needs institution-owned
+test infrastructure, a validated signer configuration, approved data
+retention and recovery procedures, and an independent security review
+plan. Production enforcement remains a no-go pending tested hosted tenant
+access controls, operational monitoring and recovery exercises, deployment
+and managed key custody validation, independent assessment, and explicit
+release approval.

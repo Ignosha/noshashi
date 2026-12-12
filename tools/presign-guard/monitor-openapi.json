@@ -1,0 +1,316 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NOSHASHI Protect Monitoring and Recovery",
+    "version": "1.0.0",
+    "description": "Single-institution monitoring and recovery service. Set the origin to the monitoring API listener. Monitor and recovery routes require their own reader or operator role."
+  },
+  "security": [{ "monitorBearer": [] }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Monitor API liveness",
+        "security": [],
+        "responses": { "200": { "description": "Running" } }
+      }
+    },
+    "/v1/protect/monitor/watches": {
+      "get": {
+        "summary": "List local monitoring subscriptions",
+        "responses": {
+          "200": { "description": "Watch records under watches" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "post": {
+        "summary": "Create an idempotent monitoring subscription",
+        "parameters": [{
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{16,128}$" }
+        }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Supply the request shape of the ledger network configured for this server.",
+                "oneOf": [
+                  {
+                    "allOf": [{ "$ref": "./openapi.json#/components/schemas/Reconciliation" }],
+                    "not": { "anyOf": [{ "required": ["stellar"] }, { "required": ["invoice_id"] }] }
+                  },
+                  {
+                    "required": ["stellar", "invoice_id"],
+                    "not": { "anyOf": [{ "required": ["transaction_hash"] }, { "required": ["expectation"] }] }
+                  }
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "transaction_hash": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/transaction_hash" },
+                  "expectation": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/expectation" },
+                  "stellar": { "$ref": "./openapi.json#/components/schemas/StellarIntent" },
+                  "invoice_id": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Local invoice reference for a Stellar watch" },
+                  "interval_seconds": { "type": "integer", "minimum": 15, "maximum": 3600, "default": 60 },
+                  "lifetime_seconds": { "type": "integer", "minimum": 15, "maximum": 2592000, "default": 604800 },
+                  "notify": { "enum": ["off", "all", "review", "high"], "default": "off" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created or previously committed watch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": { "id": { "type": "string", "format": "uuid" } }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid JSON, watch settings or request key" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "description": "Conflicting request key or watch capacity reached" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/history": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "get": {
+        "summary": "Read recent observation and delivery history",
+        "responses": {
+          "200": { "description": "Observation and delivery records under events" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch not found in this installation" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/pause": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "post": {
+        "summary": "Pause an unexpired watch",
+        "responses": {
+          "200": { "description": "Watch id and paused state" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch unknown or expired" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/watches/{id}/resume": {
+      "parameters": [{ "$ref": "#/components/parameters/WatchId" }],
+      "post": {
+        "summary": "Resume an unexpired watch",
+        "responses": {
+          "200": { "description": "Watch id and active state" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Watch unknown or expired" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/queue": {
+      "get": {
+        "summary": "Count deliveries by state",
+        "responses": {
+          "200": { "description": "Delivery counts under deliveries" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/monitor/dead-letters": {
+      "get": {
+        "summary": "Read recent dead letters",
+        "responses": {
+          "200": { "description": "Recent exhausted deliveries under deadLetters" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/recovery/cases": {
+      "get": {
+        "summary": "List recent recovery cases",
+        "responses": {
+          "200": { "description": "Case summaries under cases, limited to 100" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      },
+      "post": {
+        "summary": "Open an idempotent recovery case",
+        "parameters": [{ "$ref": "#/components/parameters/RecoveryRequestKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Investigation" } } }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/CaseSnapshot" },
+          "400": { "description": "Invalid case request or inconsistent asserted expectations" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Linked watch unavailable" },
+          "409": { "description": "Idempotency key already used for another request" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/recovery/cases/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/CaseId" }],
+      "get": {
+        "summary": "Read the current case and evidence",
+        "responses": {
+          "200": { "$ref": "#/components/responses/CaseSnapshot" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Recovery case unavailable" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/recovery/cases/{id}/history": {
+      "parameters": [{ "$ref": "#/components/parameters/CaseId" }],
+      "get": {
+        "summary": "Read recent case revisions",
+        "responses": {
+          "200": { "description": "Up to 100 snapshots under revisions, newest first" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Recovery case unavailable" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/protect/recovery/cases/{id}/actions": {
+      "parameters": [{ "$ref": "#/components/parameters/CaseId" }],
+      "post": {
+        "summary": "Review, refresh or close the expected case revision",
+        "parameters": [{ "$ref": "#/components/parameters/RecoveryRequestKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CaseAction" } } }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/CaseSnapshot" },
+          "400": { "description": "Invalid action request or disposition" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Recovery case unavailable" },
+          "409": { "description": "Case state, expected revision or idempotency key conflict" },
+          "429": { "$ref": "#/components/responses/Quota" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "monitorBearer": { "type": "http", "scheme": "bearer" }
+    },
+    "parameters": {
+      "WatchId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "CaseId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "RecoveryRequestKey": {
+        "name": "Idempotency-Key", "in": "header", "required": true,
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{16,128}$" }
+      }
+    },
+    "schemas": {
+      "Investigation": {
+        "type": "object",
+        "required": ["kind", "watchIds"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "enum": ["suspected_duplicate", "missing_deposit"] },
+          "watchIds": { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } }
+        },
+        "if": { "properties": { "kind": { "const": "missing_deposit" } } },
+        "then": { "properties": { "watchIds": { "maxItems": 1 } } },
+        "else": { "properties": { "watchIds": { "minItems": 2 } } }
+      },
+      "Disposition": { "enum": ["internal_credit_confirmed", "separate_legitimate_payments", "resolved_externally", "invalid_request"] },
+      "CaseAction": {
+        "type": "object",
+        "required": ["revision", "action"],
+        "additionalProperties": false,
+        "properties": {
+          "revision": { "type": "integer", "minimum": 1 },
+          "action": { "enum": ["review", "refresh", "close"] },
+          "disposition": { "$ref": "#/components/schemas/Disposition" }
+        },
+        "if": { "properties": { "action": { "const": "close" } } },
+        "then": { "required": ["disposition"] },
+        "else": { "properties": { "disposition": false } }
+      },
+      "RecoveryCase": {
+        "type": "object",
+        "required": ["id", "revision", "investigation", "state", "assessment", "authorizationGranted"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "revision": { "type": "integer", "minimum": 1 },
+          "investigation": { "$ref": "#/components/schemas/Investigation" },
+          "state": { "enum": ["OPEN", "UNDER_REVIEW", "CLOSED"] },
+          "authorizationGranted": { "const": false },
+          "assessment": {
+            "type": "object",
+            "required": ["outcome", "assessmentHash", "observations", "authorizationGranted"],
+            "properties": {
+              "outcome": { "enum": ["HOLD", "POSSIBLE_DUPLICATE", "LEDGER_MATCH_CREDIT_UNCONFIRMED", "LEDGER_EXCEPTION"] },
+              "assessmentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "observations": { "type": "array", "items": { "type": "object" }, "description": "Stellar observations also include operationId" },
+              "matchingHashes": { "type": "array", "items": { "type": "string" } },
+              "matchingOperations": {
+                "type": "array", "description": "Distinct corroborated Stellar payment operations, including separate operations within one transaction",
+                "items": { "type": "object", "required": ["operationId", "transactionHash"],
+                  "properties": { "operationId": { "type": "string" }, "transactionHash": { "type": "string" } } }
+              },
+              "authorizationGranted": { "const": false }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": { "description": "Missing, invalid or expired credential" },
+      "Forbidden": { "description": "Credential lacks the required role" },
+      "Quota": {
+        "description": "Credential quota exhausted",
+        "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } }
+      },
+      "Unavailable": { "description": "Monitoring or recovery data unavailable" },
+      "CaseSnapshot": {
+        "description": "Committed case and revision evidence",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecoveryCase" } } }
+      }
+    }
+  }
+}
