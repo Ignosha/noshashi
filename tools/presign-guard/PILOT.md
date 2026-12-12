@@ -13,7 +13,7 @@ Opt into institutional API credentials with `check: { "enabled": true }`, `scope
 | Role | Routes |
 | --- | --- |
 | `signer` | `POST /v1/check` |
-| `analyst` | `POST /v1/protect/diagnose`, `POST /v1/protect/reconcile`, opt-in `POST /v1/protect/stellar/reconcile` |
+| `analyst` | `POST /v1/protect/diagnose`, `POST /v1/protect/reconcile`, opt-in Stellar preflight and settlement |
 | `assurance` | `POST /v1/protect/quantum/assess`, with hybrid signing configured |
 | `monitor_reader` | Monitor history, watches, queue and dead-letter reads |
 | `monitor_operator` | Monitor reads, watch creation, pause and resume |
@@ -28,7 +28,7 @@ Set `passportMode: "hybrid-required"` and configure `managedEvidenceSigner` with
 
 The connector sends `POST /v1/hybrid-sign` over a Unix-domain socket. The JSON request contains `schema` (`noshashi.protect.signer/1`), `institution`, `keyPairRef`, `purpose`, and base64url `message`. The broker returns `200` with exactly usable `ed25519` and `mlDsa65` values, each an unpadded base64url signature over the decoded message. Ed25519 signatures are 64 bytes and ML-DSA-65 signatures are 3,309 bytes. The Guard verifies both results against the configured keys before release. A timeout, rejected request or invalid signature withholds evidence.
 
-`quantum-assurance`, `settlement-reconciliation`, `stellar-settlement-reconciliation`, `audit-checkpoint`, and `audit-checkpoint-extension` pass a purpose-bound, 64-byte digest as the literal message to sign. `protection-passport-v2` passes the actual canonical passport payload for backwards-compatible verification. The broker should validate that payload's version, key references, schema and `authorizationGranted: false`. Treat the payload and its receipt as sensitive. Restrict filesystem access to the socket and its parent, and pin its mount to the intended service identity. The broker must enforce institution, purpose and key-pair allowlists and apply independent quotas and audit logging. Use separate evidence keys from asset-signing keys. All broker tests use locally generated synthetic keys. A customer KMS/HSM supporting both algorithms must be validated with its real adapter and custody procedures.
+`quantum-assurance`, `settlement-reconciliation`, `stellar-settlement-reconciliation`, `stellar-preflight`, `audit-checkpoint`, and `audit-checkpoint-extension` pass a purpose-bound, 64-byte digest as the literal message to sign. `protection-passport-v2` passes the actual canonical passport payload for backwards-compatible verification. The broker should validate that payload's version, key references, schema and `authorizationGranted: false`. Treat the payload and its receipt as sensitive. Restrict filesystem access to the socket and its parent, and pin its mount to the intended service identity. The broker must enforce institution, purpose and key-pair allowlists and apply independent quotas and audit logging. Use separate evidence keys from asset-signing keys. All broker tests use locally generated synthetic keys. A customer KMS/HSM supporting both algorithms must be validated with its real adapter and custody procedures.
 
 ## Archive a signed audit checkpoint
 

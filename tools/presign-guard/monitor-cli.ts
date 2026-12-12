@@ -9,13 +9,13 @@ async function main([config, command, argument, ...extra]: string[]) {
   if (!config || !commands.includes(command) || needsArgument !== Boolean(argument) || extra.length) {
     throw new Error("Usage: node tools/presign-guard/monitor-cli.ts CONFIG {add JSON|pause ID|resume ID|list|history ID|queue|dead-letters|tick|run}");
   }
-  const { store, worker } = configureMonitor(config);
+  const { store, worker, networkId } = configureMonitor(config);
   const print = (value: unknown) => console.log(JSON.stringify(value, null, 2));
   const now = Date.now();
   try {
     switch (command) {
       case "add": {
-        const watch = parseWatch(JSON.parse(readFileSync(argument, "utf8")));
+        const watch = parseWatch(JSON.parse(readFileSync(argument, "utf8")), networkId);
         print({ id: store.add(watch.payment, watch.intervalMs, now + watch.lifetimeMs, watch.notify, now) });
         break;
       }

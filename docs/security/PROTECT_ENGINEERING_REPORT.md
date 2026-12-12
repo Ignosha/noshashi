@@ -9,10 +9,10 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
 | 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs and verifier-compatible passports. An independent POSIX publisher authenticates checkpoint predecessors, serializes concurrent writes and supports a pinned minimum. | Institution KMS/HSM validation, key custody ceremonies, independently administered retention storage, and trusted historical timestamps. |
 | 3 · Protect | Preserved Fireblocks and direct checks. Added hash-bound reconciliation and an advisory recovery API for suspected duplicates and missing deposits. Cases bind monitored evidence and retain encrypted, credential-attributed revisions with transactional idempotency. | A ledger-wide duplicate search, customer credit confirmation, deployed customer recovery procedures, and externally archived case evidence. |
-| 4 · Continuous protection | Single-tenant worker with persistent hash watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
+| 4 · Continuous protection | Single-tenant worker with persistent XRP Ledger transaction and Stellar operation watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
 | 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
-| 7 · Network scope | XRPL remains the primary Protect network. The opt-in Stellar adapter reconciles classic XLM and pinned Public Network USDC payments against two network-identified Horizon sources and can issue hybrid settlement evidence. | Stellar admission policy, muxed and nonclassic payments, Stellar monitoring and recovery, and institution-owned provider validation. |
+| 7 · Network scope | XRPL remains primary. The opt-in Stellar adapter now supports advisory preflight, reconciliation, watches and recovery for classic XLM and pinned Public Network USDC through two network-identified Horizon sources. | Full Stellar signer policy, muxed and nonclassic payments, customer-owned provider validation and deployed operating evidence. |
 | 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
 | 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
 | 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
@@ -156,6 +156,32 @@ The [Stellar evaluation runbook](../../tools/presign-guard/STELLAR.md) documents
 the network, asset and operation boundaries. Stellar has no signer callback,
 watch scheduler or recovery cases in this adapter. Institution-approved Horizon
 routing, historical coverage and production key custody still need validation.
+
+### Stellar lifecycle validation
+
+The configured Guard now checks a fresh corroborated account snapshot before
+a classic Stellar payment, including the authorization and available capacity
+of the pinned USDC trustline. The result is advisory. A separate institution-
+and network-bound monitoring database retains Stellar operation watches and
+recovery revisions without changing existing XRPL watch payloads or database
+bindings. Recovery groups by Stellar operation ID so two distinct operations
+can match the same invoice even within one transaction.
+
+The strict Protect typecheck and all 44 dedicated tests passed locally under
+`umask 022`. The new cases cover exact trustline arithmetic, disagreement,
+stale and changing snapshots, signature purpose and scope, the webhook queue,
+per-network storage and operation-level duplicate handling. A read-only
+Public Network exercise returned two unresolved snapshots during provider
+drift and then `READY_FOR_REVIEW` for a synthetic USDC amount at ledger
+`65953156`. A second exercise used two public Horizon origins to monitor an
+XLM operation at ledger `65953208`. It left internal credit unconfirmed and
+counted repeated watches as one operation. Both exercises used synthetic
+expectations, with alerts disabled in the watch exercise.
+
+Reviewed scope and configuration are in the
+[Stellar runbook](../../tools/presign-guard/STELLAR.md). Production still
+requires institution-side sender and receiver validation, managed custody,
+independent retention and independent security review.
 
 ### Reproducible benchmark
 

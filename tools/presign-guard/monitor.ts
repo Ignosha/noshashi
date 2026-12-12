@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { canonical, sha256 } from "./guard.ts";
 import { rpc } from "./ledger.ts";
 import { reconcilePayment } from "./reconcile.ts";
+import { reconcileStellarPayment, type stellarEndpoints } from "./stellar-reconcile.ts";
 import { type MonitorEvent, type MonitorStore, type Observation, type Payment } from "./monitor-store.ts";
 
 export function operatorEndpoint(value: unknown) {
@@ -55,6 +56,7 @@ const directRpc: typeof rpc = (server, method, params, signal) => rpc(server, me
 
 export function ledgerObserver(servers: string[], networkId: number) {
   return async (payment: Payment, signal: AbortSignal): Promise<Observation> => {
+    if ("network" in payment) return unresolved("WATCH_NETWORK_MISMATCH");
     try {
       const networkSignal = AbortSignal.any([signal, AbortSignal.timeout(2000)]);
       const infos = await Promise.all(servers.map(server => directRpc(server, "server_info", {}, networkSignal)));
@@ -69,6 +71,15 @@ export function ledgerObserver(servers: string[], networkId: number) {
     const observationHash = report.corroborated ? sha256(canonical({ ledgerIndex: report.ledger_index, observed, checks: report.checks })) : null;
     return { status, findings: [...new Set<string>(report.findings)].sort(), ledgerHash: report.ledger_hash,
       observationHash, receiptHash: report.receiptHash };
+  };
+}
+
+export function stellarObserver(config: ReturnType<typeof stellarEndpoints>, fetchImpl = fetch) {
+  return async (payment: Payment, signal: AbortSignal): Promise<Observation> => {
+    if (!("network" in payment) || payment.network !== config.network) return unresolved("WATCH_NETWORK_MISMATCH");
+    const report = await reconcileStellarPayment(payment.intent, config, signal, fetchImpl);
+    return { status: report.status, findings: report.findings, ledgerHash: report.observed?.ledgerHash ?? null,
+      observationHash: report.observed ? sha256(canonical(report.observed)) : null, receiptHash: report.receiptHash };
   };
 }
 

@@ -158,10 +158,11 @@ async function probe() {
   assert.equal(response.status, 200);
   const { hybridEvidence, ...report } = JSON.parse(response.text);
   assert.equal(report.authorizationGranted, false);
-  assert.equal(verifyHybridEvidence("quantum-assurance", report, hybridEvidence, {
+  const evidenceKeys = {
     ed25519: createPublicKey(readFileSync(`${fixturePath}/ed25519.pub`)),
     mlDsa65: createPublicKey(readFileSync(`${fixturePath}/ml-dsa-65.pub`)),
-  }), true);
+  };
+  assert.equal(verifyHybridEvidence("quantum-assurance", report, hybridEvidence, evidenceKeys), true);
 
   const audit = readFileSync(auditPath, "utf8");
   const key = Buffer.from(process.env[encryptionName], "hex");
@@ -170,19 +171,20 @@ async function probe() {
   assert.equal(last.algorithm, "AES-256-GCM");
   assert.equal(decryptEvidence(last, key, "smoke", auditContext).receiptHash, report.receiptHash);
 
-  const stellar = await call("/v1/protect/stellar/reconcile", { token: process.env[guardTokenName], body: {
-    operationId: String((100n << 32n) + (1n << 12n) + 1n), transactionHash: "a".repeat(64), destination: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
-    asset: "XLM", amount: "1",
-  } });
-  assert.equal(stellar.status, 200);
-  const { hybridEvidence: stellarProof, ...stellarReport } = JSON.parse(stellar.text);
-  assert.equal(stellarReport.status, "UNRESOLVED");
-  assert.equal(stellarReport.authorizationGranted, false);
-  assert.deepEqual(stellarReport.findings, ["STELLAR_HORIZON_UNAVAILABLE"]);
-  assert.equal(verifyHybridEvidence("stellar-settlement-reconciliation", stellarReport, stellarProof, {
-    ed25519: createPublicKey(readFileSync(`${fixturePath}/ed25519.pub`)),
-    mlDsa65: createPublicKey(readFileSync(`${fixturePath}/ml-dsa-65.pub`)),
-  }), true);
+  const intent = { destination: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", asset: "XLM", amount: "1" };
+  const settlement = { ...intent, operationId: String((100n << 32n) + (1n << 12n) + 1n), transactionHash: "a".repeat(64) };
+  for (const [path, body, purpose] of [
+    ["/v1/protect/stellar/preflight", intent, "stellar-preflight"],
+    ["/v1/protect/stellar/reconcile", settlement, "stellar-settlement-reconciliation"],
+  ]) {
+    const stellar = await call(path, { token: process.env[guardTokenName], body });
+    assert.equal(stellar.status, 200);
+    const { hybridEvidence: stellarProof, ...stellarReport } = JSON.parse(stellar.text);
+    assert.equal(stellarReport.status, "UNRESOLVED");
+    assert.equal(stellarReport.authorizationGranted, false);
+    assert.deepEqual(stellarReport.findings, ["STELLAR_HORIZON_UNAVAILABLE"]);
+    assert.equal(verifyHybridEvidence(purpose, stellarReport, stellarProof, evidenceKeys), true);
+  }
 
   const archive = { directory: `${fixturePath}/archive`, keys: [{ status: "active", ed25519PublicKey: `${fixturePath}/ed25519.pub`,
     mlDsa65PublicKey: `${fixturePath}/ml-dsa-65.pub` }] };
@@ -203,14 +205,25 @@ async function probe() {
     xrpl: ["https://one.invalid/", "https://two.invalid/"], evidenceKeyId: "smoke-monitor", evidenceKeyFile: monitorKey }));
   writeFileSync(monitorWatch, JSON.stringify({ transaction_hash: "A".repeat(64), expectation: { invoice_id: "synthetic",
     destination: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", expected_amount: "1", asset: { kind: "xrp" } } }));
-  const monitor = (...args) => JSON.parse(execFileSync(process.execPath, ["tools/presign-guard/monitor-cli.ts", monitorConfig, ...args],
+  const monitorAt = (config, ...args) => JSON.parse(execFileSync(process.execPath, ["tools/presign-guard/monitor-cli.ts", config, ...args],
     { encoding: "utf8", timeout: 5000 }));
+  const monitor = (...args) => monitorAt(monitorConfig, ...args);
   const { id } = monitor("add", monitorWatch);
   const [watch] = monitor("list");
   assert.equal(watch.id, id);
   assert.equal(watch.notify, "off");
   assert.equal(watch.state, "active");
-  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, Stellar outage handling, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
+  const stellarConfig = "/data/stellar-monitor.json", stellarWatch = "/data/stellar-watch.json", stellarKey = "/data/stellar.key";
+  writeFileSync(stellarKey, randomBytes(32).toString("hex"), { mode: 0o600 });
+  writeFileSync(stellarConfig, JSON.stringify({ tenant: "synthetic-smoke", database: "/data/stellar.sqlite", stellarSettlement: original.stellarSettlement,
+    evidenceKeyId: "smoke-stellar", evidenceKeyFile: stellarKey }), { mode: 0o600 });
+  writeFileSync(stellarWatch, JSON.stringify({ invoice_id: "synthetic", stellar: settlement }), { mode: 0o600 });
+  const stellarWatchId = monitorAt(stellarConfig, "add", stellarWatch).id;
+  assert.deepEqual(monitorAt(stellarConfig, "tick"), { checks: 1, changes: 1, attempted: 0 });
+  const [stellarEvent] = monitorAt(stellarConfig, "history", stellarWatchId);
+  assert.equal(stellarEvent.event.networkId, "stellar-testnet");
+  assert.equal(stellarEvent.event.status, "UNRESOLVED");
+  console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, Stellar preflight, settlement and watch outage handling, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
 }
 
 if (process.argv[2] === "--probe") await probe();

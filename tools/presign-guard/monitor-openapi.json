@@ -38,8 +38,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "allOf": [{ "$ref": "./openapi.json#/components/schemas/Reconciliation" }],
+                "type": "object",
+                "description": "Supply the request shape of the ledger network configured for this server.",
+                "oneOf": [
+                  {
+                    "allOf": [{ "$ref": "./openapi.json#/components/schemas/Reconciliation" }],
+                    "not": { "anyOf": [{ "required": ["stellar"] }, { "required": ["invoice_id"] }] }
+                  },
+                  {
+                    "required": ["stellar", "invoice_id"],
+                    "not": { "anyOf": [{ "required": ["transaction_hash"] }, { "required": ["expectation"] }] }
+                  }
+                ],
+                "additionalProperties": false,
                 "properties": {
+                  "transaction_hash": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/transaction_hash" },
+                  "expectation": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/expectation" },
+                  "stellar": { "$ref": "./openapi.json#/components/schemas/StellarIntent" },
+                  "invoice_id": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Local invoice reference for a Stellar watch" },
                   "interval_seconds": { "type": "integer", "minimum": 15, "maximum": 3600, "default": 60 },
                   "lifetime_seconds": { "type": "integer", "minimum": 15, "maximum": 2592000, "default": 604800 },
                   "notify": { "enum": ["off", "all", "review", "high"], "default": "off" }
@@ -270,7 +286,13 @@
             "properties": {
               "outcome": { "enum": ["HOLD", "POSSIBLE_DUPLICATE", "LEDGER_MATCH_CREDIT_UNCONFIRMED", "LEDGER_EXCEPTION"] },
               "assessmentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-              "observations": { "type": "array", "items": { "type": "object" } },
+              "observations": { "type": "array", "items": { "type": "object" }, "description": "Stellar observations also include operationId" },
+              "matchingHashes": { "type": "array", "items": { "type": "string" } },
+              "matchingOperations": {
+                "type": "array", "description": "Distinct corroborated Stellar payment operations, including separate operations within one transaction",
+                "items": { "type": "object", "required": ["operationId", "transactionHash"],
+                  "properties": { "operationId": { "type": "string" }, "transactionHash": { "type": "string" } } }
+              },
               "authorizationGranted": { "const": false }
             }
           }

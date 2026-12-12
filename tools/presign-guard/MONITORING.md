@@ -1,6 +1,6 @@
 # Protect continuous payment monitoring
 
-The Node.js 24 worker polls known XRPL payment hashes and records changes in corroborated settlement observations. Run it beside the existing Protect guard with a separate service identity and storage volume. Each database has one institution, one XRPL network and, optionally, one operator-selected HTTPS receiver. A separate scoped HTTP service can administer the same local store.
+The Node.js 24 worker polls known XRPL payment hashes or Stellar operation and transaction references and records changes in corroborated settlement observations. Run it beside the existing Protect guard with a separate service identity and storage volume. Each database has one institution, one ledger network and, optionally, one operator-selected HTTPS receiver. A separate scoped HTTP service can administer the same local store.
 
 ## Set up an isolated evaluation
 
@@ -23,7 +23,7 @@ Example `/etc/noshashi/monitor.json` with placeholder endpoints. Remove the `web
 }
 ```
 
-In a private request file, supply `transaction_hash` and `expectation` as for the [reconciliation API](openapi.json). Optional fields are `interval_seconds` (15–3600, default 60), `lifetime_seconds` (at least one interval, up to 30 days, default seven days) and `notify` (`off` by default, `all`, `review` for review and high severity, or `high`). Only the hash goes to the RPC nodes for transaction lookups. Invoice references, amounts and addresses stay out of webhook payloads.
+For a Stellar installation use a separate database and key. Supply the [Stellar `stellarSettlement` configuration](STELLAR.md) in place of `networkId` and `xrpl`. Use the same institution identifier in the worker and the management listener. In a private request file, put the Stellar settlement request under `stellar` and supply `invoice_id` alongside it. For XRPL, use `transaction_hash` and `expectation` as in the [reconciliation API](openapi.json). Both shapes support `interval_seconds` (15–3600, default 60), `lifetime_seconds` (at least one interval, up to 30 days, default seven days), and `notify` (`off` by default, `all`, `review`, or `high`). The worker sends only the ledger references needed for each poll. Invoice references, amounts and addresses stay out of webhook payloads.
 
 ```sh
 node tools/presign-guard/monitor-cli.ts /etc/noshashi/monitor.json add /private/watch.json
@@ -66,13 +66,13 @@ The worker records the first observation and material changes, including recover
 
 ## Receiver contract
 
-The worker POSTs an authenticated `noshashi.protect.monitor-event/1` JSON event. It includes a stable UUID `id`, `subscriptionId`, `networkId`, millisecond `observedAt`, `severity`, `status`, `findings`, and nullable `ledgerHash`, `observationHash`, and `receiptHash`. The last field is a digest of the reconciliation response for that observation when available. Fetch a separate Protect reconciliation receipt when an institutional workflow requires signed evidence. Webhook authentication uses HMAC-SHA-256 and has its own key.
+The worker POSTs an authenticated `noshashi.protect.monitor-event/1` JSON event. It includes a stable UUID `id`, `subscriptionId`, `networkId`, millisecond `observedAt`, `severity`, `status`, `findings`, and nullable `ledgerHash`, `observationHash`, and `receiptHash`. `networkId` is the numeric XRPL ID or `stellar-pubnet` or `stellar-testnet`. The last field is a digest of the reconciliation response for that observation when available. Fetch a separate Protect reconciliation receipt when an institutional workflow requires signed evidence. Webhook authentication uses HMAC-SHA-256 and has its own key.
 
 1. Keep the raw request bytes. Reject missing or duplicate `x-noshashi-timestamp` and `x-noshashi-signature` headers, oversized requests, and timestamps more than five minutes from receiver time. The sender signs the UTF-8 prefix `noshashi.protect.webhook/1\n<unix-seconds>\n` followed by the original body. The signature header is `v1=` followed by the lowercase hex digest. [`verifyMonitorWebhook`](monitor.ts) verifies the signature in constant time.
 2. After authentication, validate the schema and use `id` as a unique key scoped to the configured sender. Atomically insert that key and commit the receiver's action or enqueue it durably. Return `2xx` after the commit. On a previously committed ID, return `2xx` without repeating the action. Keep delivered IDs for at least the receiver's replay window after the last accepted attempt, extending retention to cover the sender's maximum retry horizon and expected service outages. Durable deduplication covers replays within the timestamp acceptance window.
 3. Handle duplicate and out-of-order delivery. Observation and outbox insertion commit together. The worker tries each event up to five times, with backoff of 15, 30, 60 and 120 seconds after known failures. It reclaims expired 30-second leases and records a dead letter when attempts are exhausted or the last attempt's result is unknown. An acknowledgement lost after the receiver commits can cause a repeat delivery of the same ID.
 
-The receiver is set in the operator's config and bound to the database. Delivery requires HTTPS with certificate validation and a five-second deadline. The worker rejects redirects on both delivery and XRPL reads. Restrict outbound DNS, hosts and ports at the service boundary. The worker assumes trusted service configuration and an operator-controlled egress policy.
+The receiver is set in the operator's config and bound to the database. Delivery requires HTTPS with certificate validation and a five-second deadline. The worker rejects redirects on deliveries and ledger reads. Restrict outbound DNS, hosts and ports at the service boundary. The worker assumes trusted service configuration and an operator-controlled egress policy.
 
 ## Operations and release gates
 

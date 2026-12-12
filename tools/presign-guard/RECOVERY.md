@@ -1,10 +1,10 @@
 # Protect recovery coordination
 
-Open an investigation when two payments may have settled against one invoice or a recipient reports a missing deposit. The recovery API ties the case to explicitly linked XRPL monitoring watches, preserves the evidence available at each review, and records who took each case action. Financial decisions and recovery remain with the institution. All case responses carry `authorizationGranted: false`.
+Open an investigation when two payments may have settled against one invoice or a recipient reports a missing deposit. The recovery API ties the case to explicitly linked watches on the installation's configured XRPL or Stellar network, preserves the evidence available at each review, and records who took each case action. Financial decisions and recovery remain with the institution. All case responses carry `authorizationGranted: false`.
 
 ## Collect evidence and open a case
 
-1. Create [monitoring watches](MONITORING.md) for the known transaction hashes and verify the expected invoice, destination, tag, asset, amount and optional source. Call the user-facing invoice reference an assertion. Only amounts with equal exact decimal values are treated as equivalent.
+1. Create [monitoring watches](MONITORING.md) for the known transactions and verify the expected invoice, destination, tag or memo, asset, amount and optional source. Stellar watches also specify the exact payment operation. Invoice references are caller assertions. Only amounts with equal exact decimal values are treated as equivalent.
 2. Wait for the monitor to poll, or open the case before evidence arrives. A missing-deposit case takes one watch. A suspected-duplicate case takes two to eight distinct watch IDs sharing the same asserted expectation. Every watch must belong to the local installation.
 3. Use `POST /v1/protect/recovery/cases` on the monitoring API listener. Supply an operator credential, `Content-Type: application/json` and an `Idempotency-Key` with 16–128 letters, digits, periods, underscores or hyphens.
 
@@ -19,12 +19,12 @@ Open an investigation when two payments may have settled against one invoice or 
 
 | Outcome | Evidence and next step |
 | --- | --- |
-| `POSSIBLE_DUPLICATE` | At least two distinct transaction hashes each have a current, corroborated exact ledger match. Compare the transactions with internal credit postings and confirm whether they were separately authorized. |
+| `POSSIBLE_DUPLICATE` | At least two distinct XRPL transactions or Stellar payment operations each have a current, corroborated exact ledger match. Compare them with internal credit postings and confirm whether they were separately authorized. |
 | `LEDGER_MATCH_CREDIT_UNCONFIRMED` | A single missing-deposit watch corroborates a payment matching the caller's assertion. Trace the recipient credit through the institution's books and confirm the destination and tag. |
 | `LEDGER_EXCEPTION` | The missing-deposit watch has a current corroborated exception, such as a payment failure or underpayment. Investigate its settlement findings. |
 | `HOLD` | Available evidence cannot support the case outcome. Freshness, incomplete polls, contradictory observations, and history limits can affect the result. |
 
-A watch is current while active and within the smaller of two poll intervals and 30 minutes since its last finished check. The case includes each linked observation's event ID, timestamps, findings and evidence digests. A repeated transaction hash counts once. Contradictory observations for the same hash exclude it from the matching count. The assessment covers only the linked watches. A missing record can reflect an RPC outage or historical retention. Credit posting and beneficiary control require evidence from the institution.
+A watch is current while active and within the smaller of two poll intervals and 30 minutes since its last finished check. The case includes each linked observation's event ID, timestamps, findings and evidence digests. A repeated payment reference counts once. XRPL uses the transaction hash. Stellar uses the operation ID, and `matchingOperations` lists each corroborated operation with its transaction hash. Contradictory observations for the same reference exclude it from the matching count. The assessment covers only the linked watches. A missing record can reflect a provider outage or historical retention. Credit posting and beneficiary control require evidence from the institution.
 
 ## Review, refresh and close
 

@@ -11,6 +11,7 @@ export default defineConfig({
       "tools/presign-guard/checkpoint-archive.test.mjs",
       "tools/presign-guard/recovery.test.mjs",
       "tools/presign-guard/stellar-reconcile.test.mjs",
+      "tools/presign-guard/stellar-lifecycle.test.mjs",
     ],
   },
 });

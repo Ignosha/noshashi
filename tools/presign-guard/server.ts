@@ -24,7 +24,8 @@ import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
-import { parseStellarIntent, reconcileStellarPayment, stellarEndpoints, type StellarConfig } from "./stellar-reconcile.ts";
+import { parseStellarIntent, parseStellarPaymentIntent, reconcileStellarPayment, stellarEndpoints, type StellarConfig } from "./stellar-reconcile.ts";
+import { assessStellarPreflight } from "./stellar-preflight.ts";
 import { assessCryptoInventory } from "./quantum-assurance.ts";
 import { classifyResponse } from "./rapid-response.ts";
 import { encryptEvidence } from "./evidence-encryption.ts";
@@ -95,7 +96,8 @@ export type Deps = {
   apiAccess?: ApiAccess;
   shadowOnly?: boolean;
   reconcile?: (input: ReturnType<typeof parseReconciliation>) => Promise<Json>;
-  stellarSettlement?: { network: StellarConfig["network"]; reconcile: (input: ReturnType<typeof parseStellarIntent>) => Promise<Json> };
+  stellarSettlement?: { network: StellarConfig["network"]; reconcile: (input: ReturnType<typeof parseStellarIntent>) => Promise<Json>;
+    preflight?: (input: ReturnType<typeof parseStellarPaymentIntent>) => Promise<Json> };
 };
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -278,14 +280,16 @@ export function handler(deps: Deps) {
 
     const quantum = path === "/v1/protect/quantum/assess";
     const stellar = path === "/v1/protect/stellar/reconcile";
-    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum || stellar) {
+    const stellarPreflight = path === "/v1/protect/stellar/preflight";
+    if (path === "/v1/check" || path === "/v1/protect/diagnose" || path === "/v1/protect/reconcile" || quantum || stellar || stellarPreflight) {
       if (!deps.check) return send(404, "not found", "text/plain");
       if (quantum && !deps.quantumAssurance && !deps.apiAccess?.capabilities.has("assess")) return send(404, "not found", "text/plain");
       if (stellar && !deps.stellarSettlement) return send(404, "not found", "text/plain");
+      if (stellarPreflight && !deps.stellarSettlement?.preflight) return send(404, "not found", "text/plain");
       if (req.method !== "POST") return send(405, "POST only", "text/plain");
       let actor = {};
       if (deps.apiAccess) {
-        const scope: Scope = quantum ? "assess" : path.endsWith("/diagnose") ? "diagnose" : path.endsWith("/reconcile") ? "reconcile" : "check";
+        const scope: Scope = quantum ? "assess" : path.endsWith("/diagnose") || stellarPreflight ? "diagnose" : path.endsWith("/reconcile") ? "reconcile" : "check";
         const access = deps.apiAccess.authorize(req.headers.authorization, scope);
         if (access.status !== 200) {
           if (access.status === 429) res.setHeader("retry-after", String(access.retryAfter));
@@ -323,13 +327,18 @@ export function handler(deps: Deps) {
           evidenceKeyIds: hybridEvidence.keyIds, at: report.evaluatedAt });
         return send(200, JSON.stringify({ ...report, hybridEvidence }), "application/json");
       }
-      if (path === "/v1/protect/reconcile" || stellar) {
-        const xrpl = stellar ? undefined : deps.reconcile;
-        const horizon = stellar ? deps.stellarSettlement : undefined;
+      if (path === "/v1/protect/reconcile" || stellar || stellarPreflight) {
+        const xrpl = stellar || stellarPreflight ? undefined : deps.reconcile;
+        const horizon = stellar || stellarPreflight ? deps.stellarSettlement : undefined;
         let evaluate: () => Promise<Json>;
         let fields: Json;
         try {
-          if (horizon) {
+          if (stellarPreflight && horizon?.preflight) {
+            const input = parseStellarPaymentIntent(body, horizon.network);
+            const preflight = horizon.preflight;
+            evaluate = () => preflight(input);
+            fields = { network: horizon.network, asset: input.asset };
+          } else if (horizon) {
             const input = parseStellarIntent(body, horizon.network);
             evaluate = () => horizon.reconcile(input);
             fields = { network: horizon.network, operationId: input.operationId, transactionHash: input.transactionHash };
@@ -339,24 +348,25 @@ export function handler(deps: Deps) {
             fields = { transactionHash: input.hash };
           } else return send(404, "not found", "text/plain");
         } catch {
-          const error = stellar ? "Invalid Stellar settlement intent" : "Invalid reconciliation expectation or transaction hash";
+          const error = stellarPreflight ? "Invalid Stellar preflight intent" : stellar ? "Invalid Stellar settlement intent" : "Invalid reconciliation expectation or transaction hash";
           return send(400, JSON.stringify({ error }), "application/json");
         }
         try {
           const report = await evaluate();
           const requiresProof = deps.hybridRequired || !!deps.hybridPassportKeys || !!deps.hybridEvidenceSigner;
           const signer = deps.hybridEvidenceSigner;
-          const schema = stellar ? "noshashi.protect.stellar-reconcile/1" : "noshashi.protect.reconcile/1";
-          const purpose = stellar ? "stellar-settlement-reconciliation" : "settlement-reconciliation";
-          if (requiresProof && !signer) throw new Error("Hybrid settlement signer unavailable");
+          const schema = stellarPreflight ? "noshashi.protect.stellar-preflight/1" : stellar ? "noshashi.protect.stellar-reconcile/1" : "noshashi.protect.reconcile/1";
+          const purpose = stellarPreflight ? "stellar-preflight" : stellar ? "stellar-settlement-reconciliation" : "settlement-reconciliation";
+          if (requiresProof && !signer) throw new Error("Hybrid evidence signer unavailable");
           if (signer && (report.authorizationGranted !== false || report.schema !== schema)) {
-            throw new Error("Invalid settlement evidence");
+            throw new Error("Invalid payment evidence");
           }
           const proof = signer ? await signHybridEvidence(purpose, report, signer) : undefined;
-          deps.log({ ...actor, ...fields, kind: "settlement_reconciliation", status: report.status ?? null,
+          deps.log({ ...actor, ...fields, kind: stellarPreflight ? "stellar_preflight" : "settlement_reconciliation", status: report.status ?? null,
             receiptHash: report.receiptHash ?? null, evidenceKeyIds: proof?.keyIds ?? null, at: deps.now().toISOString() });
           return send(200, JSON.stringify(proof ? { ...report, hybridEvidence: proof } : report), "application/json");
-        } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false, error: "Settlement evidence unavailable" }), "application/json"); }
+        } catch { return send(503, JSON.stringify({ status: "UNRESOLVED", authorizationGranted: false,
+          error: stellarPreflight ? "Preflight evidence unavailable" : "Settlement evidence unavailable" }), "application/json"); }
       }
       let decision: Decision;
       try {
@@ -479,7 +489,8 @@ export function start(configPath: string) {
   if (config.stellarSettlement !== undefined) {
     if (!deps.check) throw new Error("Stellar settlement requires check.enabled");
     const horizon = stellarEndpoints(config.stellarSettlement);
-    deps.stellarSettlement = { network: horizon.network, reconcile: input => reconcileStellarPayment(input, horizon, AbortSignal.timeout(6500)) };
+    deps.stellarSettlement = { network: horizon.network, reconcile: input => reconcileStellarPayment(input, horizon, AbortSignal.timeout(6500)),
+      preflight: input => assessStellarPreflight(input, horizon, AbortSignal.timeout(6500)) };
   }
   if (config.passportMode !== undefined && config.passportMode !== "classical" && config.passportMode !== "hybrid-required") throw new Error("Unsupported passport mode.");
   if (config.passportMlDsaPrivateKey && config.passportMode !== "hybrid-required") throw new Error("ML-DSA key requires hybrid-required mode.");

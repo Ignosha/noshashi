@@ -40,7 +40,7 @@ export function startMonitorApi(configPath: string) {
   }
   requireScopedTransport(config.listen, config.tls);
   const tls = config.tls && { cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key) };
-  const { store } = configureMonitor(config.monitorConfig, access.institution);
+  const { store, networkId } = configureMonitor(config.monitorConfig, access.institution);
   async function dispatch(req: IncomingMessage, res: ServerResponse) {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -96,7 +96,7 @@ export function startMonitorApi(configPath: string) {
       if (caseOpen) return send(200, store.openRecovery(parseInvestigation(body), now, request));
       if (caseUpdate) return send(200, store.updateRecovery(caseId, parseCaseUpdate(body), now, request));
       let watch: ReturnType<typeof parseWatch>;
-      try { watch = parseWatch(body); }
+      try { watch = parseWatch(body, networkId); }
       catch { return send(400, { error: "Invalid watch request" }); }
       return send(200, { id: store.add(watch.payment, watch.intervalMs, now + watch.lifetimeMs, watch.notify, now, request) });
     } catch (error) {

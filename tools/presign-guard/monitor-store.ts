@@ -3,9 +3,12 @@ import { DatabaseSync } from "node:sqlite";
 import { decryptEvidence, encryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
 import { canonical, sha256 } from "./guard.ts";
 import type { parseReconciliation } from "./reconcile.ts";
+import type { parseStellarIntent, StellarNetwork } from "./stellar-reconcile.ts";
 import { assessInvestigation, InvestigationConflict, InvestigationNotFound, type CaseUpdate, type Investigation, type RecoveryCase } from "./recovery.ts";
 
-export type Payment = ReturnType<typeof parseReconciliation>;
+export type StellarWatch = { network: StellarNetwork; invoiceId: string; intent: ReturnType<typeof parseStellarIntent> };
+export type Payment = ReturnType<typeof parseReconciliation> | StellarWatch;
+export type MonitorNetwork = number | StellarNetwork;
 export type Observation = {
   status: "MATCHED" | "EXCEPTION" | "UNRESOLVED";
   findings: string[];
@@ -17,7 +20,7 @@ export type MonitorEvent = Observation & {
   schema: "noshashi.protect.monitor-event/1";
   id: string;
   subscriptionId: string;
-  networkId: number;
+  networkId: MonitorNetwork;
   observedAt: number;
   severity: "info" | "high" | "review";
 };
@@ -72,10 +75,10 @@ export class MonitorStore {
   private key: Buffer;
   private keyId: string;
   private context: string;
-  private networkId: number;
+  private networkId: MonitorNetwork;
   private webhookConfigured: boolean;
 
-  constructor(path: string, settings: { tenant: string; networkId: number; endpoint: string | null; key: Buffer; keyId: string }) {
+  constructor(path: string, settings: { tenant: string; networkId: MonitorNetwork; endpoint: string | null; key: Buffer; keyId: string }) {
     this.key = settings.key;
     this.keyId = settings.keyId;
     this.networkId = settings.networkId;
@@ -115,6 +118,9 @@ export class MonitorStore {
   }
 
   add(payment: Payment, intervalMs: number, expires: number, notify: Notify, now: number, request?: { credentialId: string; key: string }) {
+    if ("network" in payment ? payment.network !== this.networkId : typeof this.networkId !== "number") {
+      throw new InvalidSubscription("Watch must match the configured ledger network");
+    }
     if (!Number.isSafeInteger(intervalMs) || intervalMs < 15_000 || intervalMs > 3_600_000 ||
         !Number.isSafeInteger(expires) || expires < now + intervalMs || expires > now + 30 * 86_400_000) {
       throw new InvalidSubscription("Poll interval must be 15–3600 seconds and lifetime must be between one interval and 30 days");

@@ -185,6 +185,26 @@
         "description": "In a scoped installation this route requires the analyst role."
       }
     },
+    "/v1/protect/stellar/preflight": {
+      "post": {
+        "summary": "Review classic Stellar payment readiness",
+        "description": "Opt in with stellarSettlement. Uses the analyst role in scoped mode. Corroborates fresh account and USDC trustline observations. Memo policy, fees, reserves and transaction signing require separate verification.",
+        "security": [{ "guardBearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StellarPreflightIntent" } } }
+        },
+        "responses": {
+          "200": { "description": "READY_FOR_REVIEW, EXCEPTION or UNRESOLVED with advisory evidence and optional stellar-preflight hybrid proof" },
+          "400": { "description": "Invalid Stellar preflight intent" },
+          "401": { "description": "Missing or invalid credential" },
+          "403": { "description": "Credential lacks the required role" },
+          "404": { "description": "Endpoint disabled" },
+          "429": { "description": "Request limit reached" },
+          "503": { "description": "Required signing or audit storage was unavailable" }
+        }
+      }
+    },
     "/v1/protect/stellar/reconcile": {
       "post": {
         "summary": "Reconcile a classic Stellar payment operation",
@@ -278,6 +298,18 @@
       }
     },
     "schemas": {
+      "StellarPreflightIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["destination", "asset", "amount"],
+        "properties": {
+          "destination": { "$ref": "#/components/schemas/StellarIntent/properties/destination" },
+          "source": { "$ref": "#/components/schemas/StellarIntent/properties/source" },
+          "asset": { "$ref": "#/components/schemas/StellarIntent/properties/asset" },
+          "amount": { "$ref": "#/components/schemas/StellarIntent/properties/amount" },
+          "memoId": { "$ref": "#/components/schemas/StellarIntent/properties/memoId" }
+        }
+      },
       "StellarIntent": {
         "type": "object",
         "additionalProperties": false,

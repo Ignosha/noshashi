@@ -2,8 +2,9 @@ import { timingSafeEqual } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { parseReconciliation } from "./reconcile.ts";
-import { MonitorStore, type Notify } from "./monitor-store.ts";
-import { ledgerObserver, operatorEndpoint, webhookSender } from "./monitor.ts";
+import { MonitorStore, type MonitorNetwork, type Notify } from "./monitor-store.ts";
+import { ledgerObserver, operatorEndpoint, stellarObserver, webhookSender } from "./monitor.ts";
+import { parseStellarIntent, stellarEndpoints, type StellarConfig } from "./stellar-reconcile.ts";
 
 function object(value: unknown, keys: string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) {
@@ -54,17 +55,24 @@ function privateDatabase(path: unknown) {
 }
 
 export function configureMonitor(path: string, expectedInstitution?: string) {
-  const config = object(readConfig(path), ["tenant", "database", "networkId", "xrpl", "evidenceKeyFile", "evidenceKeyId", "webhook"]);
-  const { tenant, networkId, evidenceKeyId } = config;
+  const config = object(readConfig(path), ["tenant", "database", "networkId", "xrpl", "stellarSettlement", "evidenceKeyFile", "evidenceKeyId", "webhook"]);
+  const { tenant, evidenceKeyId } = config;
   if (expectedInstitution !== undefined && expectedInstitution !== tenant) throw new Error("Monitor and API institution must match");
   if (typeof tenant !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(tenant) ||
-      typeof evidenceKeyId !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(evidenceKeyId) ||
-      typeof networkId !== "number" || !Number.isInteger(networkId) || networkId < 0 || networkId > 0xffffffff) {
-    throw new Error("Valid monitor tenant, evidence key ID and numeric XRPL network ID required");
+      typeof evidenceKeyId !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(evidenceKeyId)) {
+    throw new Error("Valid monitor tenant and evidence key ID required");
   }
-  if (!Array.isArray(config.xrpl) || config.xrpl.length !== 2) throw new Error("Configure two XRPL HTTPS endpoints");
-  const xrpl = config.xrpl.map(operatorEndpoint);
-  if (new URL(xrpl[0]).hostname === new URL(xrpl[1]).hostname) throw new Error("Configure two distinct XRPL hostnames");
+  const stellar = config.stellarSettlement === undefined ? null : stellarEndpoints(config.stellarSettlement as StellarConfig);
+  const xrpl = () => {
+    const { networkId } = config;
+    if (typeof networkId !== "number" || !Number.isInteger(networkId) || networkId < 0 || networkId > 0xffffffff) throw new Error("Numeric XRPL network ID required");
+    if (!Array.isArray(config.xrpl) || config.xrpl.length !== 2) throw new Error("Configure two XRPL HTTPS endpoints");
+    const urls = config.xrpl.map(operatorEndpoint);
+    if (new URL(urls[0]).hostname === new URL(urls[1]).hostname) throw new Error("Configure two distinct XRPL hostnames");
+    return { networkId, observe: ledgerObserver(urls, networkId) };
+  };
+  if (stellar && (config.networkId !== undefined || config.xrpl !== undefined)) throw new Error("Use one ledger network per monitoring database");
+  const { networkId, observe } = stellar ? { networkId: stellar.network, observe: stellarObserver(stellar) } : xrpl();
   const key = secret(config.evidenceKeyFile);
   let endpoint = null;
   let deliver;
@@ -76,15 +84,22 @@ export function configureMonitor(path: string, expectedInstitution?: string) {
     deliver = webhookSender(endpoint, webhookKey);
   }
   const store = new MonitorStore(privateDatabase(config.database), { tenant, networkId, endpoint, key, keyId: evidenceKeyId });
-  return { store, tenant, worker: { observe: ledgerObserver(xrpl, networkId), deliver } };
+  return { store, tenant, networkId, worker: { observe, deliver } };
 }
 
-export function parseWatch(value: unknown) {
-  const input = object(value, ["transaction_hash", "expectation", "interval_seconds", "lifetime_seconds", "notify"]);
+export function parseWatch(value: unknown, network: MonitorNetwork = 0) {
+  const fields = typeof network === "number" ? ["transaction_hash", "expectation"] : ["stellar", "invoice_id"];
+  const input = object(value, [...fields, "interval_seconds", "lifetime_seconds", "notify"]);
   const { interval_seconds: interval = 60, lifetime_seconds: lifetime = 604_800, notify = "off" } = input;
   if (typeof interval !== "number" || typeof lifetime !== "number" || !Number.isSafeInteger(interval) ||
       !Number.isSafeInteger(lifetime) || typeof notify !== "string" || !["off", "all", "review", "high"].includes(notify)) {
     throw new Error("Invalid subscription settings");
   }
-  return { payment: parseReconciliation(input), intervalMs: interval * 1000, lifetimeMs: lifetime * 1000, notify: notify as Notify };
+  const payment = typeof network === "number" ? parseReconciliation(input) : (() => {
+    const { invoice_id } = input;
+    if (typeof invoice_id !== "string" || !invoice_id.trim() || invoice_id.length > 80 || /[\x00-\x1f]/.test(invoice_id)) throw new Error("Invalid invoice reference");
+    const intent = object(input.stellar, ["operationId", "transactionHash", "destination", "source", "asset", "amount", "memoId"]);
+    return { network, invoiceId: invoice_id.trim(), intent: parseStellarIntent(intent, network) };
+  })();
+  return { payment, intervalMs: interval * 1000, lifetimeMs: lifetime * 1000, notify: notify as Notify };
 }

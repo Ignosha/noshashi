@@ -2,28 +2,28 @@ import { MAX_STELLAR_AMOUNT, STELLAR_USDC_ISSUER, isStellarUint64, stellarAmount
 import { isStellarAccountId } from "../../api/_lib/stellar-strkey.js";
 import { canonical, sha256 } from "./guard.ts";
 
-const networks = {
+export const stellarNetworks = {
   "stellar-pubnet": "Public Global Stellar Network ; September 2015",
   "stellar-testnet": "Test SDF Network ; September 2015",
 } as const;
-type Network = keyof typeof networks;
+export type StellarNetwork = keyof typeof stellarNetworks;
+type Network = StellarNetwork;
 export type StellarConfig = { network: Network; horizonUrls: string[] };
-export type StellarSettlementIntent = {
-  operationId: string;
-  transactionHash: string;
+export type StellarPaymentIntent = {
   destination: string;
   source?: string;
   asset: "XLM" | "USDC";
   amount: string;
   memoId?: string | null;
 };
+export type StellarSettlementIntent = StellarPaymentIntent & { operationId: string; transactionHash: string };
 type Json = Record<string, unknown>;
 const hash = /^[a-f0-9]{64}$/;
 const operationMask = 0xfffn;
 const maxBody = 262_144;
 
 export function stellarEndpoints(config: StellarConfig) {
-  if (!config || !Object.hasOwn(networks, config.network) || !Array.isArray(config.horizonUrls) || config.horizonUrls.length !== 2) {
+  if (!config || !Object.hasOwn(stellarNetworks, config.network) || !Array.isArray(config.horizonUrls) || config.horizonUrls.length !== 2) {
     throw new Error("Configure a Stellar network and two Horizon HTTPS endpoints");
   }
   const urls = config.horizonUrls.map(value => {
@@ -38,23 +38,29 @@ export function stellarEndpoints(config: StellarConfig) {
   return { network: config.network, urls };
 }
 
-export function parseStellarIntent(body: Record<string, unknown>, network: Network) {
-  const { operationId, transactionHash, destination, source, asset, amount, memoId = null } = body;
-  if (Object.keys(body).some(key => !["operationId", "transactionHash", "destination", "source", "asset", "amount", "memoId"].includes(key)) ||
-      typeof operationId !== "string" || !isStellarUint64(operationId) || typeof transactionHash !== "string" || !hash.test(transactionHash.toLowerCase()) ||
+export function parseStellarPaymentIntent(body: Record<string, unknown>, network: Network) {
+  const { destination, source, asset, amount, memoId = null } = body;
+  if (Object.keys(body).some(key => !["destination", "source", "asset", "amount", "memoId"].includes(key)) ||
       typeof destination !== "string" || !isStellarAccountId(destination) || (source !== undefined && (typeof source !== "string" || !isStellarAccountId(source))) ||
       (asset !== "XLM" && (asset !== "USDC" || network !== "stellar-pubnet")) || typeof amount !== "string" ||
       (memoId !== null && (typeof memoId !== "string" || !isStellarUint64(memoId)))) throw new Error("Invalid Stellar settlement intent");
   const units = stellarAmountUnits(amount);
+  if (!units || units < 0n || units > MAX_STELLAR_AMOUNT) throw new Error("Invalid Stellar payment amount");
+  return { destination, ...(source === undefined ? {} : { source }), asset, amount, amountInBaseUnits: units.toString(), memoId };
+}
+
+export function parseStellarIntent(body: Record<string, unknown>, network: Network) {
+  const { operationId, transactionHash, ...payment } = body;
+  if (typeof operationId !== "string" || !isStellarUint64(operationId) || typeof transactionHash !== "string" || !hash.test(transactionHash.toLowerCase())) {
+    throw new Error("Invalid Stellar transaction reference");
+  }
   const id = BigInt(operationId);
   const opNumber = Number(id & operationMask);
   const ledgerIndex = Number(id >> 32n);
-  if (!units || units < 0n || units > MAX_STELLAR_AMOUNT || !ledgerIndex || !opNumber || !((id >> 12n) & 0xfffffn)) {
-    throw new Error("Invalid Stellar amount or operation ID");
-  }
+  if (!ledgerIndex || !opNumber || !((id >> 12n) & 0xfffffn)) throw new Error("Invalid Stellar operation ID");
   return {
-    operationId, transactionHash: transactionHash.toLowerCase(), destination, ...(source === undefined ? {} : { source }), asset,
-    amount, amountInBaseUnits: units.toString(), memoId, ledgerIndex, operationNumber: opNumber, transactionToken: (id - BigInt(opNumber)).toString(),
+    ...parseStellarPaymentIntent(payment, network), operationId, transactionHash: transactionHash.toLowerCase(),
+    ledgerIndex, operationNumber: opNumber, transactionToken: (id - BigInt(opNumber)).toString(),
   };
 }
 
@@ -68,8 +74,8 @@ class EvidenceFailure extends Error {
 
 function hex(value: unknown) { return typeof value === "string" && hash.test(value); }
 
-async function horizonJson(base: URL, path: string, signal: AbortSignal, fetchImpl: typeof fetch): Promise<Json> {
-  const response = await fetchImpl(new URL(path, base), { method: "GET", headers: { accept: "application/json" }, redirect: "error", signal });
+export async function horizonJson(base: URL, path: string, signal: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<Json> {
+  const response = await fetchImpl(new URL(path, base), { method: "GET", headers: { accept: "application/json" }, redirect: "error", cache: "no-store", signal });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
     throw new Error("Horizon response unavailable");
@@ -122,7 +128,7 @@ function observedAsset(operation: Json) {
 export async function readStellarEvidence(base: URL, network: Network, intent: Intent, signal: AbortSignal, fetchImpl = fetch) {
   const get = (path: string) => horizonJson(base, path, signal, fetchImpl);
   const service = await get("");
-  if (service.network_passphrase !== networks[network]) throw new EvidenceFailure("STELLAR_NETWORK_UNCONFIRMED");
+  if (service.network_passphrase !== stellarNetworks[network]) throw new EvidenceFailure("STELLAR_NETWORK_UNCONFIRMED");
   const [operation, tx, ledger] = await Promise.all([
     get(`operations/${intent.operationId}`), get(`transactions/${intent.transactionHash}`), get(`ledgers/${intent.ledgerIndex}`),
   ]);

@@ -1,6 +1,7 @@
 import type { HybridEvidenceProof } from "./hybrid-passport.ts";
 import type { assessCryptoInventory } from "./quantum-assurance.ts";
-import type { reconcileStellarPayment, StellarSettlementIntent } from "./stellar-reconcile.ts";
+import type { reconcileStellarPayment, StellarPaymentIntent, StellarSettlementIntent } from "./stellar-reconcile.ts";
+import type { assessStellarPreflight } from "./stellar-preflight.ts";
 
 type Inventory = { inventoryId: string; assets: {
   assetId: string; purpose: "signature" | "key-establishment" | "transport" | "other";
@@ -18,6 +19,7 @@ type Settlement = { status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated
   authorizationGranted: false; receiptHash: string; hybridEvidence?: HybridEvidenceProof };
 type Assessment = ReturnType<typeof assessCryptoInventory> & { hybridEvidence: HybridEvidenceProof };
 type StellarSettlement = Awaited<ReturnType<typeof reconcileStellarPayment>> & { hybridEvidence?: HybridEvidenceProof };
+type StellarPreflight = Awaited<ReturnType<typeof assessStellarPreflight>> & { hybridEvidence?: HybridEvidenceProof };
 
 export class ProtectRequestError extends Error {
   readonly status: number;
@@ -60,6 +62,7 @@ export function createProtectClient(options: {
     diagnose: (input: Unsigned, signal?: AbortSignal) => post<Advice>("/v1/protect/diagnose", input, options.guardToken, signal),
     reconcile: (input: SettlementInput, signal?: AbortSignal) => post<Settlement>("/v1/protect/reconcile", input, options.guardToken, signal),
     reconcileStellar: (input: StellarSettlementIntent, signal?: AbortSignal) => post<StellarSettlement>("/v1/protect/stellar/reconcile", input, options.guardToken, signal),
+    preflightStellar: (input: StellarPaymentIntent, signal?: AbortSignal) => post<StellarPreflight>("/v1/protect/stellar/preflight", input, options.guardToken, signal),
     assess: (input: Inventory, signal?: AbortSignal) => post<Assessment>("/v1/protect/quantum/assess", input, options.assuranceToken, signal),
   };
 }
