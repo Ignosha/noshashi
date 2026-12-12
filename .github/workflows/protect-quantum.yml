@@ -23,6 +23,12 @@ jobs:
           path: protect-sbom.cdx.json
       - name: Build the Protect container
         run: docker build --file tools/presign-guard/Dockerfile --tag noshashi-protect:ci .
+      - name: Inventory Debian packages in the built image
+        run: node tools/presign-guard/container-sbom.mjs noshashi-protect:ci > protect-container-sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: protect-container-os-sbom
+          path: protect-container-sbom.cdx.json
       - name: Verify the nonroot container offline
         run: node tools/presign-guard/docker-smoke.mjs noshashi-protect:ci
       - name: Verify tenancy across two isolated containers
