@@ -61,6 +61,29 @@ signature. This step keeps its output on the runner and disables updater
 artifact generation. Distribution signing, notarization, and a launch on
 the target Mac are separate checks.
 
+### Installed Intel Mac acceptance
+
+From the Ledger Desk draft checkout on the target Intel Mac, run:
+
+```sh
+npm ci --no-audit --no-fund
+APPLE_SIGNING_IDENTITY=- npm run tauri:build -- --bundles app \
+  --target x86_64-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+node scripts/prepare-control-archive-acceptance.mjs ./control-archive-acceptance
+```
+
+The app is under `src-tauri/target/x86_64-apple-darwin/release/bundle/macos/`.
+Open that local test app and navigate to **Investigations → Verify an XRPL
+control archive**. Use `synthetic-public-key.pem` with both archives below.
+The generator creates a new folder and emits only the public test key.
+
+1. Check `synthetic-signed.json`. Expect signature verification and the
+   transaction hash, ledger index and signer fingerprint printed by the generator.
+2. Switch to `synthetic-altered.json`. The old result should clear. Click Verify
+   and expect **Archive unverified**.
+3. Record the commit, macOS version, and observed results for both cases.
+   These fixtures are synthetic and intended solely for acceptance testing.
+
 ## Control flag consistency
 
 Control attestation creation and verification require explicit boolean summary
