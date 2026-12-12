@@ -23,7 +23,7 @@ const inspect = `
 `;
 const { release, fragments, status } = JSON.parse(docker("run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
   "--security-opt", "no-new-privileges", "--entrypoint", "/usr/local/bin/node", imageId, "--input-type=module", "-e", inspect));
-assert.match(release, /^ID=debian$/m, "The SBOM expects a Debian runtime");
+assert.match(release, /^ID=(?:debian|"debian")$/m, "The SBOM expects a Debian runtime");
 const releaseVersion = release.match(/^VERSION_ID="?([0-9]+)"?$/m)?.[1];
 assert.ok(releaseVersion, "Expected a Debian release version");
 const components = status.flatMap(records => records.trim().split(/\r?\n\r?\n/)).flatMap(record => {
