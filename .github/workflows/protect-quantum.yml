@@ -34,6 +34,7 @@ jobs:
       - name: Verify tenancy across two isolated containers
         run: node tools/presign-guard/docker-tenant-smoke.mjs noshashi-protect:ci
       - name: Scan the exact built container for vulnerabilities
+        shell: bash
         env:
           GRYPE_CHECK_FOR_APP_UPDATE: 'false'
           GRYPE_DB_VALIDATE_AGE: 'true'
@@ -51,10 +52,15 @@ jobs:
           export GRYPE_DB_CACHE_DIR="$scanner_dir/database"
           image_id=$(docker image inspect --format '{{.Id}}' noshashi-protect:ci)
           test "$image_id" = "$(jq -er '.metadata.component.version' protect-container-sbom.cdx.json)"
-          "$scanner_dir/grype" "docker:$image_id" --output json > "$scanner_dir/report.json"
+          image_archive="$scanner_dir/runtime.tar"
+          docker image save --platform linux/amd64 --output "$image_archive" "$image_id"
+          config_path=$(tar -xOf "$image_archive" manifest.json | jq -er 'if length == 1 then .[0].Config else error("Expected one runtime image configuration") end')
+          config_id="sha256:$(tar -xOf "$image_archive" "$config_path" | sha256sum | cut -d ' ' -f 1)"
+          "$scanner_dir/grype" "docker-archive:$image_archive" --output json > "$scanner_dir/report.json"
           jq 'del(.descriptor.configuration)' "$scanner_dir/report.json" > protect-container-vulnerabilities.json
           "$scanner_dir/grype" db status --output json > protect-container-scan-db.json
-          node tools/presign-guard/container-scan-summary.mjs protect-container-vulnerabilities.json "$image_id" | tee -a "$GITHUB_STEP_SUMMARY"
+          node tools/presign-guard/container-scan-summary.mjs protect-container-vulnerabilities.json "$image_id" "$config_id" > "$scanner_dir/summary.md"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$scanner_dir/summary.md"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

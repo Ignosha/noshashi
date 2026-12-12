@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const [reportPath, imageId, ...extra] = process.argv.slice(2);
-assert.ok(reportPath && /^sha256:[a-f0-9]{64}$/.test(imageId ?? "") && !extra.length, "Pass a Grype JSON report and the expected image ID");
+const [reportPath, imageId, configId, ...extra] = process.argv.slice(2);
+const sha256 = /^sha256:[a-f0-9]{64}$/;
+assert.ok(reportPath && sha256.test(imageId ?? "") && sha256.test(configId ?? "") && !extra.length,
+  "Pass a Grype JSON report, the Docker image ID, and its archived image config digest");
 const report = JSON.parse(readFileSync(reportPath, "utf8"));
-assert.equal(report.source?.target?.imageID, imageId, "Scanned image must match the built SBOM and smoke-test target");
+assert.equal(report.source?.target?.imageID, configId, "Scanned image configuration must match the saved runtime image");
 assert.equal(report.descriptor?.name, "grype");
 assert.ok(Array.isArray(report.matches), "Expected completed vulnerability matches");
 assert.ok(!report.ignoredMatches?.length, "The Protect image scan expects an unfiltered report");
@@ -24,7 +26,7 @@ const fixed = highPriority.filter(({ vulnerability }) => vulnerability.fix?.stat
 const cell = value => String(value ?? "").replace(/[^a-z0-9 .:@/,+_~-]/gi, " ");
 
 console.log("## Protect container vulnerability scan\n");
-console.log(`Image ID \`${imageId}\` · Grype \`${cell(report.descriptor.version)}\`\n`);
+console.log(`Docker image ID \`${imageId}\` · runtime config \`${configId}\` · Grype \`${cell(report.descriptor.version)}\`\n`);
 console.log(severity.map(label => `${label} ${counts.get(label)}`).join(" · ") + "\n");
 console.log(`${highPriority.length} high or critical package matches · ${fixed.length} with a reported fixed version\n`);
 console.log(highPriority.length ? "Release disposition **review required**. Triage high and critical findings against the exact image.\n" :
