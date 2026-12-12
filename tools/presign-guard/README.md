@@ -370,9 +370,9 @@ before restoring from an independently verified backup.
 
 ### Single-tenant container evaluation
 
-The Protect CI job builds the image, inventories the installed Debian and JavaScript packages, runs the offline smoke tests, and scans the same local image ID with a checksum-pinned Grype binary. It publishes the findings and advisory database metadata with the CI run. A completed scan establishes coverage for that image and database snapshot. Review high and critical matches and their remediation status before approving a release.
+The Protect CI job inventories the installed Debian and JavaScript packages, runs offline smoke tests, and scans each exact image ID with a checksum-pinned Grype binary. The minimal image and its Debian comparison image share a single advisory database snapshot. CI publishes both image inventories, findings, and advisory database metadata. Review high and critical matches and their remediation status before approving a release.
 
-The build applies Debian updates and installs locked production dependencies. The final filesystem carries the Node runtime and application dependencies. npm, npx, Corepack and Yarn are build-side tools, and the offline smoke test checks that their entry points are absent from the running image.
+The build applies Debian updates and installs locked production dependencies. The final image uses a digest-pinned Distroless Debian 13 base with the same Node executable and application dependencies from the build stage. It runs as UID and GID `1000` and ships without a shell or package manager. Use the documented Node commands and the container supervisor for operation and diagnostics. Build the comparison image with `--target debian-runtime`.
 
 ```sh
 docker build -f tools/presign-guard/Dockerfile -t noshashi-protect:evaluation .
@@ -382,7 +382,7 @@ docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   --mount type=bind,src=/secure/path/state,dst=/data noshashi-protect:evaluation
 ```
 
-Provision mounts so the image's `node` user can read config and write audit
+Provision mounts so UID `1000` can read config and write audit
 state. Keep the external checkpoint read-only to the writer. Use explicit
 network egress policy and a single instance per audit file. Qualify image
 digests, OS packages, backup and restore, secret delivery, health probes and
@@ -397,7 +397,7 @@ image using Node 24 and OpenSSL. The test uses disposable credentials, a
 read-only root filesystem, a temporary audit volume, and no external network.
 
 ```sh
-node tools/presign-guard/docker-smoke.mjs noshashi-protect:evaluation
+node tools/presign-guard/docker-smoke.mjs noshashi-protect:evaluation --minimal
 ```
 
 Run the following for additional local evidence.

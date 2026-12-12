@@ -10,24 +10,36 @@ function docker(...args) {
 
 const imageId = docker("image", "inspect", "--format", "{{.Id}}", image);
 assert.match(imageId, /^sha256:[a-f0-9]{64}$/);
-const run = (command, ...args) => docker("run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
-  "--security-opt", "no-new-privileges", "--entrypoint", command, imageId, ...args);
-const release = run("/bin/cat", "/etc/os-release");
-assert.match(release, /^ID=debian$/m, "The SBOM expects the image's Debian package manager");
+const inspect = `
+  import { existsSync, readFileSync, readdirSync } from "node:fs";
+  const root = "/var/lib/dpkg/";
+  const fragments = existsSync(root + "status.d");
+  const status = fragments
+    ? readdirSync(root + "status.d", { withFileTypes: true })
+      .filter(file => file.isFile() && !file.name.endsWith(".md5sums"))
+      .map(file => readFileSync(root + "status.d/" + file.name, "utf8"))
+    : [readFileSync(root + "status", "utf8")];
+  console.log(JSON.stringify({ release: readFileSync("/etc/os-release", "utf8"), fragments, status }));
+`;
+const { release, fragments, status } = JSON.parse(docker("run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
+  "--security-opt", "no-new-privileges", "--entrypoint", "/usr/local/bin/node", imageId, "--input-type=module", "-e", inspect));
+assert.match(release, /^ID=debian$/m, "The SBOM expects a Debian runtime");
 const releaseVersion = release.match(/^VERSION_ID="?([0-9]+)"?$/m)?.[1];
 assert.ok(releaseVersion, "Expected a Debian release version");
-const format = "${db:Status-Status}\t${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n";
-const records = run("/usr/bin/dpkg-query", "--show", `--showformat=${format}`).split("\n");
-const components = records.flatMap(record => {
-  const [status, name, version, architecture, source, sourceVersion] = record.split("\t");
-  if (status !== "installed") return [];
+const components = status.flatMap(records => records.trim().split(/\r?\n\r?\n/)).flatMap(record => {
+  const fields = new Map([...record.matchAll(/^([A-Za-z][\w-]*):[ \t]+(.*)$/gm)].map(([, key, value]) => [key, value]));
+  if (!/\bok installed$/.test(fields.get("Status") ?? "") && !(fragments && !fields.has("Status"))) return [];
+  const name = fields.get("Package"), version = fields.get("Version"), architecture = fields.get("Architecture");
+  const [, source = name, sourceVersion = version] = fields.get("Source")?.match(/^([^\s]+)(?: \(([^)]+)\))?$/) ?? [];
   assert.ok(name && version && architecture && source && sourceVersion, "Incomplete Debian package record");
   const purl = `pkg:deb/debian/${encodeURIComponent(name)}@${encodeURIComponent(version)}?arch=${encodeURIComponent(architecture)}&distro=debian-${releaseVersion}`;
   return [{ type: "library", name, version, purl, "bom-ref": purl, properties: [
     { name: "deb:sourcePackage", value: source }, { name: "deb:sourceVersion", value: sourceVersion },
   ] }];
 });
-assert.ok(components.length > 0, "The container must have an installed Debian package inventory");
+for (const name of ["libc6", "libstdc++6", "libgcc-s1"]) {
+  assert.ok(components.some(component => component.name === name), `The runtime inventory must include ${name}`);
+}
 process.stdout.write(`${JSON.stringify({ bomFormat: "CycloneDX", specVersion: "1.5", version: 1,
   metadata: { component: { type: "container", name: image, version: imageId }, properties: [{ name: "os:release", value: `Debian ${releaseVersion}` }] },
   components,

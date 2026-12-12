@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim
+FROM node:24-trixie-slim AS debian-runtime
 WORKDIR /opt/noshashi
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 COPY --chmod=0644 package.json package-lock.json ./
@@ -16,4 +16,15 @@ RUN chmod 0755 tools tools/presign-guard api api/_lib supabase supabase/function
 USER node
 EXPOSE 8443
 ENTRYPOINT ["node", "tools/presign-guard/server.ts"]
+CMD ["/etc/noshashi/guard.json"]
+
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS runtime
+WORKDIR /opt/noshashi
+COPY --from=debian-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=debian-runtime /opt/noshashi/ /opt/noshashi/
+COPY --from=debian-runtime --chown=1000:1000 /data/ /data/
+ENV PATH="/usr/local/bin:/usr/bin:/bin"
+USER 1000:1000
+EXPOSE 8443
+ENTRYPOINT ["/usr/local/bin/node", "tools/presign-guard/server.ts"]
 CMD ["/etc/noshashi/guard.json"]

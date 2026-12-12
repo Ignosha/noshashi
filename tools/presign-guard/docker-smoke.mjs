@@ -20,7 +20,7 @@ function runDocker(args, options) {
   return execFileSync("docker", args, { encoding: "utf8", timeout: 30_000, ...options });
 }
 
-async function runSmoke(image) {
+async function runSmoke(image, minimal) {
   assert.ok(image && !image.startsWith("-"), "Pass a locally built Protect image");
   const scratch = mkdtempSync(join(tmpdir(), "protect-docker-smoke-"));
   const fixture = join(scratch, "fixture");
@@ -90,7 +90,8 @@ async function runSmoke(image) {
       image,
     ], { env: { ...process.env, ...secrets } }).trim();
     const source = readFileSync(new URL(import.meta.url), "utf8");
-    const result = runDocker(["exec", "-i", container, "node", "--input-type=module", "-", "--probe"], { input: source });
+    const probeArgs = minimal ? ["--probe", "--minimal"] : ["--probe"];
+    const result = runDocker(["exec", "-i", container, "node", "--input-type=module", "-", ...probeArgs], { input: source });
     process.stdout.write(result);
   } catch (error) {
     if (container) {
@@ -107,7 +108,7 @@ async function runSmoke(image) {
   }
 }
 
-async function probe() {
+async function probe(minimal) {
   const { verifyHybridEvidence } = await import("./tools/presign-guard/hybrid-passport.ts");
   const { decryptEvidence } = await import("./tools/presign-guard/evidence-encryption.ts");
   const { inspectEncryptedAudit } = await import("./tools/presign-guard/audit-chain.ts");
@@ -140,6 +141,12 @@ async function probe() {
   assert.match(readFileSync("/proc/1/status", "utf8"), /^Uid:\s+1000\s+1000\s+1000\s+1000$/m);
   for (const path of ["/usr/local/bin/npm", "/usr/local/bin/npx", "/usr/local/bin/yarn", "/usr/local/bin/corepack", "/usr/local/lib/node_modules/npm"]) {
     assert.equal(existsSync(path), false, `Expected build-only tool to be absent from the runtime: ${path}`);
+  }
+  assert.match(readFileSync("/etc/ssl/certs/ca-certificates.crt", "utf8"), /-----BEGIN CERTIFICATE-----/);
+  if (minimal) {
+    for (const path of ["/bin/sh", "/bin/bash", "/usr/bin/apt", "/usr/bin/dpkg"]) {
+      assert.equal(existsSync(path), false, `Expected operating system tool to be absent from the minimal runtime: ${path}`);
+    }
   }
 
   const startupDeadline = Date.now() + 10_000;
@@ -229,5 +236,7 @@ async function probe() {
   console.log("Nonroot offline container passed hybrid TLS, scoped authentication, hybrid signatures, Stellar preflight, settlement and watch outage handling, encrypted audit readback, read-only checkpoint recovery, and monitoring persistence.");
 }
 
-if (process.argv[2] === "--probe") await probe();
-else await runSmoke(process.argv[2]);
+const [target, option, ...extra] = process.argv.slice(2);
+assert.ok(!extra.length && (option === undefined || option === "--minimal"), "Only --minimal is supported as an option");
+if (target === "--probe") await probe(option === "--minimal");
+else await runSmoke(target, option === "--minimal");
