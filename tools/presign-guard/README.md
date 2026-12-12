@@ -372,6 +372,8 @@ before restoring from an independently verified backup.
 
 The Protect CI job builds the image, inventories the installed Debian and JavaScript packages, runs the offline smoke tests, and scans the same local image ID with a checksum-pinned Grype binary. It publishes the findings and advisory database metadata with the CI run. A completed scan establishes coverage for that image and database snapshot. Review high and critical matches and their remediation status before approving a release.
 
+The build applies Debian updates and installs locked production dependencies. The final filesystem carries the Node runtime and application dependencies. npm, npx, Corepack and Yarn are build-side tools, and the offline smoke test checks that their entry points are absent from the running image.
+
 ```sh
 docker build -f tools/presign-guard/Dockerfile -t noshashi-protect:evaluation .
 docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -138,6 +138,9 @@ async function probe() {
 
   assert.equal(process.getuid(), 1000, "The image must run as its nonroot node user");
   assert.match(readFileSync("/proc/1/status", "utf8"), /^Uid:\s+1000\s+1000\s+1000\s+1000$/m);
+  for (const path of ["/usr/local/bin/npm", "/usr/local/bin/npx", "/usr/local/bin/yarn", "/usr/local/bin/corepack", "/usr/local/lib/node_modules/npm"]) {
+    assert.equal(existsSync(path), false, `Expected build-only tool to be absent from the runtime: ${path}`);
+  }
 
   const startupDeadline = Date.now() + 10_000;
   let ready;

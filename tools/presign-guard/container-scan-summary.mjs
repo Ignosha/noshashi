@@ -33,7 +33,8 @@ console.log(highPriority.length ? "Release disposition **review required**. Tria
   "The scanner reported zero high or critical matches for this image. Review the full report as part of release validation.\n");
 if (highPriority.length) {
   console.log("| Severity | Advisory | Package (ecosystem) | Installed | Reported fixed versions |\n| --- | --- | --- | --- | --- |");
-  const prioritized = [...fixed, ...highPriority.filter(match => !fixed.includes(match))];
+  const prioritized = highPriority.toSorted((a, b) =>
+    severity.indexOf(a.vulnerability.severity) - severity.indexOf(b.vulnerability.severity) || Number(fixed.includes(b)) - Number(fixed.includes(a)));
   for (const { vulnerability, artifact } of prioritized.slice(0, 25)) {
     console.log(`| ${cell(vulnerability.severity)} | ${cell(vulnerability.id)} | ${cell(artifact.name)} (${cell(artifact.type)}) | ${cell(artifact.version)} | ${cell(fixVersions(vulnerability))} |`);
   }
