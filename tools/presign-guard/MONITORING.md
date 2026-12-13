@@ -75,6 +75,25 @@ The worker POSTs an authenticated `noshashi.protect.monitor-event/1` JSON event.
 
 The receiver is set in the operator's config and bound to the database. Delivery requires HTTPS with certificate validation and a five-second deadline. The worker rejects redirects on deliveries and ledger reads. Restrict outbound DNS, hosts and ports at the service boundary. The worker assumes trusted service configuration and an operator-controlled egress policy.
 
+### Reference receiver
+
+The Node 24 [receiver library](monitor-inbox.ts) can be embedded in an
+institution-owned HTTPS application. Create one `monitorInbox(path, settings)`
+per configured sender with a separate private SQLite file, `sender`,
+`networkId`, 32-byte `webhookKey`, independent 32-byte `evidenceKey` and
+`keyId`. Give each sender a distinct HMAC secret and route. Resolve the
+sender from the trusted listener configuration. Check for duplicate headers
+and enforce an 8 KiB request limit before buffering bytes.
+
+Pass the raw Buffer, timestamp and signature strings to `inbox.accept`.
+Return its HTTP status. A new encrypted record commits before 201. An
+authenticated repeat returns 200. A conflicting payload for a stored ID
+returns 409. Treat validation failures as 400 or 401 and storage errors as
+503. Call `inbox.read(eventId)` to retrieve the authenticated record and
+`inbox.close()` at shutdown. The library records receipt. Downstream
+notification actions still need independent idempotency and reconciliation.
+Back up the receiver separately from the monitoring store.
+
 ## Detect delays and recover a store
 
 Poll the authenticated operations route from the institution's monitoring system.

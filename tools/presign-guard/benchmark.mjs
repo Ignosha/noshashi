@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { Agent, request } from "node:https";
+import { Agent, createServer, request } from "node:https";
+import { getCACertificates, setDefaultCACertificates } from "node:tls";
+import { monitorInbox } from "./monitor-inbox.ts";
+import { MonitorStore } from "./monitor-store.ts";
+import { monitorTick, webhookSender } from "./monitor.ts";
+import { parseReconciliation } from "./reconcile.ts";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { encryptEvidence, decryptEvidence } from "./evidence-encryption.ts";
@@ -41,10 +46,53 @@ async function timed(count, action) {
   return { samples: count, p50: percentile(samples, 0.5), p95: percentile(samples, 0.95), p99: percentile(samples, 0.99) };
 }
 
+async function notificationLatency(cert, key) {
+  const trust = getCACertificates("default");
+  const webhookKey = randomBytes(32);
+  const inbox = monitorInbox(join(dir, "inbox.sqlite"), { sender: "synthetic", networkId: 1,
+    webhookKey, evidenceKey: randomBytes(32), keyId: "receiver" });
+  const receiver = createServer({ cert, key }, async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    res.writeHead(inbox.accept(Buffer.concat(chunks), req.headers["x-noshashi-timestamp"], req.headers["x-noshashi-signature"]));
+    res.end();
+  });
+  let store;
+  try {
+    setDefaultCACertificates([cert.toString()]);
+    receiver.listen(0, "127.0.0.1");
+    await once(receiver, "listening");
+    const endpoint = "https://127.0.0.1:" + receiver.address().port + "/event";
+    store = new MonitorStore(join(dir, "watches.sqlite"), { tenant: "synthetic", networkId: 1,
+      key: randomBytes(32), keyId: "monitor", endpoint });
+    const payment = parseReconciliation({ transaction_hash: "A".repeat(64), expectation: { invoice_id: "synthetic",
+      destination: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", expected_amount: "1", asset: { kind: "xrp" } } });
+    const worker = {
+      observe: async () => ({ status: "UNRESOLVED", findings: ["RPC_EVIDENCE_CONFLICT"],
+        observationHash: null, ledgerHash: null, receiptHash: null }),
+      deliver: webhookSender(endpoint, webhookKey),
+    };
+    return await timed(100, async () => {
+      const now = Date.now();
+      const id = store.add(payment, 3600000, now + 7200000, "all", now);
+      await monitorTick(store, worker);
+      const [entry] = store.history(id);
+      if (entry?.delivery?.state !== "delivered" || inbox.read(entry.event.id)?.subscriptionId !== id) {
+        throw new Error("Notification did not reach the durable receiver");
+      }
+    });
+  } finally {
+    store?.close();
+    if (receiver.listening) await new Promise(resolve => receiver.close(resolve));
+    inbox.close();
+    setDefaultCACertificates(trust);
+  }
+}
+
 try {
   const certPath = join(dir, "cert.pem"), keyPath = join(dir, "tls.pem");
   execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
-    "-nodes", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
+    "-nodes", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
     "-days", "1", "-keyout", keyPath, "-out", certPath], { stdio: "ignore" });
   const privatePath = (name, key) => {
     const path = join(dir, name + ".pem");
@@ -106,6 +154,7 @@ try {
       }),
       encrypt: await timed(150, () => encryptEvidence(assessment, auditKey, "bench", "synthetic")),
       decrypt: await timed(150, () => decryptEvidence(wrapped, auditKey, "bench", "synthetic")),
+      syntheticWatchToDurableHttpsInbox: await notificationLatency(cert, readFileSync(keyPath)),
       immediateErrorFailover: await timed(100, () => recoverRead("ledger", ["first", "second"], async endpoint => {
         if (endpoint === "first") throw new Error("synthetic failure");
         return { validated: true };

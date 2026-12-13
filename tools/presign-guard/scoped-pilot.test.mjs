@@ -197,6 +197,15 @@ it("issues verifier-compatible managed hybrid evidence and withholds signer appr
   const archivedConfig = { ...config, auditEncryption: { ...config.auditEncryption, checkpointArchive: archive } };
   const invoke = (tool, ...args) => promisify(execFile)(process.execPath,
     [fileURLToPath(new URL(tool, import.meta.url)), ...args], { timeout: 3000 });
+  const brokerCheck = JSON.parse((await invoke("./broker-check.ts", configPath)).stdout);
+  expect(verifyHybridEvidence("quantum-assurance", brokerCheck.report, brokerCheck.hybridEvidence, publicKeys)).toBe(true);
+  expect(verifyHybridPassport(brokerCheck.passport, publicKeys)).toBe(true);
+  expect(brokerCheck.passport.receipt.requestId).toBe(brokerCheck.report.inventoryId);
+  expect(brokerCheck.passport.assessedAction).toBe("REJECT");
+  brokerBehavior = "wrong-message";
+  await expect(invoke("./broker-check.ts", configPath)).rejects.toThrow();
+  brokerBehavior = "normal";
+  await expect(invoke("./broker-check.ts", file("enforcing.json", { ...config, shadowOnly: false }))).rejects.toThrow();
   const publisherPath = file("publisher.json", { context: institution, archive });
   const archivedConfigPath = file("guard-with-archive.json", archivedConfig);
   const extension = await invoke("./audit-tool.ts", "attest-extension", archivedConfigPath);

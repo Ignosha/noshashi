@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { monitorInbox } from "./monitor-inbox.ts";
 import { monitorBackup } from "./monitor-backup.ts";
 import { configureMonitor } from "./monitor-config.ts";
 import { MonitorStore } from "./monitor-store.ts";
@@ -302,4 +303,31 @@ it("restores an authenticated online backup with its outbox, investigation, and 
   tamper.close();
   await expect(monitorBackup(settings, join(dir, "damaged.sqlite"))).rejects.toThrow();
   expect(readdirSync(dir)).not.toContain("damaged.sqlite");
+});
+
+it("durably accepts signed notifications once across restarts and rejects conflicting identities", () => {
+  const store = open();
+  add(store);
+  const event = store.finishCheck(store.claimCheck(time), conflict, time);
+  const file = join(dir, "receiver.sqlite");
+  const sender = { sender: "institution-a", networkId: 1, webhookKey, evidenceKey: Buffer.alloc(32, 9), keyId: "receiver" };
+  let receiver = monitorInbox(file, sender);
+  const deliver = (message, now = time, key = webhookKey) => {
+    const { body, headers } = signedWebhook(message, key, time);
+    return receiver.accept(body, headers["x-noshashi-timestamp"], headers["x-noshashi-signature"], now);
+  };
+  expect(deliver(event, time, config.key)).toBe(401);
+  expect(deliver(event, time + 301000)).toBe(401);
+  expect(deliver({ ...event, severity: "info" })).toBe(400);
+  expect(deliver({ ...event, networkId: 0 })).toBe(400);
+  expect(deliver(event)).toBe(201);
+  receiver.close();
+  expect(readFileSync(file).includes("RPC_EVIDENCE_CONFLICT")).toBe(false);
+  expect(() => monitorInbox(file, { ...sender, sender: "institution-b" })).toThrow();
+  receiver = monitorInbox(file, sender);
+  try {
+    expect(deliver(event)).toBe(200);
+    expect(deliver({ ...event, findings: ["CHANGED"] })).toBe(409);
+    expect(receiver.read(event.id)).toEqual(event);
+  } finally { receiver.close(); }
 });

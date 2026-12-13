@@ -86,6 +86,22 @@ The connector sends `POST /v1/hybrid-sign` over a Unix-domain socket. The JSON r
 
 `quantum-assurance`, `settlement-reconciliation`, `stellar-settlement-reconciliation`, `stellar-preflight`, `audit-checkpoint`, and `audit-checkpoint-extension` pass a purpose-bound, 64-byte digest as the literal message to sign. `protection-passport-v2` passes the actual canonical passport payload for backwards-compatible verification. The broker should validate that payload's version, key references, schema and `authorizationGranted: false`. Treat the payload and its receipt as sensitive. Restrict filesystem access to the socket and its parent, and pin its mount to the intended service identity. The broker must enforce institution, purpose and key-pair allowlists and apply independent quotas and audit logging. Use separate evidence keys from asset-signing keys. All broker tests use locally generated synthetic keys. A customer KMS/HSM supporting both algorithms must be validated with its real adapter and custody procedures.
 
+### Test the broker before admitting a pilot
+
+Run `node tools/presign-guard/broker-check.ts /etc/noshashi/shadow.json`
+with the institution's authorized test broker and independent public key pins.
+The command checks the shadow profile and requests signatures on a synthetic
+inventory and a refusal passport sharing a fresh identifier. It exercises
+digest signing and canonical payload signing. It verifies both algorithms
+before printing the report, proof, passport and local round-trip timings.
+A transport error, missing signature or key mismatch fails the command.
+
+Retain the output in the evaluation evidence store. Compare both key IDs
+with the approved test registry, confirm the broker audit entries, then
+repeat after rotation and after disabling the old pair. The command cannot
+establish hardware custody, the provider's operating controls or institutional
+approval. Exercise checkpoint and settlement purposes separately.
+
 ## Archive a signed audit checkpoint
 
 Run `node tools/presign-guard/audit-tool.ts attest GUARD_CONFIG` from a controlled operator process. It authenticates the current encrypted chain against the configured earlier `checkpointPath`, if present, then emits the checkpoint and a hybrid proof. Verify the proof with `verifyHybridEvidence("audit-checkpoint", checkpoint, hybridEvidence, trustedPublicKeys)`. If the signing pair has rotated, use the institution's trusted registry and revocation policy.

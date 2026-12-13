@@ -40,7 +40,7 @@ function secret(path: unknown) {
   } finally { closeSync(fd); }
 }
 
-function privateDatabase(path: unknown, readOnly: boolean) {
+export function privateDatabase(path: unknown, readOnly: boolean) {
   const filename = absolutePath(path);
   const directory = lstatSync(dirname(filename));
   if (!directory.isDirectory() || directory.mode & 0o077 || directory.uid !== process.getuid?.()) {
