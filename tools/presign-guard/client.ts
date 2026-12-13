@@ -3,7 +3,7 @@ import type { assessCryptoInventory } from "./quantum-assurance.ts";
 import type { reconcileStellarPayment, StellarPaymentIntent, StellarSettlementIntent } from "./stellar-reconcile.ts";
 import type { assessStellarPreflight } from "./stellar-preflight.ts";
 
-type Inventory = { inventoryId: string; assets: {
+export type Inventory = { inventoryId: string; assets: {
   assetId: string; purpose: "signature" | "key-establishment" | "transport" | "other";
   algorithm?: string; certificatePem?: string; dataLifetimeYears?: number;
   tls?: { minimumVersion?: "TLSv1" | "TLSv1.1" | "TLSv1.2" | "TLSv1.3"; keyExchangeGroups?: string[] };
@@ -12,12 +12,12 @@ type SettlementInput = { transaction_hash: string; expectation: {
   invoice_id: string; destination: string; destination_tag?: number; expected_amount: string; source?: string;
   asset: { kind: "xrp" } | { kind: "issued"; currency: string; issuer: string };
 } };
-type Unsigned = ({ tx_json: Record<string, unknown> } | { tx_blob: string }) & { requestId?: string; signingHash?: string };
+export type Unsigned = ({ tx_json: Record<string, unknown> } | { tx_blob: string }) & { requestId?: string; signingHash?: string };
 type Advice = { action: "ADVISORY"; assessedAction: "APPROVE" | "REJECT" | "RETRY"; authorizationGranted: false;
   passportStatus?: "signed" | "not_configured"; passport?: unknown };
 type Settlement = { status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated: boolean; ledger_hash: string | null;
   authorizationGranted: false; receiptHash: string; hybridEvidence?: HybridEvidenceProof };
-type Assessment = ReturnType<typeof assessCryptoInventory> & { hybridEvidence: HybridEvidenceProof };
+export type Assessment = ReturnType<typeof assessCryptoInventory> & { hybridEvidence: HybridEvidenceProof };
 type StellarSettlement = Awaited<ReturnType<typeof reconcileStellarPayment>> & { hybridEvidence?: HybridEvidenceProof };
 type StellarPreflight = Awaited<ReturnType<typeof assessStellarPreflight>> & { hybridEvidence?: HybridEvidenceProof };
 

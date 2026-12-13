@@ -37,6 +37,27 @@ Require HTTP 200. Repeat without the client identity and with a classical-only g
 
 The Compose network is internal. The template omits network data providers, so a valid payment diagnosis should return advisory RETRY. Do not expose a real transaction on the public sandbox. For a separately approved connected evaluation, arrange private egress filtering and supply exactly two distinct HTTPS XRPL hosts in `servers` plus an HTTPS `noshashiApi` base. Independently verify operator separation, network identity and permission to transmit unsigned transaction contents and public addresses. Hostname checks cannot prove independent ownership.
 
+## Connect the Node SDK
+
+Use [createManagedClient](managed-client.ts) with Node 24 on the trusted client host. Load secrets from the client secret manager and obtain public pins and the exact policy file independently from the operator. Keep the client TLS identity separate from the server key and both evidence keys. Pass only the scope needed by this process.
+
+```ts
+import { createManagedClient } from "./managed-client.ts";
+import { randomUUID } from "node:crypto";
+
+const sdk = createManagedClient({
+  baseUrl: "https://trial.internal:8443", ca: serverCaPem, cert: clientPem, key: clientKeyPem,
+  policyHash: approvedPolicyFileSha256, pairs: trustedEvidencePairs, revoked: revokedFingerprints,
+  assuranceToken: evaluationToken,
+});
+const result = await sdk.assess({
+  inventoryId: randomUUID(),
+  assets: [{ assetId: "trial", purpose: "transport", algorithm: "rsa" }],
+});
+```
+
+PEM values are Buffers. Supply a `TrustedHybridPair[]` and a set of revoked SHA-256 key fingerprints. For payment advice, supply a separate `guardToken` and call `sdk.diagnose({ tx_json })`. The client generates its own fresh request ID, verifies the exact signing hash and policy, and returns only the signed passport. It recomputes the inventory assessment against the submitted input at the reported time. Generate a new inventory ID for each independent observation to distinguish identical requests. Synchronize clocks within five seconds. Only active trusted pairs are accepted. Missing proofs, wrong responses, untrusted keys or non-200 responses throw. Hold and investigate any such error. Neither response conveys execution authority.
+
 ## Operate and restore
 
 - Probe `/readyz` over mutual TLS and alert on 503, quota pressure, evidence errors, disk usage, signer failures and checkpoint lag. Liveness alone is insufficient. Socket presence cannot prove the broker is responsive. Run authorized signed canaries as well.

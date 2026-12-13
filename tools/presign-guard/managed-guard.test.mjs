@@ -3,7 +3,7 @@ import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { once } from "node:events";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { request } from "node:https";
+import { createServer as createHttps, request } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
@@ -11,6 +11,8 @@ import { auditGenesis, inspectEncryptedAudit, loadAuditKeys } from "./audit-chai
 import { checkpointArchive, checkpointExtension } from "./checkpoint-archive.ts";
 import { localHybridEvidenceSigner, signHybridEvidence } from "./hybrid-passport.ts";
 import { initializeEvaluation, issueEvaluation } from "./evaluation-access.ts";
+import { createManagedClient } from "./managed-client.ts";
+import { sha256 } from "./guard.ts";
 import { startManaged } from "./managed-guard.ts";
 import { sandboxExample } from "./sandbox.ts";
 import { start } from "./server.ts";
@@ -109,8 +111,37 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
   await expect(call(client, "X25519")).rejects.toThrow();
   expect(await call(client, undefined, "invalid")).toBe(401);
   expect(await call(client, undefined, readFileSync(path("token"), "utf8"))).toBe(200);
+  issueEvaluation(access, path("diagnose"), { scope: "diagnose", hours: 1, rpm: 5, budget: 5 });
+  const clientOptions = {
+    baseUrl: "https://127.0.0.1:" + port, ca: readFileSync(server.cert), cert: readFileSync(client.cert), key: readFileSync(client.key),
+    policyHash: sha256(readFileSync(config.policy, "utf8")), revoked: new Set(),
+    pairs: [{ status: "active", keys: { ed25519: ed.publicKey, mlDsa65: pq.publicKey } }],
+    guardToken: readFileSync(path("diagnose"), "utf8"), assuranceToken: readFileSync(path("token"), "utf8"),
+  };
+  const sdk = createManagedClient(clientOptions);
+  const adviceInput = (await sandboxExample("missing-tag")).input;
+  const passport = await sdk.diagnose(adviceInput);
+  expect(passport).toMatchObject({ assessedAction: "RETRY", authorizationGranted: false });
+  const assessment = await sdk.assess(JSON.parse(payload));
+  expect(assessment.readiness).toBe("ASSESSMENT_ONLY");
+  await expect(createManagedClient({ ...clientOptions, policyHash: "f".repeat(64) }).diagnose(adviceInput)).rejects.toThrow(/mismatched/);
+  await expect(createManagedClient({ ...clientOptions, assuranceToken: clientOptions.guardToken }).assess(JSON.parse(payload))).rejects.toMatchObject({ status: 403 });
+  // A valid prior response is still wrong for a different request.
+  const replay = createHttps({ cert: readFileSync(server.cert), key: readFileSync(server.key),
+    ca: readFileSync(client.cert), requestCert: true, rejectUnauthorized: true,
+    minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" }, (req, res) => {
+    req.resume();
+    res.end(JSON.stringify(req.url.endsWith("/diagnose") ? { passport } : assessment));
+  });
+  const malicious = createManagedClient({ ...clientOptions, baseUrl: "https://127.0.0.1:" + await listen(replay.listen(0, "127.0.0.1")) });
+  await expect(malicious.diagnose(adviceInput)).rejects.toThrow(/mismatched/);
+  await expect(malicious.assess({ ...JSON.parse(payload), inventoryId: "unrelated" })).rejects.toThrow(/mismatched/);
+  await stop(replay);
+  clientOptions.revoked.add(passport.keyIds.mlDsa65);
+  await expect(sdk.assess(JSON.parse(payload))).rejects.toThrow(/Untrusted/);
+  await expect(sdk.diagnose(adviceInput)).rejects.toThrow(/Untrusted/);
   const head = inspectEncryptedAudit(readFileSync(config.auditLog, "utf8"), loadAuditKeys(audit), institution);
-  expect(head.count).toBe(1);
+  expect(head.count).toBe(6);
   renameSync(directory, path("offline"));
   expect(await call()).toBe(503);
   renameSync(path("offline"), directory);
