@@ -18,6 +18,39 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 | 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
 | 11 · Commercial readiness | Deployment and integration instructions, key handling and audit migration, pilot gates below, separate CycloneDX inventories, and a vulnerability scan of the exact built image. | Release-time review of image findings, contract and support terms, data-processing approval, remediation ownership, and independent audit work. |
 
+## Private host and ledger validation · 2026-12-13
+
+**Decision** — Suitable for isolated synthetic evaluation. Hold customer traffic and production. The [private profile](../../tools/presign-guard/MANAGED_HOST.md) binds mutual hybrid TLS, short-lived evaluation access, a tested broker challenge, single-writer local storage and an authenticated checkpoint floor. The test broker used ephemeral software keys. A real institution, independently retained storage, a dedicated operating target and signed-off custody, incident and recovery drills are outstanding. Review image advisories, independent security findings and release authorization separately.
+
+- [x] Corroborate account flags at one validated XRPL hash across two distinct hosts. Include the hash in the receipt covered by both signatures. Require simulation ledgers within three of the anchor and RETRY on inconclusive queue-only answers. Simulations describe open-ledger conditions.
+- [x] Reject malformed screening results and require a successful OFAC refresh within 48 hours, allowing one minute of forward clock skew. This is an engineering freshness default pending compliance review. The shared threat registry supplies no global freshness timestamp. Flag incomplete funding history for review. History comes from one responding source and covers up to three observed accounts.
+- [x] Stop encrypted writes and readiness on detected live file drift. Verify missing or rolled-back checkpoint generations on archive directory changes in the managed profile. Test transport downgrade, foreign clients, missing broker, bad signatures, competing writers, history recovery and key permissions.
+- [ ] Measure the connected profile on the approved persistent host with a real institution broker, customer receiver and independently administered checkpoints. Prove clock, backup, restoration, egress and alert policies. Resolve or formally disposition remaining image advisories. Obtain external review and explicit authorization.
+
+Local verification on Linux x64 with Node 24.22.3 and OpenSSL 3.5.9 used Guard dependencies and a separate focused Vitest include list. The hosted full-suite results are tracked on PR #272.
+
+| Command or scope | Observed result |
+| --- | --- |
+| `node_modules/.bin/tsc -p tools/presign-guard/tsconfig.json` | Passed |
+| `node_modules/.bin/vitest run --config tools/presign-guard/hybrid-vitest.config.mjs` | 73 passed in 13 files |
+| `node_modules/.bin/vitest run --config /tmp/protect-legacy.config.mjs` | 91 passed in 5 files. Temporary config included `tests/presign-guard.test.js`, `tests/protect-*.test.js` and `tools/presign-guard/*.test.ts` |
+| `npm audit --package-lock-only --audit-level=high --cache /tmp/nosh-protect-audit-cache` | Zero reported npm vulnerabilities |
+| `GUARD_IMAGE=noshashi-protect:ci GUARD_ROOT=/srv/noshashi docker compose -f tools/presign-guard/managed.compose.yml config --quiet` | Compose v2.40.3 accepted configuration. Local Docker socket unavailable, no managed container started |
+| `node --use-env-proxy --use-system-ca tools/presign-guard/live-read.mjs` | Read-only public fixture, ledger 108968201, matching anchor and destination controls, both lists readable, missing destination tag, limited history and two telCAN_NOT_QUEUE answers. No execution or transaction signatures |
+
+`node tools/presign-guard/benchmark.mjs` measured the local software signer and encrypted audit on loopback. Startup took 15.66 ms and the first assessment 57.31 ms. At eight concurrent requests throughput was 268.8 requests/s, with a 99 MiB RSS sample. These are synthetic observations. The managed host, customer network and service-level commitments require separate measurements.
+
+| Operation | Samples | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Warm inventory | 100 | 3.843 | 7.192 | 8.554 |
+| Hybrid handshake and health | 40 | 3.147 | 5.005 | 5.477 |
+| Hybrid signing with self-verification | 150 | 1.348 | 3.698 | 4.999 |
+| Hybrid verification | 150 | 0.430 | 0.951 | 1.545 |
+| Encrypt | 150 | 0.013 | 0.034 | 0.142 |
+| Decrypt | 150 | 0.010 | 0.049 | 0.181 |
+| Synthetic watch to durable HTTPS inbox | 100 | 8.864 | 15.976 | 27.541 |
+| Immediate simulated RPC failure to fallback | 100 | 0.024 | 0.200 | 0.352 |
+
 ## Evaluation and operations update
 
 The Vercel branch preview serves three fixed synthetic examples through

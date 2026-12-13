@@ -1,5 +1,7 @@
 # Protect shadow-mode evaluation
 
+For a dedicated institution-operated shadow evaluation, see the [mutual TLS and managed broker deployment guide](MANAGED_HOST.md).
+
 Run one Guard and monitoring store per institution. Assign a service identity, encrypted volume, listener, key pair, audit context and receipt verification trust set to that installation. Use synthetic transactions and accounts for the first run. The operator owns the signer sandbox, RPC selection, HTTPS receiver and network policy.
 
 ## Limit the authority of a pilot
