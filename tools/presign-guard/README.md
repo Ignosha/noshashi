@@ -303,6 +303,8 @@ separate from the hybrid TLS key exchange.
 
 Use the [OpenAPI definition](openapi.json) and [TypeScript client](client.ts) against the origin of your private guard. For reconciliation, send the transaction hash and the expected invoice reference, destination, optional tag and source, asset, and amount. Only the hash reaches the configured RPC nodes. A corroborated report requires both configured origins to agree on the validated ledger hash and payment observations. Operate or onboard independent nodes. The report does not certify that an internal credit was posted.
 
+For single-signed XRPL mainnet payments, use the [review-to-settlement adapter](INTENT.md#from-review-to-delivery) to compare the ledger transaction with the recorded intent and passport. A separate provider observation can be verified in the sandbox. Without that evidence, off-chain credit remains unknown.
+
 Run the separate [continuous payment monitoring worker](MONITORING.md) to retain changes to XRPL settlement observations and optionally send signed webhooks to a single operator-configured receiver.
 
 The [shadow-mode pilot guide](PILOT.md) covers scoped access, the managed hybrid evidence broker, and export of signed checkpoints for an independent archive.

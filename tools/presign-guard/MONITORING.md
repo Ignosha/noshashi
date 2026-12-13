@@ -1,5 +1,7 @@
 # Protect continuous payment monitoring
 
+For a mainnet XRPL watch, optionally include `expected_signing_hash` with `expectation.source` to bind observations to the exact reviewed payment. Testnet and Stellar watches refuse this field. See [review to delivery](INTENT.md#from-review-to-delivery).
+
 The Node.js 24 worker polls known XRPL payment hashes or Stellar operation and transaction references and records changes in corroborated settlement observations. Run it beside the existing Protect guard with a separate service identity and storage volume. Each database has one institution, one ledger network and, optionally, one operator-selected HTTPS receiver. A separate scoped HTTP service can administer the same local store.
 
 ## Set up an isolated evaluation
