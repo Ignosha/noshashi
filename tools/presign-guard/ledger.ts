@@ -18,18 +18,20 @@ const FUNDING_HOPS = 3;
 
 export class RpcError extends Error {
   code: string;
-  constructor(code: string, message: string) {
+  evidence?: Json;
+  constructor(code: string, message: string, evidence?: Json) {
     super(message);
     this.code = code;
+    this.evidence = evidence;
   }
 }
 
-export async function rpc(server: string, method: string, params: Json, signal: AbortSignal, redirect: RequestRedirect = "follow"): Promise<Json> {
+export async function rpc(server: string, method: string, params: Json, signal: AbortSignal, redirect: RequestRedirect = "error"): Promise<Json> {
   const response = await fetch(server, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ method, params: [params] }), signal, redirect });
   if (!response.ok) throw new RpcError("http", `${server} answered HTTP ${response.status} to ${method}`);
   const body = (await response.json()) as Json;
   const result = (body.result ?? {}) as Json;
-  if (result.status === "error" || result.error) throw new RpcError(String(result.error ?? "error"), `${method}: ${result.error_message ?? result.error}`);
+  if (result.status === "error" || result.error) throw new RpcError(String(result.error ?? "error"), `${method}: ${result.error_message ?? result.error}`, result);
   return result;
 }
 
@@ -99,13 +101,31 @@ async function anyServer(servers: string[], method: string, params: Json, signal
   throw last instanceof Error ? last : new Error(`No server answered ${method}.`);
 }
 
-async function accountInfo(servers: string[], account: string, signal: AbortSignal): Promise<Json | null> {
-  try {
-    return await anyServer(servers, "account_info", { account, ledger_index: "validated" }, signal);
-  } catch (e) {
-    if (e instanceof RpcError && e.code === "actNotFound") return null;
-    throw e;
-  }
+// Pin the account facts to the same validated ledger as the receipt. Only
+// compare the exact fields used in policy, since other RPC metadata may vary.
+async function accountInfo(servers: string[], account: string, index: number, hash: string, signal: AbortSignal): Promise<Json | null> {
+  const replies = await Promise.all(servers.map(async server => {
+    let result: Json;
+    let missing = false;
+    try {
+      result = await rpc(server, "account_info", { account, ledger_hash: hash }, signal);
+    } catch (error) {
+      if (!(error instanceof RpcError) || error.code !== "actNotFound" || !error.evidence) throw error;
+      result = error.evidence;
+      missing = true;
+    }
+    if (result.validated !== true || result.ledger_index !== index || result.ledger_hash?.toUpperCase() !== hash) {
+      throw new Error("Account ledger could not be corroborated.");
+    }
+    if (missing) return null;
+    const data = result.account_data;
+    if (data?.Account !== account || !Number.isSafeInteger(data.Flags) || data.Flags < 0 || data.Flags > 0xffffffff) {
+      throw new Error("Invalid account evidence.");
+    }
+    return result;
+  }));
+  if (replies[0]?.account_data.Flags !== replies[1]?.account_data.Flags) throw new Error("Account controls disagree.");
+  return replies[0];
 }
 
 async function fundingChain(servers: string[], account: string, signal: AbortSignal): Promise<FundingHop[]> {
@@ -130,10 +150,16 @@ async function fundingChain(servers: string[], account: string, signal: AbortSig
 export async function sanctionsFor(api: string, addresses: string[], signal: AbortSignal): Promise<Record<string, SanctionEntry> | null> {
   if (!addresses.length) return {};
   try {
-    const r = await fetch(`${api}/noshashi-xrpl-watch/sanctions?addresses=${addresses.join(",")}`, { signal });
+    const r = await fetch(`${api}/noshashi-xrpl-watch/sanctions?addresses=${addresses.join(",")}`, { signal, redirect: "error" });
     if (!r.ok) return null;
-    const body = (await r.json()) as { hits?: SanctionEntry[] };
-    return Object.fromEntries((body.hits ?? []).map((h) => [h.address, h]));
+    const body = (await r.json()) as { hits: SanctionEntry[]; list_as_of: string; list: string; listed: number };
+    const age = Date.now() - Date.parse(body.list_as_of);
+    if (body.list !== "OFAC SDN" || typeof body.list_as_of !== "string" || !Number.isFinite(age) ||
+        age < -60000 || age > 48 * 3600000 || !Array.isArray(body.hits) || !Number.isSafeInteger(body.listed) ||
+        body.listed < body.hits.length || body.hits.some(hit => !addresses.includes(hit.address) ||
+          !hit.entityName?.trim() || !hit.list?.trim() || !hit.sourceUrl?.trim())) return null;
+    const hits = Object.fromEntries(body.hits.map(hit => [hit.address, hit]));
+    return Object.keys(hits).length === body.hits.length ? hits : null;
   } catch {
     return null;
   }
@@ -142,10 +168,17 @@ export async function sanctionsFor(api: string, addresses: string[], signal: Abo
 export async function threatsFor(api: string, addresses: string[], signal: AbortSignal): Promise<Record<string, ThreatEntry> | null> {
   if (!addresses.length) return {};
   try {
-    const r = await fetch(`${api}/noshashi-xrpl-watch/threats?addresses=${addresses.join(",")}`, { signal });
+    const r = await fetch(`${api}/noshashi-xrpl-watch/threats?addresses=${addresses.join(",")}`, { signal, redirect: "error" });
     if (!r.ok) return null;
-    const body = (await r.json()) as { hits?: Array<{ address: string; reports: number; categories: string[]; first_confirmed: string }> };
-    return Object.fromEntries((body.hits ?? []).map((h) => [h.address, { address: h.address, reports: h.reports, categories: h.categories, firstConfirmed: h.first_confirmed }]));
+    const body = (await r.json()) as { registry: string; hits?: Array<{ address: string; reports: number; categories: string[]; first_confirmed: string }> };
+    if (!body.registry?.startsWith("NOSHASHI shared scam registry") || !Array.isArray(body.hits) || body.hits.some(hit => !addresses.includes(hit.address) ||
+        !Number.isSafeInteger(hit.reports) || hit.reports < 1 || !Array.isArray(hit.categories) ||
+        !hit.categories.length || hit.categories.some(category => typeof category !== "string" || !category.trim()) ||
+        typeof hit.first_confirmed !== "string" || !Number.isFinite(Date.parse(hit.first_confirmed)))) return null;
+    const hits = Object.fromEntries(body.hits.map(hit => [hit.address, {
+      address: hit.address, reports: hit.reports, categories: hit.categories, firstConfirmed: hit.first_confirmed,
+    }]));
+    return Object.keys(hits).length === body.hits.length ? hits : null;
   } catch {
     return null;
   }
@@ -153,7 +186,9 @@ export async function threatsFor(api: string, addresses: string[], signal: Abort
 
 /** simulate's reply, as Facts records it. */
 export function simulationFrom(server: string, result: Json): Facts["simulations"][number] {
-  return { server, engineResult: String(result.engine_result ?? ""), message: result.engine_result_message, ledgerIndex: Number(result.ledger_index) || undefined };
+  return { server, engineResult: typeof result.engine_result === "string" ? result.engine_result : "",
+    message: typeof result.engine_result_message === "string" ? result.engine_result_message : undefined,
+    ledgerIndex: Number.isSafeInteger(result.ledger_index) ? result.ledger_index : undefined };
 }
 
 /** The transaction as simulate takes it: unsigned. */
@@ -180,8 +215,8 @@ export async function simulateOn(server: string, tx: Json, signal: AbortSignal):
     if (!/^\d+$/.test(open) || BigInt(open) <= BigInt(String(tx.Fee ?? "0") || "0")) return first;
     const again = simulationFrom(server, await rpc(server, "simulate", { tx_json: { ...forSimulation(tx), Fee: open } }, signal));
     return { ...again, feeRaised: { from: String(tx.Fee ?? ""), to: open, firstAnswer: String(first.engineResult) } };
-  } catch (e) {
-    return { server, error: (e as Error).message };
+  } catch {
+    return { server, error: "Simulation unavailable" };
   }
 }
 
@@ -191,7 +226,9 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   const signal = AbortSignal.timeout(opts.deadlineMs);
   const { destination, issuers } = accountsToRead(tx);
 
-  const simulations = Promise.all(servers.slice(0, 2).map((s) => simulateOn(s, tx, signal)));
+  const providers = [...new Map(servers.map(server => [new URL(server).hostname, server])).values()].slice(0, 2);
+  if (providers.length !== 2) throw new Error("Two distinct ledger hosts required.");
+  const simulations = Promise.all(providers.map(server => simulateOn(server, tx, signal)));
   const [ledger, server] = await Promise.all([
     readInfrastructure(servers, "ledger", { ledger_index: "validated" }, signal),
     readInfrastructure(servers, "server_info", {}, signal),
@@ -201,19 +238,25 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   if (!Number.isFinite(ledgerIndex) || !Number.isFinite(reserveBaseXrp)) throw new Error("The validated ledger could not be read.");
   const reserveLedger = server.info.validated_ledger.seq as number;
   if (Math.abs(ledgerIndex - reserveLedger) > 3) throw new Error("Infrastructure ledger views diverge; retry.");
-  await corroborateLedger(servers, ledger, signal);
+  const ledgerHash = String(ledger.ledger_hash ?? ledger.ledger?.ledger_hash).toUpperCase();
+  await corroborateLedger(providers, ledger, signal);
 
   const issuerInfo = Object.fromEntries(
-    await Promise.all(issuers.map(async (i) => [i, await accountInfo(servers, i, signal).catch(() => null)] as const))
+    await Promise.all(issuers.map(async (i) => [i, await accountInfo(providers, i, ledgerIndex, ledgerHash, signal).catch(() => null)] as const))
   );
 
-  const facts: Facts = { ledgerIndex, reserveBaseXrp, sanctions: {}, threats: {}, issuers: issuerInfo, simulations: [] };
+  const facts: Facts = { ledgerIndex, ledgerHash, reserveBaseXrp, sanctions: {}, threats: {}, issuers: issuerInfo, simulations: [] };
   if (destination) {
-    facts.destinationInfo = await accountInfo(servers, destination, signal);
+    facts.destinationInfo = await accountInfo(providers, destination, ledgerIndex, ledgerHash, signal);
     facts.chain = facts.destinationInfo ? await fundingChain(servers, destination, signal) : [{ account: destination, fundedBy: null, activatedLedger: null }];
     const accounts = facts.chain.map((h) => h.account);
     [facts.sanctions, facts.threats] = await Promise.all([sanctionsFor(api, accounts, signal), threatsFor(api, accounts, signal)]);
   }
-  facts.simulations = await simulations;
+  // Simulate targets the open ledger. Do not represent it as a pinned historical read.
+  facts.simulations = (await simulations).map((reply, index) => {
+    const server = new URL(providers[index]).origin;
+    return reply.ledgerIndex && Math.abs(reply.ledgerIndex - ledgerIndex) <= 3
+      ? { ...reply, server } : { server, error: "Simulation missing or outside ledger window" };
+  });
   return facts;
 }
