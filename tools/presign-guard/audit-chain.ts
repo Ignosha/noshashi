@@ -1,3 +1,4 @@
+import { secret } from "./secure-files.ts";
 import { canonical, sha256 } from "./guard.ts";
 import { decryptEvidence, encryptEvidence, type EvidenceEnvelope } from "./evidence-encryption.ts";
 import type { CheckpointArchiveConfig } from "./checkpoint-archive.ts";
@@ -12,11 +13,10 @@ export type AuditCheckpoint = {
   count: number;
   headHash: string;
 };
-export type AuditEncryptionConfig = {
-  keyEnv: string;
-  keyId: string;
+type AuditKey = { keyId: string; keyEnv?: string; keyFile?: string };
+export type AuditEncryptionConfig = AuditKey & {
   context: string;
-  historicalKeys?: { keyId: string; keyEnv: string }[];
+  historicalKeys?: AuditKey[];
   checkpointPath?: string;
   checkpointArchive?: CheckpointArchiveConfig;
 };
@@ -37,12 +37,15 @@ export function isAuditCheckpoint(value: unknown, context: string): value is Aud
 export function loadAuditKeys(config: AuditEncryptionConfig, env = process.env): Map<string, Buffer> {
   const keys = new Map<string, Buffer>();
   if (typeof config.context !== "string" || !config.context || config.context.length > 256) throw new Error("Invalid audit context");
-  for (const { keyId, keyEnv } of [config, ...(config.historicalKeys ?? [])]) {
-    const raw = env[keyEnv] ?? "";
-    if (!/^[a-f0-9]{64}$/i.test(raw) || !/^[A-Za-z0-9._-]{1,80}$/.test(keyId) || keys.has(keyId)) {
+  for (const { keyId, keyEnv, keyFile } of [config, ...(config.historicalKeys ?? [])]) {
+    if ((keyEnv === undefined) === (keyFile === undefined) || typeof keyId !== "string" ||
+        !/^[A-Za-z0-9._-]{1,80}$/.test(keyId) || keys.has(keyId)) {
       throw new Error("Invalid or duplicate audit key configuration");
     }
-    const key = Buffer.from(raw, "hex");
+    const raw = typeof keyEnv === "string" && keyEnv ? env[keyEnv] : undefined;
+    const key = keyFile !== undefined ? secret(keyFile) :
+      raw && /^[a-f0-9]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : null;
+    if (!key) throw new Error("Invalid audit key configuration");
     if ([...keys.values()].some(previous => previous.equals(key))) throw new Error("Audit key IDs must use distinct key material");
     keys.set(keyId, key);
   }

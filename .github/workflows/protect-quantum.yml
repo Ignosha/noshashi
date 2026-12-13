@@ -21,6 +21,8 @@ jobs:
         with:
           name: protect-node-production-sbom
           path: protect-sbom.cdx.json
+      - name: Validate the isolated managed Guard deployment configuration
+        run: GUARD_IMAGE=noshashi-protect:ci GUARD_ROOT=/srv/noshashi docker compose -f tools/presign-guard/managed.compose.yml config --quiet
       - name: Build the Protect container
         run: |
           docker build --file tools/presign-guard/Dockerfile --target debian-runtime --tag noshashi-protect:debian-baseline .

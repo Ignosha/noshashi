@@ -20,7 +20,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createServer as createHttp, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createHttps } from "node:https";
 import type { KeyObject } from "node:crypto";
-import { randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "node:crypto";
+import { X509Certificate, randomUUID, timingSafeEqual, createPrivateKey, createPublicKey } from "node:crypto";
 import { canonical, checks, decide, extract, extractDirect, loadPolicy, sha256, type Decision, type Facts, type Policy } from "./guard.ts";
 import { gather, DEFAULT_SERVERS } from "./ledger.ts";
 import { parseReconciliation, reconcilePayment } from "./reconcile.ts";
@@ -45,9 +45,10 @@ import { expectedAuditCheckpoint } from "./checkpoint-archive.ts";
 type Json = Record<string, any>;
 
 export type Config = {
+  profile?: "managed-shadow-v1";
   listen: { host: string; port: number };
   /** PEM paths. Without them, serve plain HTTP behind your own TLS terminator; Fireblocks requires HTTPS at the edge. */
-  tls?: { cert: string; key: string; mode?: "standard" | "hybrid-required" };
+  tls?: { cert: string; key: string; clientCa?: string; mode?: "standard" | "hybrid-required" };
   /** PEM paths for the Fireblocks Co-signer routes. Leave both out to run /v1/check only. */
   cosignerPublicKey?: string;
   handlerPrivateKey?: string;
@@ -457,6 +458,12 @@ export function handler(deps: Deps) {
 
 export function start(configPath: string) {
   const config = JSON.parse(readFileSync(configPath, "utf8")) as Config;
+  if (config.profile !== undefined) throw new Error("Use the dedicated profile entry point");
+  return serveGuard(config);
+}
+
+export function serveGuard(config: Config, dependencyHealthy?: () => boolean) {
+  if (config.profile && !dependencyHealthy) throw new Error("Managed dependencies required");
   const evaluation = config.evaluationAccess;
   if (evaluation !== undefined && (!evaluation || config.shadowOnly !== true || config.scopedAccess !== undefined ||
       config.passportMode !== "hybrid-required" || config.cosignerPublicKey || config.handlerPrivateKey || config.stellarSettlement)) {
@@ -497,7 +504,7 @@ export function start(configPath: string) {
       }
     },
     auditHealthy: () => {
-      if (!auditHealthy || writeAudit.healthy?.() === false) return false;
+      if (!auditHealthy || writeAudit.healthy?.() === false || dependencyHealthy?.() === false) return false;
       if (evaluation) {
         try { evaluationAccess(evaluation); }
         catch { return false; }
@@ -553,8 +560,13 @@ export function start(configPath: string) {
   }
   const h = handler(deps);
   if (config.tls?.mode !== undefined && !["standard","hybrid-required"].includes(config.tls.mode)) throw new Error("Unsupported TLS mode");
+  // Pin one dedicated client CA, never the system Web PKI.
+  const clientCa = config.tls?.clientCa === undefined ? undefined : new X509Certificate(readFileSync(config.tls.clientCa));
+  if (clientCa && !clientCa.ca) throw new Error("Client trust anchor must be a CA");
   const server = config.tls
     ? createHttps({ cert: readFileSync(config.tls.cert), key: readFileSync(config.tls.key),
+        ...(clientCa ? { ca: clientCa.toString(), requestCert: true, rejectUnauthorized: true, handshakeTimeout: 5000,
+          headersTimeout: 10_000, requestTimeout: 30_000, connectionsCheckingInterval: 1000 } : {}),
         ...(config.tls.mode === "hybrid-required" ? { minVersion: "TLSv1.3" as const, maxVersion: "TLSv1.3" as const, ecdhCurve: "X25519MLKEM768" } : {}) }, h)
     : createHttp(h);
   server.listen(config.listen.port, config.listen.host, () => {

@@ -99,7 +99,7 @@ it("migrates intact plaintext records without trusting a corrupted source chain"
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-import { linkSync, renameSync, symlinkSync, truncateSync } from "node:fs";
+import { linkSync, renameSync, symlinkSync, truncateSync, utimesSync } from "node:fs";
 it.each(["truncate", "replace", "rewrite", "link", "symlink", "stale-writer"])("stops the encrypted writer on %s", change => {
   const dir = mkdtempSync(join(tmpdir(), "protect-live-"));
   try {
@@ -110,7 +110,7 @@ it.each(["truncate", "replace", "rewrite", "link", "symlink", "stale-writer"])("
     const bytes = readFileSync(path);
     if (change === "truncate") truncateSync(path, 0);
     if (change === "replace") { renameSync(path, backup); writeFileSync(path, bytes); }
-    if (change === "rewrite") writeFileSync(path, Buffer.alloc(bytes.length, 32));
+    if (change === "rewrite") { writeFileSync(path, Buffer.alloc(bytes.length, 32)); utimesSync(path, 1, 1); }
     if (change === "link") linkSync(path, backup);
     if (change === "symlink") { renameSync(path, backup); symlinkSync(backup, path); }
     if (change === "stale-writer") writer()({ status: "SECOND" });
