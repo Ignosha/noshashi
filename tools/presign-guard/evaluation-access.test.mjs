@@ -115,4 +115,10 @@ it("serves only shadow evaluations, revokes without restart and fails closed dur
   renameSync(config.database + ".offline", config.database);
   expect((await fetch(origin + "/readyz")).status).toBe(200);
   expect((await post(diagnose, "analyst", input)).status).toBe(401);
+  issue("replacement", { ...options, scope: "assess" });
+  rmSync(settings.auditLog);
+  expect((await fetch(origin + "/readyz")).status).toBe(503);
+  expect((await post(assess, "replacement", inventory)).status).toBe(503);
+  expect(() => read("audit")).toThrow(/ENOENT/);
+  expect((await fetch(origin + "/healthz")).status).toBe(200);
 });

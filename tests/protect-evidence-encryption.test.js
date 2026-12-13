@@ -98,3 +98,26 @@ it("migrates intact plaintext records without trusting a corrupted source chain"
     expect(() => auditLog(path)).toThrow();
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+import { linkSync, renameSync, symlinkSync, truncateSync } from "node:fs";
+it.each(["truncate", "replace", "rewrite", "link", "symlink", "stale-writer"])("stops the encrypted writer on %s", change => {
+  const dir = mkdtempSync(join(tmpdir(), "protect-live-"));
+  try {
+    const path = join(dir, "audit"), backup = path + ".copy", key = randomBytes(32);
+    const writer = () => encryptedAuditLog(path, key, "k1", "live");
+    const append = writer();
+    append({ status: "FIRST" });
+    const bytes = readFileSync(path);
+    if (change === "truncate") truncateSync(path, 0);
+    if (change === "replace") { renameSync(path, backup); writeFileSync(path, bytes); }
+    if (change === "rewrite") writeFileSync(path, Buffer.alloc(bytes.length, 32));
+    if (change === "link") linkSync(path, backup);
+    if (change === "symlink") { renameSync(path, backup); symlinkSync(backup, path); }
+    if (change === "stale-writer") writer()({ status: "SECOND" });
+    const changed = readFileSync(path);
+    expect(() => append({ status: "UNSAFE" })).toThrow();
+    expect(append.healthy()).toBe(false);
+    expect(readFileSync(path)).toEqual(changed);
+    if (change === "link" || change === "symlink") expect(writer).toThrow();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

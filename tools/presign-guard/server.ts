@@ -28,6 +28,7 @@ import { parseStellarIntent, parseStellarPaymentIntent, reconcileStellarPayment,
 import { assessStellarPreflight } from "./stellar-preflight.ts";
 import { assessCryptoInventory } from "./quantum-assurance.ts";
 import { classifyResponse } from "./rapid-response.ts";
+import { openAuditFile } from "./audit-file.ts";
 import { encryptEvidence } from "./evidence-encryption.ts";
 import { AUDIT_GENESIS, auditRecords, inspectEncryptedAudit, loadAuditKeys, verifyAuditEntry,
   type AuditCheckpoint, type AuditEncryptionConfig } from "./audit-chain.ts";
@@ -221,26 +222,27 @@ export function verifyAuditLog(text: string): number | null {
 }
 
 /** Single-writer encrypted audit log. Context must uniquely identify this log. */
-export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string, historicalKeys: ReadonlyMap<string, Buffer> = new Map(), checkpoint?: AuditCheckpoint): (line: Json) => void {
+export function encryptedAuditLog(path: string, key: Buffer, keyId: string, context: string, historicalKeys: ReadonlyMap<string, Buffer> = new Map(), checkpoint?: AuditCheckpoint) {
   const keys = new Map(historicalKeys);
   if (keys.has(keyId)) throw new Error("Duplicate active audit key ID");
   keys.set(keyId, key);
   for (const [id, material] of keys) {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(id) || material.length !== 32) throw new Error("Invalid audit key");
   }
-  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+  const { text, append, healthy } = openAuditFile(path);
   let prev = inspectEncryptedAudit(text, keys, context, checkpoint).headHash;
   let separator = text && !text.endsWith("\n") ? "\n" : "";
-  return line => {
+  const write = (line: Json) => {
     const body = {...line, prevHash: prev};
     const entryHash = sha256(canonical(body));
     const envelope = encryptEvidence({...body, entryHash}, key, keyId, context);
-    appendFileSync(path, separator + JSON.stringify(envelope) + "\n", { mode: 0o600, flush: true });
+    append(separator + JSON.stringify(envelope) + "\n");
     separator = "";
     prev = entryHash;
   };
+  return Object.assign(write, { healthy });
 }
-function configuredAudit(config: Config) {
+function configuredAudit(config: Config): ((line: Json) => void) & { healthy?: () => boolean } {
   if (!config.auditEncryption) return auditLog(config.auditLog);
   const { keyId, context } = config.auditEncryption;
   const history = loadAuditKeys(config.auditEncryption);
@@ -278,6 +280,7 @@ export function handler(deps: Deps) {
     if (req.method === "GET" && req.url === "/readyz") {
       return deps.auditHealthy?.() === false ? send(503, "unavailable", "text/plain") : send(200, "ready", "text/plain");
     }
+    if (deps.auditHealthy?.() === false) return send(503, JSON.stringify({ authorizationGranted: false, error: "Protection evidence unavailable" }), "application/json");
     const path = (req.url ?? "").split("?")[0];
 
     const quantum = path === "/v1/protect/quantum/assess";
@@ -494,7 +497,7 @@ export function start(configPath: string) {
       }
     },
     auditHealthy: () => {
-      if (!auditHealthy) return false;
+      if (!auditHealthy || writeAudit.healthy?.() === false) return false;
       if (evaluation) {
         try { evaluationAccess(evaluation); }
         catch { return false; }
