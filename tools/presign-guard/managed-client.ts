@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { request } from "node:https";
-import { ProtectRequestError, type Assessment, type Inventory, type Unsigned } from "./client.ts";
+import { ProtectRequestError, type Assessment, type Inventory, type Settlement, type SettlementInput, type Unsigned } from "./client.ts";
 import type { Intent } from "./intent.ts";
 import { canonical, extractDirect, sha256 } from "./guard.ts";
 import { verifyTrustedHybridEvidence, verifyTrustedHybridPassport, type HybridPassport, type TrustedHybridPair } from "./hybrid-passport.ts";
@@ -16,6 +16,7 @@ type Options = {
   revoked: ReadonlySet<string>;
   guardToken?: string;
   assuranceToken?: string;
+  analystToken?: string;
 };
 
 function recent(timestamp: string, started: number) {
@@ -90,6 +91,21 @@ export function createManagedClient(options: Options) {
           canonical(assessCryptoInventory(input, new Date(report.evaluatedAt))) !== canonical(report)) {
         throw new Error("Untrusted or mismatched inventory evidence");
       }
+      return response;
+    },
+    // Separate scoped analyst credentials only. Evaluation tokens cannot reconcile.
+    async reconcile(input: SettlementInput): Promise<Settlement> {
+      const request = structuredClone(input);
+      if (!request.expected_signing_hash || !request.expectation.source) throw new Error("Exact settlement binding required");
+      const response = await post("/v1/protect/reconcile", request, options.analystToken) as Settlement;
+      const { hybridEvidence, ...report } = response;
+      const { receiptHash, ...body } = report;
+      if (!hybridEvidence || !verifyTrustedHybridEvidence("settlement-reconciliation", report, hybridEvidence, active(), options.revoked) ||
+          report.authorizationGranted !== false || receiptHash !== sha256(canonical(body)) ||
+          report.schema !== "noshashi.protect.reconcile/1" || report.transaction_hash !== request.transaction_hash.toUpperCase() ||
+          report.payment_binding?.network !== "xrpl-mainnet" ||
+          report.payment_binding.expected_signing_hash !== request.expected_signing_hash.toUpperCase() ||
+          canonical(report.expectation) !== canonical(request.expectation)) throw new Error("Untrusted or mismatched settlement");
       return response;
     },
     diagnose: (input: Unsigned) => diagnose(input, randomUUID()),

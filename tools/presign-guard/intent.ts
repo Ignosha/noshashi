@@ -74,7 +74,10 @@ function directPayment(tx: Payment, ledger: number) {
 
 /** Caller supplies independently trusted context. Treat every exception as a hold. */
 export function inspectHandoff(bundle: Bundle, candidate: Payment, trial: Trial) {
-  const now = Date.now();
+  return inspectAt(bundle, candidate, trial, Date.now());
+}
+
+function inspectAt(bundle: Bundle, candidate: Payment, trial: Trial, now: number) {
   const { intent, beneficiary, passport } = bundle;
   const i = intent.value, b = beneficiary.value, r = passport.receipt;
   if (!identifier(trial.audience) || !identifier(trial.issuer) || !uint(trial.ledgerIndex, 1) ||
@@ -115,11 +118,35 @@ export function initializeHandoffStore(path: string) {
 export function recordShadowHandoff(path: string, bundle: Bundle, candidate: Payment, trial: Trial) {
   const db = new DatabaseSync(privateDatabase(path, true));
   try {
-    db.exec("PRAGMA synchronous=FULL");
-    const result = inspectHandoff(bundle, candidate, trial);
+    db.exec(`PRAGMA synchronous=FULL;
+      BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS recorded (intent TEXT PRIMARY KEY REFERENCES consumed(intent),
+        evidence TEXT NOT NULL, recorded_at INTEGER NOT NULL) STRICT;`);
+    const now = Date.now();
+    const result = inspectAt(bundle, candidate, trial, now);
+    const identity = sha256(canonical([trial.audience, result.intentId]));
     const inserted = db.prepare("INSERT OR IGNORE INTO consumed VALUES (?, ?)").run(
-      sha256(canonical([trial.audience, result.intentId])), sha256(result.signingHash));
+      identity, sha256(result.signingHash));
     if (inserted.changes !== 1) throw new Error("HOLD: duplicate handoff");
+    db.prepare("INSERT INTO recorded VALUES (?, ?, ?)").run(identity, sha256(canonical(bundle)), now);
+    db.exec("COMMIT");
     return result;
+  } finally { db.close(); }
+}
+
+/** Historical observations never refresh the original handoff or permit replay.
+ * The local timestamp is operational evidence, not a trusted timestamp service.
+ */
+export function readRecordedHandoff(path: string, bundle: Bundle, trial: Trial) {
+  const db = new DatabaseSync(privateDatabase(path, true), { readOnly: true });
+  try {
+    const key = sha256(canonical([trial.audience, bundle.intent.value.id]));
+    const row = db.prepare(`SELECT payment, evidence, recorded_at FROM consumed
+      JOIN recorded USING(intent) WHERE intent=?`).get(key);
+    if (!row || row.evidence !== sha256(canonical(bundle)) || typeof row.recorded_at !== "number" ||
+        !Number.isSafeInteger(row.recorded_at) || row.recorded_at > Date.now()) throw new Error("HOLD: no matching recorded handoff");
+    const result = inspectAt(bundle, bundle.intent.value.payment, trial, row.recorded_at);
+    if (row.payment !== sha256(result.signingHash)) throw new Error("HOLD: inconsistent handoff record");
+    return { ...result, recordedAt: row.recorded_at };
   } finally { db.close(); }
 }

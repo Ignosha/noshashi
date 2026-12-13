@@ -84,7 +84,7 @@ function verifyBoth(bytes: Buffer, signatures: HybridSignatures, keys: HybridKey
 }
 
 const EVIDENCE_VERSION = "noshashi.protect.hybrid-evidence/1";
-export type EvidencePurpose = "xrpl-payment-intent" | "beneficiary-binding" | "settlement-reconciliation" | "stellar-settlement-reconciliation" | "stellar-preflight" | "quantum-assurance" | "audit-checkpoint" | "audit-checkpoint-extension";
+export type EvidencePurpose = "provider-credit-observation" | "xrpl-payment-intent" | "beneficiary-binding" | "settlement-reconciliation" | "stellar-settlement-reconciliation" | "stellar-preflight" | "quantum-assurance" | "audit-checkpoint" | "audit-checkpoint-extension";
 export type HybridEvidenceProof = {
   version: typeof EVIDENCE_VERSION;
   suite: typeof SUITE;

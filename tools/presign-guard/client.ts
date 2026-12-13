@@ -15,7 +15,16 @@ export type SettlementInput = { transaction_hash: string; expected_signing_hash?
 export type Unsigned = ({ tx_json: Record<string, unknown> } | { tx_blob: string }) & { requestId?: string; signingHash?: string };
 type Advice = { action: "ADVISORY"; assessedAction: "APPROVE" | "REJECT" | "RETRY"; authorizationGranted: false;
   passportStatus?: "signed" | "not_configured"; passport?: unknown };
-export type Settlement = { status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated: boolean; ledger_hash: string | null;
+type Delivery = { asset: SettlementInput["expectation"]["asset"]; value: string };
+export type Settlement = {
+  schema: string; rule_version: string; transaction_hash: string; expectation: SettlementInput["expectation"];
+  ledger_index: number | null; validated: boolean; findings: string[]; delivered: Delivery | null;
+  observed: { transaction_type: string; transaction_result: string; ledger_index: number;
+    source: string | null; destination: string | null; destination_tag: number | null;
+    partial_payment_flag: boolean; delivered: Delivery | null; ledger_close_time: string | null } | null;
+  payment_binding?: { network: "xrpl-mainnet"; expected_signing_hash: string;
+    observed_signing_hash: string | null; result: "MATCH" | "MISMATCH" | "UNAVAILABLE" };
+  status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated: boolean; ledger_hash: string | null;
   authorizationGranted: false; receiptHash: string; hybridEvidence?: HybridEvidenceProof };
 export type Assessment = ReturnType<typeof assessCryptoInventory> & { hybridEvidence: HybridEvidenceProof };
 type StellarSettlement = Awaited<ReturnType<typeof reconcileStellarPayment>> & { hybridEvidence?: HybridEvidenceProof };

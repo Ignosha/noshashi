@@ -119,6 +119,12 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
     guardToken: readFileSync(path("diagnose"), "utf8"), assuranceToken: readFileSync(path("token"), "utf8"),
   };
   const sdk = createManagedClient(clientOptions);
+  const settlementInput = { transaction_hash: "1".repeat(64), expected_signing_hash: "2".repeat(64),
+    expectation: { source: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", destination: "rrpNnNLKrartuEqfJGpqyDwPj1AFPg9vn1",
+      invoice_id: "synthetic", expected_amount: "1", asset: { kind: "xrp" } } };
+  await expect(createManagedClient({ ...clientOptions, analystToken: clientOptions.guardToken })
+    .reconcile(settlementInput)).rejects.toMatchObject({ status: 403 });
+  await expect(sdk.reconcile({ ...settlementInput, expected_signing_hash: undefined })).rejects.toThrow(/binding/);
   const adviceInput = (await sandboxExample("missing-tag")).input;
   const passport = await sdk.diagnose(adviceInput);
   expect(passport).toMatchObject({ assessedAction: "RETRY", authorizationGranted: false });
@@ -131,15 +137,22 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
   await expect(createManagedClient({ ...clientOptions, policyHash: "f".repeat(64) }).diagnose(adviceInput)).rejects.toThrow(/mismatched/);
   await expect(createManagedClient({ ...clientOptions, assuranceToken: clientOptions.guardToken }).assess(JSON.parse(payload))).rejects.toMatchObject({ status: 403 });
   // A valid prior response is still wrong for a different request.
+  const signer = localHybridEvidenceSigner({ ed25519: ed.privateKey, mlDsa65: pq.privateKey },
+    { ed25519: ed.publicKey, mlDsa65: pq.publicKey });
+  const { parseReconciliation, reconcilePayment } = await import("./reconcile.ts");
+  const held = await reconcilePayment(parseReconciliation(settlementInput), [], AbortSignal.timeout(2000));
+  const heldResponse = { ...held, hybridEvidence: await signHybridEvidence("settlement-reconciliation", held, signer) };
   const replay = createHttps({ cert: readFileSync(server.cert), key: readFileSync(server.key),
     ca: readFileSync(client.cert), requestCert: true, rejectUnauthorized: true,
     minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" }, (req, res) => {
     req.resume();
-    res.end(JSON.stringify(req.url.endsWith("/diagnose") ? { passport } : assessment));
+    res.end(JSON.stringify(req.url.endsWith("/diagnose") ? { passport } : req.url.endsWith("/reconcile") ? heldResponse : assessment));
   });
-  const malicious = createManagedClient({ ...clientOptions, baseUrl: "https://127.0.0.1:" + await listen(replay.listen(0, "127.0.0.1")) });
+  const malicious = createManagedClient({ ...clientOptions, analystToken: clientOptions.guardToken, baseUrl: "https://127.0.0.1:" + await listen(replay.listen(0, "127.0.0.1")) });
   await expect(malicious.diagnose(adviceInput)).rejects.toThrow(/mismatched/);
   await expect(malicious.assess({ ...JSON.parse(payload), inventoryId: "unrelated" })).rejects.toThrow(/mismatched/);
+  expect(await malicious.reconcile(settlementInput)).toMatchObject({ status: "UNRESOLVED", authorizationGranted: false });
+  await expect(malicious.reconcile({ ...settlementInput, expected_signing_hash: "3".repeat(64) })).rejects.toThrow(/mismatched/);
   await stop(replay);
   clientOptions.revoked.add(passport.keyIds.mlDsa65);
   await expect(sdk.assess(JSON.parse(payload))).rejects.toThrow(/Untrusted/);
@@ -154,8 +167,6 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
   port = await listen(await startManaged(file()));
   expect(await call()).toBe(200);
   const extension = checkpointExtension(archive.minimumCheckpoint, head);
-  const signer = localHybridEvidenceSigner({ ed25519: ed.privateKey, mlDsa65: pq.privateKey },
-    { ed25519: ed.publicKey, mlDsa65: pq.publicKey });
   checkpointArchive(archive, institution).publish({ extension,
     hybridEvidence: await signHybridEvidence("audit-checkpoint-extension", extension, signer) });
   expect(await call()).toBe(200);

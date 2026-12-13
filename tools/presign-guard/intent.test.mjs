@@ -2,9 +2,15 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
-import { canonical, decide, sha256, signingHash } from "./guard.ts";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { expect, it, vi } from "vitest";
+import { canonical, decide, sha256, signedTransactionId, signingHash } from "./guard.ts";
 import { issueHybridPassportWithSigner, localHybridEvidenceSigner, signHybridEvidence } from "./hybrid-passport.ts";
+import { handler } from "./server.ts";
+import { createProtectClient } from "./client.ts";
+import { reconcilePayment } from "./reconcile.ts";
+import { inspectSettlement, settlementRequest } from "./intent-settlement.ts";
 import { initializeHandoffStore, inspectHandoff, recordShadowHandoff } from "./intent.ts";
 
 function authority() {
@@ -78,4 +84,80 @@ it("persists one observation per intent and signing hash and fails on missing st
     rmSync(path);
     expect(() => recordShadowHandoff(path, bundle, tx, trial)).toThrow();
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it.each(["XRP", "RLUSD"])("correlates a recorded %s handoff, signed delivery, and independent credit observation", async asset => {
+  const dir = mkdtempSync(join(tmpdir(), "bound-settlement-"));
+  const path = join(dir, "history.sqlite");
+  const payment = asset === "XRP" ? base : { ...base,
+    Amount: { value: "1.25", issuer: "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De", currency: "524C555344000000000000000000000000000000" } };
+  const bundle = await fixture(payment);
+  const provider = authority();
+  const context = { ...trial, creditKeys: provider.trust, creditProvider: "synthetic-processor" };
+  const signed = { ...payment, TxnSignature: "AA".repeat(64) }; // Synthetic serialization, no transaction signing.
+  const hash = signedTransactionId(signed);
+  let delivered = payment.Amount;
+  let index = 102;
+  const rpc = async (_, method) => method === "server_info" ? { info: { network_id: 0 } } : {
+    hash, ledger_hash: "B".repeat(64), ledger_index: index, validated: true, tx_json: signed,
+    close_time_iso: new Date(now + 2000).toISOString(), meta: { TransactionResult: "tesSUCCESS", delivered_amount: delivered },
+  };
+  const server = createServer(handler({
+    check: { token: "test" }, hybridRequired: true, hybridEvidenceSigner: guard.signer,
+    reconcile: input => reconcilePayment(input, ["https://a.invalid", "https://b.invalid"], AbortSignal.timeout(3000), rpc),
+    now: () => new Date(), log: () => {},
+  }));
+  try {
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const client = createProtectClient({ baseUrl: "http://127.0.0.1:" + server.address().port, allowLoopbackHttp: true, guardToken: "test" });
+    initializeHandoffStore(path);
+    expect(() => settlementRequest(path, bundle, context, hash)).toThrow();
+    recordShadowHandoff(path, bundle, payment, context);
+    vi.spyOn(Date, "now").mockReturnValue(now + 90000);
+    expect(() => inspectHandoff(bundle, payment, context)).toThrow(/expiry/);
+    const input = settlementRequest(path, bundle, context, hash);
+    expect(input.expectation).toMatchObject({ destination_tag: 0, source: payment.Account,
+      expected_amount: asset === "XRP" ? "1.200000" : "1.25" });
+    const report = await client.reconcile(input);
+    const check = (response, credit, trust = context) => inspectSettlement(path, bundle, trust, hash, response, credit);
+    expect(check(report)).toMatchObject({ ledger: "MATCHED", providerCredit: "UNKNOWN", authorizationGranted: false });
+    expect(() => check({ ...report, ledger_index: 104 })).toThrow(/HOLD/);
+    const unbound = await client.reconcile({ ...input, expected_signing_hash: undefined });
+    expect(() => check(unbound)).toThrow(/HOLD/);
+    const foreign = await client.reconcile({ ...input, expectation: { ...input.expectation, invoice_id: "another" } });
+    expect(() => check(foreign)).toThrow(/HOLD/);
+    const proof = async (change = {}, signer = provider.signer) => {
+      const value = { schema: "noshashi.protect.provider-credit/1", provider: context.creditProvider,
+        audience: trial.audience, transactionHash: hash, beneficiaryHash: bundle.intent.value.beneficiaryHash,
+        reference: "private-ref", settlementHash: report.receiptHash, status: "credited", observedAt: now + 8000, ...change };
+      return { value, proof: await signHybridEvidence("provider-credit-observation", value, signer) };
+    };
+    const credit = await proof();
+    expect(check(report, credit)).toMatchObject({ providerCredit: "credited", authorizationGranted: false });
+    expect(check(report, credit)).toEqual(check(report, credit));
+    for (const patch of [{ issuer: "another", audience: "elsewhere" }, { transactionHash: "A".repeat(64) },
+      { settlementHash: "b".repeat(64) }, { beneficiaryHash: "a".repeat(64) }, { observedAt: now - 500000 },
+      { observedAt: now + 100000 }, { status: "declined" }, { reference: "another" }]) {
+      const bad = await proof(patch);
+      expect(() => check(report, bad)).toThrow(/HOLD/);
+    }
+    const self = await proof({}, guard.signer);
+    expect(() => check(report, self, { ...context, creditKeys: guard.trust })).toThrow(/HOLD/);
+    expect(() => check(report, credit, { ...context, revoked: new Set([credit.proof.keyIds.ed25519]) })).toThrow(/HOLD/);
+    const update = await proof({ observedAt: now + 9000, status: "declined" });
+    expect(check(report, update).providerCredit).toBe("declined");
+    expect(() => check(report, credit)).toThrow(/outdated/);
+    index = 111;
+    expect(check(await client.reconcile(input)).ledger).toBe("HOLD");
+    index = 102;
+    delivered = asset === "XRP" ? "100" : { ...payment.Amount, value: "1" };
+    const underpaid = await client.reconcile(input);
+    expect(check(underpaid).ledger).toBe("HOLD");
+    expect(() => check(underpaid, credit)).toThrow(/HOLD/);
+  } finally {
+    vi.restoreAllMocks();
+    await new Promise(resolve => server.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
