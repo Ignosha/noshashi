@@ -3,6 +3,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: [
+      "tools/presign-guard/intent.test.mjs",
       "tools/presign-guard/managed-guard.test.mjs",
       "tools/presign-guard/ledger-integrity.test.mjs",
       "tools/presign-guard/hybrid-passport.test.mjs",

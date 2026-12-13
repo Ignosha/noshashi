@@ -22,6 +22,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 
 **Decision** — Suitable for isolated synthetic evaluation. Hold customer traffic and production. The [private profile](../../tools/presign-guard/MANAGED_HOST.md) binds mutual hybrid TLS, short-lived evaluation access, a tested broker challenge, single-writer local storage and an authenticated checkpoint floor. The test broker used ephemeral software keys. A real institution, independently retained storage, a dedicated operating target and signed-off custody, incident and recovery drills are outstanding. Review image advisories, independent security findings and release authorization separately.
 
+- [x] Add a mutual TLS Node client that independently verifies policy, transaction and inventory bindings. Exercise the [wallet handoff adapter](../../tools/presign-guard/INTENT.md) on 100 synthetic payments and 400 field mutations with separated signing roles, expiring provider statements and durable replay checks. This remains a local sandbox exercise pending real provider and signer validation.
 - [x] Corroborate account flags at one validated XRPL hash across two distinct hosts. Include the hash in the receipt covered by both signatures. Require simulation ledgers within three of the anchor and RETRY on inconclusive queue-only answers. Simulations describe open-ledger conditions.
 - [x] Reject malformed screening results and require a successful OFAC refresh within 48 hours, allowing one minute of forward clock skew. This is an engineering freshness default pending compliance review. The shared threat registry supplies no global freshness timestamp. Flag incomplete funding history for review. History comes from one responding source and covers up to three observed accounts.
 - [x] Stop encrypted writes and readiness on detected live file drift. Verify missing or rolled-back checkpoint generations on archive directory changes in the managed profile. Test transport downgrade, foreign clients, missing broker, bad signatures, competing writers, history recovery and key permissions.
@@ -32,8 +33,9 @@ Local verification on Linux x64 with Node 24.22.3 and OpenSSL 3.5.9 used Guard d
 | Command or scope | Observed result |
 | --- | --- |
 | `node_modules/.bin/tsc -p tools/presign-guard/tsconfig.json` | Passed |
-| `node_modules/.bin/vitest run --config tools/presign-guard/hybrid-vitest.config.mjs` | 73 passed in 13 files |
+| `node_modules/.bin/vitest run --config tools/presign-guard/hybrid-vitest.config.mjs` | 76 passed in 14 files |
 | `node_modules/.bin/vitest run --config /tmp/protect-legacy.config.mjs` | 91 passed in 5 files. Temporary config included `tests/presign-guard.test.js`, `tests/protect-*.test.js` and `tools/presign-guard/*.test.ts` |
+| `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1 NOSHASHI_LIVE=1 node_modules/.bin/vitest run --config /tmp/protect-hosted.config.mjs` | 54 passed, including live two-source partial payment. Temporary config included only `src/lib/desk/__tests__/payment-hosted.test.ts` |
 | `npm audit --package-lock-only --audit-level=high --cache /tmp/nosh-protect-audit-cache` | Zero reported npm vulnerabilities |
 | `GUARD_IMAGE=noshashi-protect:ci GUARD_ROOT=/srv/noshashi docker compose -f tools/presign-guard/managed.compose.yml config --quiet` | Compose v2.40.3 accepted configuration. Local Docker socket unavailable, no managed container started |
 | `node --use-env-proxy --use-system-ca tools/presign-guard/live-read.mjs` | Read-only public fixture, ledger 108968201, matching anchor and destination controls, both lists readable, missing destination tag, limited history and two telCAN_NOT_QUEUE answers. No execution or transaction signatures |

@@ -12,7 +12,7 @@ import { checkpointArchive, checkpointExtension } from "./checkpoint-archive.ts"
 import { localHybridEvidenceSigner, signHybridEvidence } from "./hybrid-passport.ts";
 import { initializeEvaluation, issueEvaluation } from "./evaluation-access.ts";
 import { createManagedClient } from "./managed-client.ts";
-import { sha256 } from "./guard.ts";
+import { canonical, sha256 } from "./guard.ts";
 import { startManaged } from "./managed-guard.ts";
 import { sandboxExample } from "./sandbox.ts";
 import { start } from "./server.ts";
@@ -122,6 +122,10 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
   const adviceInput = (await sandboxExample("missing-tag")).input;
   const passport = await sdk.diagnose(adviceInput);
   expect(passport).toMatchObject({ assessedAction: "RETRY", authorizationGranted: false });
+  const intent = { schema: "noshashi.protect.xrpl-intent/1", payment: adviceInput.tx_json, id: "fixture" };
+  const bound = await sdk.diagnoseIntent(intent);
+  expect(bound.receipt.requestId).toBe(sha256(canonical(intent)));
+  expect(bound.authorizationGranted).toBe(false);
   const assessment = await sdk.assess(JSON.parse(payload));
   expect(assessment.readiness).toBe("ASSESSMENT_ONLY");
   await expect(createManagedClient({ ...clientOptions, policyHash: "f".repeat(64) }).diagnose(adviceInput)).rejects.toThrow(/mismatched/);
@@ -141,7 +145,7 @@ it("gates a private shadow service on mTLS, a verified broker, pinned audit hist
   await expect(sdk.assess(JSON.parse(payload))).rejects.toThrow(/Untrusted/);
   await expect(sdk.diagnose(adviceInput)).rejects.toThrow(/Untrusted/);
   const head = inspectEncryptedAudit(readFileSync(config.auditLog, "utf8"), loadAuditKeys(audit), institution);
-  expect(head.count).toBe(6);
+  expect(head.count).toBe(7);
   renameSync(directory, path("offline"));
   expect(await call()).toBe(503);
   renameSync(path("offline"), directory);

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { request } from "node:https";
 import { ProtectRequestError, type Assessment, type Inventory, type Unsigned } from "./client.ts";
-import { canonical, extractDirect } from "./guard.ts";
+import type { Intent } from "./intent.ts";
+import { canonical, extractDirect, sha256 } from "./guard.ts";
 import { verifyTrustedHybridEvidence, verifyTrustedHybridPassport, type HybridPassport, type TrustedHybridPair } from "./hybrid-passport.ts";
 import { assessCryptoInventory } from "./quantum-assurance.ts";
 
@@ -66,6 +67,18 @@ export function createManagedClient(options: Options) {
       req.end(body);
     });
   }
+  async function diagnose(input: Unsigned, requestId: string): Promise<HybridPassport> {
+    const { seen, findings } = extractDirect(input);
+    if (!seen?.signingHash || findings.length || ("tx_blob" in input && "tx_json" in input)) throw new Error("One unsigned transaction required");
+    const started = Date.now();
+    const response = await post("/v1/protect/diagnose", { ...input, requestId }, options.guardToken) as { passport: HybridPassport };
+    const { passport } = response;
+    if (!verifyTrustedHybridPassport(passport, active(), options.revoked) || passport.receipt.requestId !== requestId ||
+        passport.receipt.policyHash !== options.policyHash || passport.receipt.signingHash !== seen.signingHash ||
+        !recent(passport.receipt.decidedAt, started)) throw new Error("Untrusted or mismatched passport");
+    // Return only authenticated content. Unsigned outer remediation text is display-only.
+    return passport;
+  }
   return {
     async assess(inventory: Inventory): Promise<Assessment> {
       const input = structuredClone(inventory);
@@ -79,18 +92,7 @@ export function createManagedClient(options: Options) {
       }
       return response;
     },
-    async diagnose(input: Unsigned): Promise<HybridPassport> {
-      const { seen, findings } = extractDirect(input);
-      if (!seen?.signingHash || findings.length || ("tx_blob" in input && "tx_json" in input)) throw new Error("One unsigned transaction required");
-      const requestId = randomUUID();
-      const started = Date.now();
-      const response = await post("/v1/protect/diagnose", { ...input, requestId }, options.guardToken) as { passport: HybridPassport };
-      const { passport } = response;
-      if (!verifyTrustedHybridPassport(passport, active(), options.revoked) || passport.receipt.requestId !== requestId ||
-          passport.receipt.policyHash !== options.policyHash || passport.receipt.signingHash !== seen.signingHash ||
-          !recent(passport.receipt.decidedAt, started)) throw new Error("Untrusted or mismatched passport");
-      // Return only authenticated content. Unsigned outer remediation text is display-only.
-      return passport;
-    },
+    diagnose: (input: Unsigned) => diagnose(input, randomUUID()),
+    diagnoseIntent: (intent: Intent) => diagnose({ tx_json: intent.payment }, sha256(canonical(intent))),
   };
 }
