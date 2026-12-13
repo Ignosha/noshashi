@@ -1,3 +1,7 @@
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildSandbox } from "./sandbox.ts";
 import { createPublicKey } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import sandbox from "../../api/_lib/routes/protect-sandbox.js";
@@ -7,7 +11,10 @@ beforeEach(() => {
   vi.stubEnv("VERCEL_ENV", "preview");
   vi.stubEnv("VERCEL_GIT_COMMIT_REF", "protect/rapid-response-v1");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 function get(query, overrides = {}) {
   return sandbox({ method: "GET", url: "/api/v1/protect/sandbox?" + query, ...overrides }, {
@@ -29,7 +36,14 @@ it("isolates preview examples from production, arbitrary inputs and alternate br
   expect((await get("scenario=inventory")).code).toBe(404);
 });
 
-it("returns verifiable synthetic passports and an assessment with independent ephemeral keys", async () => {
+it("returns verifiable synthetic passports and an assessment with independent ephemeral keys", async ({ onTestFinished }) => {
+  const json = JSON.stringify(await buildSandbox());
+  const root = mkdtempSync(join(tmpdir(), "protect-preview-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "site/protect"), { recursive: true });
+  vi.spyOn(process, "cwd").mockReturnValue(root);
+  expect((await get("scenario=inventory")).code).toBe(503);
+  writeFileSync(join(root, "site/protect/sandbox.json"), json);
   for (const scenario of ["missing-tag", "disagreement", "inventory"]) {
     const { code, body } = await get("tool=v1/protect/sandbox&scenario=" + scenario);
     expect(code).toBe(200);

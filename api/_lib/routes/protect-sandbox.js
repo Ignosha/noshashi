@@ -1,8 +1,11 @@
 // This public preview serves fixed examples only. No Guard credentials, tenant data or RPC access.
 const scenarios = new Set(["missing-tag", "disagreement", "inventory"]);
-const samples = new Map();
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-export default async function protectSandbox(req, res) {
+let samples;
+
+export default function protectSandbox(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
   if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== "protect/rapid-response-v1") {
@@ -24,13 +27,13 @@ export default async function protectSandbox(req, res) {
     return res.status(400).json({ error: "choose_one_scenario", scenarios: [...scenarios] });
   }
   try {
-    if (!samples.has(scenario)) {
-      const sample = import("../../../tools/presign-guard/sandbox.ts").then(module => module.sandboxExample(scenario));
-      samples.set(scenario, sample);
+    samples ??= JSON.parse(readFileSync(join(process.cwd(), "site", "protect", "sandbox.json"), "utf8"));
+    const sample = samples[scenario];
+    if (sample?.environment !== "synthetic_sandbox" || sample.scenario !== scenario || sample.authorizationGranted !== false) {
+      throw new Error("Invalid sandbox sample");
     }
-    return res.status(200).json(await samples.get(scenario));
+    return res.status(200).json(sample);
   } catch {
-    samples.delete(scenario);
     return res.status(503).json({ error: "example_unavailable", authorizationGranted: false });
   }
 }

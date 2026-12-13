@@ -645,6 +645,10 @@ async function buildProtectPages(write) {
     <a class="btn ghost" href="/api/v1/protect/sandbox?scenario=disagreement">Conflicting simulations</a>
     <a class="btn ghost" href="/api/v1/protect/sandbox?scenario=inventory">Quantum assessment</a></p>
     <pre><code>GET /api/v1/protect/sandbox?scenario=missing-tag</code></pre></section>` : "";
+  if (sandbox) {
+    const { buildSandbox } = await import("../tools/presign-guard/sandbox.ts");
+    await write("protect/sandbox.json", JSON.stringify(await buildSandbox()));
+  }
   const protect = `<div class="page-head">
     <p class="eyebrow">NOSHASHI Protect · Self-hosted evaluation</p>
     <h1>Review the payment.<br>Keep the evidence.</h1>

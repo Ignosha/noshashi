@@ -57,3 +57,11 @@ export async function sandboxExample(scenario: "missing-tag" | "disagreement" | 
   return { ...example, input, result: { action: "ADVISORY", assessedAction: decision.enforced,
     findings: decision.findings, authorizationGranted: false, passport } };
 }
+
+export async function buildSandbox() {
+  return {
+    "missing-tag": await sandboxExample("missing-tag"),
+    disagreement: await sandboxExample("disagreement"),
+    inventory: await sandboxExample("inventory"),
+  };
+}

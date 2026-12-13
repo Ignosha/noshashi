@@ -11,6 +11,7 @@
       "maxDuration": 60
     },
     "api/tools.js": {
+      "includeFiles": "site/protect/*.json",
       "maxDuration": 60
     }
   },
