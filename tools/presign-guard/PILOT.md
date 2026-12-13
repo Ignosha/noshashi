@@ -22,6 +22,62 @@ Opt into institutional API credentials with `check: { "enabled": true }`, `scope
 
 Clients authenticate with `Authorization: Bearer …`. Institution and role come from server configuration. Separate service instances can run on isolated hostnames or ports. Shared databases, distributed quotas and a hosted identity or key-admin console require a separate deployment design and validation.
 
+## Run a time-limited evaluation
+
+The website branch preview offers three fixed, synthetic GET examples under
+`/api/v1/protect/sandbox?scenario=missing-tag`, `?scenario=disagreement` and
+`?scenario=inventory`. The preview build signs the examples with disposable
+software keys. Anyone who can reach this preview can inspect the examples.
+Verify both signatures using the sample public keys for a consistency check.
+Keep those keys outside every trusted registry. The preview accepts no
+transaction submissions or customer data.
+
+For private submissions, operate a dedicated Guard per institution on Node 24.
+Use a private service-owned directory on local storage. Set `shadowOnly: true`,
+`check: { "enabled": true }`, `passportMode: "hybrid-required"`, and configure
+the hybrid broker or a separate evaluation key pair. Set the encrypted audit
+context to the same institution. Replace static `scopedAccess` with this field
+on the evaluation instance.
+
+```json
+"evaluationAccess": { "institution": "trial-a", "database": "/data/trial-a/access.sqlite" }
+```
+
+Use a dedicated loopback listener or TLS. Omit callbacks and Stellar settings.
+Ledger reads stay offline until both `servers` and `noshashiApi` are explicitly
+configured. For network exercises set both to institution-approved sandbox
+sources and enforce an egress allowlist. With sources offline a well-formed
+XRPL transaction receives an advisory retry. Inventory assessment runs locally.
+
+Run these commands as the operator. Initialize once before starting the Guard.
+Issue each token to its own new file in a mode 0700 directory outside the
+repository. Use your approved secret delivery channel and remove the handoff
+copy afterwards. Only the digest is stored in the registry.
+
+```sh
+install -d -m 0700 /data/trial-a /data/handoff
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a init
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a issue diagnose 24 10 200 /data/handoff/diagnose.key
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a issue assess 24 10 200 /data/handoff/assess.key
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a list
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a rotate OLD_ID /data/handoff/replacement.key
+node tools/presign-guard/evaluation-cli.ts /data/trial-a/access.sqlite trial-a revoke REPLACEMENT_ID
+```
+
+Each token permits exactly one route, diagnosis or inventory assessment.
+Arguments after scope specify hours (1–168), requests per minute (1–60),
+and lifetime requests (1–10,000). An admitted request consumes quota before
+body validation. Rotation carries forward expiry and consumption. The list
+reports timestamps in Unix milliseconds and cumulative consumption per
+credential lineage. Avoid summing replaced records. Revocation takes effect
+at the next authorization check. Requests already admitted can finish.
+
+Registry loss makes readiness and authenticated requests return 503.
+Restore service with a new empty registry and reissue authorized evaluations
+after checking the incident. Restoring an older registry could resurrect a
+revoked token. Keep the operator CLI off the public network. Protect the
+database and audit directory with service identity and volume controls.
+
 ## Connect an institution-operated evidence broker
 
 Set `passportMode: "hybrid-required"` and configure `managedEvidenceSigner` with an absolute `socketPath`, matching `institution`, `keyPairRef`, `ed25519PublicKey`, and `mlDsa65PublicKey`. The last two values are PEM file paths for independently verified public keys. The default `timeoutMs` is 3000, with an allowed range of 100–5000. Keep the evidence private keys in the broker's custody. This setting uses a different trust boundary from the signer callback and storage-encryption keys.

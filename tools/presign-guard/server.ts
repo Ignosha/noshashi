@@ -36,6 +36,7 @@ import { issueHybridPassport, issueHybridPassportWithSigner, localHybridEvidence
   type HybridPassport, type HybridKeys } from "./hybrid-passport.ts";
 import { privateKey, publicKey, signJwt, verifyJwt } from "./jwt.ts";
 import { loadApiAccess, requireScopedTransport, type AccessConfig, type ApiAccess, type Scope } from "./api-access.ts";
+import { evaluationAccess, type EvaluationAccess } from "./evaluation-access.ts";
 import { managedHybridSigner, type ManagedSignerConfig } from "./managed-signer.ts";
 import { expectedAuditCheckpoint } from "./checkpoint-archive.ts";
 
@@ -60,6 +61,7 @@ export type Config = {
   passportMlDsaPrivateKey?: string;
   managedEvidenceSigner?: ManagedSignerConfig;
   scopedAccess?: AccessConfig;
+  evaluationAccess?: EvaluationAccess;
   /** Replay target. Signer-facing decisions are withheld even if the policy accepts a fixture. */
   shadowOnly?: boolean;
   /** Offline inventory assessment. Requires token authentication and hybrid evidence signing. */
@@ -452,13 +454,20 @@ export function handler(deps: Deps) {
 
 export function start(configPath: string) {
   const config = JSON.parse(readFileSync(configPath, "utf8")) as Config;
-  const apiAccess = config.scopedAccess === undefined ? undefined : loadApiAccess(config.scopedAccess);
+  const evaluation = config.evaluationAccess;
+  if (evaluation !== undefined && (!evaluation || config.shadowOnly !== true || config.scopedAccess !== undefined ||
+      config.passportMode !== "hybrid-required" || config.cosignerPublicKey || config.handlerPrivateKey || config.stellarSettlement)) {
+    throw new Error("Evaluation access requires a dedicated hybrid shadow Guard without other credentials or callbacks");
+  }
+  let apiAccess: ApiAccess | undefined;
+  if (evaluation) apiAccess = evaluationAccess(evaluation);
+  else if (config.scopedAccess !== undefined) apiAccess = loadApiAccess(config.scopedAccess);
   if (config.shadowOnly !== undefined && typeof config.shadowOnly !== "boolean") throw new Error("Invalid shadow-only setting");
   if (apiAccess) {
     requireScopedTransport(config.listen, config.tls);
     if (!config.check?.enabled || config.check.tokenEnv || config.check.requestsPerMinute !== undefined || config.quantumAssurance ||
         config.auditEncryption?.context !== apiAccess.institution) {
-      throw new Error("Scoped access requires check.enabled and institution-bound encrypted audit; configure limits and credentials only under scopedAccess");
+      throw new Error("Scoped access requires check.enabled and institution-bound encrypted audit; configure limits and credentials in a single access profile");
     }
   }
   const policyText = readFileSync(config.policy, "utf8");
@@ -469,7 +478,12 @@ export function start(configPath: string) {
     policyHash: sha256(policyText),
     cosignerKey: config.cosignerPublicKey ? publicKey(readFileSync(config.cosignerPublicKey)) : null,
     handlerKey: config.handlerPrivateKey ? privateKey(readFileSync(config.handlerPrivateKey)) : null,
-    gather: (tx) => gather(tx, { servers: config.servers, noshashiApi: config.noshashiApi, deadlineMs: DEADLINE_MS }),
+    gather: async (tx) => {
+      if (evaluation && (!config.servers?.length || !config.noshashiApi)) {
+        throw new Error("Evaluation ledger sources are offline");
+      }
+      return gather(tx, { servers: config.servers, noshashiApi: config.noshashiApi, deadlineMs: DEADLINE_MS });
+    },
     log: line => {
       if (!auditHealthy) throw new Error("Audit writer unavailable");
       try { writeAudit(line); }
@@ -479,7 +493,14 @@ export function start(configPath: string) {
         throw new Error("Audit writer unavailable");
       }
     },
-    auditHealthy: () => auditHealthy,
+    auditHealthy: () => {
+      if (!auditHealthy) return false;
+      if (evaluation) {
+        try { evaluationAccess(evaluation); }
+        catch { return false; }
+      }
+      return true;
+    },
     now: () => new Date(),
     check: apiAccess ? { token: null } : checkSettings(config), apiAccess, shadowOnly: config.shadowOnly,
     reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
