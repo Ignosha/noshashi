@@ -84,3 +84,25 @@ test("native acceptance kit exports only public fixtures and refuses reuse", asy
   assert.equal(result.ledgerIndex, meta.expectedLedgerIndex);
   await assert.rejects(check("altered"), /failed closed/);
 });
+
+test("CLI rejects private keys and ambiguous trust files", async (t) => {
+  const { rm } = await import("node:fs/promises");
+  const { archive, keys } = fixture();
+  const root = await mkdtemp(join(tmpdir(), "desk-trust-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const input = join(root, "archive.json");
+  const key = join(root, "trusted.pem");
+  await writeFile(input, JSON.stringify(archive));
+  const pem = keys.publicKey.export({ type: "spki", format: "pem" });
+  const verify = () => main(["--input", input, "--public-key", key]);
+  await writeFile(key, pem.replaceAll("\n", "\r\n"));
+  assert.equal((await verify()).status, "VERIFIED_EVIDENCE");
+  for (const invalid of [
+    keys.privateKey.export({ type: "pkcs8", format: "pem" }),
+    pem + pem,
+    pem + "unexpected",
+  ]) {
+    await writeFile(key, invalid);
+    await assert.rejects(verify(), /invalid/);
+  }
+});

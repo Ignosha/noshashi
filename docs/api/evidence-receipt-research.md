@@ -127,3 +127,10 @@ Control attestations require the transaction and each pinned AccountRoot and Rip
 The SQL case-binding suite exercises a proof from a different case with the same subject, transaction hash and key ID but a different attached evidence digest. The approval RPC must reject the proof, leave the request pending and create no verification audit event. The transaction signature authenticates the report independently of case identity.
 
 The Node endpoint regression runs the actual decision handler with an authenticated reviewer and synthetic Supabase responses. A valid receipt for another destination gets HTTP 422 without calling the approval RPC. A matching receipt is forwarded with the selected exception ID and authenticated actor. Hosted authentication and persistence require a separate staging check.
+
+### Archive CLI trust file
+
+Supply exactly one independently trusted Ed25519 SPKI public key in a
+PUBLIC KEY PEM block. The CLI accepts LF and CRLF and checks the decoded
+key against its canonical encoding. Private keys, concatenated blocks and
+extra non-whitespace text fail verification. Use only synthetic keys for tests.

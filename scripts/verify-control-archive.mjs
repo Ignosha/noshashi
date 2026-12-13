@@ -104,7 +104,15 @@ export async function main(args) {
   let trustedPublicKey;
   try {
     archive = JSON.parse(archiveBytes.toString("utf8"));
-    trustedPublicKey = createPublicKey(keyBytes);
+    const pem = keyBytes.toString("utf8").trim();
+    const match = /^-----BEGIN PUBLIC KEY-----\s+([A-Za-z0-9+/=\s]+)-----END PUBLIC KEY-----$/.exec(pem);
+    if (!match) throw new Error("Expected one public key.");
+    const body = match[1].replace(/\s/g, "");
+    trustedPublicKey = createPublicKey({
+      key: Buffer.from(body, "base64"), format: "der", type: "spki",
+    });
+    if (trustedPublicKey.export({ format: "der", type: "spki" }).toString("base64") !== body)
+      throw new Error("Noncanonical public key.");
   } catch {
     throw new Error("Archive JSON or trusted public key is invalid.");
   }
