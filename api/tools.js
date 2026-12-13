@@ -57,6 +57,6 @@ export default function handler(req, res) {
   const path = String(q.__path ?? "").replace(/^\/api\//, "").replace(/\/$/, "");
   const name = Object.hasOwn(ROUTES, requested) ? requested : path;
   const route = Object.hasOwn(ROUTES, name) ? ROUTES[name] : null;
-  if (!route) return res.status(404).json({ error: "Not found", routes: Object.keys(ROUTES).filter((r) => r !== "asset-risk" && r !== "stellar-authority").map((r) => `/api/${r}`) });
+  if (!route) return res.status(404).json({ error: "Not found", routes: Object.keys(ROUTES).filter((r) => r !== "asset-risk" && r !== "stellar-authority" && r !== "v1/protect/sandbox").map((r) => `/api/${r}`) });
   return route(req, res);
 }

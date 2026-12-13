@@ -1,8 +1,8 @@
 // This public preview serves fixed examples only. No Guard credentials, tenant data or RPC access.
-const scenarios = new Set(["missing-tag", "disagreement", "inventory"]);
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const scenarios = new Set(["missing-tag", "disagreement", "inventory"]);
 let samples;
 
 export default function protectSandbox(req, res) {
@@ -19,7 +19,9 @@ export default function protectSandbox(req, res) {
       Number(req.headers?.["content-length"] ?? 0) !== 0 || req.body) {
     return res.status(400).json({ error: "fixed_examples_only" });
   }
-  const params = new URL(req.url, "https://example.invalid").searchParams;
+  let params;
+  try { params = new URL(req.url, "https://example.invalid").searchParams; }
+  catch { return res.status(400).json({ error: "invalid_request" }); }
   const scenario = params.get("scenario");
   if (!scenarios.has(scenario) || params.getAll("scenario").length !== 1 ||
       [...params.keys()].some(key => key !== "scenario" && key !== "tool") ||

@@ -6,17 +6,53 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 
 | Phase | Implemented and exercised | Remaining |
 | --- | --- | --- |
-| 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review OS packages in the actual container. |
+| 1 · Existing implementation | Compared all branch commits with main, inspected current CI including website asset integrity and test discovery, added a guard-specific strict typecheck, and patched the WebSocket dependency within the existing semver range. | Recheck advisories at release and review the remaining Debian package matches in the exact image. |
 | 2 · Quantum Shield | Ed25519 plus ML-DSA-65 assessment and reconciliation evidence, conservative revocation, historical verification with retired keys, explicit hybrid TLS 1.3, AES-256-GCM records, offline key rotation, plaintext migration tooling and trusted external checkpoint validation. An opt-in Unix-socket broker signs report proofs and verifier-compatible passports. An independent POSIX publisher authenticates checkpoint predecessors, serializes concurrent writes and supports a pinned minimum. | Institution KMS/HSM validation, key custody ceremonies, independently administered retention storage, and trusted historical timestamps. |
 | 3 · Protect | Preserved Fireblocks and direct checks. Added hash-bound reconciliation and an advisory recovery API for suspected duplicates and missing deposits. Cases bind monitored evidence and retain encrypted, credential-attributed revisions with transactional idempotency. | A ledger-wide duplicate search, customer credit confirmation, deployed customer recovery procedures, and externally archived case evidence. |
-| 4 · Continuous protection | Single-tenant worker with persistent XRP Ledger transaction and Stellar operation watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, receiver-side durable deduplication validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
+| 4 · Continuous protection | Single-tenant worker with persistent XRP Ledger transaction and Stellar operation watches, expiry, pause and resume, two-node reconciliation, encrypted transition history, severity filters, and a transactional outbox. Operator-managed HTTPS delivery authenticates the exact bytes, disallows redirects, and uses stable event IDs, bounded retries and dead letters. | A deployed tenancy review, dashboard, institution-owned receiver validation, approved egress, monitoring retention and recovery drills, and a customer network latency exercise. [Worker guide](../../tools/presign-guard/MONITORING.md) |
 | 5 · Quantum Assurance | Versioned offline inventory endpoint, deterministic RSA/ECC recommendations, parsed X.509 properties, asserted TLS declarations, signed reports and verified comparison of two historical snapshots. | Authorized negotiated-handshake evidence ingestion, managed inventory history, and customer-specific migration policies. |
-| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. | Managed credential issuance and revocation, hosted routing and deployment, central limits, durable usage metering, distributed observability, approved billing, and any Kubernetes deployment design. |
+| 6 · API and deployment | Versioned routes, OpenAPI, a TypeScript client, separate assurance bearer, configurable per-process request limits, liveness/readiness and single-tenant Docker recipe. The operator-scoped profile adds expiring credentials, seven roles, per-key quotas, and an isolated monitoring management API with transactional idempotency. A shadow evaluation profile provides live revocation and durable metering. | Hosted routing and deployment, central limits and metering across sites, distributed observability, approved billing and any Kubernetes deployment design. |
 | 7 · Network scope | XRPL remains primary. The opt-in Stellar adapter now supports advisory preflight, reconciliation, watches and recovery for classic XLM and pinned Public Network USDC through two network-identified Horizon sources. | Full Stellar signer policy, muxed and nonclassic payments, customer-owned provider validation and deployed operating evidence. |
-| 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, interactive hosted sandbox, and review of the evaluation form's routing for this offering. |
+| 8 · Website | Ledger-styled Protect and Quantum Shield pages, synthetic expandable examples, OpenAPI download, links to the Trust Center and existing institutional evaluation form. | Public release authorization, a hosted private submission service and review of the evaluation form's routing for this offering. |
 | 9 · Performance | Reproducible loopback measurements with signing and synced encrypted audit persistence. | Warm and cold hosted results, live RPC outage recovery, managed signing latency and monitoring alert measurements. |
 | 10 · Validation | Automated unit/integration coverage for both signatures and downgrade refusal, key trust/revocation, wrong encryption keys, audit corruption/deletion, credential separation, quotas, malformed inventory and RPC disagreement, with a dedicated Node 24 workflow. | Independent assessment, authenticated testnet integration and 100+ replay cases with the customer's signer. |
 | 11 · Commercial readiness | Deployment and integration instructions, key handling and audit migration, pilot gates below, separate CycloneDX inventories, and a vulnerability scan of the exact built image. | Release-time review of image findings, contract and support terms, data-processing approval, remediation ownership, and independent audit work. |
+
+## Evaluation and operations update
+
+The Vercel branch preview serves three fixed synthetic examples through
+`GET /api/v1/protect/sandbox`. The preview build creates the examples with
+ephemeral software keys. The missing-tag passport reports REJECT, conflicting
+simulation results yield RETRY and the inventory is ASSESSMENT_ONLY. The
+public examples accept no caller transaction data. A hosted check retrieved
+each case and validated both signatures with its example public keys. The
+first runtime-loading attempt returned 503, which prompted build-time
+generation. Invalid and repeated scenarios returned 400 and POST returned 405.
+
+A separate institution-hosted Guard can issue time-limited evaluation
+credentials through the [operator procedure](../../tools/presign-guard/PILOT.md).
+Each credential admits only diagnosis or inventory assessment. A private
+SQLite registry persists quotas, total usage, expiry and revocations through
+restarts. Rotation retains usage and expiry. A missing registry blocks service.
+Only the operator controls issuance. A broker check exercises the two
+signing formats with a fresh synthetic challenge and independently configured
+verification keys.
+
+The [monitor runbook](../../tools/presign-guard/MONITORING.md) covers backlog
+metrics, the encrypted receiver inbox and verified backup/restore commands.
+A synthetic drill restored one watch, a pending notification, two investigation
+revisions and the idempotency record. Digest mismatch, wrong evidence keys,
+damaged records and destination overwrite failed. Monitoring backups rely
+on independent custody of the trusted digest and freshness information.
+
+The strict Protect typecheck and 51 dedicated tests passed locally on Node
+24.22.3 with OpenSSL 3.5.9 on Linux x64. A standalone benchmark measured
+100 synthetic watch creations through encrypted local storage, an immediate
+simulated RPC conflict, authenticated loopback HTTPS delivery, durable inbox
+commit and readback. Median latency was 7.274 ms, p95 was 10.302 ms, and
+p99 was 15.526 ms. Running alongside tests increased p95 to 38.405 ms.
+These figures exclude external polling, customer infrastructure and WAN
+latency. Measure the end-to-end alert target at the institution.
 
 ## Controls and trust boundaries
 
@@ -27,7 +63,7 @@ Scope includes the institution-hosted XRP Ledger guard and the Quantum Shield ev
 - Hybrid TLS is key establishment. Certificate authentication retains its configured algorithm, and XRPL and Stellar account algorithms remain unchanged. Hybrid evidence requires two signatures over versioned data with independently obtained verification keys.
 - Missing signed evidence, data-source disagreement, or an audit write error withholds authorization. Audit startup validates the local chain against the latest authenticated archive head when configured. Keep later checkpoints and the minimum pin under independent custody to detect rollback beyond the retained boundary.
 - Protect has a bounded JSON body but it does not provide upstream admission control or cross-instance quotas. Deploy ingress limits, network restrictions and operational logging paces. Persistent callback-replay controls and tenant audit locks still need a validated deployment design.
-- Monitor state is bound to one institution, network, evidence key and optional receiver URL. The worker encrypts payment and event payloads and exposes administration through local service-user commands. Use a private local volume and explicit egress restrictions. Preserving the receiver's deduplication state is required for retry safety.
+- Monitor state is bound to one institution, network, evidence key and optional receiver URL. The worker encrypts payment and event payloads. Local service-user commands and the scoped management API handle administration. Use a private local volume and explicit egress restrictions. Preserving the receiver's deduplication state is required for retry safety.
 
 ## Test and audit evidence
 
@@ -153,8 +189,7 @@ Horizon at ledger `6200822` verified single-origin parsing and network binding.
 A second independent Testnet provider was outside the exercise.
 
 The [Stellar evaluation runbook](../../tools/presign-guard/STELLAR.md) documents
-the network, asset and operation boundaries. Stellar has no signer callback,
-watch scheduler or recovery cases in this adapter. Institution-approved Horizon
+the network, asset and operation boundaries. That first settlement revision covered reconciliation. The subsequent lifecycle revision adds watches and recovery. Institution-approved Horizon
 routing, historical coverage and production key custody still need validation.
 
 ### Stellar lifecycle validation
