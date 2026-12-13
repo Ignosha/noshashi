@@ -8,6 +8,7 @@ export default defineConfig({
       "tools/presign-guard/hybrid-evidence-api.test.mjs",
       "tools/presign-guard/monitor.test.mjs",
       "tools/presign-guard/scoped-pilot.test.mjs",
+      "tools/presign-guard/sandbox.test.mjs",
       "tools/presign-guard/checkpoint-archive.test.mjs",
       "tools/presign-guard/recovery.test.mjs",
       "tools/presign-guard/stellar-reconcile.test.mjs",

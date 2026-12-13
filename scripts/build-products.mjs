@@ -637,6 +637,14 @@ async function buildProtectPages(write) {
 .protect-example pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.protect-grid{grid-template-columns:1fr}}
 </style>`;
+  const sandbox = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "protect/rapid-response-v1"
+    ? `<section class="panel protect-example" id="sandbox"><p class="eyebrow">Developer sandbox · Synthetic data</p>
+    <h2>Inspect a signed API response</h2>
+    <p>Choose a fixed case to open its JSON response. Check the decision, findings and evidence. These examples use temporary test keys and simulated inputs. Each response grants zero signing authority.</p>
+    <p class="pv-actions"><a class="btn" href="/api/v1/protect/sandbox?scenario=missing-tag">Missing destination tag</a>
+    <a class="btn ghost" href="/api/v1/protect/sandbox?scenario=disagreement">Conflicting simulations</a>
+    <a class="btn ghost" href="/api/v1/protect/sandbox?scenario=inventory">Quantum assessment</a></p>
+    <pre><code>GET /api/v1/protect/sandbox?scenario=missing-tag</code></pre></section>` : "";
   const protect = `<div class="page-head">
     <p class="eyebrow">NOSHASHI Protect · Self-hosted evaluation</p>
     <h1>Review the payment.<br>Keep the evidence.</h1>
@@ -648,6 +656,7 @@ async function buildProtectPages(write) {
     <article class="panel"><h2>Before signing</h2><p>The institution-hosted <a href="/presign-guard/">Pre-Sign Guard</a> evaluates policy, destination tags, token issuers and ledger simulation. An advisory diagnosis can attach a signed Protection Passport.</p></article>
     <article class="panel"><h2>After settlement</h2><p>Compare the reported delivered amount, asset and destination against your expectation. Two configured RPC origins must agree on the validated ledger hash before Protect corroborates a result.</p></article>
   </section>
+  ${sandbox}
   <section class="panel protect-example" id="api"><h2>Inspect a synthetic API case</h2>
     <p>These examples use sample data and run without calling a guard or a ledger.</p>
     <details><summary>Diagnosis response</summary><pre><code>{
@@ -678,6 +687,7 @@ async function buildProtectPages(write) {
     <article class="panel"><h2>Verify both signatures</h2><p>Ed25519 and ML-DSA-65 bind evidence to keys your institution trusts. Revoked keys fail verification. Retired keys can remain available for historical verification.</p></article>
     <article class="panel"><h2>Enforce and inspect the transport</h2><p>Hybrid-required mode selects the X25519MLKEM768 group over TLS 1.3 and rejects clients offering only classical groups. Certificate authentication keeps its configured algorithm.</p></article>
   </section>
+  ${sandbox}
   <section class="panel protect-example" id="assurance"><h2>Quantum Assurance</h2>
     <p>Submit an inventory of cryptographic assets and public certificates to your guard. The signed report separates certificate properties it parsed from the TLS settings and key use your team supplied.</p>
     <details><summary>Inventory example</summary><pre><code>{
