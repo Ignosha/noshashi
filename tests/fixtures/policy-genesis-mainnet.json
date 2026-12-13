@@ -1,0 +1,91 @@
+{
+  "network": "XRPL Mainnet",
+  "captured_at": "2026-12-01T23:03:20.146Z",
+  "request": {
+    "account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "amount_xrp": 1,
+    "profile": "d-retail"
+  },
+  "evidence": {
+    "missing": [],
+    "sources": [
+      {
+        "kind": "ledger",
+        "endpoint": "https://xrplcluster.com"
+      },
+      {
+        "kind": "account",
+        "endpoint": "https://xrplcluster.com"
+      },
+      {
+        "kind": "reserve",
+        "endpoint": "https://xrplcluster.com"
+      },
+      {
+        "kind": "credentials",
+        "endpoint": "https://xrplcluster.com"
+      },
+      {
+        "kind": "credentials",
+        "endpoint": "https://xrplcluster.com"
+      }
+    ],
+    "ledger_index": 108703167,
+    "ledger_hash": "532A52218A1C479F591F91F7C0375FDD34E2FF13F1E52DDDD243C1F4E3254FDD",
+    "close_time": 849481391,
+    "account": {
+      "account_data": {
+        "Account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+        "Balance": "56786636999",
+        "Flags": 1703936,
+        "LedgerEntryType": "AccountRoot",
+        "OwnerCount": 1,
+        "PreviousTxnID": "793E3E918C410C1EE16F72C74F3986E5A512B17697ECBD60DE32D74A6851D81A",
+        "PreviousTxnLgrSeq": 108571435,
+        "RegularKey": "rBmVUQNF6tJy4cLvoKdPXb4BNqKBk5JY1Y",
+        "Sequence": 44196,
+        "TransferRate": 1220000000,
+        "index": "2B6AC232AA4C4BE41BF49D2459FA4A0347E1B543A4C92FCEE0821C0201E2E9A8"
+      },
+      "account_flags": {
+        "allowTrustLineClawback": false,
+        "allowTrustLineLocking": false,
+        "defaultRipple": false,
+        "depositAuth": false,
+        "disableMasterKey": true,
+        "disallowIncomingCheck": false,
+        "disallowIncomingNFTokenOffer": false,
+        "disallowIncomingPayChan": false,
+        "disallowIncomingTrustline": false,
+        "disallowIncomingXRP": true,
+        "globalFreeze": false,
+        "noFreeze": false,
+        "passwordSpent": false,
+        "requireAuthorization": false,
+        "requireDestinationTag": true
+      },
+      "ledger_hash": "532A52218A1C479F591F91F7C0375FDD34E2FF13F1E52DDDD243C1F4E3254FDD",
+      "ledger_index": 108703167,
+      "validated": true,
+      "status": "success"
+    },
+    "reserve": {
+      "index": "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A651",
+      "ledger_hash": "532A52218A1C479F591F91F7C0375FDD34E2FF13F1E52DDDD243C1F4E3254FDD",
+      "ledger_index": 108703167,
+      "node": {
+        "BaseFeeDrops": "10",
+        "Flags": 0,
+        "LedgerEntryType": "FeeSettings",
+        "PreviousTxnID": "4EEDB01BB943CE32E97BB468AC179ABF933B272D6FF990E76B6721FB48E069FC",
+        "PreviousTxnLgrSeq": 92508417,
+        "ReserveBaseDrops": "1000000",
+        "ReserveIncrementDrops": "200000",
+        "index": "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A651"
+      },
+      "validated": true,
+      "status": "success"
+    },
+    "credentials": []
+  }
+}

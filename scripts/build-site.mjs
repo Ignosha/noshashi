@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { buildPolicyDocs } from "./build-policy-docs.mjs";
 import { buildLinuxVm } from "./build-linux-vm.mjs";
 import { renderReleaseRecord } from "../api/_lib/release-catalog.js";
 import { renderPillars, renderResearchCase, renderOperationalStatus, renderPlanGuide } from "../api/_lib/research-refinement.js";
@@ -2001,6 +2002,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/learn/", "monthly", "0.9"],
     ["/guide/", "monthly", "0.8"],
     ["/research/", "monthly", "0.8"],
+    ["/developers/policy-decision/", "monthly", "0.7"],
     ["/contact/", "monthly", "0.7"],
     ["/legal/", "monthly", "0.5"],
     ["/downloads/xrpl-edge-pack/", "monthly", "0.5"],
@@ -2084,6 +2086,7 @@ async function main() {
   const tokenPages = await buildTokens(write);
   await buildPartners(write);
   await buildProducts(write);
+  await buildPolicyDocs(write);
   await buildReport(write);
   await buildBrief(write);
   await buildProtection();

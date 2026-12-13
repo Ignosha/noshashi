@@ -192,6 +192,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/v1/policy/decide", "destination": "/api/tools?tool=v1/policy/decide" },
     { "source": "/api/noshx-explain", "destination": "/api/support-chat?mode=noshx-cloud-preview" },
     { "source": "/api/v1/signer-quorum", "destination": "/api/tools?tool=v1/signer-quorum" },
     { "source": "/api/v1/ticket-capacity", "destination": "/api/tools?tool=v1/ticket-capacity" },

@@ -1,0 +1,14 @@
+/* Bounded code and tables for the policy API contract, including narrow screens. */
+.policy-docs{min-width:0;max-width:100%}
+.policy-docs section{margin:32px 0}
+.policy-docs p{max-width:80ch}
+.policy-docs pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:12px;padding:18px;border:1px solid var(--rule);background:var(--surface)}
+.policy-docs code,.policy-docs dd{overflow-wrap:anywhere}
+.policy-docs dl{margin:24px 0}
+.policy-docs dt{font-weight:600;margin-top:18px}
+.policy-docs dd{margin:4px 0;color:var(--muted)}
+.policy-docs .table-wrap{max-width:100%;overflow-x:auto;margin:20px 0}
+.policy-docs table{min-width:650px;width:100%;border-collapse:collapse;font-size:13px}
+.policy-docs th,.policy-docs td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--rule)}
+.policy-docs caption{text-align:left;margin-bottom:12px}
+.policy-docs :focus-visible{outline:2px solid var(--ink);outline-offset:3px}

@@ -378,6 +378,245 @@
           "digest": "7BA474A2FC2FCD5307681BF9270FF81E579720567FBA11A3B6789830F65AAB1F"
         }
       }
+    },
+    "policy-decision": {
+      "request": "POST /api/v1/policy/decide",
+      "request_body": {
+        "account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+        "amount_xrp": 1,
+        "profile": "d-retail"
+      },
+      "response": {
+        "verdict": "NO-GO",
+        "reasons": [
+          {
+            "id": "CREDENTIAL_KYC_LEVEL_1",
+            "severity": "block",
+            "detail": "Domain RTL-OPEN requires an accepted KYC_LEVEL_1 credential."
+          },
+          {
+            "id": "DOMAIN_ATTESTATION",
+            "severity": "warn",
+            "detail": "No Domain field set on the account — attestation strengthens the audit trail."
+          }
+        ],
+        "missing": [],
+        "ledger_index": 108703167,
+        "ledger_hash": "532A52218A1C479F591F91F7C0375FDD34E2FF13F1E52DDDD243C1F4E3254FDD",
+        "ledger_closed_at": "2026-12-01T23:03:11.000Z",
+        "evaluated_at": "2026-12-01T23:03:20.880Z",
+        "network": "XRPL Mainnet",
+        "rules_version": 1,
+        "request": {
+          "account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+          "amount_xrp": 1,
+          "profile": "d-retail"
+        },
+        "profile": {
+          "id": "d-retail",
+          "name": "RETAIL_SETTLEMENT",
+          "code": "RTL-OPEN",
+          "institution": "Reference profile · retail settlement: basic KYC, low ceiling",
+          "requirements": [
+            "KYC_LEVEL_1"
+          ],
+          "transferCeilingXrp": 10000,
+          "governance": "active"
+        },
+        "checks": [
+          {
+            "id": "ACCOUNT_ACTIVATED",
+            "label": "Account activated on mainnet",
+            "severity": "block",
+            "passed": true,
+            "detail": "Account is funded and has a validated sequence number."
+          },
+          {
+            "id": "CREDENTIAL_KYC_LEVEL_1",
+            "label": "Holds kyc level 1",
+            "severity": "block",
+            "passed": false,
+            "detail": "Domain RTL-OPEN requires an accepted KYC_LEVEL_1 credential."
+          },
+          {
+            "id": "RESERVE_SOLVENCY",
+            "label": "Clears XRPL owner reserve",
+            "severity": "block",
+            "passed": true,
+            "detail": "Reserve requirement is 1.2 XRP for 1 owned objects."
+          },
+          {
+            "id": "SPENDABLE_BALANCE",
+            "label": "Spendable balance covers transfer",
+            "severity": "block",
+            "passed": true,
+            "detail": "56785.44 XRP is spendable after reserve; transfer is 1.00 XRP."
+          },
+          {
+            "id": "TRANSFER_CEILING",
+            "label": "Within domain transfer ceiling",
+            "severity": "block",
+            "passed": true,
+            "detail": "RTL-OPEN caps single settlements at 10,000 XRP."
+          },
+          {
+            "id": "DOMAIN_GOVERNANCE",
+            "label": "Domain governance is active",
+            "severity": "warn",
+            "passed": true,
+            "detail": "Domain policy set is current and enforced."
+          },
+          {
+            "id": "DOMAIN_ATTESTATION",
+            "label": "Account publishes a domain attestation",
+            "severity": "warn",
+            "passed": false,
+            "detail": "No Domain field set on the account — attestation strengthens the audit trail."
+          }
+        ],
+        "evidence": {
+          "account": {
+            "address": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+            "balanceXrp": "56786.636999",
+            "sequence": 44196,
+            "ownerCount": 1
+          },
+          "credentials": [],
+          "reserve": {
+            "baseXrp": 1,
+            "incXrp": 0.2
+          }
+        },
+        "sources": [
+          {
+            "kind": "ledger",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "account",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "credentials",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "reserve",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "credentials",
+            "endpoint": "https://xrplcluster.com"
+          }
+        ],
+        "scope": "Existing account, credential, reserve and reference-profile engine only. No destination, issuer-risk, delivered-payment or liquidity policy adapter is asserted by this endpoint.",
+        "limitation": "Reference profiles are examples of configured rules, not on-ledger permissioned domains or legal standards. Credential type matching does not certify issuer identity or off-ledger KYC. Public nodes remain trusted. GO means these rules passed, not authorization to send. Receipt is a hash, not a signature or independent consensus proof.",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "canonicalization": "Sorted object keys recursively; undefined object fields dropped; UTF-8 JSON of the entire response without receipt.",
+          "digest": "E3283ADAF6911B89BCDC272737441B322C2BF866500DC0B82A16A6FDBBBF80DA"
+        }
+      },
+      "captured_at": "2026-12-01T23:03:20.886Z",
+      "ledger_index": 108703167,
+      "receipt_digest": "E3283ADAF6911B89BCDC272737441B322C2BF866500DC0B82A16A6FDBBBF80DA",
+      "excerpt": {
+        "verdict": "NO-GO",
+        "reasons": [
+          {
+            "id": "CREDENTIAL_KYC_LEVEL_1",
+            "severity": "block",
+            "detail": "Domain RTL-OPEN requires an accepted KYC_LEVEL_1 credential."
+          },
+          {
+            "id": "DOMAIN_ATTESTATION",
+            "severity": "warn",
+            "detail": "No Domain field set on the account — attestation strengthens the audit trail."
+          }
+        ],
+        "missing": [],
+        "ledger_index": 108703167,
+        "ledger_hash": "532A52218A1C479F591F91F7C0375FDD34E2FF13F1E52DDDD243C1F4E3254FDD",
+        "ledger_closed_at": "2026-12-01T23:03:11.000Z",
+        "evaluated_at": "2026-12-01T23:03:20.880Z",
+        "network": "XRPL Mainnet",
+        "rules_version": 1,
+        "request": {
+          "account": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+          "amount_xrp": 1,
+          "profile": "d-retail"
+        },
+        "profile": {
+          "id": "d-retail",
+          "name": "RETAIL_SETTLEMENT",
+          "code": "RTL-OPEN",
+          "institution": "Reference profile · retail settlement: basic KYC, low ceiling",
+          "requirements": [
+            "KYC_LEVEL_1"
+          ],
+          "transferCeilingXrp": 10000,
+          "governance": "active"
+        },
+        "checks": [
+          {
+            "id": "ACCOUNT_ACTIVATED",
+            "label": "Account activated on mainnet",
+            "severity": "block",
+            "passed": true,
+            "detail": "Account is funded and has a validated sequence number."
+          },
+          {
+            "id": "CREDENTIAL_KYC_LEVEL_1",
+            "label": "Holds kyc level 1",
+            "severity": "block",
+            "passed": false,
+            "detail": "Domain RTL-OPEN requires an accepted KYC_LEVEL_1 credential."
+          },
+          {
+            "id": "RESERVE_SOLVENCY",
+            "label": "Clears XRPL owner reserve",
+            "severity": "block",
+            "passed": true,
+            "detail": "Reserve requirement is 1.2 XRP for 1 owned objects."
+          },
+          "… 4 more"
+        ],
+        "evidence": {
+          "account": {
+            "address": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+            "balanceXrp": "56786.636999",
+            "sequence": 44196,
+            "ownerCount": 1
+          },
+          "credentials": [],
+          "reserve": {
+            "baseXrp": 1,
+            "incXrp": 0.2
+          }
+        },
+        "sources": [
+          {
+            "kind": "ledger",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "account",
+            "endpoint": "https://xrplcluster.com"
+          },
+          {
+            "kind": "credentials",
+            "endpoint": "https://xrplcluster.com"
+          },
+          "… 2 more"
+        ],
+        "scope": "Existing account, credential, reserve and reference-profile engine only. No destination, issuer-risk, delivered-payment or liquidity policy adapter is assert…",
+        "limitation": "Reference profiles are examples of configured rules, not on-ledger permissioned domains or legal standards. Credential type matching does not certify issuer …",
+        "receipt": {
+          "algorithm": "SHA-256",
+          "canonicalization": "Sorted object keys recursively; undefined object fields dropped; UTF-8 JSON of the entire response without receipt.",
+          "digest": "E3283ADAF6911B89BCDC272737441B322C2BF866500DC0B82A16A6FDBBBF80DA"
+        }
+      }
     }
   }
 }

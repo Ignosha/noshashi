@@ -146,6 +146,19 @@
           facts: [["Requires a destination tag", c.requires_destination_tag ? "Yes" : "No"], ["Deposit authorization", c.deposit_authorization ? "On" : "Off"], ["Asks not to receive XRP", c.prefers_no_xrp ? "Yes" : "No"], ["Tag supplied", b.supplied_tag == null ? "None" : b.supplied_tag], ["Findings", f.join(", ") || "None"], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"]],
           meaning: "A missing destination tag is the most common reason an exchange cannot credit a deposit. This reads settings only: it does not confirm the tag belongs to the customer." };
       } },
+    { id: "policy", group: "Before payment", q: "Does this account meet a reference rule profile?", name: "Policy Decision",
+      plan: "Free", who: "Engineers evaluating account-level credential, reserve and transfer rules.",
+      explain: "The shared desktop policy engine reads account, credentials and reserves at one validated ledger. Reference profiles are examples, not legal standards. Payment, issuer-risk and liquidity adapters are not part of this endpoint.",
+      fields: [{ k: "account", addr: true, label: "Subject account", ex: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh" }, { k: "amount_xrp", label: "Proposed amount in XRP (positive, up to six decimal places)", ex: "1" }, { k: "profile", label: "Reference profile ID (see documentation)", ex: "d-retail" }],
+      req: function (v) { return { url: "/api/v1/policy/decide", method: "POST", body: { account: v.account, amount_xrp: Number(v.amount_xrp), profile: v.profile } }; },
+      read: function (b) {
+        var valid = ["GO", "HOLD", "NO-GO", "INSUFFICIENT DATA"].indexOf(b.verdict) !== -1 && Array.isArray(b.missing) && Array.isArray(b.reasons);
+        var verdict = valid && !b.missing.length ? b.verdict : "INSUFFICIENT DATA";
+        return { verdict: verdict, tone: verdict === "GO" ? "good" : verdict === "NO-GO" ? "bad" : "warn",
+          headline: verdict === "INSUFFICIENT DATA" ? "Required evidence is incomplete. No decision was issued." : "Reference profile rules returned " + verdict + ". This is not authorization to send.",
+          facts: [["Profile", b.request && b.request.profile || "—"], ["Missing evidence", (b.missing || []).join(", ") || "None reported"], ["Reasons", (b.reasons || []).map(function (r) { return r.id + ": " + r.detail; }).join("; ") || "No failed rules reported"], ["Validated ledger", b.ledger_index || "Not read"], ["Ledger close", b.ledger_closed_at || "Not read"]],
+          meaning: b.limitation || "A hash receipt is not a digital signature or independent consensus proof." };
+      } },
     { id: "coin-controls", group: "Before payment", q: "What can the RLUSD or USDC issuer do to my balance?", name: "Stablecoin controls",
       plan: "Free", who: "Treasuries, payment providers and exchanges holding or settling in stablecoins.",
       explain: "Reads the stablecoin issuer's own account: clawback, freeze, authorization, and how many signer keys must agree before it can act.",
