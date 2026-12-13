@@ -157,6 +157,8 @@ export function extractDirect(body: Json): { seen: Seen | null; findings: Findin
 const sha512Half = (hex: string) => createHash("sha512").update(Buffer.from(hex, "hex")).digest().subarray(0, 32).toString("hex").toUpperCase();
 /** The hash an XRPL single signature covers. */
 export const signingHash = (tx: Json) => sha512Half(codec.encodeForSigning(tx));
+/** XRPL transaction ID uses the TXN prefix and the full serialized signed transaction. */
+export const signedTransactionId = (tx: Json) => sha512Half("54584E00" + codec.encode(tx));
 const SIGNING_PREFIX = "53545800";
 
 function decodeBlob(hex: string): Json {
@@ -269,6 +271,7 @@ export function crossCheck(tx: Json, req: Json): Finding[] {
 export type Facts = {
   ledgerIndex: number;
   ledgerHash?: string;
+  networkId?: number;
   reserveBaseXrp: number;
   /** account_info of the destination (the result object), null when it does not exist. Undefined when the transaction has none. */
   destinationInfo?: Json | null;
@@ -436,7 +439,7 @@ export function canonical(v: unknown): string {
 }
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export function decide(req: Json, findings: Finding[], policy: Policy, context: { seen: Pick<Seen, "signingHash" | "source"> | null; ledgerIndex: number | null; ledgerHash?: string; policyHash: string; decidedAt: string; tx?: Json | null }): Decision {
+export function decide(req: Json, findings: Finding[], policy: Policy, context: { seen: Pick<Seen, "signingHash" | "source"> | null; ledgerIndex: number | null; ledgerHash?: string; networkId?: number; policyHash: string; decidedAt: string; tx?: Json | null }): Decision {
   const critical = findings.filter((f) => f.severity === "critical");
   const retry = findings.filter((f) => f.severity === "retry");
   const warn = findings.filter((f) => f.severity === "warn");
@@ -468,6 +471,7 @@ export function decide(req: Json, findings: Finding[], policy: Policy, context: 
     findings: findings.map((f) => ({ id: f.id, severity: f.severity })),
     ledgerIndex: context.ledgerIndex,
     ...(context.ledgerHash ? { ledgerHash: context.ledgerHash } : {}),
+    ...(context.networkId !== undefined ? { networkId: context.networkId } : {}),
     policyVersion: policy.version,
     policyHash: context.policyHash,
     decidedAt: context.decidedAt,

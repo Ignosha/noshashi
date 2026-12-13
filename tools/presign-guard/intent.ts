@@ -94,7 +94,7 @@ export function inspectHandoff(bundle: Bundle, candidate: Payment, trial: Trial)
     throw new Error("HOLD: beneficiary record unavailable or changed");
   }
   const time = Date.parse(r.decidedAt);
-  if (r.version !== RECEIPT_VERSION || r.mode !== "enforce" || r.action !== "APPROVE" || passport.assessedAction !== "APPROVE" ||
+  if (r.version !== RECEIPT_VERSION || r.networkId !== 0 || r.mode !== "enforce" || r.action !== "APPROVE" || passport.assessedAction !== "APPROVE" ||
       !Number.isFinite(time) || time < i.issuedAt || time > now || now - time > 30000 ||
       r.requestId !== sha256(canonical(i)) || r.policyHash !== trial.policyHash || r.ledgerHash !== trial.ledgerHash || r.ledgerIndex !== trial.ledgerIndex ||
       r.account !== candidate.Account || r.destination !== candidate.Destination || r.transactionType !== "Payment" ||

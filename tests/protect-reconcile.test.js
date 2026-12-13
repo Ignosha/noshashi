@@ -61,3 +61,50 @@ describe("Protect settlement reconciliation",()=>{
     expect(()=>parseReconciliation({transaction_hash:"bad"})).toThrow();
   });
 });
+
+import { signedTransactionId, signingHash } from "../tools/presign-guard/guard.ts";
+
+describe("exact single-signed XRPL settlement", () => {
+  // Synthetic serialized fields only. This stand-in is not an account signature.
+  const payment = { TransactionType: "Payment", Account: source, Destination: destination, Sequence: 2,
+    SigningPubKey: "ED" + "1".repeat(64), Fee: "12", Amount: "1000000" };
+  const expected = signingHash(payment);
+  const signed = { ...payment, TxnSignature: "A".repeat(128) };
+  const id = signedTransactionId(signed);
+  const body = { transaction_hash: id, expectation: input().expectation, expected_signing_hash: expected };
+  const read = (change = () => {}) => vi.fn(async (server, method) => {
+    const result = method === "server_info" ? { info: { network_id: 0 } } : { hash: id, ledger_index: 105,
+      validated: true, ledger_hash: ledgerHash, tx_json: { ...signed }, meta: { TransactionResult: "tesSUCCESS", delivered_amount: "1000000" } };
+    change(result, server, method);
+    return result;
+  });
+  const check = (args, reader) => reconcilePayment(parseReconciliation(args), servers, AbortSignal.timeout(3000), reader);
+  it("keeps private assertions off RPC and checks the encoded transaction on both nodes", async () => {
+    const reader = read();
+    const report = await check(body, reader);
+    expect(report).toMatchObject({ status: "MATCHED", authorizationGranted: false,
+      payment_binding: { result: "MATCH", expected_signing_hash: expected, observed_signing_hash: expected } });
+    expect(reader.mock.calls.filter(c => c[1] === "tx").map(c => c[2])).toEqual(
+      servers.map(() => ({ transaction: id, binary: false, api_version: 2 })));
+    expect(JSON.stringify(reader.mock.calls)).not.toContain(expected);
+  });
+  it("classifies an otherwise identical invoice settled by another sequence as an exception", async () => {
+    const report = await check({ ...body, expected_signing_hash: signingHash({ ...payment, Sequence: 3 }) }, read());
+    expect(report).toMatchObject({ status: "EXCEPTION", findings: ["SIGNING_HASH_MISMATCH"], payment_binding: { result: "MISMATCH" } });
+  });
+  it.each([
+    { Sequence: 3 }, { Fee: "20" }, { Signers: [] }, { TxnSignature: undefined }, { Flags: "0" },
+    { DeliverMax: "1200000" }, { DestinationTag: null }, { hash: hash }, { ledger_index: 104 },
+  ])("leaves altered or incomplete transaction evidence unresolved %j", async patch => {
+    const report = await check(body, read((r, server, method) => {
+      if (server === servers[1] && method === "tx") Object.assign(r.tx_json, patch);
+    }));
+    expect(report).toMatchObject({ status: "UNRESOLVED", corroborated: false, payment_binding: { result: "UNAVAILABLE" } });
+  });
+  it("refuses foreign networks, duplicate hosts, invalid digests and missing source", async () => {
+    expect((await check(body, read((r, server) => { if (server === servers[1] && r.info) r.info.network_id = 1; }))).status).toBe("UNRESOLVED");
+    expect((await run(["https://a.invalid", "https://a.invalid.:8443"])).status).toBe("UNRESOLVED");
+    expect(() => parseReconciliation({ ...body, expected_signing_hash: null })).toThrow();
+    expect(() => parseReconciliation({ ...body, expectation: { ...body.expectation, source: undefined } })).toThrow();
+  });
+});

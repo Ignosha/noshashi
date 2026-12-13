@@ -236,15 +236,19 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   const providers = [...new Map(servers.map(server => [new URL(server).hostname, server])).values()].slice(0, 2);
   if (providers.length !== 2) throw new Error("Two distinct ledger hosts required.");
   const simulations = Promise.all(providers.map(server => simulateOn(server, tx, signal)));
-  const [ledger, server] = await Promise.all([
+  const [ledger, server, peer] = await Promise.all([
     readInfrastructure(servers, "ledger", { ledger_index: "validated" }, signal),
-    readInfrastructure(servers, "server_info", {}, signal),
+    ...providers.map(endpoint => readInfrastructure([endpoint], "server_info", {}, signal)),
   ]);
   const ledgerIndex = Number(ledger.ledger_index ?? ledger.ledger?.ledger_index);
   const reserveBaseXrp = Number(server.info?.validated_ledger?.reserve_base_xrp);
   if (!Number.isFinite(ledgerIndex) || !Number.isFinite(reserveBaseXrp)) throw new Error("The validated ledger could not be read.");
-  const reserveLedger = server.info.validated_ledger.seq as number;
-  if (Math.abs(ledgerIndex - reserveLedger) > 3) throw new Error("Infrastructure ledger views diverge; retry.");
+  const networkId = server.info.network_id;
+  if (!Number.isSafeInteger(networkId) || networkId < 0 || networkId > 0xffffffff || peer.info.network_id !== networkId ||
+      peer.info.validated_ledger.reserve_base_xrp !== reserveBaseXrp ||
+      [server, peer].some(reply => Math.abs(ledgerIndex - reply.info.validated_ledger.seq) > 3)) {
+    throw new Error("Infrastructure network, reserve or ledger views diverge; retry.");
+  }
   const ledgerHash = String(ledger.ledger_hash ?? ledger.ledger?.ledger_hash).toUpperCase();
   await corroborateLedger(providers, ledger, signal);
 
@@ -252,7 +256,7 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
     await Promise.all(issuers.map(async (i) => [i, await accountInfo(providers, i, ledgerIndex, ledgerHash, signal).catch(() => null)] as const))
   );
 
-  const facts: Facts = { ledgerIndex, ledgerHash, reserveBaseXrp, sanctions: {}, threats: {}, issuers: issuerInfo, simulations: [] };
+  const facts: Facts = { ledgerIndex, ledgerHash, networkId, reserveBaseXrp, sanctions: {}, threats: {}, issuers: issuerInfo, simulations: [] };
   if (destination) {
     facts.destinationInfo = await accountInfo(providers, destination, ledgerIndex, ledgerHash, signal);
     const history = facts.destinationInfo ? await fundingChain(servers, destination, ledgerIndex, signal)

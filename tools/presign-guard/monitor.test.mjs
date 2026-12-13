@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { monitorInbox } from "./monitor-inbox.ts";
 import { monitorBackup } from "./monitor-backup.ts";
-import { configureMonitor } from "./monitor-config.ts";
+import { configureMonitor, parseWatch } from "./monitor-config.ts";
 import { MonitorStore } from "./monitor-store.ts";
 import { ledgerObserver, monitorTick, operatorEndpoint, signedWebhook, verifyMonitorWebhook } from "./monitor.ts";
 import { parseReconciliation } from "./reconcile.ts";
@@ -216,6 +216,9 @@ it("sends signed bytes over trusted HTTPS, lets the receiver deduplicate, and re
 it("requires the configured network before reconciling and holds on conflicting or unavailable ledger evidence", async () => {
   const servers = ["https://a.invalid", "https://b.invalid"];
   const observe = ledgerObserver(servers, 1);
+  const bound = { ...input, expected_signing_hash: "B".repeat(64), expectation: { ...input.expectation, source } };
+  expect(parseWatch(bound, 0).payment.expectedSigningHash).toBe(bound.expected_signing_hash);
+  expect(() => parseWatch(bound, 1)).toThrow();
   const signal = AbortSignal.timeout(3_000);
   let network = 0, amount = "1000000", otherAmount = "1000000", outage = false;
   const rpc = vi.fn(async (url, options) => {

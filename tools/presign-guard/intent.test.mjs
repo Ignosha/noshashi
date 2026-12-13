@@ -25,7 +25,7 @@ async function fixture(tx = base, fields = {}, claims = {}) {
   const i = { schema: "noshashi.protect.xrpl-intent/1", id: "test-a", network: "xrpl-mainnet", audience: "test", payment: tx,
     beneficiaryHash: sha256(canonical(b)), policyHash: trial.policyHash, issuedAt: now - 5000, expiresAt: now + 50000, ...fields };
   const decision = decide({ requestId: sha256(canonical(i)) }, [], { version: "synthetic", mode: "enforce" },
-    { ...trial, seen: { source: "tx_json", signingHash: signingHash(tx) }, tx, decidedAt: new Date(now).toISOString() });
+    { ...trial, networkId: 0, seen: { source: "tx_json", signingHash: signingHash(tx) }, tx, decidedAt: new Date(now).toISOString() });
   return { intent: { value: i, proof: await signHybridEvidence("xrpl-payment-intent", i, merchant.signer) },
     beneficiary: { value: b, proof: await signHybridEvidence("beneficiary-binding", b, directory.signer) },
     passport: await issueHybridPassportWithSigner(decision, guard.signer) };

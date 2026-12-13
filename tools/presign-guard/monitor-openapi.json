@@ -59,12 +59,13 @@
                   },
                   {
                     "required": ["stellar", "invoice_id"],
-                    "not": { "anyOf": [{ "required": ["transaction_hash"] }, { "required": ["expectation"] }] }
+                    "not": { "anyOf": [{ "required": ["transaction_hash"] }, { "required": ["expectation"] }, { "required": ["expected_signing_hash"] }] }
                   }
                 ],
                 "additionalProperties": false,
                 "properties": {
                   "transaction_hash": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/transaction_hash" },
+                  "expected_signing_hash": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/expected_signing_hash" },
                   "expectation": { "$ref": "./openapi.json#/components/schemas/Reconciliation/properties/expectation" },
                   "stellar": { "$ref": "./openapi.json#/components/schemas/StellarIntent" },
                   "invoice_id": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Local invoice reference for a Stellar watch" },

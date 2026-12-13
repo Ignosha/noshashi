@@ -27,7 +27,7 @@ function assess(change = () => {}, tx = payment, nodes = servers) {
     const { method, params: [params] } = JSON.parse(options.body);
     const result = {
       ledger: { ...anchor, ledger: { close_time: Math.floor(Date.now() / 1000) - 946684800 } },
-      server_info: { info: { validated_ledger: { age: 0, seq: 100000000, reserve_base_xrp: 1 } } },
+      server_info: { info: { network_id: 0, validated_ledger: { age: 0, seq: 100000000, reserve_base_xrp: 1 } } },
       simulate: { engine_result: "tesSUCCESS", ledger_index: 100000001 },
       account_info: { ...anchor, account_data: { Account: params.account, Flags: 0 } },
       account_tx: { account: params.account, validated: true, transactions: [{ validated: true, ledger_index: 100,
@@ -46,7 +46,7 @@ function assess(change = () => {}, tx = payment, nodes = servers) {
 it("binds corroborated ledger state to both evidence signatures and omits RPC paths", async () => {
   const decision = await assess();
   expect(decision.enforced).toBe("APPROVE");
-  expect(decision.receipt).toMatchObject({ ledgerIndex: 100000000, ledgerHash: hash });
+  expect(decision.receipt).toMatchObject({ ledgerIndex: 100000000, ledgerHash: hash, networkId: 0 });
   expect(JSON.stringify(decision)).not.toContain("/private");
   const ed = generateKeyPairSync("ed25519"), pq = generateKeyPairSync("ml-dsa-65");
   const keys = { ed25519: ed.publicKey, mlDsa65: pq.publicKey };
@@ -88,4 +88,15 @@ it("flags limited history for operator review without inventing a funder", async
   const decision = await assess((m, result) => { if (m === "account_tx") result.transactions = []; });
   expect(decision.enforced).toBe("REJECT");
   expect(decision.findings.map(f => f.id)).toContain("funding_history_limited");
+});
+
+
+it.each(["network", "missing network", "reserve"])("refuses inconsistent %s evidence", async condition => {
+  const d = await assess((method, result, url) => {
+    if (method !== "server_info" || url !== servers[1]) return;
+    if (condition === "network") result.info.network_id = 1;
+    if (condition === "missing network") delete result.info.network_id;
+    if (condition === "reserve") result.info.validated_ledger.reserve_base_xrp = 10;
+  });
+  expect(d.enforced).toBe("RETRY");
 });

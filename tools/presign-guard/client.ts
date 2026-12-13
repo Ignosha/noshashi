@@ -8,14 +8,14 @@ export type Inventory = { inventoryId: string; assets: {
   algorithm?: string; certificatePem?: string; dataLifetimeYears?: number;
   tls?: { minimumVersion?: "TLSv1" | "TLSv1.1" | "TLSv1.2" | "TLSv1.3"; keyExchangeGroups?: string[] };
 }[] };
-type SettlementInput = { transaction_hash: string; expectation: {
+export type SettlementInput = { transaction_hash: string; expected_signing_hash?: string; expectation: {
   invoice_id: string; destination: string; destination_tag?: number; expected_amount: string; source?: string;
   asset: { kind: "xrp" } | { kind: "issued"; currency: string; issuer: string };
 } };
 export type Unsigned = ({ tx_json: Record<string, unknown> } | { tx_blob: string }) & { requestId?: string; signingHash?: string };
 type Advice = { action: "ADVISORY"; assessedAction: "APPROVE" | "REJECT" | "RETRY"; authorizationGranted: false;
   passportStatus?: "signed" | "not_configured"; passport?: unknown };
-type Settlement = { status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated: boolean; ledger_hash: string | null;
+export type Settlement = { status: "MATCHED" | "EXCEPTION" | "UNRESOLVED"; corroborated: boolean; ledger_hash: string | null;
   authorizationGranted: false; receiptHash: string; hybridEvidence?: HybridEvidenceProof };
 export type Assessment = ReturnType<typeof assessCryptoInventory> & { hybridEvidence: HybridEvidenceProof };
 type StellarSettlement = Awaited<ReturnType<typeof reconcileStellarPayment>> & { hybridEvidence?: HybridEvidenceProof };

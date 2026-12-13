@@ -48,7 +48,7 @@ export function configureMonitor(path: string, expectedInstitution?: string, sna
 }
 
 export function parseWatch(value: unknown, network: MonitorNetwork = 0) {
-  const fields = typeof network === "number" ? ["transaction_hash", "expectation"] : ["stellar", "invoice_id"];
+  const fields = typeof network === "number" ? ["transaction_hash", "expectation", ...(network === 0 ? ["expected_signing_hash"] : [])] : ["stellar", "invoice_id"];
   const input = object(value, [...fields, "interval_seconds", "lifetime_seconds", "notify"]);
   const { interval_seconds: interval = 60, lifetime_seconds: lifetime = 604_800, notify = "off" } = input;
   if (typeof interval !== "number" || typeof lifetime !== "number" || !Number.isSafeInteger(interval) ||

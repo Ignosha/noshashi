@@ -153,7 +153,7 @@ export async function decideRequest(req: Json, deps: Deps): Promise<Decision> {
     const findings = [...ex.findings, { id: "ledger_unread", severity: "retry" as const, title: "Ledger evidence unavailable", detail: "A required ledger observation was unavailable or inconsistent." }];
     return decide(req, findings, policy, { seen: ex, ledgerIndex: null, policyHash: deps.policyHash, decidedAt, tx: ex.tx });
   }
-  return decide(req, [...ex.findings, ...checks(ex.tx, facts, policy)], policy, { seen: ex, ledgerIndex: facts.ledgerIndex, ledgerHash: facts.ledgerHash, policyHash: deps.policyHash, decidedAt, tx: ex.tx });
+  return decide(req, [...ex.findings, ...checks(ex.tx, facts, policy)], policy, { seen: ex, ledgerIndex: facts.ledgerIndex, ledgerHash: facts.ledgerHash, networkId: facts.networkId, policyHash: deps.policyHash, decidedAt, tx: ex.tx });
 }
 
 /**
@@ -174,7 +174,7 @@ export async function checkRequest(body: Json, deps: Deps): Promise<Decision> {
   } catch {
     return decide(req, [...findings, { id: "ledger_unread", severity: "retry", title: "Ledger evidence unavailable", detail: "A required ledger observation was unavailable or inconsistent." }], policy, { seen, ledgerIndex: null, policyHash: deps.policyHash, decidedAt, tx: seen.tx });
   }
-  return decide(req, [...findings, ...checks(seen.tx, facts, policy)], policy, { seen, ledgerIndex: facts.ledgerIndex, ledgerHash: facts.ledgerHash, policyHash: deps.policyHash, decidedAt, tx: seen.tx });
+  return decide(req, [...findings, ...checks(seen.tx, facts, policy)], policy, { seen, ledgerIndex: facts.ledgerIndex, ledgerHash: facts.ledgerHash, networkId: facts.networkId, policyHash: deps.policyHash, decidedAt, tx: seen.tx });
 }
 
 /** The answer /v1/check returns: everything a caller needs to act and to keep the record. */
