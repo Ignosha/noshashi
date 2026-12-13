@@ -273,6 +273,7 @@ export type Facts = {
   /** account_info of the destination (the result object), null when it does not exist. Undefined when the transaction has none. */
   destinationInfo?: Json | null;
   chain?: FundingHop[];
+  historyLimited?: boolean;
   /** null: the list could not be read. */
   sanctions: Record<string, SanctionEntry> | null;
   threats: Record<string, ThreatEntry> | null;
@@ -354,6 +355,7 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
       ownAddresses: policy.sourceAccounts,
     });
     out.push(...screening.findings.map(fromScreening));
+    if (facts.historyLimited) out.push({ id: "funding_history_limited", severity: "warn", title: "Funding history incomplete", detail: "The available ledger history does not establish the full funding chain. Only observed accounts were screened." });
     if (facts.sanctions === null) out.push({ id: "sanctions_unread", severity: "retry", title: "The sanctions list could not be read", detail: "Whether the destination or its funders are on the OFAC SDN list is unknown, so it is not signed yet." });
     if (facts.threats === null) out.push({ id: "registry_unread", severity: "retry", title: "The scam registry could not be read", detail: "Asked again on retry." });
   }
@@ -374,7 +376,12 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
     }
   }
 
-  out.push(...simulationFindings(facts.simulations));
+  const simulation = simulationFindings(facts.simulations);
+  out.push(...simulation);
+  if (simulation.some(f => f.id === "simulation_transient")) {
+    out.push({ id: "simulation_inconclusive", severity: "retry", title: "Simulation did not establish acceptance",
+      detail: "Repeat both simulations after the queue, fee or ledger condition changes." });
+  }
   return out;
 }
 
@@ -382,7 +389,7 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
  * Two independent servers must agree. tes: it would succeed. tec, tef and
  * tem: it would fail or be malformed, so it is not signed. ter and tel
  * depend on the moment (a sequence ahead of the account because other
- * transactions are in flight, a full queue), so they are noted, not refused.
+ * transactions are in flight, a full queue), so checks requests a retry without declaring a permanent failure.
  */
 export function simulationFindings(sims: Facts["simulations"]): Finding[] {
   const raised = sims.find((s) => s.feeRaised)?.feeRaised;

@@ -14,7 +14,7 @@ const servers = ["https://one.invalid/private", "https://two.invalid/private"];
 afterEach(() => vi.unstubAllGlobals());
 
 function assess(change = () => {}, tx = payment, nodes = servers) {
-  const anchor = { validated: true, ledger_index: 100, ledger_hash: hash };
+  const anchor = { validated: true, ledger_index: 100000000, ledger_hash: hash };
   vi.stubGlobal("fetch", async (url, options) => {
     if (options.redirect !== "error") throw new Error("Unpinned redirect policy");
     if (!options.body) {
@@ -27,10 +27,13 @@ function assess(change = () => {}, tx = payment, nodes = servers) {
     const { method, params: [params] } = JSON.parse(options.body);
     const result = {
       ledger: { ...anchor, ledger: { close_time: Math.floor(Date.now() / 1000) - 946684800 } },
-      server_info: { info: { validated_ledger: { age: 0, seq: 100, reserve_base_xrp: 1 } } },
-      simulate: { engine_result: "tesSUCCESS", ledger_index: 101 },
+      server_info: { info: { validated_ledger: { age: 0, seq: 100000000, reserve_base_xrp: 1 } } },
+      simulate: { engine_result: "tesSUCCESS", ledger_index: 100000001 },
       account_info: { ...anchor, account_data: { Account: params.account, Flags: 0 } },
-      account_tx: { transactions: [] },
+      account_tx: { account: params.account, validated: true, transactions: [{ validated: true, ledger_index: 100,
+        tx: { Account: payment.Account }, meta: { AffectedNodes: [
+          { CreatedNode: { LedgerEntryType: "AccountRoot", NewFields: { Account: payment.Destination } } },
+        ] } }] },
     }[method];
     if (method === "account_info" && params.ledger_hash !== hash) throw new Error("Unpinned account");
     change(method, result, url, params);
@@ -43,7 +46,7 @@ function assess(change = () => {}, tx = payment, nodes = servers) {
 it("binds corroborated ledger state to both evidence signatures and omits RPC paths", async () => {
   const decision = await assess();
   expect(decision.enforced).toBe("APPROVE");
-  expect(decision.receipt).toMatchObject({ ledgerIndex: 100, ledgerHash: hash });
+  expect(decision.receipt).toMatchObject({ ledgerIndex: 100000000, ledgerHash: hash });
   expect(JSON.stringify(decision)).not.toContain("/private");
   const ed = generateKeyPairSync("ed25519"), pq = generateKeyPairSync("ml-dsa-65");
   const keys = { ed25519: ed.publicKey, mlDsa65: pq.publicKey };
@@ -57,6 +60,8 @@ it.each([
   ["account_info", { account_data: { Account: payment.Account, Flags: 0 } }],
   ["account_info", { account_data: { Account: payment.Destination, Flags: 131072 } }],
   ["account_info", { error: "actNotFound" }], ["account_info", { ledger_index: 99 }],
+  ["account_tx", { validated: false }], ["account_tx", { account: payment.Account }],
+  ["simulate", { engine_result: "telCAN_NOT_QUEUE" }], ["simulate", { engine_result: "terQUEUED" }],
   ["simulate", { ledger_index: 50 }], ["simulate", { engine_result: "tesSomething" }],
   ["simulate", { engine_result: ["tesSUCCESS"] }], ["simulate", { engine_result: "unknown" }],
   ["sanctions", { hits: undefined }], ["sanctions", { list_as_of: "2020-01-01T00:00:00Z" }],
@@ -76,4 +81,11 @@ it("requires distinct hosts and corroborates issuer controls independently", asy
   }, { ...payment, Amount: { currency: "524C555344000000000000000000000000000000", issuer, value: "1" } });
   expect(decision.enforced).toBe("RETRY");
   expect(decision.findings.map(f => f.id)).toContain("issuer_unread_" + issuer);
+});
+
+
+it("flags limited history for operator review without inventing a funder", async () => {
+  const decision = await assess((m, result) => { if (m === "account_tx") result.transactions = []; });
+  expect(decision.enforced).toBe("REJECT");
+  expect(decision.findings.map(f => f.id)).toContain("funding_history_limited");
 });

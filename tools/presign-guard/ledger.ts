@@ -4,6 +4,7 @@
  * scam-registry lookups. Every read has a deadline: the Co-signer waits 30
  * seconds at most, and an unread fact becomes RETRY, never a pass.
  */
+import { isValidClassicAddress } from "../../api/_lib/classic-address.js";
 import { activationOf, type FundingHop, type SanctionEntry, type ThreatEntry } from "../../supabase/functions/_shared/xrplEvents.ts";
 import { accountsToRead, type Facts } from "./guard.ts";
 import { recoverRead } from "./rapid-response.ts";
@@ -128,23 +129,29 @@ async function accountInfo(servers: string[], account: string, index: number, ha
   return replies[0];
 }
 
-async function fundingChain(servers: string[], account: string, signal: AbortSignal): Promise<FundingHop[]> {
+async function fundingChain(servers: string[], account: string, ledgerIndex: number, signal: AbortSignal) {
   const chain: FundingHop[] = [];
   let next: string | null = account;
   const seen = new Set<string>();
   while (next && chain.length < FUNDING_HOPS && !seen.has(next)) {
     seen.add(next);
-    let hop: FundingHop;
-    try {
-      const r = await anyServer(servers, "account_tx", { account: next, ledger_index_min: -1, ledger_index_max: -1, forward: true, limit: 1 }, signal);
-      hop = activationOf(next, ((r.transactions ?? []) as Json[])[0] ?? null);
-    } catch {
-      hop = { account: next, fundedBy: null, activatedLedger: null };
+    if (next === "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh") {
+      chain.push({ account: next, fundedBy: null, activatedLedger: null });
+      return { chain, historyLimited: false };
+    }
+    const r = await anyServer(servers, "account_tx", { account: next, ledger_index_min: -1, ledger_index_max: ledgerIndex, forward: true, limit: 1 }, signal);
+    if (r.account !== next || !Array.isArray(r.transactions) || r.validated !== true ||
+        r.transactions.length > 1 || (r.transactions.length && r.transactions[0]?.validated !== true)) {
+      throw new Error("Funding history unavailable");
+    }
+    const hop: FundingHop = activationOf(next, r.transactions[0] ?? null);
+    if (hop.fundedBy && (!isValidClassicAddress(hop.fundedBy) || !hop.activatedLedger || hop.activatedLedger > ledgerIndex)) {
+      throw new Error("Invalid funding account");
     }
     chain.push(hop);
     next = hop.fundedBy;
   }
-  return chain;
+  return { chain, historyLimited: !next || seen.has(next) };
 }
 
 export async function sanctionsFor(api: string, addresses: string[], signal: AbortSignal): Promise<Record<string, SanctionEntry> | null> {
@@ -248,7 +255,10 @@ export async function gather(tx: Json, opts: { servers?: string[]; noshashiApi?:
   const facts: Facts = { ledgerIndex, ledgerHash, reserveBaseXrp, sanctions: {}, threats: {}, issuers: issuerInfo, simulations: [] };
   if (destination) {
     facts.destinationInfo = await accountInfo(providers, destination, ledgerIndex, ledgerHash, signal);
-    facts.chain = facts.destinationInfo ? await fundingChain(servers, destination, signal) : [{ account: destination, fundedBy: null, activatedLedger: null }];
+    const history = facts.destinationInfo ? await fundingChain(servers, destination, ledgerIndex, signal)
+      : { chain: [{ account: destination, fundedBy: null, activatedLedger: null }], historyLimited: false };
+    facts.chain = history.chain;
+    facts.historyLimited = history.historyLimited;
     const accounts = facts.chain.map((h) => h.account);
     [facts.sanctions, facts.threats] = await Promise.all([sanctionsFor(api, accounts, signal), threatsFor(api, accounts, signal)]);
   }
