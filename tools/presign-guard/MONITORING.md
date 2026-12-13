@@ -47,6 +47,7 @@ Run `node tools/presign-guard/monitor-api.ts API_CONFIG`. The API config require
 | `GET /v1/protect/monitor/watches/{id}/history` | Reader or operator | Recent encrypted-at-rest observation history and delivery outcomes |
 | `POST /v1/protect/monitor/watches/{id}/pause` | Operator | Pauses an active or already paused watch |
 | `POST /v1/protect/monitor/watches/{id}/resume` | Operator | Ensures an unexpired watch is active |
+| `GET /v1/protect/monitor/operations` | Reader or operator | Aggregate watch drift and delivery backlog |
 | `GET /v1/protect/monitor/queue` | Reader or operator | Delivery counts by state |
 | `GET /v1/protect/monitor/dead-letters` | Reader or operator | Recent exhausted or uncertain deliveries |
 
@@ -73,6 +74,38 @@ The worker POSTs an authenticated `noshashi.protect.monitor-event/1` JSON event.
 3. Handle duplicate and out-of-order delivery. Observation and outbox insertion commit together. The worker tries each event up to five times, with backoff of 15, 30, 60 and 120 seconds after known failures. It reclaims expired 30-second leases and records a dead letter when attempts are exhausted or the last attempt's result is unknown. An acknowledgement lost after the receiver commits can cause a repeat delivery of the same ID.
 
 The receiver is set in the operator's config and bound to the database. Delivery requires HTTPS with certificate validation and a five-second deadline. The worker rejects redirects on deliveries and ledger reads. Restrict outbound DNS, hosts and ports at the service boundary. The worker assumes trusted service configuration and an operator-controlled egress policy.
+
+## Detect delays and recover a store
+
+Poll the authenticated operations route from the institution's monitoring system.
+`watches.overdue` counts active watches at least one full interval past their
+scheduled check. `latestCheck` is the latest completed check among active watches.
+`notifications` includes pending and dead counts and the earliest pending due
+time, including paused deliveries. All timestamps are Unix milliseconds.
+Investigate overdue checks, dead letters, persistent backlog or missing metrics.
+The listener can answer health requests while the independent worker is stopped.
+
+Use Node 24 under the service identity with a private local destination directory.
+Supply unique filenames for each run. The backup reads a consistent SQLite
+snapshot, checks database integrity and foreign keys, and authenticates encrypted
+records with the configured keys. Preserve the returned SHA-256 and snapshot
+time in an independently protected inventory. Retain the keys separately.
+
+```sh
+node tools/presign-guard/monitor-backup.ts backup /etc/noshashi/monitor.json /private/backups/incident-01.sqlite
+node tools/presign-guard/monitor-backup.ts restore /etc/noshashi/monitor.json /private/recovery/recovered.sqlite /private/backups/incident-01.sqlite TRUSTED_SHA256
+```
+
+Restore verifies the supplied digest before opening the copy and publishes only
+to a fresh path. Missing evidence, a wrong key or failed integrity check requires
+investigation. A digest from the same untrusted storage as the snapshot cannot
+establish authenticity or freshness. Compare counts, last observed events, case
+revisions and outstanding deliveries against independent records. Check the
+receiver's durable event IDs before resuming deliveries. An older snapshot can
+contain alerts already accepted after backup. Keep the original isolated, stop
+the previous worker and API, then point the configuration at the verified
+database before restarting a single installation. Exercise this first with
+synthetic data and record the actual data loss window and recovery duration.
 
 ## Operations and release gates
 

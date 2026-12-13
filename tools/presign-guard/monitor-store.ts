@@ -78,17 +78,20 @@ export class MonitorStore {
   private networkId: MonitorNetwork;
   private webhookConfigured: boolean;
 
-  constructor(path: string, settings: { tenant: string; networkId: MonitorNetwork; endpoint: string | null; key: Buffer; keyId: string }) {
+  constructor(path: string, settings: { tenant: string; networkId: MonitorNetwork; endpoint: string | null; key: Buffer; keyId: string }, readOnly = false) {
     this.key = settings.key;
     this.keyId = settings.keyId;
     this.networkId = settings.networkId;
     this.webhookConfigured = settings.endpoint !== null;
     this.context = `monitor/1:${sha256(canonical({ tenant: settings.tenant, networkId: settings.networkId, endpoint: settings.endpoint }))}`;
-    this.db = new DatabaseSync(path);
+    this.db = new DatabaseSync(path, { readOnly });
     try {
-      this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;");
-      this.db.exec(schema);
-      this.db.prepare("INSERT OR IGNORE INTO binding VALUES (1, ?)").run(this.seal("binding", "scope", "noshashi.monitor/1"));
+      this.db.exec("PRAGMA busy_timeout = 5000");
+      if (!readOnly) {
+        this.db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;");
+        this.db.exec(schema);
+        this.db.prepare("INSERT OR IGNORE INTO binding VALUES (1, ?)").run(this.seal("binding", "scope", "noshashi.monitor/1"));
+      }
       const row = this.db.prepare("SELECT proof FROM binding WHERE id = 1").get() as { proof: string };
       if (this.unseal("binding", "scope", row.proof) !== "noshashi.monitor/1") throw new Error("Invalid monitor binding");
     } catch (error) {
@@ -230,6 +233,51 @@ export class MonitorStore {
       LEFT JOIN deliveries d ON d.id = e.id WHERE e.subscription_id = ? ORDER BY e.observed_at DESC, e.rowid DESC LIMIT 100`)
       .all(id).map(row => ({ event: this.unseal("event", String(row.id), String(row.payload)) as MonitorEvent,
         delivery: row.state ? { state: row.state, attempts: row.attempts, lastResult: row.last_result } : null }));
+  }
+
+  operations(now: number) {
+    const watches = this.db.prepare(`SELECT COUNT(*) AS active,
+      COUNT(*) FILTER (WHERE next_check + interval_ms <= ?) AS overdue,
+      MAX(last_checked) AS latestCheck FROM subscriptions WHERE paused=0 AND expires>?`).get(now, now);
+    const notifications = this.db.prepare(`SELECT COUNT(*) FILTER (WHERE state='pending') AS pending,
+      COUNT(*) FILTER (WHERE state='dead') AS dead,
+      MIN(due) FILTER (WHERE state='pending') AS earliestDue FROM deliveries`).get();
+    return { observedAt: now, watches, notifications };
+  }
+
+  snapshot(destination: string) {
+    this.db.prepare("VACUUM INTO ?").run(destination);
+  }
+
+  verifySnapshot() {
+    const integrity = this.db.prepare("PRAGMA integrity_check").all();
+    if (integrity.length !== 1 || integrity[0].integrity_check !== "ok" || this.db.prepare("PRAGMA foreign_key_check").get()) {
+      throw new Error("Snapshot integrity check failed");
+    }
+    let watches = 0, events = 0, revisions = 0;
+    for (const row of this.db.prepare("SELECT id,payment FROM subscriptions").iterate()) {
+      this.unseal("payment", String(row.id), String(row.payment));
+      watches++;
+    }
+    for (const row of this.db.prepare("SELECT scope,request FROM watch_requests").iterate()) {
+      this.unseal("request", String(row.scope), String(row.request));
+    }
+    for (const row of this.db.prepare("SELECT id,subscription_id,observed_at,payload FROM events").iterate()) {
+      const event = this.unseal("event", String(row.id), String(row.payload)) as MonitorEvent;
+      if (event.id !== row.id || event.subscriptionId !== row.subscription_id || event.observedAt !== row.observed_at ||
+          event.networkId !== this.networkId) throw new Error("Snapshot event binding mismatch");
+      events++;
+    }
+    for (const row of this.db.prepare("SELECT case_id,revision,payload FROM recovery_revisions").iterate()) {
+      const entry = this.recoverySnapshot(row as RecoveryRow);
+      if (entry.id !== row.case_id || entry.revision !== row.revision) throw new Error("Snapshot case binding mismatch");
+      revisions++;
+    }
+    if (this.db.prepare(`SELECT 1 FROM recovery_cases c LEFT JOIN recovery_revisions r ON c.id=r.case_id
+      GROUP BY c.id HAVING COUNT(r.revision)<>c.revision OR MAX(r.revision)<>c.revision OR MIN(r.revision)<>1`).get()) {
+      throw new Error("Incomplete recovery history");
+    }
+    return { watches, events, revisions, deliveries: this.queueStatus() };
   }
 
   queueStatus() {

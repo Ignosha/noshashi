@@ -8,6 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { monitorBackup } from "./monitor-backup.ts";
+import { configureMonitor } from "./monitor-config.ts";
 import { MonitorStore } from "./monitor-store.ts";
 import { ledgerObserver, monitorTick, operatorEndpoint, signedWebhook, verifyMonitorWebhook } from "./monitor.ts";
 import { parseReconciliation } from "./reconcile.ts";
@@ -260,4 +262,44 @@ it("requires operator-owned configuration and private files at the CLI boundary"
   expect(run("list")).toMatchObject({ status: 1, stderr: expect.stringContaining("writable only by root or the service user") });
   expect(() => operatorEndpoint("http://receiver.invalid")).toThrow();
   expect(() => operatorEndpoint("https://user:secret@receiver.invalid")).toThrow();
+});
+
+it("restores an authenticated online backup with its outbox, investigation, and retry history", async () => {
+  const settings = join(dir, "config.json");
+  const evidenceKeyFile = join(dir, "evidence.key"), secretFile = join(dir, "receiver.key");
+  const source = join(dir, "backup.sqlite"), restored = join(dir, "restore.sqlite");
+  writeFileSync(evidenceKeyFile, config.key.toString("hex"), { mode: 0o600 });
+  writeFileSync(secretFile, webhookKey.toString("hex"), { mode: 0o600 });
+  writeFileSync(settings, JSON.stringify({ tenant: config.tenant, database: path, networkId: 1, evidenceKeyFile,
+    evidenceKeyId: config.keyId, xrpl: ["https://a.invalid/", "https://b.invalid/"],
+    webhook: { endpoint: config.endpoint, secretFile } }), { mode: 0o600 });
+  const { store } = configureMonitor(settings);
+  stores.add(store);
+  const request = { credentialId: "reader", key: "fixture-unique-request" };
+  const id = store.add(payment, 15000, time + 300000, "all", time, request);
+  const event = store.finishCheck(store.claimCheck(time), match, time);
+  const opened = store.openRecovery({ kind: "missing_deposit", watchIds: [id] }, time, request);
+  store.updateRecovery(opened.id, { action: "review", revision: 1 }, time, { ...request, key: "review" });
+  expect(store.operations(time + 30000)).toMatchObject({ watches: { active: 1, overdue: 1 }, notifications: { pending: 1, dead: 0 } });
+  const summary = await monitorBackup(settings, source);
+  expect(summary).toMatchObject({ watches: 1, events: 1, revisions: 2, deliveries: [{ state: "pending", count: 1 }] });
+  expect(statSync(source).mode & 0o777).toBe(0o600);
+  expect(readFileSync(source).includes(destination)).toBe(false);
+  await expect(monitorBackup(settings, source)).rejects.toThrow(/EEXIST/);
+  await expect(monitorBackup(settings, restored, { source, sha256: "0".repeat(64) })).rejects.toThrow(/digest/);
+  const restore = { source, sha256: summary.sha256 };
+  writeFileSync(evidenceKeyFile, webhookKey.toString("hex"));
+  await expect(monitorBackup(settings, restored, restore)).rejects.toThrow();
+  writeFileSync(evidenceKeyFile, config.key.toString("hex"));
+  expect(await monitorBackup(settings, restored, restore)).toEqual(summary);
+  const copy = new MonitorStore(restored, config);
+  stores.add(copy);
+  expect(copy.add(payment, 15000, time + 300000, "all", time, request)).toBe(id);
+  expect(copy.recoveryHistory(opened.id)).toEqual(store.recoveryHistory(opened.id));
+  expect(copy.claimDelivery(time).event).toEqual(event);
+  const tamper = new DatabaseSync(path);
+  tamper.exec("UPDATE events SET payload='{}'");
+  tamper.close();
+  await expect(monitorBackup(settings, join(dir, "damaged.sqlite"))).rejects.toThrow();
+  expect(readdirSync(dir)).not.toContain("damaged.sqlite");
 });

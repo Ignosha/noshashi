@@ -92,6 +92,12 @@ it("keeps monitor stores and credentials isolated and creates watches idempotent
   expect(id).toMatch(/^[a-f0-9-]{36}$/);
   expect(duplicates).toEqual(Array(4).fill({ id }));
   expect((await create({ ...watch, interval_seconds: 120 })).status).toBe(409);
+  const operations = "/v1/protect/monitor/operations";
+  expect((await request(first, operations, { secret: credentials.analyst })).status).toBe(403);
+  expect((await request(second, operations, { secret: credentials.monitor_reader })).status).toBe(401);
+  const summary = await (await request(first, operations, { secret: credentials.monitor_reader })).json();
+  expect(summary).toMatchObject({ watches: { active: 1, overdue: 0 }, notifications: { pending: 0, dead: 0 } });
+  expect(JSON.stringify(summary)).not.toContain(id);
   const history = `${path}/${id}/history`;
   expect((await request(first, history, { secret: credentials.monitor_reader })).status).toBe(200);
   expect((await request(second, history, { secret: credentials.monitor_reader, headers: { "x-institution": "first" } })).status).toBe(401);

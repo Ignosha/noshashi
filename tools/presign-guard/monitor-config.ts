@@ -40,13 +40,13 @@ function secret(path: unknown) {
   } finally { closeSync(fd); }
 }
 
-function privateDatabase(path: unknown) {
+function privateDatabase(path: unknown, readOnly: boolean) {
   const filename = absolutePath(path);
   const directory = lstatSync(dirname(filename));
   if (!directory.isDirectory() || directory.mode & 0o077 || directory.uid !== process.getuid?.()) {
     throw new Error("Monitor database parent must be a private directory owned by the service user");
   }
-  const fd = openSync(filename, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
+  const fd = openSync(filename, (readOnly ? constants.O_RDONLY : constants.O_CREAT | constants.O_RDWR) | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.mode & 0o077 || stat.uid !== process.getuid?.()) throw new Error("Monitor database must be a private regular file owned by the service user");
@@ -54,7 +54,7 @@ function privateDatabase(path: unknown) {
   return filename;
 }
 
-export function configureMonitor(path: string, expectedInstitution?: string) {
+export function configureMonitor(path: string, expectedInstitution?: string, snapshot?: string) {
   const config = object(readConfig(path), ["tenant", "database", "networkId", "xrpl", "stellarSettlement", "evidenceKeyFile", "evidenceKeyId", "webhook"]);
   const { tenant, evidenceKeyId } = config;
   if (expectedInstitution !== undefined && expectedInstitution !== tenant) throw new Error("Monitor and API institution must match");
@@ -83,7 +83,8 @@ export function configureMonitor(path: string, expectedInstitution?: string) {
     if (timingSafeEqual(key, webhookKey)) throw new Error("Use separate storage and webhook keys");
     deliver = webhookSender(endpoint, webhookKey);
   }
-  const store = new MonitorStore(privateDatabase(config.database), { tenant, networkId, endpoint, key, keyId: evidenceKeyId });
+  const store = new MonitorStore(privateDatabase(snapshot ?? config.database, snapshot !== undefined),
+    { tenant, networkId, endpoint, key, keyId: evidenceKeyId }, snapshot !== undefined);
   return { store, tenant, networkId, worker: { observe, deliver } };
 }
 

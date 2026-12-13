@@ -55,6 +55,7 @@ export function startMonitorApi(configPath: string) {
     const add = path === watches && req.method === "POST";
     const history = operation === "history" && req.method === "GET";
     const pauseOrResume = (operation === "pause" || operation === "resume") && req.method === "POST";
+    const operations = req.method === "GET" && path === "/v1/protect/monitor/operations";
     const queue = req.method === "GET" && path === "/v1/protect/monitor/queue";
     const dead = req.method === "GET" && path === "/v1/protect/monitor/dead-letters";
     const [, caseId, caseAction] = path.match(caseRoute) ?? [];
@@ -63,7 +64,7 @@ export function startMonitorApi(configPath: string) {
     const caseOpen = req.method === "POST" && path === cases;
     const caseUpdate = req.method === "POST" && caseId && caseAction === "actions";
     const recovery = caseList || caseRead || caseOpen || caseUpdate;
-    if (!list && !add && !history && !pauseOrResume && !queue && !dead && !recovery) return send(404, { error: "Not found" });
+    if (!list && !add && !history && !pauseOrResume && !operations && !queue && !dead && !recovery) return send(404, { error: "Not found" });
     const scope = recovery ? (caseOpen || caseUpdate ? "recovery:write" : "recovery:read") : (add || pauseOrResume ? "monitor:write" : "monitor:read");
     const actor = access.authorize(req.headers.authorization, scope);
     if (actor.status !== 200) {
@@ -81,6 +82,7 @@ export function startMonitorApi(configPath: string) {
         return snapshot ? send(200, snapshot) : send(404, { error: "Recovery case unavailable" });
       }
       if (list) return send(200, { watches: store.list(Date.now()) });
+      if (operations) return send(200, store.operations(Date.now()));
       if (queue) return send(200, { deliveries: store.queueStatus() });
       if (dead) return send(200, { deadLetters: store.deadLetters() });
       if (history && id) return store.has(id) ? send(200, { events: store.history(id) }) : send(404, { error: "Watch not found" });
