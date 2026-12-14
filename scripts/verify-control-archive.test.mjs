@@ -33,9 +33,14 @@ test("fails closed for tampering, missing proof, or an untrusted key", () => {
 test("Ledger Desk Web Crypto verifies the same archive and rejects missing or altered evidence", async () => {
   const { archive, keys } = fixture();
   const pem = (key) => new Blob([key.export({ type: "spki", format: "pem" })]);
+  // Ed25519 SPKI has one padding character. Flip an unused base64 bit.
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const alias = (await pem(keys.publicKey).text()).replace(/(.)=\n-----END/, (_, last) =>
+    alphabet[alphabet.indexOf(last) + 1] + "=\n-----END");
   const json = (data) => new Blob([JSON.stringify(data)]);
   const key = pem(keys.publicKey);
   assert.equal((await verifyControlArchiveFiles(json(archive), key))?.ledgerIndex, 123);
+  assert.equal(await verifyControlArchiveFiles(json(archive), new Blob([alias])), null);
   assert.equal(await verifyControlArchiveFiles(json(archive), pem(generateKeyPairSync("ed25519").publicKey)), null);
   assert.equal(await verifyControlArchiveFiles(json({ ...archive, controlAttestation: null }), key), null);
   assert.equal(await verifyControlArchiveFiles(json({ ...archive, controls: { ...archive.controls, issuerGlobalFreeze: true } }), key), null);

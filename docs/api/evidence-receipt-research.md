@@ -134,3 +134,7 @@ Supply exactly one independently trusted Ed25519 SPKI public key in a
 PUBLIC KEY PEM block. The CLI accepts LF and CRLF and checks the decoded
 key against its canonical encoding. Private keys, concatenated blocks and
 extra non-whitespace text fail verification. Use only synthetic keys for tests.
+
+Ledger Desk also rejects noncanonical public-key base64 padding bits before
+Web Crypto import. This prevents alternate text encodings of identical key
+bytes from passing the panel while failing the CLI.

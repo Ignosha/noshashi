@@ -24,7 +24,9 @@ export async function verifyControlArchiveFiles(archiveFile, publicKeyFile) {
     if (transactionDigest !== receipt.evidenceDigest) return null;
     const controlDigest = await digest(bytes.encode(canonicalEvidence(controlEvidencePayload(receipt, archive.controls))));
 
-    const spki = decode(match[1].replace(/\s/g, ""));
+    const body = match[1].replace(/\s/g, "");
+    const spki = decode(body);
+    if (btoa(String.fromCharCode(...spki)) !== body) return null;
     const key = await crypto.subtle.importKey("spki", spki, "Ed25519", false, ["verify"]);
     const keyId = await digest(spki);
     async function verify(envelope, schema, evidenceDigest) {
