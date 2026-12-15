@@ -114,3 +114,14 @@ test("strict freeze diagnostic passes only for matching pinned positive response
   assert.equal(result.requireAuth, expectedStatus === "CORROBORATED" ? false : null);
  }
 });
+
+test("rejects array-wrapped identifiers before contacting providers",async()=>{
+ let calls=0;
+ const fetchFn=async()=>{calls++;throw Error("unexpected request");};
+ for(const field of ['account', 'ledgerHash']){
+  const result=await lookupPinnedAccountRoot({...request,[field]:[request[field]]},{fetchFn});
+  assert.equal(result.status,"UNKNOWN");
+  assert.deepEqual(result.reasonCodes,["INVALID_PINNED_REQUEST"]);
+ }
+ assert.equal(calls,0);
+});

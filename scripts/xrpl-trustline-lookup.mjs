@@ -9,6 +9,8 @@ const HEX64=/^[A-F0-9]{64}$/i;
 const MAX_BYTES=1024*1024;
 function valid(request){
  return request&&typeof request==="object"&&!Array.isArray(request)&&
+  typeof request.issuer==="string"&&typeof request.holder==="string"&&
+  typeof request.currency==="string"&&typeof request.ledgerHash==="string"&&
   ADDRESS.test(request.issuer??"")&&ADDRESS.test(request.holder??"")&&
   request.issuer!==request.holder&&normalizeIssuedCurrency(request.currency)&&
   HEX64.test(request.ledgerHash??"");

@@ -6,12 +6,16 @@ import { UPSTREAMS } from "./autopsy-gateway.mjs";
 import { ACCOUNT_ROOT_CORROBORATED_SCHEMA, corroboratePinnedAccountRoot, parsePinnedAccountRoot } from "./xrpl-account-root-evidence.mjs";
 const HEX64=/^[A-F0-9]{64}$/i;
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
+function valid(request){
+  return typeof request?.account==="string" && ADDRESS.test(request.account) &&
+    typeof request.ledgerHash==="string" && HEX64.test(request.ledgerHash);
+}
 const MAX_BYTES=1024*1024;
 
 export async function fetchPinnedAccountInfo(server,request,fetchFn=fetch){
   if (!UPSTREAMS.some(s=>s.name===server?.name && s.url===server.url))
     throw new Error("UNTRUSTED_RPC_SERVER");
-  if (!ADDRESS.test(request?.account??"") || !HEX64.test(request?.ledgerHash??""))
+  if (!valid(request))
     throw new Error("INVALID_PINNED_REQUEST");
   const response=await fetchFn(server.url,{
     method:"POST",redirect:"error",signal:AbortSignal.timeout(4500),
@@ -40,7 +44,7 @@ export async function lookupPinnedAccountRoot(request,{servers=UPSTREAMS,fetchFn
     ledgerHash:typeof request?.ledgerHash==="string"?request.ledgerHash.toUpperCase():null,
     requireDestinationTag:null,globalFreeze:null,requireAuth:null,ledgerIndex:null,reasonCodes:[],sourceCount:0,
     independentlyAuthenticated:false};
-  if(!ADDRESS.test(request?.account??"")||!HEX64.test(request?.ledgerHash??""))
+  if(!valid(request))
     return {...base,reasonCodes:["INVALID_PINNED_REQUEST"]};
   if(!Array.isArray(servers)||servers.length!==2||
      servers[0]?.name===servers[1]?.name||servers[0]?.url===servers[1]?.url||

@@ -121,3 +121,14 @@ test("pins the exact three-character currency on the wire and in the response", 
  assert.deepEqual(result.providerDiagnostics.map(source=>source.reasonCodes[0]),
   ["TRUSTLINE_IDENTITY_MISMATCH", "TRUSTLINE_IDENTITY_MISMATCH"]);
 });
+
+test("rejects array-wrapped identifiers before contacting providers",async()=>{
+ let calls=0;
+ const fetchFn=async()=>{calls++;throw Error("unexpected request");};
+ for(const field of ['issuer', 'holder', 'currency', 'ledgerHash']){
+  const result=await lookupPinnedTrustLine({...request,[field]:[request[field]]},{fetchFn});
+  assert.equal(result.status,"UNKNOWN");
+  assert.deepEqual(result.reasonCodes,["INVALID_TRUSTLINE_REQUEST"]);
+ }
+ assert.equal(calls,0);
+});

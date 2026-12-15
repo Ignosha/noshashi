@@ -138,3 +138,6 @@ extra non-whitespace text fail verification. Use only synthetic keys for tests.
 Ledger Desk also rejects noncanonical public-key base64 padding bits before
 Web Crypto import. This prevents alternate text encodings of identical key
 bytes from passing the panel while failing the CLI.
+
+Pinned AccountRoot and RippleState lookup identifiers must be strings.
+Array-wrapped addresses, currencies and hashes return UNKNOWN before RPC.
