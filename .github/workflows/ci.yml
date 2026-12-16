@@ -144,7 +144,6 @@ jobs:
           git diff --stat -- site/academy/app > academy-ci-diagnostic/diff-stat.txt
           git diff -- site/academy/app/index.html site/academy/app/build-version.json site/academy/app/sw.js > academy-ci-diagnostic/entrypoints.patch
           cp -R site/academy/app academy-ci-diagnostic/rebuilt-app
-          cp -R site/assets/noshx academy-ci-diagnostic/rebuilt-noshx
 
       - name: Upload Academy rebuild evidence
         if: failure()
