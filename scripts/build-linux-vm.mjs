@@ -8,6 +8,8 @@ const npm = new URL("../node_modules/v86/", import.meta.url);
 const bios = "https://raw.githubusercontent.com/copy/v86/3d290f2/bios/";
 // The default mirror has returned HTTP 403 to Vercel build workers.
 const tczMirrors = [
+  "https://tinycorelinux.net/11.x/x86/tcz/",
+  "https://ftp.nluug.nl/os/Linux/distr/tinycorelinux/11.x/x86/tcz/",
   "https://distro.ibiblio.org/tinycorelinux/11.x/x86/tcz/",
   "https://mirrors.dotsrc.org/tinycorelinux/11.x/x86/tcz/",
 ];
