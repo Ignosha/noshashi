@@ -28,3 +28,16 @@ it("generates a standalone case with hidden results and no live or advanced inpu
   expect(js).not.toMatch(/\b(?:fetch|WebSocket|XMLHttpRequest)\s*\(/);
   expect(js).toContain('"simulated": true');
 });
+
+it("separates the operator verdict, sample evidence and evaluation-stage features", async () => {
+  const output = new Map();
+  await buildRlusdCase((path, content) => output.set(path, content));
+  const html = output.get(CASE_PATH.slice(1) + "index.html");
+  expect(html).toContain("HOLD · OPERATOR REVIEW");
+  expect(html).toContain("Inspect source records and checks");
+  expect(html).toContain("SIM-CREDIT-01");
+  expect(html).toContain("SIM-CREDIT-02");
+  expect(html).toContain("not a signed production record");
+  expect(html).toContain("does not run a pre-sign check");
+  expect(output.get("assets/continuity-rlusd-case.css")).toContain("@media (max-width: 720px)");
+});
