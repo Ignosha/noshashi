@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["server.ts", "managed-guard.ts", "sandbox.ts", "evaluation-cli.ts", "broker-check.ts", "audit-tool.ts", "check.ts", "client.ts", "managed-client.ts", "intent.ts", "intent-settlement.ts", "monitor-cli.ts", "monitor-backup.ts", "monitor-inbox.ts", "monitor-api.ts", "checkpoint-tool.ts"]
+}

@@ -157,6 +157,8 @@ export function extractDirect(body: Json): { seen: Seen | null; findings: Findin
 const sha512Half = (hex: string) => createHash("sha512").update(Buffer.from(hex, "hex")).digest().subarray(0, 32).toString("hex").toUpperCase();
 /** The hash an XRPL single signature covers. */
 export const signingHash = (tx: Json) => sha512Half(codec.encodeForSigning(tx));
+/** XRPL transaction ID uses the TXN prefix and the full serialized signed transaction. */
+export const signedTransactionId = (tx: Json) => sha512Half("54584E00" + codec.encode(tx));
 const SIGNING_PREFIX = "53545800";
 
 function decodeBlob(hex: string): Json {
@@ -268,10 +270,13 @@ export function crossCheck(tx: Json, req: Json): Finding[] {
 /** Facts read from validated ledgers for one transaction (ledger.ts). */
 export type Facts = {
   ledgerIndex: number;
+  ledgerHash?: string;
+  networkId?: number;
   reserveBaseXrp: number;
   /** account_info of the destination (the result object), null when it does not exist. Undefined when the transaction has none. */
   destinationInfo?: Json | null;
   chain?: FundingHop[];
+  historyLimited?: boolean;
   /** null: the list could not be read. */
   sanctions: Record<string, SanctionEntry> | null;
   threats: Record<string, ThreatEntry> | null;
@@ -353,6 +358,7 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
       ownAddresses: policy.sourceAccounts,
     });
     out.push(...screening.findings.map(fromScreening));
+    if (facts.historyLimited) out.push({ id: "funding_history_limited", severity: "warn", title: "Funding history incomplete", detail: "The available ledger history does not establish the full funding chain. Only observed accounts were screened." });
     if (facts.sanctions === null) out.push({ id: "sanctions_unread", severity: "retry", title: "The sanctions list could not be read", detail: "Whether the destination or its funders are on the OFAC SDN list is unknown, so it is not signed yet." });
     if (facts.threats === null) out.push({ id: "registry_unread", severity: "retry", title: "The scam registry could not be read", detail: "Asked again on retry." });
   }
@@ -373,7 +379,12 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
     }
   }
 
-  out.push(...simulationFindings(facts.simulations));
+  const simulation = simulationFindings(facts.simulations);
+  out.push(...simulation);
+  if (simulation.some(f => f.id === "simulation_transient")) {
+    out.push({ id: "simulation_inconclusive", severity: "retry", title: "Simulation did not establish acceptance",
+      detail: "Repeat both simulations after the queue, fee or ledger condition changes." });
+  }
   return out;
 }
 
@@ -381,7 +392,7 @@ export function checks(tx: Json, facts: Facts, policy: Policy): Finding[] {
  * Two independent servers must agree. tes: it would succeed. tec, tef and
  * tem: it would fail or be malformed, so it is not signed. ter and tel
  * depend on the moment (a sequence ahead of the account because other
- * transactions are in flight, a full queue), so they are noted, not refused.
+ * transactions are in flight, a full queue), so checks requests a retry without declaring a permanent failure.
  */
 export function simulationFindings(sims: Facts["simulations"]): Finding[] {
   const raised = sims.find((s) => s.feeRaised)?.feeRaised;
@@ -402,8 +413,9 @@ function simulationOutcome(sims: Facts["simulations"]): Finding[] {
   }
   const [r] = [...results] as string[];
   const where = answered.map((s) => `${s.server}${s.ledgerIndex ? ` at ledger ${s.ledgerIndex}` : ""}`).join(" and ");
-  if (r.startsWith("tes")) return [{ id: "simulated_ok", severity: "info", title: "The ledger would accept it", detail: `${r} on ${where}.` }];
+  if (r === "tesSUCCESS") return [{ id: "simulated_ok", severity: "info", title: "The ledger would accept it", detail: `${r} on ${where}.` }];
   if (/^te[cfm]/.test(r)) return [{ id: "would_fail", severity: "critical", title: `The ledger would refuse it: ${r}`, detail: `${answered[0].message ?? r} (${where}). Signing it would spend the fee for nothing or reveal a malformed request.` }];
+  if (!/^te[rl][A-Z][A-Z0-9_]+$/.test(r)) return [{ id: "simulation_invalid", severity: "retry", title: "Unrecognized simulation result", detail: "The servers did not provide a supported outcome." }];
   return [{ id: "simulation_transient", severity: "info", title: `The ledger answered ${r} for now`, detail: `${answered[0].message ?? r} (${where}). Not a failure of the transaction itself.` }];
 }
 
@@ -427,7 +439,7 @@ export function canonical(v: unknown): string {
 }
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export function decide(req: Json, findings: Finding[], policy: Policy, context: { seen: Pick<Seen, "signingHash" | "source"> | null; ledgerIndex: number | null; policyHash: string; decidedAt: string; tx?: Json | null }): Decision {
+export function decide(req: Json, findings: Finding[], policy: Policy, context: { seen: Pick<Seen, "signingHash" | "source"> | null; ledgerIndex: number | null; ledgerHash?: string; networkId?: number; policyHash: string; decidedAt: string; tx?: Json | null }): Decision {
   const critical = findings.filter((f) => f.severity === "critical");
   const retry = findings.filter((f) => f.severity === "retry");
   const warn = findings.filter((f) => f.severity === "warn");
@@ -458,6 +470,8 @@ export function decide(req: Json, findings: Finding[], policy: Policy, context: 
     mode: policy.mode,
     findings: findings.map((f) => ({ id: f.id, severity: f.severity })),
     ledgerIndex: context.ledgerIndex,
+    ...(context.ledgerHash ? { ledgerHash: context.ledgerHash } : {}),
+    ...(context.networkId !== undefined ? { networkId: context.networkId } : {}),
     policyVersion: policy.version,
     policyHash: context.policyHash,
     decidedAt: context.decidedAt,

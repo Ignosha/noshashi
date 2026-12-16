@@ -1,0 +1,41 @@
+# One offline evaluation per host. Use an independently reviewed local image ID.
+services:
+  guard:
+    image: ${GUARD_IMAGE:?set the approved local image}
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/node", "tools/presign-guard/managed-guard.ts"]
+    command: ["/etc/noshashi/managed.json"]
+    user: "1000:1000"
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    mem_limit: 512m
+    cpus: 2
+    stop_grace_period: 35s
+    ports: ["127.0.0.1:8443:8443"]
+    networks: [private]
+    volumes:
+      - type: bind
+        source: ${GUARD_ROOT:?set a dedicated absolute path}/config
+        target: /etc/noshashi
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${GUARD_ROOT}/broker
+        target: /run/broker
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${GUARD_ROOT}/archive
+        target: /archive
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${GUARD_ROOT}/data
+        target: /data
+        bind: { create_host_path: false }
+networks:
+  private:
+    internal: true
