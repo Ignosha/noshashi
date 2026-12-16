@@ -107,3 +107,25 @@ test("corroboration requires the same low account and raw flags at the pinned le
   assert.equal(result.trustLineAuthorized, null);
  }
 });
+
+test("a contradictory RPC envelope cannot corroborate validated controls",()=>{
+ const good=observation(0);
+ const result={...good.result,status:"success"};
+ assert.equal(parsePinnedTrustLine(result,request).status,"OBSERVED");
+ assert.equal(parsePinnedTrustLine({status:"success",result},request).status,"OBSERVED");
+ for(const bad of [
+  {error:"unavailable",result}, {status:"error",result},
+  {result:{...result,error_code:17}}, {result:{...result,status:"pending"}},
+  {...result,result:null}, {result:{...result,error:""}},
+ ]){
+  const pair=corroboratePinnedTrustLine(good,bad,request);
+  assert.equal(pair.status,"UNKNOWN");
+  assert.equal(pair.trustLineAuthorized,null);
+ }
+});
+
+test("offline parsing rejects a wrapped ledger hash without throwing",()=>{
+ const result=parsePinnedTrustLine(observation(0),{...request,ledgerHash:[request.ledgerHash]});
+ assert.equal(result.status,"UNKNOWN");
+ assert.equal(result.trustLineFrozen,null);
+});

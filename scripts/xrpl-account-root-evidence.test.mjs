@@ -73,3 +73,19 @@ test("disagreement on any AccountRoot flag leaves control evidence unknown", () 
  assert.equal(result.globalFreeze, null);
  assert.equal(result.requireAuth, null);
 });
+
+test("a contradictory RPC envelope cannot corroborate validated controls",()=>{
+ const good=response(0);
+ const result={...good.result,status:"success"};
+ assert.equal(parsePinnedAccountRoot(result,request).status,"OBSERVED");
+ assert.equal(parsePinnedAccountRoot({status:"success",result},request).status,"OBSERVED");
+ for(const bad of [
+  {error:"unavailable",result}, {status:"error",result},
+  {result:{...result,error_code:17}}, {result:{...result,status:"pending"}},
+  {...result,result:null}, {result:{...result,error:""}},
+ ]){
+  const pair=corroboratePinnedAccountRoot(good,bad,request);
+  assert.equal(pair.status,"UNKNOWN");
+  assert.equal(pair.globalFreeze,null);
+ }
+});

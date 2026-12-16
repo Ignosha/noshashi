@@ -141,3 +141,11 @@ bytes from passing the panel while failing the CLI.
 
 Pinned AccountRoot and RippleState lookup identifiers must be strings.
 Array-wrapped addresses, currencies and hashes return UNKNOWN before RPC.
+
+### RPC failure handling
+
+AccountRoot and RippleState checks accept direct results or a single RPC
+wrapper. If present, status must be success at both levels. Error fields,
+nested results and explicit null results invalidate the observation even
+when ledger fields otherwise match. A single invalid observation leaves
+the pair UNKNOWN with null control flags.

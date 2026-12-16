@@ -1,3 +1,4 @@
+import { evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * XRPL account-root control evidence research parser.
  * Interprets destination-tag, global-freeze and RequireAuth flags from
@@ -18,8 +19,8 @@ export function parsePinnedAccountRoot(raw,{account,ledgerHash}={}) {
   if(typeof account!=="string"||!ADDRESS.test(account)||
      typeof ledgerHash!=="string"||!HEX64.test(ledgerHash))
     return {...base,reasonCodes:["INVALID_PINNED_REQUEST"]};
-  const r=raw?.result??raw;
-  if(!r||typeof r!=="object"||r.status==="error"||r.error)
+  const r=evidenceResult(raw);
+  if(!r)
     return {...base,reasonCodes:["ACCOUNT_ROOT_UNAVAILABLE"]};
   // A provider must explicitly report the requested ledger hash; no latest
   // ledger fallback and no assumption that a response is validated.

@@ -1,3 +1,4 @@
+import { evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * Offline, ledger-pinned RippleState interpretation.
  * This is research evidence, not payment authorization or consensus proof.
@@ -30,12 +31,13 @@ export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={})
   ledgerHash:typeof ledgerHash==="string"?ledgerHash.toUpperCase():null,
   trustLineFrozen:null,trustLineAuthorized:null,
   issuerDeepFrozen:null,holderDeepFrozen:null,ledgerIndex:null,reasonCodes:[]};
- if(!ADDRESS.test(issuer??"")||!ADDRESS.test(holder??"")||issuer===holder||
+ if(typeof issuer!=="string"||typeof holder!=="string"||typeof ledgerHash!=="string"||
+    !ADDRESS.test(issuer??"")||!ADDRESS.test(holder??"")||issuer===holder||
     !currencyIdentity||
     !HEX64.test(ledgerHash??""))
   return {...base,reasonCodes:["INVALID_TRUSTLINE_REQUEST"]};
- const r=raw?.result??raw;
- if(!r||typeof r!=="object"||r.status==="error"||r.error)
+ const r=evidenceResult(raw);
+ if(!r)
   return {...base,reasonCodes:["TRUSTLINE_EVIDENCE_UNAVAILABLE"]};
  if(r.validated!==true||typeof r.ledger_hash!=="string"||
     r.ledger_hash.toUpperCase()!==ledgerHash.toUpperCase())
