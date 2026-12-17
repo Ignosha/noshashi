@@ -402,6 +402,18 @@ Deno.serve(async (request: Request) => {
       return await response.json();
     })) return new Response('ok',{status:200});
     switch (event.type) {
+      case "checkout.session.async_payment_succeeded": {
+        const session = event.data.object;
+        if (session.metadata?.product === "evidence_report") await recordEvidenceOrder(session);
+        break;
+      }
+      case "checkout.session.async_payment_failed": {
+        const session = event.data.object;
+        if (session.metadata?.product === "evidence_report") {
+          console.warn("EVIDENCE REPORT PAYMENT FAILED", { session: session.id });
+        }
+        break;
+      }
       case "checkout.session.completed": {
         const session = event.data.object;
         // A Ledger Evidence Report grants nothing in the app: it is built

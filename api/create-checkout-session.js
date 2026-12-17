@@ -318,7 +318,20 @@ function ripplingForm(planId, origin) {
   });
 }
 
+export function listingCheckoutMode(env = process.env) {
+  const key = String(env.STRIPE_SECRET_KEY ?? "").trim();
+  if (key.includes("placeholder")) return null;
+  if (env.VERCEL_ENV === "production" && env.EVIDENCE_LISTING_CHECKOUT === "live" && /^(?:sk|rk)_live_[A-Za-z0-9_]+$/.test(key)) return "live";
+  if (env.VERCEL_ENV === "preview" && env.EVIDENCE_LISTING_CHECKOUT === "test" && /^(?:sk|rk)_test_[A-Za-z0-9_]+$/.test(key)) return "test";
+  return null;
+}
+
 export default async function handler(req, res) {
+  if (req.method === "GET" && req.query?.product === "listing-review-checkout") {
+    res.setHeader("Cache-Control", "no-store");
+    const mode = listingCheckoutMode();
+    return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
+  }
   if (req.method === "GET" && req.query?.product === "pilot-order") {
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ mode: pilotMode(process.env), bankAvailable: Boolean(pilotBankInstructions(process.env)) });
@@ -393,7 +406,7 @@ export default async function handler(req, res) {
   }
 
   const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!isConfigured(secretKey)) {
+  if (!isConfigured(secretKey) && !(body?.product === "listing-review-checkout" && listingCheckoutMode())) {
     return fail(
       503,
       "Card checkout is not configured on this deployment yet. Email support@noshashi.app and a subscription will be set up directly.",
@@ -431,6 +444,22 @@ export default async function handler(req, res) {
       stablecoinCheckoutForm(body.plan, mode === "test" ? `https://${req.headers.host}` : origin, body.from === "marketplace" ? "marketplace" : "stablecoins"),
       { product: "stablecoin-api", plan: body.plan },
     );
+  }
+
+  if (body?.product === "listing-review-checkout") {
+    const mode = listingCheckoutMode();
+    if (!mode || (body.sandbox === true) !== (mode === "test")) {
+      return fail(503, "Listing Review card checkout is unavailable. Request an invoice instead.", { reason: "listing_invoice_only" });
+    }
+    const self = mode === "live" ? "https://www.noshashi.app" : `https://${req.headers.host}`;
+    if (req.headers.origin !== self) return fail(403, "Open the Listing Review page to start checkout.");
+    if (body.tier !== "listing") return fail(400, "Choose Listing Review for online checkout.");
+    const scope = readReportScope(body);
+    if (scope.error) return fail(400, scope.error, { reason: "bad_scope" });
+    const form = reportForm(scope, self);
+    // Do not offer promotions on this initial launch: fulfillment checks the full price.
+    form.set("allow_promotion_codes", "false");
+    return startCheckout(form, { product: "listing-review-checkout" });
   }
 
   // Everything below is self-serve card checkout on the website: Pro, the
