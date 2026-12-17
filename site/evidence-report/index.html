@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)</title>
-<meta name="description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta name="description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <link rel="canonical" href="https://www.noshashi.app/evidence-report/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NOSHASHI">
 <meta property="og:url" content="https://www.noshashi.app/evidence-report/">
 <meta property="og:title" content="Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)">
-<meta property="og:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta property="og:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)">
-<meta name="twitter:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta name="twitter:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
@@ -41,24 +41,25 @@
 .er-tier strong{display:block;font:600 26px/1.15 "Space Grotesk",sans-serif;margin:4px 0 8px}
 .er-tier p{margin:0;font-size:13px;line-height:1.55}
 </style>
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body>
+<body data-fintech-refinement data-fintech-page="">
 <header>
   <div class="shell nav">
     <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
     <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link" href="/products/">Products</a>
-      <a class="nav-link" href="/research/">Research</a>
       <a class="nav-link" href="/console/">Console</a>
-      <a class="nav-link optional" href="/developers/">Developers</a>
-      <a class="nav-link optional" href="/#public"><span data-i18n="nav.tools">Free tools</span></a>
+      <a class="nav-link" href="/marketplace/">APIs</a>
       <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
-      <a class="nav-link optional wide" href="/about/">Company</a>
+      <a class="nav-link" href="/developers/">Developers</a>
+      <a class="nav-link" href="/docs/">Documentation</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/contact/">Support</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
         <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
       </button>
       <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
-      <a class="btn" href="/app/"><span data-i18n="nav.workspace">Open workspace</span></a>
+      <a class="btn" href="/console/"><span data-i18n="nav.console">Open Console</span></a>
     </nav>
   </div>
 </header>
@@ -151,7 +152,7 @@
 <footer>
   <div class="shell foot">
     <nav class="foot-map" aria-label="Site map">
-      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/marketplace/">API Marketplace</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/stablecoins/">Stablecoin Desk API · RLUSD</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
       <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
       <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
       <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
@@ -167,37 +168,7 @@
 <script src="/assets/chart.js" defer></script>
 <script src="/assets/support.js" defer></script>
 <script src="/assets/garden-field.js" defer></script>
-<script>
-(function(){
-  var form=document.getElementById("er-form");
-  var invoice=document.getElementById("er-invoice");
-  var preview=document.getElementById("er-preview");
-  var tiers={issuer:"Issuer Check ($950)",standard:"Standard ($2,500)",quarterly:"Quarterly ($7,500)",audit:"Audit Support ($15,000)",listing:"Listing Review ($750)",history:"Issuer History ($250)"};
-  function value(name){return form.elements.namedItem(name).value.trim();}
-  function addresses(name){return value(name).split(/[\s,]+/).filter(Boolean).join(",");}
-  function sync(){
-    var selected=form.querySelector('input[name="tier"]:checked');
-    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
-    var params=new URLSearchParams();
-    var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
-    Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
-    preview.href="/evidence-report/build/?"+params.toString();
-    var body=["Hi NOSHASHI,","","Please confirm the scope and delivery timing for this report.","",
-      "Tier: "+tiers[tier],"Organization: "+details.org,"Issuing accounts: "+details.issuers,
-      "Treasury wallets: "+details.wallets,"Order books: "+details.books,"Period end (UTC): "+details.at].join("\r\n");
-    invoice.href="mailto:support@noshashi.app?subject="+encodeURIComponent("Ledger Evidence Report invoice request")+"&body="+encodeURIComponent(body);
-  }
-  var preset=new URLSearchParams(location.search).get("tier");
-  if(preset&&Object.hasOwn(tiers,preset)){
-    var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
-    if(radio)radio.checked=true;
-  }
-  form.addEventListener("submit",function(e){e.preventDefault();});
-  form.addEventListener("input",sync);
-  form.addEventListener("change",sync);
-  sync();
-})();
-</script>
-<script src="/assets/inline/bc9391604670fc5b0507.js"></script>
+<script src="/assets/inline/399cd11cd933868f64af.js"></script>
+<script src="/assets/inline/26513e6c3c27a6396191.js"></script>
 </body>
 </html>
