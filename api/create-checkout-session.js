@@ -320,6 +320,7 @@ function ripplingForm(planId, origin) {
 
 export function listingCheckoutMode(env = process.env) {
   const key = String(env.STRIPE_SECRET_KEY ?? "").trim();
+  if (key.includes("placeholder")) return null;
   if (env.VERCEL_ENV === "production" && env.EVIDENCE_LISTING_CHECKOUT === "live" && /^(?:sk|rk)_live_[A-Za-z0-9_]+$/.test(key)) return "live";
   if (env.VERCEL_ENV === "preview" && env.EVIDENCE_LISTING_CHECKOUT === "test" && /^(?:sk|rk)_test_[A-Za-z0-9_]+$/.test(key)) return "test";
   return null;
@@ -405,7 +406,7 @@ export default async function handler(req, res) {
   }
 
   const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!isConfigured(secretKey)) {
+  if (!isConfigured(secretKey) && !(body?.product === "listing-review-checkout" && listingCheckoutMode())) {
     return fail(
       503,
       "Card checkout is not configured on this deployment yet. Email support@noshashi.app and a subscription will be set up directly.",
