@@ -3,6 +3,7 @@
  * This is NOT an enterprise production service. Auth is a single local secret,
  * rates are per-process, and provider availability is not under our control.
  */
+import { evidenceResult } from "./xrpl-rpc-result.mjs";
 import http from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -50,11 +51,14 @@ function positiveDecimal(value) {
 }
 
 export function parseValidatedTx(raw, expectedHash) {
-  const data = raw && typeof raw === "object" ? (raw.result ?? raw) : null;
-  if (!data || data.status === "error" || data.error) return null;
-  if (data.validated !== true) return null;
-  const txHash = data.hash ?? data.tx_json?.hash;
-  if (typeof txHash !== "string" || txHash.toUpperCase() !== expectedHash) return null;
+  const data = evidenceResult(raw);
+  if (!data || data.validated !== true || typeof expectedHash !== "string" ||
+      !HEX64.test(expectedHash)) return null;
+  const hashes = [data, data.tx_json]
+    .filter(source => source != null && Object.hasOwn(source, "hash"))
+    .map(source => source.hash);
+  if (!hashes.length || hashes.some(hash =>
+    typeof hash !== "string" || hash.toUpperCase() !== expectedHash)) return null;
   if (!Number.isSafeInteger(data.ledger_index) || data.ledger_index <= 0) return null;
   if (typeof data.ledger_hash !== "string" || !HEX64.test(data.ledger_hash.toUpperCase())) return null;
   const code = data.meta?.TransactionResult;
@@ -111,10 +115,26 @@ export async function fetchRpcTx(server, hash, fetchFn = fetch) {
 }
 
 /** Corroboration is two separate RPC provider reports, NOT a cryptographic ledger proof. */
+function distinctProviders(servers) {
+  if (!Array.isArray(servers) || servers.length !== 2) return false;
+  const names = new Set();
+  const hosts = new Set();
+  for (const server of servers) {
+    if (typeof server?.name !== "string" || !server.name.trim() ||
+        server.name !== server.name.trim() || typeof server.url !== "string" ||
+        !URL.canParse(server.url)) return false;
+    const url = new URL(server.url);
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    names.add(server.name.toLowerCase());
+    hosts.add(url.hostname.replace(/\.$/, ""));
+  }
+  return names.size === 2 && hosts.size === 2;
+}
+
 export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = fetch } = {}) {
   if (typeof hash !== "string" || !HEX64.test(hash.toUpperCase())) throw new Error("INVALID_TRANSACTION_HASH");
   const normalized = hash.toUpperCase();
-  if (servers.length !== 2 || servers[0].url === servers[1].url) {
+  if (!distinctProviders(servers)) {
     return unknownReport(normalized, "INDEPENDENT_SOURCES_NOT_CONFIGURED");
   }
   const results = await Promise.allSettled(servers.map(async server => ({

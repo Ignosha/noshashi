@@ -149,3 +149,9 @@ wrapper. If present, status must be success at both levels. Error fields,
 nested results and explicit null results invalidate the observation even
 when ledger fields otherwise match. A single invalid observation leaves
 the pair UNKNOWN with null control flags.
+
+Transaction evidence uses the same RPC checks. Every supplied transaction
+hash at the result and tx_json levels must match the requested hash.
+Lookup requires two distinct provider labels and HTTPS hostnames before
+sending requests. Different hosts alone cannot establish independent
+ownership or consensus. Run node --test scripts/autopsy-gateway.test.mjs.

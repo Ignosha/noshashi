@@ -221,3 +221,42 @@ test("rejects work beyond four active lookups and recovers when they finish", as
     await new Promise(resolve => gateway.close(resolve));
   }
 });
+
+test("one contradictory RPC response prevents a verified transaction", async () => {
+  for (const bad of [
+    { ...raw(), error: "unavailable" },
+    { ...raw(), status: "error" },
+    raw("tesSUCCESS", { error_code: 17 }),
+    raw("tesSUCCESS", { status: "pending" }),
+    { ...raw().result, result: null },
+    raw("tesSUCCESS", { tx_json: { hash: "C".repeat(64) } }),
+    raw("tesSUCCESS", { hash: null, tx_json: { hash: HASH } }),
+  ]) {
+    let calls = 0;
+    const report = await corroborateAutopsy(HASH, {
+      servers: twoServers,
+      fetchFn: async () => fakeResponse(calls++ === 0 ? raw() : bad),
+    });
+    assert.equal(report.status, "UNKNOWN");
+    assert.equal(report.validated, false);
+    assert.equal(report.ledgerHash, null);
+  }
+});
+
+test("matching transaction hashes may differ in hex case", () => {
+  const tx = raw("tesSUCCESS", { tx_json: { hash: HASH.toLowerCase() } });
+  assert.ok(parseValidatedTx(tx, HASH));
+});
+
+test("ambiguous provider identity fails before transaction lookup", async () => {
+  let calls = 0;
+  for (const servers of [null, Array(2), [twoServers[0], null],
+    ...[{name:""}, {name:"ProviderA"}, {url:"https://EXAMPLE-A.invalid/path"},
+      {url:"invalid"}].map(change => [twoServers[0], {...twoServers[1], ...change}])]) {
+    const report = await corroborateAutopsy(HASH, {
+      servers, fetchFn: async () => { calls++; return fakeResponse(raw()); },
+    });
+    assert.deepEqual(report.reasonCodes, ["INDEPENDENT_SOURCES_NOT_CONFIGURED"]);
+  }
+  assert.equal(calls, 0);
+});
