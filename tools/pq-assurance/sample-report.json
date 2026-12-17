@@ -1,0 +1,72 @@
+{
+  "report": {
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+    "samples_per_algorithm": 10,
+    "cli_timings": {
+      "ED25519": {
+        "signature_bytes": 64,
+        "median_sign_ms": 6.4379995,
+        "median_verify_ms": 6.6559535
+      },
+      "ML-DSA-44": {
+        "signature_bytes": 2420,
+        "median_sign_ms": 6.727141,
+        "median_verify_ms": 5.581989500000001
+      },
+      "SLH-DSA-SHA2-128s": {
+        "signature_bytes": 7856,
+        "median_sign_ms": 318.23589400000003,
+        "median_verify_ms": 6.365669499999999
+      }
+    },
+    "hybrid_checks": {
+      "ML-DSA-44": {
+        "valid": true,
+        "classical_only_rejected": true,
+        "pq_only_rejected": true,
+        "changed_amount_rejected": true,
+        "ED25519_corrupt_rejected": true,
+        "ML-DSA-44_corrupt_rejected": true
+      },
+      "SLH-DSA-SHA2-128s": {
+        "valid": true,
+        "classical_only_rejected": true,
+        "pq_only_rejected": true,
+        "changed_amount_rejected": true,
+        "ED25519_corrupt_rejected": true,
+        "SLH-DSA-SHA2-128s_corrupt_rejected": true
+      }
+    },
+    "scope": "Offline synthetic rehearsal only",
+    "inventory": [
+      {
+        "network": "XRPL",
+        "role": "payment",
+        "algorithm": "ECDSA-secp256k1",
+        "fallback": true,
+        "recovery_tested": false,
+        "reasons": [
+          "Legacy-only authorization allowed",
+          "Classical or unidentified signer",
+          "Recovery untested"
+        ],
+        "status": "NO-GO"
+      },
+      {
+        "network": "Stellar",
+        "role": "payment",
+        "algorithm": "ED25519",
+        "fallback": false,
+        "recovery_tested": false,
+        "reasons": [
+          "Classical or unidentified signer",
+          "Recovery untested"
+        ],
+        "status": "HOLD"
+      }
+    ],
+    "rehearsal": "GO",
+    "production_authorized": false
+  },
+  "sha256": "b104b7a864098ffef047b4346e662dd43993000307d4a9e72224abbe36f3b83f"
+}
