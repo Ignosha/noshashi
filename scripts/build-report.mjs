@@ -42,6 +42,7 @@ const CSS = `<style>
 .er-list{margin:8px 0 0;padding-left:18px;line-height:1.7}
 .er-note{color:var(--muted);font-size:12.5px;line-height:1.6;max-width:72ch}
 .er-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.er-actions [hidden]{display:none!important}
 .btn-quiet{background:transparent;color:var(--ink);border:1px solid var(--rule)}
 .er-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}
 .er-tier{display:block;border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px;cursor:pointer}
@@ -120,7 +121,7 @@ async function buildSales(write) {
      <a href="${SAMPLE}">See a live sample</a> built from public accounts.</p>
 
   <h2 style="margin-top:32px" id="order">Request an invoice</h2>
-  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
+  <p class="er-note">Choose a tier. For invoice requests, we’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
