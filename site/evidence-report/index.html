@@ -91,7 +91,7 @@
 
   <h2 style="margin-top:32px">How it is delivered</h2>
   <ul class="er-list">
-    <li>Emailed to the address you pay with, usually within minutes of payment: the report (open it in a browser, print to PDF) and the raw evidence file.</li>
+    <li>Emailed to your agreed delivery address: the report (open it in a browser, print to PDF) and the raw evidence file. We confirm timing before you pay.</li>
     <li>Quarterly and Audit support reports arrive by email the day after each period end, read at the last ledger of that day.</li>
     <li>An invoice from Stripe with your billing address and tax ID.</li>
     <li>If a reading cannot be taken, the report is not sent with a gap: it is retried, and if it still cannot be read you hear from us and are refunded for that report.</li>
@@ -107,7 +107,8 @@
      The report is for teams who want it assembled, delivered on schedule and verifiable for the file.
      <a href="/evidence-report/build/?issuers=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&wallets=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&books=USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&org=Sample%20(public%20accounts)">See a live sample</a> built from public accounts.</p>
 
-  <h2 style="margin-top:32px" id="order">Order</h2>
+  <h2 style="margin-top:32px" id="order">Request an invoice</h2>
+  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
@@ -135,16 +136,15 @@
       <textarea id="er-books" name="books" spellcheck="false" placeholder="CURRENCY.issuer, for example USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"></textarea></div>
     <div class="form-field" style="max-width:220px"><label for="er-at">Period end for the first report (optional, UTC)</label>
       <input id="er-at" name="period_end" type="date"></div>
-    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The report goes to the email you enter at checkout.</p>
+    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
-      <button class="btn" type="submit" id="er-pay">Pay $2,500 by card</button>
+      <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
     <p class="form-status" id="er-status" role="status" aria-live="polite"></p>
   </form>
-  <p class="er-note" style="margin-top:14px">Paying by bank transfer, against a purchase order, or after a vendor form? Email
-     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> and an invoice will be
-     sent instead. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
+  <p class="er-note" style="margin-top:14px">If email does not open, write to
+     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> with your tier and public ledger addresses. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
      Buying is subject to the <a href="/legal/report-terms/">Terms of Sale</a>.</p>
 </section>
 </main>
@@ -167,7 +167,37 @@
 <script src="/assets/chart.js" defer></script>
 <script src="/assets/support.js" defer></script>
 <script src="/assets/garden-field.js" defer></script>
-<script src="/assets/inline/399cd11cd933868f64af.js"></script>
+<script>
+(function(){
+  var form=document.getElementById("er-form");
+  var invoice=document.getElementById("er-invoice");
+  var preview=document.getElementById("er-preview");
+  var tiers={issuer:"Issuer Check ($950)",standard:"Standard ($2,500)",quarterly:"Quarterly ($7,500)",audit:"Audit Support ($15,000)",listing:"Listing Review ($750)",history:"Issuer History ($250)"};
+  function value(name){return form.elements.namedItem(name).value.trim();}
+  function addresses(name){return value(name).split(/[\s,]+/).filter(Boolean).join(",");}
+  function sync(){
+    var selected=form.querySelector('input[name="tier"]:checked');
+    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+    var params=new URLSearchParams();
+    var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
+    Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
+    preview.href="/evidence-report/build/?"+params.toString();
+    var body=["Hi NOSHASHI,","","Please confirm the scope and delivery timing for this report.","",
+      "Tier: "+tiers[tier],"Organization: "+details.org,"Issuing accounts: "+details.issuers,
+      "Treasury wallets: "+details.wallets,"Order books: "+details.books,"Period end (UTC): "+details.at].join("\r\n");
+    invoice.href="mailto:support@noshashi.app?subject="+encodeURIComponent("Ledger Evidence Report invoice request")+"&body="+encodeURIComponent(body);
+  }
+  var preset=new URLSearchParams(location.search).get("tier");
+  if(preset&&Object.hasOwn(tiers,preset)){
+    var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
+    if(radio)radio.checked=true;
+  }
+  form.addEventListener("submit",function(e){e.preventDefault();});
+  form.addEventListener("input",sync);
+  form.addEventListener("change",sync);
+  sync();
+})();
+</script>
 <script src="/assets/inline/bc9391604670fc5b0507.js"></script>
 </body>
 </html>
