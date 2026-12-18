@@ -119,6 +119,23 @@ async function buildSales(write) {
      The report is for teams who want it assembled, delivered on schedule and verifiable for the file.
      <a href="${SAMPLE}">See a live sample</a> built from public accounts.</p>
 
+  <div class="panel" id="payout-exception">
+    <p class="num">PAYOUT EXCEPTION · XRPL · WRITTEN REVIEW</p>
+    <h2>One XRPL payout doesn’t match your records?</h2>
+    <p>For $1,250, get a written review of one missing, duplicate or mismatched payout. We compare the payment instructions, validated ledger delivery and the accounting evidence you can safely share.</p>
+    <p><strong>What you receive:</strong> A report that shows what matched, what didn’t and which records your team still needs to check. A ledger match alone does not prove a customer was credited.</p>
+    <details>
+      <summary>See an example finding (fictional)</summary>
+      <p>Approved: 100 RLUSD. Delivered on XRPL: 100 RLUSD once. Accounting records supplied: two credits of 100 RLUSD. Finding: possible duplicate credit. Next step: confirm with Finance whether both entries posted or one was reversed.</p>
+    </details>
+    <p class="er-note">Start with a public transaction hash or redacted reference. Describe what records are available; do not attach exports or include credentials, recovery phrases or customer details.</p>
+    <p class="er-note">The button prepares an email draft for you to review and send. Nothing is sent automatically. We confirm the scope and timing in writing, then send an invoice if the case fits. No meeting, payment or upload on this page.</p>
+    <div class="er-actions">
+      <a class="btn" href="mailto:support@noshashi.app?subject=XRPL%20Payout%20Exception%20Review%20%E2%80%94%20written%20scope&amp;body=I%E2%80%99d%20like%20a%20written%20scope%20for%20the%20%241%2C250%20XRPL%20Payout%20Exception%20Review.%0D%0A%0D%0AOrganization%3A%0D%0AException%20type%20(missing%2C%20duplicate%2C%20or%20amount%20mismatch)%3A%0D%0APublic%20XRPL%20transaction%20hash%20or%20redacted%20reference%20(if%20available)%3A%0D%0AAvailable%20evidence%20(approval%2C%20ledger%20transaction%2C%20or%20accounting%20entry%3B%20describe%20only)%3A%0D%0A%0D%0APlease%20confirm%20evidence%20requirements%20and%20delivery%20timing%20before%20invoicing.%0D%0A%0D%0ADo%20not%20include%20keys%2C%20seed%20phrases%2C%20customer%20information%2C%20or%20raw%20exports.">Request a written scope</a>
+      <a class="btn btn-quiet" href="/continuity/rlusd-case/">Explore the fictional RLUSD walkthrough</a>
+    </div>
+  </div>
+
   <h2 style="margin-top:32px" id="order">Request an invoice</h2>
   <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
