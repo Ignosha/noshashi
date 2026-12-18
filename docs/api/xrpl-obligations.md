@@ -1,0 +1,19 @@
+# Read-only issuer obligations
+
+Run `node scripts/xrpl-obligations.mjs RLUSD` or substitute USDC. Pass the
+returned uppercase ledger hash as the second argument to replay the snapshot
+or use the same ledger for the other asset. Run the offline suite with
+`node --test scripts/xrpl-obligations.test.mjs`.
+
+The [Ripple](https://docs.ripple.com/products/stablecoin/overview/token-addresses)
+and [Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses)
+mainnet identifiers are fixed. The first provider selects a validated ledger.
+Both must report matching account, index, hash and exact unsigned decimal
+text for that currency via [gateway_balances](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/account-methods/gateway_balances).
+Missing obligations, unsupported formats, inaccessible methods and disagreement
+return UNKNOWN with exit code 1. Never replace missing data with zero.
+
+Amounts are gross reported obligations in token units with no configured
+hot-wallet exclusions. Observation time is local retrieval time. Circulating
+supply, ledger close time, liquidity, concentration, reserves and payment
+approval cannot be inferred. Provider agreement alone does not prove consensus.
