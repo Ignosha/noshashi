@@ -1,0 +1,45 @@
+{
+  "schema": "noshashi.xrpl-payout-input.v1",
+  "network": "xrpl-testnet",
+  "transaction_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "approval": {
+    "payout_ref": "sample-payout-42",
+    "account_ref": "sample-account-3",
+    "destination": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+    "destination_tag": 0,
+    "asset": {"kind": "xrp"},
+    "amount": "1.000001"
+  },
+  "receipt": {
+    "result": {
+      "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "validated": true,
+      "ledger_index": 12345,
+      "close_time_iso": "2026-12-08T12:00:00.000Z",
+      "tx_json": {
+        "TransactionType": "Payment",
+        "Destination": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh",
+        "DestinationTag": 0,
+        "Flags": 0
+      },
+      "meta": {
+        "TransactionResult": "tesSUCCESS",
+        "delivered_amount": "1000001"
+      }
+    }
+  },
+  "accounting": {
+    "as_of": "2026-12-08T12:15:00.000Z",
+    "complete": true,
+    "entries": [
+      {
+        "entry_ref": "sample-entry-1",
+        "payout_ref": "sample-payout-42",
+        "account_ref": "sample-account-3",
+        "transaction_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "asset": {"kind": "xrp"},
+        "amount": "1.000001"
+      }
+    ]
+  }
+}

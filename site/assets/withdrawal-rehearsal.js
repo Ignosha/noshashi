@@ -6,7 +6,7 @@
   const decisions = new Set(['GO','HOLD','NO-GO']);
   const checkStates = new Set(['PASS','UNKNOWN','MISMATCH']);
   const labels = {
-    approval:'Approval',custody:'Custody',chain:'Finalized delivery',accounting:'Accounting',
+    approval:'Approval',custody:'Custody',chain:'Finalized delivery',accounting:'Accounting records',
     distinct_runs:'Distinct runs',comparable_scope:'Comparable withdrawals',signing_change:'Signing scheme change'
   };
   const missingAccounting = 'No accounting record supplied for this payout.';
@@ -14,14 +14,15 @@
     no_posted_record_supplied:missingAccounting,
     actual_delivery_differs_from_approval:'Delivered payment differs from approval.',
     multiple_posted_entries:'More than one accounting record matches this payout.',
-    posting_completeness_or_linked_delivery_not_established:'The supplied records don’t show exactly one accounting entry for this payout.',
+    posting_completeness_or_linked_delivery_not_established:'The supplied records don’t show exactly one accounting record for this payout.',
     supplied_receipts_show_expected_scheme_change:'The supplied receipts show the expected scheme change.',
     approved_final_delivery_details_incomplete:'Final delivery or approval evidence is incomplete.',
     record_supplied_as_approved:'Supplied record shows an approval.',
     broadcast_record_matches_approval:'The custody record matches the approved withdrawal.',
     supplied_final_delivery_matches_approval:'The supplied delivery matches the approval.',
-    one_matching_posting_in_declared_complete_input:'One accounting entry matches in the supplied records.',
+    one_matching_posting_in_declared_complete_input:'One accounting record matches in the supplied records.',
     distinct_supplied_run_ids:'The two runs use distinct references.',
+    expected_or_observed_after_signer_not_established:'Signing scheme comparison was not evaluated because the delivery check did not pass or signing evidence was unavailable.',
     expected_test_payment_attributes_match:'Expected payment attributes match.'
   };
   let evidence, running=false;
@@ -52,7 +53,8 @@
       const row=document.createElement('li'), heading=document.createElement('span'), detail=document.createElement('p');
       heading.className='wr-checkstate';
       heading.dataset.check=c.status;
-      heading.textContent=labels[c.id]+' / '+c.status;
+      const skipped=c.status==='UNKNOWN' && c.id==='signing_change' && c.reason==='expected_or_observed_after_signer_not_established';
+      heading.textContent=labels[c.id]+' / '+(skipped ? 'Not evaluated' : c.status);
       detail.textContent=Object.hasOwn(importantReasons,c.reason) ? importantReasons[c.reason] : c.reason.replaceAll('_',' ')+'.';
       row.append(heading,detail);
       return row;
@@ -74,12 +76,20 @@
     set('wr-why', isMissingAccounting ? missingAccounting : '');
     byId('wr-why').hidden = !isMissingAccounting;
     set('wr-next', isMissingAccounting ? 'Find the payout in the accounting records and match it to the approved order and transaction.' : data.next.action);
+    set('wr-payout-id', report.after.orderId);
+    set('wr-run-id', report.after.runId);
     set('wr-digest', report.evidenceDigest);
     set('wr-limit', report.limitation);
     set('wr-signer-transition',data.fixture.before.receipt.signingScheme+' → '+data.fixture.after.receipt.signingScheme);
     showAmount('wr-expected',data.fixture.after.approval);
     showAmount('wr-delivered',data.fixture.after.receipt);
-    set('wr-posted',Array.isArray(data.fixture.after.postings) ? String(data.fixture.after.postings.filter(p=>p.status==='posted').length) : 'None supplied');
+    set('wr-posted',Array.isArray(data.fixture.after.postings) ? String(data.fixture.after.postings.filter(p=>p.status==='posted').length) : '0');
+  }
+  // A deep link preselects one public fixture without running it or reading any other query data.
+  const params=new URLSearchParams(typeof location==='undefined' ? '' : location.search);
+  const ids=params.getAll('case');
+  if(ids.length===1 && allowed.has(ids[0])) {
+    for (const input of cases.querySelectorAll('input[name="wr-case"]')) input.checked=input.value===ids[0];
   }
   cases.addEventListener('change',()=>{
     result.hidden=true;

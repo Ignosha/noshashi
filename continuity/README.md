@@ -86,3 +86,38 @@ The standard CI workflow compiled the native Intel macOS Tauri application **wit
 - Vercel development preview deployed successfully: https://noshashi-13idss1mb-ignoshas-projects.vercel.app/ (not production).
 - The homepage uses the original Ledger Desk hero layout for Continuity V2; visual and accessibility QA remain unverified.
 - No evidence yet of a signed DMG, notarization, physical Intel Mac launch, independent security review or institutional enforcement readiness.
+
+## One-payout XRPL evidence review (local CLI)
+
+Use Node.js from the repository root. The review reads files without querying a
+network, posting an accounting entry, signing, or touching a live system.
+
+```sh
+node scripts/review-xrpl-payout.mjs review tests/fixtures/xrpl-payout-review.synthetic.json > payout-review.json
+node scripts/review-xrpl-payout.mjs verify payout-review.json
+```
+
+For an authorized evaluation, copy the synthetic **input schema**, not its values.
+Use distinct, randomized redacted references in place of internal identifiers.
+Supply the approved amount in asset units as a string, the raw asset code and
+issuer for an issued asset, and the destination tag (including `null` for no tag).
+Supply a full read-only XRPL `tx` result from the declared network, or use `null`
+if it is unavailable. The runner checks the returned hash, validation and
+delivered metadata; it does not independently query or authenticate that source.
+
+Supply a redacted export of all **posted credit** rows matching the payout
+reference or transaction hash, an ISO UTC `as_of` timestamp with milliseconds,
+and a completeness assertion. These should be the credit rows relevant to one
+expected accounting entry, not both debit and credit lines of a journal. Use
+`null` when there is no export. A missing entry or ambiguous repeated export row
+stays HOLD; a mismatched credit or multiple distinct posted entries is NO-GO.
+A GO checks the supplied records only. It does not prove the export complete
+or confirm authorization independently.
+
+The JSON bundle contains only allowlisted evidence fields. It hashes internal
+references, but hashes are not encryption or anonymization. It retains public
+recipient addresses, transaction hashes and amounts: review it before sharing.
+Never provide secrets, customer details, raw accounting exports or unrelated
+transactions. Verification replays the rule and checks the bundle for drift; it
+does not authenticate its author or the evidence. No production posting,
+custody, settlement certification, or hosted upload is implemented.
