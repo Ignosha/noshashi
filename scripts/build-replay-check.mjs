@@ -30,7 +30,7 @@ export async function buildReplayCheck(write) {
         <p class="eyebrow">01 / TWO PAYMENT WORKFLOWS</p><h2 id="rp-variants">Same decision, different evidence.</h2>
         <div class="rp-grid">
           <article class="rp-panel"><p class="eyebrow">BANKS / ACH</p><h3>A processor drops mid-batch.</h3><p>Compare ACH acknowledgments and the bank’s posting export before operators consider resubmission. File acceptance does not prove a customer posting.</p><a href="/api/replay-check?rail=ach">View fictional ACH API JSON <span aria-hidden="true">↗</span></a></article>
-          <article class="rp-panel"><p class="eyebrow">CRYPTO / XRPL</p><h3>A custody withdrawal times out.</h3><p>Compare custody status, simulated ledger evidence, and internal debits. A validated ledger delivery can’t prove what was posted internally.</p><a href="/api/replay-check?rail=xrpl">View fictional XRPL API JSON <span aria-hidden="true">↗</span></a></article>
+          <article class="rp-panel"><p class="eyebrow">CRYPTO / XRPL</p><h3>A custody withdrawal times out.</h3><p>Compare fictional custody status and internal postings. This demo does not query XRPL; even a validated ledger delivery would not prove an internal posting.</p><a href="/api/replay-check?rail=xrpl">View fictional XRPL API JSON <span aria-hidden="true">↗</span></a></article>
         </div>
       </section>
       <section class="rp-block rp-panel" id="sandbox" aria-labelledby="rp-sandbox">
