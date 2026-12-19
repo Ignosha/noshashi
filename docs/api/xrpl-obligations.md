@@ -17,3 +17,9 @@ Amounts are gross reported obligations in token units with no configured
 hot-wallet exclusions. Observation time is local retrieval time. Circulating
 supply, ledger close time, liquidity, concentration, reserves and payment
 approval cannot be inferred. Provider agreement alone does not prove consensus.
+
+The research CLI allows 30 seconds per request and waits for both balance
+responses. UNKNOWN reports identify the failing provider and method without
+including partial amounts or raw provider errors. VALIDATED_RESPONSE refers
+only to the individual response. Only CORROBORATED reports expose an amount.
+An absent validation flag remains UNVALIDATED even if both balances match.

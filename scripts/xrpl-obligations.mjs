@@ -8,23 +8,27 @@ const assets = {
 };
 const isHash = value => typeof value === "string" && /^[A-F0-9]{64}$/.test(value);
 
+class EvidenceError extends Error {}
+
 async function rpc(server, method, params, fetchFn) {
   const response = await fetchFn(server.url, {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
     headers: {"content-type":"application/json"},
     body: JSON.stringify({method, params:[{...params, api_version:2}]}),
   });
-  if (!response.ok) throw Error("HTTP");
+  if (!response.ok) throw new EvidenceError("HTTP");
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {
-    if ((size += chunk.byteLength) > 1048576) throw Error("SIZE");
+    if ((size += chunk.byteLength) > 1048576) throw new EvidenceError("SIZE");
     chunks.push(chunk);
   }
   const result = evidenceResult(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-  if (result?.validated !== true || !isHash(result.ledger_hash) ||
+  if (!result) throw new EvidenceError("RPC_REJECTED");
+  if (result.validated !== true) throw new EvidenceError("UNVALIDATED");
+  if (!isHash(result.ledger_hash) ||
       !Number.isSafeInteger(result.ledger_index) || result.ledger_index <= 0)
-    throw Error("UNVALIDATED");
+    throw new EvidenceError("INVALID_LEDGER");
   return result;
 }
 
@@ -33,27 +37,49 @@ export async function measure(symbol, hash, fetchFn = fetch) {
   if (typeof symbol !== "string" || !Object.hasOwn(assets, symbol) ||
       (hash !== undefined && !isHash(hash))) return unknown;
   const [account, currency] = assets[symbol];
+  const diagnostics = [];
+  async function observe(server, method, params) {
+    const entry = {provider:server.name, method};
+    diagnostics.push(entry);
+    try {
+      const result = await rpc(server, method, params, fetchFn);
+      entry.status = "VALIDATED_RESPONSE";
+      return result;
+    } catch (error) {
+      entry.status = error instanceof EvidenceError ? error.message :
+        error?.name === "TimeoutError" ? "TIMEOUT" :
+        error instanceof SyntaxError ? "INVALID_JSON" : "UNAVAILABLE";
+      throw error;
+    }
+  }
   try {
-    const pin = await rpc(UPSTREAMS[0], "ledger",
-      hash === undefined ? {ledger_index:"validated"} : {ledger_hash:hash}, fetchFn);
-    if (hash !== undefined && pin.ledger_hash !== hash) return unknown;
-    const amounts = await Promise.all(UPSTREAMS.map(async server => {
-      const result = await rpc(server, "gateway_balances",
-        {account, ledger_hash:pin.ledger_hash}, fetchFn);
+    const pin = await observe(UPSTREAMS[0], "ledger",
+      hash === undefined ? {ledger_index:"validated"} : {ledger_hash:hash});
+    if (hash !== undefined && pin.ledger_hash !== hash) throw new EvidenceError("PIN_MISMATCH");
+    const replies = await Promise.allSettled(UPSTREAMS.map(async (server, index) => {
+      const result = await observe(server, "gateway_balances",
+        {account, ledger_hash:pin.ledger_hash});
       const value = result.obligations?.[currency];
       if (result.account !== account || result.ledger_hash !== pin.ledger_hash ||
           result.ledger_index !== pin.ledger_index || result.balances !== undefined ||
           typeof value !== "string" || value.length > 96 ||
-          !/^(0|[1-9]\d*)(\.\d+)?$/.test(value)) throw Error("INVALID_OBLIGATION");
+          !/^(0|[1-9]\d*)(\.\d+)?$/.test(value)) {
+        diagnostics[index + 1].status = "INVALID_OBLIGATION";
+        throw new EvidenceError("INVALID_OBLIGATION");
+      }
       return value;
     }));
-    if (amounts.length !== 2 || amounts[0] !== amounts[1]) return unknown;
+    if (replies.some(r => r.status === "rejected"))
+      return {...unknown, diagnostics, reason:"INCOMPLETE_EVIDENCE"};
+    const amounts = replies.map(r => r.value);
+    if (amounts.length !== 2 || amounts[0] !== amounts[1])
+      return {...unknown, diagnostics, reason:"AMOUNT_DISAGREEMENT"};
     return {...unknown, status:"CORROBORATED", symbol, account, currency,
       ledgerHash:pin.ledger_hash, ledgerIndex:pin.ledger_index, amount:amounts[0],
       providers:UPSTREAMS.map(s => s.name), hotWalletExclusions:[],
       observedAt:new Date().toISOString()};
   } catch {
-    return unknown;
+    return {...unknown, diagnostics, reason:"PIN_UNAVAILABLE"};
   }
 }
 

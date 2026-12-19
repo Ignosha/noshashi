@@ -34,3 +34,24 @@ test("one conflicting, incomplete or unavailable observation suppresses the amou
   assert.equal((await measure("RLUSD","B".repeat(64),mock({}))).status,"UNKNOWN");
   assert.equal((await measure("USDC",hash,async()=>{throw Error()})).status,"UNKNOWN");
 });
+
+test("missing validation is attributed without disclosing amounts", async () => {
+  const report = await measure("RLUSD",hash,mock({validated:undefined}));
+  assert.equal(report.status,"UNKNOWN");
+  assert.equal(report.diagnostics[2].status,"UNVALIDATED");
+  assert.equal(report.diagnostics[2].method,"gateway_balances");
+  assert.equal(JSON.stringify(report).includes(amount),false);
+});
+
+test("transport details stay private and the other observation completes", async () => {
+  const respond = mock({});
+  let calls = 0;
+  const report = await measure("RLUSD",hash,async (...args)=>{
+    if (++calls === 2) throw new DOMException("private error text","TimeoutError");
+    return respond(...args);
+  });
+  assert.equal(report.amount,null);
+  assert.equal(report.diagnostics[1].status,"TIMEOUT");
+  assert.equal(report.diagnostics[2].status,"VALIDATED_RESPONSE");
+  assert.equal(JSON.stringify(report).includes("private"),false);
+});
