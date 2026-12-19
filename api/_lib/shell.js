@@ -36,7 +36,7 @@ export { MARK };
 
 // Seven destinations, in the order a buyer works through them: try it
 // (Console), see what can be integrated (APIs), what it costs, how to
-// build with it, the reference, the evidence behind it, and a person.
+// build with it, the workflow guides, the evidence behind it, and a person.
 // Products, the free tools and the company page are one click away in
 // the footer (FOOTER_GROUPS) and from the Console, so a visitor never
 // has to scan a dozen links to find where to start. None of the seven is
@@ -47,7 +47,7 @@ export const NAV = [
   { href: "/marketplace/", label: "APIs", key: "marketplace" },
   { href: "/pricing/", label: "Pricing", i18n: "nav.pricing" },
   { href: "/developers/", label: "Developers", key: "developers" },
-  { href: "/docs/", label: "Documentation", key: "docs" },
+  { href: "/guides/", label: "Guides", key: "guides" },
   { href: "/research/", label: "Research", key: "research" },
   { href: "/contact/", label: "Support", key: "contact" },
 ];
@@ -114,6 +114,7 @@ export const FOOTER_GROUPS = [
     { href: "/research/", label: "Research findings" },
     { href: "/misread/", label: "The ledger can be misread" },
     { href: "/learn/", label: "Learn NOSHASHI (course)" },
+    { href: "/guides/", label: "Workflow guides" },
     { href: "/guide/", label: "Plain-language guide" },
     { href: "/intelligence/", label: "Intelligence & briefs" },
     { href: "/news/", label: "External headlines" },
