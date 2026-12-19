@@ -35,7 +35,7 @@ export async function buildGuides(write) {
       <h1>Start with the job.</h1><p>Check a payment, read the evidence, or connect the API. Start with one example; no account or wallet is needed for public reads.</p>
       <nav class="gd-index" aria-label="Guide sections">
         <a href="#investigate">Investigate a mismatch</a><a href="#before-sending">Check before sending</a>
-        <a href="#verify">Verify what arrived</a><a href="#api">Build with the API</a>
+        <a href="#verify">Verify what arrived</a><a href="#api">Build with the API</a><a href="#replay-check">Rehearse a retry</a>
       </nav>
     </div>
     <section class="gd-panel gd-feature" id="investigate" aria-labelledby="gd-investigate">
@@ -76,6 +76,11 @@ export async function buildGuides(write) {
       <p>These examples read XRPL Mainnet. No key, wallet or account is needed. Save the named ledger and receipt digest with the result. Do not treat an HTTP error, REVIEW or missing evidence as approval.</p>
       <div class="gd-grid gd-quickstart">${quickstart}</div>
       <div class="gd-actions"><a class="btn" href="/docs/api/">Read the API reference</a><a class="btn ghost" href="/marketplace/">Browse APIs and limits</a></div>
+    </section>
+    <section class="gd-panel" id="replay-check" aria-labelledby="gd-replay">
+      <p class="eyebrow">05 / INCIDENT RECOVERY · FICTIONAL SANDBOX</p><h2 id="gd-replay">Check a batch before retrying.</h2>
+      <p>Replay Check shows which items could be paid twice and which need more evidence. Explore separate ACH bank and XRPL crypto scenarios, without uploading records or sending a payment.</p>
+      <div class="gd-actions"><a class="btn" href="/replay-check/">Open Replay Check</a><a class="btn ghost" href="/api/replay-check?rail=ach">Inspect the fictional ACH API response</a></div>
     </section>
     <section class="gd-panel gd-next" aria-labelledby="gd-next">
       <p class="eyebrow">NEXT STEP / PAID INTEGRATION</p>
