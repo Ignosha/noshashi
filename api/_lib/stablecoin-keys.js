@@ -46,7 +46,7 @@ export function stablecoinPlanFor(req, env = process.env) {
   return null;
 }
 
-export const BUY = "This needs a paid Stablecoin Desk plan (Builder, Team or Institution). Buy by card at https://www.noshashi.app/stablecoins/#plans and the key is issued immediately, or email institutions@noshashi.app for an invoice.";
+export const BUY = "This needs a paid Stablecoin Desk plan (Builder, Team or Institution). Compare plans at https://www.noshashi.app/stablecoins/#plans and email institutions@noshashi.app to confirm scope, payment terms and when API access can start.";
 
 export function upgradeOffer(current = "free") {
   const order = ["free", "builder", "team", "institution"];
