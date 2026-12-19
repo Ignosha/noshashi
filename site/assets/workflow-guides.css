@@ -1,0 +1,31 @@
+/* Guides use the ledger shell’s theme, type and color tokens. */
+.gd-head{padding:clamp(16px,4vw,56px) 0 30px;border-bottom:1px solid var(--rule)}
+.gd-head h1,.gd-panel h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.06;letter-spacing:-.025em}
+.gd-head h1{font-size:clamp(42px,7vw,86px);margin:7px 0 14px}
+.gd-head>p:not(.eyebrow),.gd-panel>p:not(.eyebrow),.gd-copy>p:not(.eyebrow){max-width:66ch;color:var(--muted)}
+.gd-index,.gd-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.gd-index{margin-top:22px}
+.gd-index a{color:var(--ink);font-size:13px;padding:10px 12px;min-height:44px;border:1px solid var(--rule);border-radius:4px}
+.gd-actions{margin-top:18px}
+.gd-actions .btn,.gd-example .btn{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+.gd-panel{margin:20px 0 0;padding:clamp(15px,3.5vw,36px);background:var(--surface);border:1px solid var(--rule);border-radius:10px;min-width:0;scroll-margin-top:96px}
+.gd-panel h2{font-size:clamp(29px,4vw,52px);margin:8px 0 12px}
+.gd-panel ol{margin:15px 0 0;padding-left:1.3em;color:var(--muted)}
+.gd-panel li+li{margin-top:8px}
+.gd-grid,.gd-feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.gd-feature{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center}
+.gd-record{min-width:0;margin:0;border:1px solid var(--rule);border-radius:6px;background:var(--ground);padding:6px 14px}
+.gd-record div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px 0}
+.gd-record div+div{border-top:1px solid var(--rule)}
+.gd-record dt,.gd-record dd{font:12px/1.45 "IBM Plex Mono",monospace;margin:0}
+.gd-record dt,.gd-note,.gd-example p{color:var(--muted)}
+.gd-record dd{text-align:right}
+.gd-note{font-size:13px;margin:14px 0 0}
+.gd-quickstart{margin-top:18px}
+.gd-example{min-width:0;padding:12px;border:1px solid var(--rule);border-radius:6px}
+.gd-example h3{margin:0 0 8px}
+.gd-example p{margin:0}
+.gd-example pre{max-width:100%;overflow:auto;padding:10px;font-size:12px;margin:12px 0;background:var(--ground);border:1px solid var(--rule);border-radius:4px}
+.gd-example pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+.gd-panel a:focus-visible,.gd-index a:focus-visible,.gd-example pre:focus-visible{outline:2px solid var(--tele);outline-offset:3px}
+@media(max-width:740px){.gd-grid,.gd-feature{grid-template-columns:minmax(0,1fr);gap:12px}.gd-grid>.gd-panel+.gd-panel{margin-top:0}.gd-panel{scroll-margin-top:78px}}
