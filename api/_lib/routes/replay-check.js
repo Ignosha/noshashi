@@ -120,10 +120,14 @@ export default function handler(req, res) {
     res.setHeader("Allow", "GET, HEAD");
     return reply(405, { error: "Method not allowed." });
   }
-  const query = req.query ?? {};
+  const query = Object.getOwnPropertyDescriptor(req, "query")?.value ?? {};
   // Validate the original URL too: some adapters flatten repeated keys in req.query.
   const raw = new URL(req.url ?? "/", "https://sandbox.invalid").searchParams;
-  const allowed = (key) => key === "rail" || key === "scenario";
+  const allowed = (key) => key === "rail" || key === "scenario" || key === "tool";
+  if ((raw.has("tool") && raw.get("tool") !== "replay-check")
+      || (Object.hasOwn(query, "tool") && query.tool !== "replay-check")) {
+    return reply(400, { error: "Unexpected tool selector." });
+  }
   if (Object.keys(query).some((key) => !allowed(key))
       || [...raw.keys()].some((key) => !allowed(key) || raw.getAll(key).length !== 1)) {
     return reply(400, { error: "Only one rail and an optional scenario are accepted." });

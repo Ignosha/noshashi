@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import handler from "../api/replay-check.js";
+import tools from "../api/tools.js";
+import handler from "../api/_lib/routes/replay-check.js";
 
-function request(path, method = "GET") {
+function request(path, method = "GET", route = handler) {
   const req = {
     method,
     url: path,
@@ -17,7 +18,7 @@ function request(path, method = "GET") {
     json(body) { this.body = body; return this; },
     end() { return this; },
   };
-  handler(req, res);
+  route(req, res);
   return res;
 }
 
@@ -86,4 +87,11 @@ test("unknown, duplicated or production-shaped inputs are rejected without refle
     assert.equal(JSON.stringify(res.body).includes("123"), false);
     assert.equal(JSON.stringify(res.body).includes("foo"), false);
   }
+});
+
+
+test("the routed public URL cannot be redirected to another tool by the caller", () => {
+  assert.equal(request("/api/replay-check?rail=ach", "GET", tools).body.mode, "synthetic");
+  assert.equal(request("/api/tools?tool=replay-check&rail=xrpl", "GET", tools).body.mode, "synthetic");
+  assert.equal(request("/api/replay-check?tool=book&rail=ach", "GET", tools).code, 400);
 });
