@@ -56,3 +56,16 @@ The descriptive 1% band counts only bids offering at least 99% of the best
 sampled funded drops per token. It does not constrain the fill scenario or
 set policy. No fees, routes, AMMs, eligibility or freshness checks are modeled.
 These historical calculations cannot authorize trades or establish execution.
+
+## Continuity Exposure Watch
+
+The general workspace displays a fixed 19 December 2026 sample from ledger
+109096048. Run `node scripts/check-exposure-snapshot.mjs` to compare every
+stored row against both public providers at that hash. Archive unavailability
+or a mismatch fails the check. The panel rounds near-best depth to two decimal
+places and never supplies live evidence to preflight.
+
+After `npm run continuity:build`, serve the build locally with
+`python3 -m http.server 1430 --bind 127.0.0.1 -d dist-continuity`.
+Run `node scripts/test-exposure-ui.mjs` with Playwright Chromium installed
+or CHROME_PATH set. The test switches offline after loading the workspace.

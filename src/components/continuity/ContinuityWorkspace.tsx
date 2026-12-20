@@ -1,3 +1,4 @@
+import snapshot from "./exposure.json";
 import { useState } from "react";
 import { SceneHeader } from "../scenes/SceneHeader";
 import { Panel, DataRow } from "../nova/Panel";
@@ -56,7 +57,7 @@ export function ContinuityWorkspace({
           title={selected.title}
           sub={selected.description + " · Read-only development workspace"}
           status="hold" statusLabel="Not authorized" />
-        <nav aria-label="Continuity sections" className="flex gap-2 overflow-x-auto md:hidden">
+        <nav aria-label="Continuity sections" className="flex shrink-0 gap-2 overflow-x-auto md:hidden">
           {sections.map(section => (
             <button key={section.id} type="button" onClick={() => setActive(section.id)}
               aria-current={active === section.id ? "page" : undefined}
@@ -97,6 +98,30 @@ export function ContinuityWorkspace({
               </Panel>
             </div>
           </>
+        ) : active === "exposure" ? (
+          <Panel label="Historical XRP bids · 19 Dec 2026">
+            <p className="text-sm text-hold">Live liquidity unknown. This sample cannot authorize a payment.</p>
+            <p className="my-3 text-xs text-muted-foreground">
+              Near-best depth counts tokens buyers offered to buy within 1% of the best funded bid.
+              Largest maker share and HHI use all sampled funded depth, including extreme prices.
+              HHI sums squared percentage shares. Higher values mean greater concentration.
+            </p>
+            <div className="grid gap-3 xl:grid-cols-3">
+              {snapshot.rows.map(row => (
+                <section key={row.symbol} className="min-w-0 border border-border p-3">
+                  <h3 className="text-lg">{row.symbol}</h3>
+                  <p className="mono-font mb-3 break-all text-xs">{row.asset.issuer}</p>
+                  <DataRow label="Near-best tokens" value={Number(row.depthWithinOnePercentTokens).toLocaleString("en-US", { maximumFractionDigits: 2 })} />
+                  <DataRow label="Offers sampled" value={String(row.offers)} />
+                  <DataRow label="Funded makers" value={String(row.fundedMakers)} />
+                  <DataRow label="Largest maker" value={row.largestSharePercent + "%"} />
+                  <DataRow label="HHI" value={String(row.hhi)} />
+                </section>
+              ))}
+            </div>
+            <p className="mt-3 text-xs">InFTF and Tatum · XRPL ledger 109096048</p>
+            <p className="mono-font break-all text-xs">{snapshot.hash}</p>
+          </Panel>
         ) : (
           <Panel label={selected.title}>
             <p className="text-sm text-muted-foreground">
