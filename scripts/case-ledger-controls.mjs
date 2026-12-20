@@ -20,6 +20,7 @@ export async function reviewCaseWithLedgerControls(input,{
      caseReview.transaction.validated!==true||
      caseReview.transaction.simulated!==false||
      caseReview.transaction.provenance!=="two-rpc-providers"||
+     typeof caseReview.transaction.ledgerHash!=="string"||
      !/^[A-F0-9]{64}$/i.test(caseReview.transaction.ledgerHash??"")||
      !Number.isSafeInteger(caseReview.transaction.ledgerIndex)||
      caseReview.transaction.ledgerIndex<=0)
@@ -27,6 +28,7 @@ export async function reviewCaseWithLedgerControls(input,{
   // Preserve upstream identity, snapshot, and receipt failures before fetching
   // additional controls. A verified transaction alone does not validate a case.
   const blockingCaseCodes=new Set([
+    "TRANSACTION_EVIDENCE_UNVERIFIED","TRANSACTION_NOT_SUCCESSFUL",
     "CASE_TRANSACTION_IDENTITY_MISMATCH","CASE_PAYMENT_DESTINATION_MISMATCH",
     "CASE_LEDGER_EVIDENCE_CONFLICT","EVIDENCE_SCHEMA_INVALID",
     "RECEIPT_EVIDENCE_INSUFFICIENT","EVIDENCE_ATTESTATION_UNAVAILABLE",

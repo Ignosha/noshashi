@@ -87,3 +87,8 @@ control attestation. This also applies when rechecking archived receipts.
 The control attestation requires an explicit mainnet receipt with both
 `tesSUCCESS` and a successful disposition, matching the authenticated case
 payment reviewer's network and transaction-result checks.
+
+Case composition preserves upstream TRANSACTION_EVIDENCE_UNVERIFIED and
+TRANSACTION_NOT_SUCCESSFUL findings even when the nested transaction looks
+validated. These findings or a non-string ledger hash stop control lookup
+and control attestation. The case stays on HOLD with authorization disabled.

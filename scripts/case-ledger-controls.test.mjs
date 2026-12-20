@@ -336,3 +336,22 @@ test("blocking case failures survive composition without a control lookup", asyn
   assert.equal(result.authorizationGranted,false);
  }
 });
+
+test("rejected transactions and malformed pins never reach controls", async () => {
+  for (const [transaction, code] of [
+    [tx, "TRANSACTION_EVIDENCE_UNVERIFIED"],
+    [tx, "TRANSACTION_NOT_SUCCESSFUL"],
+    [{...tx, ledgerHash:[L]}, null],
+  ]) {
+    let called = false;
+    const result = await reviewCaseWithLedgerControls(input, {
+      review:async()=>({transaction, reasonCodes:code ? [code] : []}),
+      controls:async()=>{called=true;},
+    });
+    assert.equal(called, false);
+    assert.equal(result.verdict, "HOLD");
+    assert.equal(result.authorizationGranted, false);
+    assert.equal(result.controlAttestation, undefined);
+    assert.deepEqual(result.reasonCodes, [code ?? "TRANSACTION_EVIDENCE_UNVERIFIED"]);
+  }
+});
