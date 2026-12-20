@@ -3,6 +3,7 @@ import { UPSTREAMS } from "./autopsy-gateway.mjs";
 import { evidenceResult } from "./xrpl-rpc-result.mjs";
 
 const assets = {
+  EUROP: ["rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK", "4555524F50000000000000000000000000000000"],
   RLUSD: ["rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De", "524C555344000000000000000000000000000000"],
   USDC: ["rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE", "5553444300000000000000000000000000000000"],
 };
@@ -91,4 +92,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = await measure(process.argv[2], process.argv[3], fetch, process.argv[4]);
   console.log(JSON.stringify(result));
   if (result.status !== "CORROBORATED") process.exitCode = 1;
+}
+
+export async function pinnedBooks(symbol, hash, fetchFn) {
+  if (typeof symbol !== "string" || !Object.hasOwn(assets,symbol) || !isHash(hash))
+    throw new EvidenceError("INVALID_BOOK_REQUEST");
+  const [issuer,currency] = assets[symbol];
+  const asset = {issuer,currency};
+  const servers = [UPSTREAMS[0],tatum];
+  const books = await Promise.all(servers.map(server => rpc(server,"book_offers",{
+    ledger_hash:hash, taker_gets:{currency:"XRP"}, taker_pays:asset, limit:100,
+  },fetchFn)));
+  if (books.some(book => book.ledger_hash !== hash)) throw new EvidenceError("PIN_MISMATCH");
+  return {books,asset,providers:servers.map(server=>server.name)};
 }

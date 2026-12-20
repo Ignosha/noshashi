@@ -35,3 +35,24 @@ Omitting the profile keeps InFTF and Honeycluster. Record the provider
 pair alongside each observation. Both balance responses must explicitly
 confirm validation. Provider agreement alone does not establish independent
 infrastructure. Respect public request limits and use no API key.
+
+### Historical direct book
+EUROP identifies [Schuman Financial's XRPL issuer](https://schuman.io/smart-contracts/).
+Run `node scripts/xrpl-funded-book.mjs EUROP LEDGER_HASH` with the uppercase
+hash. RLUSD and USDC are also supported. Test with
+`node --test scripts/xrpl-funded-book.test.mjs`.
+
+InFTF and Tatum must explicitly validate identical ordered book_offers samples
+(up to 100) at one hash and index. Use paired funded fields when present.
+Subtract XRP drops from each maker's first owner_funds without replenishment.
+Duplicate offers, incomplete funding, conflicting responses and unsupported
+numbers yield UNKNOWN. Token arithmetic uses 24 decimal places. The scenario
+sells 10,000 tokens into XRP in returned order, rounding proceeds down to
+whole drops. Insufficient sampled depth gives null proceeds.
+
+Depth counts requested token units across funded offers, including extreme
+prices. HHI sums squared maker percentage shares across that full sample.
+The descriptive 1% band counts only bids offering at least 99% of the best
+sampled funded drops per token. It does not constrain the fill scenario or
+set policy. No fees, routes, AMMs, eligibility or freshness checks are modeled.
+These historical calculations cannot authorize trades or establish execution.
