@@ -53,6 +53,7 @@ export async function buildReplayCheck(write) {
       <section class="rp-block rp-panel" id="exercise" aria-labelledby="rp-exercise">
         <p class="eyebrow">03 / WRITTEN SCOPE</p><h2 id="rp-exercise">Rehearse before an incident.</h2>
         <p>Paid engagements <strong>from $25,000</strong>, subject to scope and availability. A recovery exercise can cover one workflow, one simulated outage, a comparison with your current runbook, a written evidence report, and one retest. We confirm deliverables, feasibility, timing, and price in writing before invoicing.</p>
+        <p><strong>ACH processor changes.</strong> In a private evaluation, Replay Check can use a reference mapping supplied by your institution to link the old and new processor references to the original payment. If the records show the payment already posted, the result is Do not retry. If the mapping is missing, expired, or conflicts with the records, the result is Hold. Replay Check does not independently verify the source of the export. Testing in a bank’s sandbox is still pending.</p>
         <div class="rp-actions"><a class="btn" href="${mail}">Request a written scope</a><a class="btn ghost" href="/guides/">Back to workflow guides</a></div>
         <p class="rp-note">The inquiry opens an email, not checkout. Don’t send credentials or customer records. Multi-rail and bank-controlled deployments require separate evaluation and are not production offerings today.</p>
       </section>
