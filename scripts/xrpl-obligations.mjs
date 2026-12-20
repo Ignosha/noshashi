@@ -32,10 +32,14 @@ async function rpc(server, method, params, fetchFn) {
   return result;
 }
 
-export async function measure(symbol, hash, fetchFn = fetch) {
+const tatum = Object.freeze({name:"Tatum", url:"https://ripple-mainnet.gateway.tatum.io"});
+
+export async function measure(symbol, hash, fetchFn = fetch, profile = "default") {
   const unknown = {status:"UNKNOWN", amount:null, authorizationGranted:false};
   if (typeof symbol !== "string" || !Object.hasOwn(assets, symbol) ||
       (hash !== undefined && !isHash(hash))) return unknown;
+  if (profile !== "default" && profile !== "tatum") return unknown;
+  const servers = profile === "tatum" ? [UPSTREAMS[0], tatum] : UPSTREAMS;
   const [account, currency] = assets[symbol];
   const diagnostics = [];
   async function observe(server, method, params) {
@@ -53,10 +57,10 @@ export async function measure(symbol, hash, fetchFn = fetch) {
     }
   }
   try {
-    const pin = await observe(UPSTREAMS[0], "ledger",
+    const pin = await observe(servers[0], "ledger",
       hash === undefined ? {ledger_index:"validated"} : {ledger_hash:hash});
     if (hash !== undefined && pin.ledger_hash !== hash) throw new EvidenceError("PIN_MISMATCH");
-    const replies = await Promise.allSettled(UPSTREAMS.map(async (server, index) => {
+    const replies = await Promise.allSettled(servers.map(async (server, index) => {
       const result = await observe(server, "gateway_balances",
         {account, ledger_hash:pin.ledger_hash});
       const value = result.obligations?.[currency];
@@ -76,7 +80,7 @@ export async function measure(symbol, hash, fetchFn = fetch) {
       return {...unknown, diagnostics, reason:"AMOUNT_DISAGREEMENT"};
     return {...unknown, status:"CORROBORATED", symbol, account, currency,
       ledgerHash:pin.ledger_hash, ledgerIndex:pin.ledger_index, amount:amounts[0],
-      providers:UPSTREAMS.map(s => s.name), hotWalletExclusions:[],
+      providers:servers.map(s => s.name), hotWalletExclusions:[],
       observedAt:new Date().toISOString()};
   } catch {
     return {...unknown, diagnostics, reason:"PIN_UNAVAILABLE"};
@@ -84,7 +88,7 @@ export async function measure(symbol, hash, fetchFn = fetch) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await measure(process.argv[2], process.argv[3]);
+  const result = await measure(process.argv[2], process.argv[3], fetch, process.argv[4]);
   console.log(JSON.stringify(result));
   if (result.status !== "CORROBORATED") process.exitCode = 1;
 }

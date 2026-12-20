@@ -55,3 +55,22 @@ test("transport details stay private and the other observation completes", async
   assert.equal(report.diagnostics[2].status,"VALIDATED_RESPONSE");
   assert.equal(JSON.stringify(report).includes("private"),false);
 });
+
+test("explicit Tatum profile pins both requests and never falls back", async () => {
+  const seen = [];
+  const report = await measure("RLUSD",hash,mock({},seen),"tatum");
+  assert.deepEqual(report.providers,["InFTF","Tatum"]);
+  assert.deepEqual(seen,[
+    ["https://xrplcluster.com/",hash],
+    ["https://ripple-mainnet.gateway.tatum.io",hash],
+  ]);
+  const rejected = [];
+  const missing = await measure("RLUSD",hash,mock({validated:undefined},rejected),"tatum");
+  assert.equal(missing.status,"UNKNOWN");
+  assert.equal(missing.amount,null);
+  assert.deepEqual(rejected,seen);
+  assert.equal(missing.diagnostics[2].provider,"Tatum");
+  const invalid = await measure("RLUSD",hash,mock({},seen),"https://example.invalid");
+  assert.equal(invalid.status,"UNKNOWN");
+  assert.equal(seen.length,2);
+});

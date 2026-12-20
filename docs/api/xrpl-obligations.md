@@ -23,3 +23,15 @@ responses. UNKNOWN reports identify the failing provider and method without
 including partial amounts or raw provider errors. VALIDATED_RESPONSE refers
 only to the individual response. Only CORROBORATED reports expose an amount.
 An absent validation flag remains UNVALIDATED even if both balances match.
+
+### Alternative research pair
+
+To replay a specific ledger with InFTF and Tatum, run
+`node scripts/xrpl-obligations.mjs RLUSD LEDGER_HASH tatum` with the
+uppercase hash substituted. Repeat with USDC. The optional profile
+selects a fixed [public mainnet endpoint](https://xrpl.org/docs/tutorials/public-servers)
+before requests begin. It never retries disagreement against a different pair.
+Omitting the profile keeps InFTF and Honeycluster. Record the provider
+pair alongside each observation. Both balance responses must explicitly
+confirm validation. Provider agreement alone does not establish independent
+infrastructure. Respect public request limits and use no API key.
