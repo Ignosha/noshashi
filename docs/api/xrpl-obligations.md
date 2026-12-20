@@ -69,3 +69,12 @@ After `npm run continuity:build`, serve the build locally with
 `python3 -m http.server 1430 --bind 127.0.0.1 -d dist-continuity`.
 Run `node scripts/test-exposure-ui.mjs` with Playwright Chromium installed
 or CHROME_PATH set. The test switches offline after loading the workspace.
+
+## Batched historical books
+
+Run `node scripts/xrpl-book-batch.mjs HASH RLUSD USDC EUROP` with a validated
+ledger hash. Symbols are deduplicated and queried sequentially using the fixed
+issuer list. Empty requests, unsupported assets, missing corroboration or
+different ledger indices return UNKNOWN and exit 1. Partial rows are diagnostic
+only. A corroborated empty book provides no fill. Count verified unique issuer
+addresses separately from symbols. No result grants signing authority.

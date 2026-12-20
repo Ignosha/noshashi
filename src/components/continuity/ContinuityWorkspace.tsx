@@ -101,7 +101,7 @@ export function ContinuityWorkspace({
         ) : active === "exposure" ? (
           <Panel label="Historical XRP bids · 19 Dec 2026">
             <p className="text-sm text-hold">Live liquidity unknown. This sample cannot authorize a payment.</p>
-            <p className="my-3 text-xs text-muted-foreground">
+            <p className="mt-3 mb-3 text-xs text-muted-foreground">
               Near-best depth counts tokens buyers offered to buy within 1% of the best funded bid.
               Largest maker share and HHI use all sampled funded depth, including extreme prices.
               HHI sums squared percentage shares. Higher values mean greater concentration.
