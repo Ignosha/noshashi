@@ -25,7 +25,10 @@ for (const page of [template, html]) {
   for (const label of ["Ledger Desk", "Continuity", "Protect", "Replay Check", "Quantum Shield", "APIs &amp; evidence", "NOSHX AI", "Academy", "Research"]) {
     assert.ok(register.includes('<span class="fi-name">' + label + '</span>'));
   }
-  assert.match(register, /data-fi-replay/);
+  // One playback on entry, no replay control; one short access label per row.
+  assert.doesNotMatch(register, /data-fi-replay|Replay animation/);
+  const statuses = [...register.matchAll(/<span class="fi-status mono">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(statuses, ["Free", "Demo", "Evaluation", "Demo", "Evaluation", "Free tier", "Free", "Free", "Free"]);
   assert.match(page, /src="\/assets\/feature-register\.js"/);
   assert.match(page, /href="\/assets\/feature-register\.css"/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
