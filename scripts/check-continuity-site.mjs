@@ -19,6 +19,15 @@ for (const page of [template, html]) {
   assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
   assert.match(page, /href="\/replay-check\/">Explore payment recovery/);
   assert.match(page, /id="payment-assurance"[\s\S]*?Replay Check \/ ACH and XRPL[\s\S]*?Protect \/ XRPL payment controls[\s\S]*?Quantum Shield \/ Evidence integrity[\s\S]*?Ledger tools \/ XRPL and Stellar/);
+  assert.match(page, /id="feature-introduction" aria-labelledby="fi-title"/);
+  const register = page.slice(page.indexOf('id="feature-introduction"'), page.indexOf('id="buyer-paths"'));
+  assert.equal((register.match(/class="fi-entry"/g) ?? []).length, 9);
+  for (const label of ["Ledger Desk", "Continuity", "Protect", "Replay Check", "Quantum Shield", "APIs &amp; evidence", "NOSHX AI", "Academy", "Research"]) {
+    assert.ok(register.includes('<span class="fi-name">' + label + '</span>'));
+  }
+  assert.match(register, /data-fi-replay/);
+  assert.match(page, /src="\/assets\/feature-register\.js"/);
+  assert.match(page, /href="\/assets\/feature-register\.css"/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
   // Keep the separate Continuity demo, download and guide.
   assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);
