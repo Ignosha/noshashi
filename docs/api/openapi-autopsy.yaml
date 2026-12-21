@@ -67,6 +67,11 @@ components:
         paymentDestination:
           type: [string, 'null']
           description: Included on corroborated reports. Null when no payment destination was identified.
+        paymentDestinationTag:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 4294967295
+          description: Both providers must agree on the optional Payment tag. Zero differs from absence (null). No recipient ownership check is implied.
         paymentAsset:
           type: [object, 'null']
           description: Included on corroborated reports. Null when issued-asset identity is unavailable or inapplicable.
@@ -77,7 +82,7 @@ components:
             currency: { type: string, pattern: '^([A-Za-z0-9]{3}|[A-F0-9]{40})$' }
         deliveredAmount:
           type: [object, 'null']
-          description: Exact amount corroborated from successful Payment metadata. Null when unavailable or unsupported. Issued amounts use the issuer and currency in paymentAsset.
+          description: Exact amount corroborated from successful Payment metadata. Successful Payments with missing or unsupported delivery return UNKNOWN. Null for failed or non-Payment transactions. Issued amounts use the issuer and currency in paymentAsset.
           additionalProperties: false
           required: [unit, value]
           properties:

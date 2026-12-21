@@ -66,6 +66,13 @@ export function parseValidatedTx(raw, expectedHash) {
   if (typeof code !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(code)) return null;
   const tx = data.tx_json ?? data;
   const paymentDestination = tx.TransactionType === "Payment" && typeof tx.Destination === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(tx.Destination) ? tx.Destination : null;
+  if (tx.TransactionType === "Payment" && !paymentDestination) return null;
+  let paymentDestinationTag = null;
+  if (paymentDestination && Object.hasOwn(tx, "DestinationTag")) {
+    const tag = tx.DestinationTag;
+    if (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff) return null;
+    paymentDestinationTag = tag;
+  }
   // Delivered asset, not requested Amount/DeliverMax (partial payments can differ).
   const delivered = data.meta?.delivered_amount;
   const currency = normalizeIssuedCurrency(delivered?.currency);
@@ -82,7 +89,9 @@ export function parseValidatedTx(raw, expectedHash) {
       if (value !== null) deliveredAmount = { unit: "issued", value };
     }
   }
+  if (paymentDestination && code === "tesSUCCESS" && !deliveredAmount) return null;
   return {
+    paymentDestinationTag,
     deliveredAmount,
     paymentAsset,
     paymentDestination,
@@ -147,6 +156,7 @@ export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = 
   if (a.tx.ledgerIndex !== b.tx.ledgerIndex ||
       a.tx.ledgerHash !== b.tx.ledgerHash ||
       a.tx.resultCode !== b.tx.resultCode ||
+      a.tx.paymentDestinationTag !== b.tx.paymentDestinationTag ||
       a.tx.paymentDestination !== b.tx.paymentDestination ||
       JSON.stringify(a.tx.deliveredAmount) !== JSON.stringify(b.tx.deliveredAmount) ||
       JSON.stringify(a.tx.paymentAsset) !== JSON.stringify(b.tx.paymentAsset)) {
@@ -158,6 +168,7 @@ export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = 
     ledgerIndex: a.tx.ledgerIndex, ledgerHash: a.tx.ledgerHash,
     resultCode: a.tx.resultCode,
     paymentDestination: a.tx.paymentDestination,
+    paymentDestinationTag: a.tx.paymentDestinationTag,
     paymentAsset: a.tx.paymentAsset,
     deliveredAmount: a.tx.deliveredAmount,
     disposition: a.tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED",

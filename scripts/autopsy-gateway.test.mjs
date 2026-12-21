@@ -90,7 +90,7 @@ test("no local gateway can run with a missing/short secret", () => {
 test("payment destination must agree across providers",async()=>{
  const destination="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
  const other="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
- const response=d=>fakeResponse(raw("tesSUCCESS",{tx_json:{TransactionType:"Payment",Destination:d}}));
+ const response=d=>fakeResponse(raw("tesSUCCESS",{tx_json:{TransactionType:"Payment",Destination:d},meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}}));
  const good=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(destination)});
  assert.equal(good.paymentDestination,destination);
  const bad=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async url=>response(url===twoServers[0].url?destination:other)});
@@ -111,7 +111,8 @@ test("delivered issued asset identity requires matching provider metadata",async
  assert.equal(bad.status,"UNKNOWN");
  for(const delivered of ["unavailable","1000",undefined,{issuer,currency:123}]){
   const r=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(delivered)});
-  assert.equal(r.paymentAsset,null);
+  if (delivered === "1000") assert.equal(r.paymentAsset,null);
+  else assert.equal(r.status,"UNKNOWN");
  }
  const failed=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(asset,"tecNO_DST")});
  assert.equal(failed.paymentAsset,null);
@@ -133,8 +134,8 @@ test("corroborates exact delivered quantities from metadata only", async () => {
     {unit:"drops", value:"123456789012345678"});
   assert.equal((await read(issued("1.1"), issued("1.2"))).status, "UNKNOWN");
   assert.equal((await read("100", "unavailable")).status, "UNKNOWN");
-  assert.equal((await read("unavailable")).deliveredAmount, null);
-  assert.equal((await read(issued("1e999999"))).deliveredAmount, null);
+  assert.equal((await read("unavailable")).status, "UNKNOWN");
+  assert.equal((await read(issued("1e999999"))).status, "UNKNOWN");
   assert.equal((await read("100", "100", "tecNO_DST")).deliveredAmount, null);
 });
 
@@ -259,4 +260,26 @@ test("ambiguous provider identity fails before transaction lookup", async () => 
     assert.deepEqual(report.reasonCodes, ["INDEPENDENT_SOURCES_NOT_CONFIGURED"]);
   }
   assert.equal(calls, 0);
+});
+
+test("successful Payment requires a recipient, exact delivery and matching optional tag", async () => {
+  const Destination = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+  const read = (left, right = left, amount = "42") =>
+    corroborateAutopsy(HASH, {servers:twoServers, fetchFn:async url =>
+      fakeResponse(raw("tesSUCCESS", {
+        tx_json:{TransactionType:"Payment", Destination, DeliverMax:"99",
+          ...(url === twoServers[0].url ? left : right)},
+        meta:{TransactionResult:"tesSUCCESS", delivered_amount:amount},
+      }))});
+  assert.equal((await read({})).paymentDestinationTag, null);
+  for (const DestinationTag of [0, 4294967295]) {
+    assert.equal((await read({DestinationTag})).paymentDestinationTag, DestinationTag);
+    assert.equal((await read({DestinationTag}, {})).status, "UNKNOWN");
+  }
+  for (const DestinationTag of [null, -1, 1.2, "0", 4294967296]) {
+    assert.equal((await read({DestinationTag})).status, "UNKNOWN");
+  }
+  assert.equal((await read({DestinationTag:1}, {DestinationTag:2})).status, "UNKNOWN");
+  assert.equal((await read({Destination:null})).status, "UNKNOWN");
+  assert.equal((await read({}, {}, "unavailable")).status, "UNKNOWN");
 });
