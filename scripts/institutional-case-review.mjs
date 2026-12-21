@@ -6,14 +6,40 @@ import { corroborateAutopsy } from "./autopsy-gateway.mjs";
 import { evaluateApprovalDrift } from "./approval-drift.mjs";
 import { attestEvidenceReceipt, createEvidenceReceipt } from "./evidence-receipt.mjs";
 
+import { normalizeIssuedCurrency } from "./xrpl-trustline-evidence.mjs";
+
+function exactFields(value, keys) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
+}
+
+function matchesDelivery(expected, tx, approved, current) {
+  if (!exactFields(expected, ["asset","value","destinationTag"]) ||
+      tx.disposition !== "SUCCESS" || tx.paymentDestination !== approved.destination ||
+      typeof expected.value !== "string" || expected.value.length > 180 ||
+      tx.deliveredAmount?.value !== expected.value) return false;
+  const {asset,value,destinationTag:tag} = expected;
+  if (tag !== tx.paymentDestinationTag || (tag === null ?
+      approved.destinationTagRequired !== false || current.destinationTagRequired !== false :
+      !Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
+  if (asset === null) return tx.paymentAsset === null && tx.deliveredAmount.unit === "drops" &&
+    /^[1-9]\d{0,17}$/.test(value);
+  return exactFields(asset, ["issuer","currency"]) && typeof asset.issuer === "string" &&
+    /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
+    asset.issuer === tx.paymentAsset?.issuer && normalizeIssuedCurrency(asset.currency) !== null &&
+    normalizeIssuedCurrency(asset.currency) === normalizeIssuedCurrency(tx.paymentAsset.currency) &&
+    tx.deliveredAmount.unit === "issued" && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value) && value !== "0";
+}
+
 export async function reviewInstitutionalCase(input, { lookup = corroborateAutopsy, attestationKey } = {}) {
   const base = {
     schema:"noshashi.case-review.research.v0", verdict:"HOLD",
     authorizationGranted:false, transaction:null, drift:null, receipt:null,
     reasonCodes:[], controlEvidenceAuthenticated:false, simulated:false,
   };
+  const compare = input != null && Object.hasOwn(input,"expectedPayment");
   if (!input || typeof input !== "object" || Array.isArray(input) ||
-      Object.keys(input).sort().join(",") !== "approved,current,hash" ||
+      !exactFields(input, compare ? ["approved","current","expectedPayment","hash"] : ["approved","current","hash"]) ||
       typeof input.hash !== "string" || !/^[a-fA-F0-9]{64}$/.test(input.hash)) {
     return {...base,reasonCodes:["INVALID_CASE_INPUT"]};
   }
@@ -58,6 +84,9 @@ export async function reviewInstitutionalCase(input, { lookup = corroborateAutop
   if (drift.reasonCodes.includes("EVIDENCE_SCHEMA_INVALID")) {
     return {...base,transaction,drift,reasonCodes:["EVIDENCE_SCHEMA_INVALID"]};
   }
+  if (compare && !matchesDelivery(input.expectedPayment, transaction, input.approved, input.current)) {
+    return {...base,transaction,drift,reasonCodes:["PAYMENT_INSTRUCTION_UNVERIFIED"]};
+  }
   let receipt;
   try {
     receipt = createEvidenceReceipt(transaction);
@@ -78,5 +107,5 @@ export async function reviewInstitutionalCase(input, { lookup = corroborateAutop
   // and approval drift does not establish institutional signing authority.
   if (drift.verdict === "UNCHANGED" && transaction.disposition === "SUCCESS")
     reasonCodes.push("CONTROL_SNAPSHOTS_NOT_AUTHENTICATED");
-  return {...base,transaction,drift,receipt,reasonCodes,...(evidenceAttestation ? {evidenceAttestation} : {})};
+  return {...base,transaction,drift,receipt,reasonCodes,...(compare ? {paymentComparison:"MATCH"} : {}),...(evidenceAttestation ? {evidenceAttestation} : {})};
 }

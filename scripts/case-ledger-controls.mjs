@@ -13,7 +13,8 @@ export async function reviewCaseWithLedgerControls(input,{
     verdict:"HOLD",authorizationGranted:false,controls:null,caseReview:null,
     reasonCodes:[],controlEvidenceAuthenticated:false};
   let caseReview;
-  try{caseReview=await review({hash:input?.hash,approved:input?.approved,current:input?.current}, {attestationKey});}catch{
+  try{caseReview=await review({hash:input?.hash,approved:input?.approved,current:input?.current,
+    ...(input && Object.hasOwn(input,"expectedPayment") ? {expectedPayment:input.expectedPayment} : {})}, {attestationKey});}catch{
     return {...base,reasonCodes:["CASE_REVIEW_UNAVAILABLE"]};
   }
   if(!caseReview||caseReview.transaction?.status!=="VERIFIED_FACT"||
@@ -28,7 +29,7 @@ export async function reviewCaseWithLedgerControls(input,{
   // Preserve upstream identity, snapshot, and receipt failures before fetching
   // additional controls. A verified transaction alone does not validate a case.
   const blockingCaseCodes=new Set([
-    "TRANSACTION_EVIDENCE_UNVERIFIED","TRANSACTION_NOT_SUCCESSFUL",
+    "TRANSACTION_EVIDENCE_UNVERIFIED","TRANSACTION_NOT_SUCCESSFUL","PAYMENT_INSTRUCTION_UNVERIFIED",
     "CASE_TRANSACTION_IDENTITY_MISMATCH","CASE_PAYMENT_DESTINATION_MISMATCH",
     "CASE_LEDGER_EVIDENCE_CONFLICT","EVIDENCE_SCHEMA_INVALID",
     "RECEIPT_EVIDENCE_INSUFFICIENT","EVIDENCE_ATTESTATION_UNAVAILABLE",

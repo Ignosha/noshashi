@@ -355,3 +355,18 @@ test("rejected transactions and malformed pins never reach controls", async () =
     assert.deepEqual(result.reasonCodes, [code ?? "TRANSACTION_EVIDENCE_UNVERIFIED"]);
   }
 });
+
+test("payment instruction failures stop before controls", async () => {
+ const expectedPayment={asset:null,value:"123",destinationTag:null};
+ let called=false;
+ const result=await reviewCaseWithLedgerControls({...input,expectedPayment},{
+   review:async payload=>{
+     assert.deepEqual(payload.expectedPayment,expectedPayment);
+     return {transaction:tx,reasonCodes:["PAYMENT_INSTRUCTION_UNVERIFIED"]};
+   },
+   controls:async()=>{called=true;},
+ });
+ assert.deepEqual(result.reasonCodes,["PAYMENT_INSTRUCTION_UNVERIFIED"]);
+ assert.equal(called,false);
+ assert.equal(result.authorizationGranted,false);
+});

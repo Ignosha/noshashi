@@ -101,3 +101,19 @@ fingerprints, approved transaction hash and both receipt digests. Check that
 the retired signature is refused after replacement, the replacement can be
 approved, and only the successful decision adds a verification audit event.
 Keep staging signing keys separate from installer and production keys.
+
+## Optional delivery comparison
+
+Pass an additional top-level `expectedPayment` to either local case reviewer.
+For XRP use `{"asset":null,"value":"1000000","destinationTag":null}` (drops).
+For issued assets use an asset object with issuer and currency. Use positive
+decimal strings without exponents, leading zero padding or trailing fractional
+zeros. The destination comes from the approved and current snapshots.
+A null tag requires both snapshots to explicitly say a tag is optional.
+Zero is a distinct tag. Missing evidence or conflicts with the instruction
+withhold the case receipt and stop downstream control lookup.
+
+Only an explicit `paymentComparison` of `MATCH` on the institutional case
+compares these supplied terms with delivery. Omitting the instruction preserves
+the prior transaction-only review. The receipt covers transaction evidence.
+It does not authenticate the instruction, comparison or approver. HOLD remains.

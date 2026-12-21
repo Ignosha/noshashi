@@ -152,3 +152,33 @@ test("case receipts require consistent finalized mainnet results", async () => {
     assert.equal(result.verdict, "HOLD");
   }
 });
+
+test("payment reconciliation requires exact delivery, issuer, recipient and tag", async () => {
+ const asset={issuer:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59", currency:"USD"};
+ const expectedPayment={asset,value:"92.7851455",destinationTag:0};
+ const delivered={...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+   paymentAsset:asset,deliveredAmount:{unit:"issued",value:"92.7851455"}};
+ const run=(change,expected=expectedPayment)=>reviewInstitutionalCase(
+   {...input,expectedPayment:expected},{lookup:async()=>({...delivered,...change})});
+ const match=await run({});
+ assert.equal(match.paymentComparison,"MATCH");
+ assert.equal(match.authorizationGranted,false);
+ assert.equal(match.verdict,"HOLD");
+ assert.ok(match.receipt);
+ for(const change of [{paymentDestination:null},{paymentDestination:asset.issuer},
+   {paymentDestinationTag:null},{paymentDestinationTag:undefined},
+   {paymentAsset:{...asset,issuer:approved.destination}},
+   {paymentAsset:{...asset,currency:"EUR"}},{deliveredAmount:null},
+   {deliveredAmount:{unit:"issued",value:"92.785145500000001"}}]){
+   const result=await run(change);
+   assert.equal(result.receipt,null);
+   assert.notEqual(result.paymentComparison,"MATCH");
+ }
+ for(const value of [0,"0","-1","1e2",["92.7851455"]]){
+   assert.equal((await run({},{...expectedPayment,value})).receipt,null);
+ }
+ const xrp={asset:null,value:"9007199254740993",destinationTag:null};
+ const native={paymentAsset:null,paymentDestinationTag:null,deliveredAmount:{unit:"drops",value:xrp.value}};
+ assert.equal((await run(native,xrp)).paymentComparison,"MATCH");
+ assert.equal((await run(native,{...xrp,value:"9007199254740992"})).receipt,null);
+});
