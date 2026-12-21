@@ -213,3 +213,14 @@ test("rotating case-review trust accepts only receipts signed by the selected ke
   assert.equal(verifiedCasePayment(retired.attachment, subject, ""), null);
   assert.equal(verifiedCasePayment(replacement.attachment, subject, ""), null);
 });
+
+test("receipt verification rejects extra claims and altered disclaimers", () => {
+  const receipt = createEvidenceReceipt(report);
+  const {privateKey, publicKey} = generateKeyPairSync("ed25519");
+  const proof = attestEvidenceReceipt(receipt, privateKey);
+  for (const change of [{authorizationGranted:true}, {disclaimer:"Approved"}, {disclaimer:undefined}]) {
+    const altered = {...receipt,...change};
+    assert.equal(verifyEvidenceReceipt(altered), false);
+    assert.equal(verifyEvidenceAttestation(altered, proof, publicKey), false);
+  }
+});

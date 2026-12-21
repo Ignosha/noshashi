@@ -27,6 +27,11 @@ export function verifyEvidenceReceipt(receipt) {
         typeof receipt.evidenceDigest !== "string" || !/^[0-9a-f]{64}$/.test(receipt.evidenceDigest)) return false;
     // Reapply the same evidence eligibility checks used during creation.
     const validated = createEvidenceReceipt(receipt.evidence);
+    // Only the evidence is digested. Reject unauthenticated envelope extensions.
+    const fields = Object.keys(validated);
+    if (Array.isArray(receipt) || Object.keys(receipt).length !== fields.length ||
+        !fields.every(field => Object.hasOwn(receipt, field)) ||
+        receipt.disclaimer !== validated.disclaimer) return false;
     const digest = Buffer.from(validated.evidenceDigest,"hex");
     return timingSafeEqual(digest,Buffer.from(receipt.evidenceDigest,"hex"));
   } catch { return false; }

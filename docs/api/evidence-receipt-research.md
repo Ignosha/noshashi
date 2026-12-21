@@ -155,3 +155,12 @@ hash at the result and tx_json levels must match the requested hash.
 Lookup requires two distinct provider labels and HTTPS hostnames before
 sending requests. Different hosts alone cannot establish independent
 ownership or consensus. Run node --test scripts/autopsy-gateway.test.mjs.
+
+Institutional case review checks the mainnet network label and pairs
+tesSUCCESS with SUCCESS and finalized tec-class results with FAILED before
+issuing a receipt. A failed transaction can document failure only. Missing or
+contradictory outcomes leave the case on HOLD without a receipt.
+
+The shared v0 receipt verifier requires the original disclaimer and exact
+JSON field set. Store annotations outside the receipt. Additional claims such
+as authorizationGranted are rejected even when the evidence digest matches.

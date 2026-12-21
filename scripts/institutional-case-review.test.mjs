@@ -135,3 +135,20 @@ test("observed payment destination binds both snapshots before signing", async (
  assert.equal(verifyEvidenceAttestation(matching.receipt, matching.evidenceAttestation, publicKey), true);
  assert.equal(matching.verdict, "HOLD");
 });
+
+test("case receipts require consistent finalized mainnet results", async () => {
+  const {privateKey} = generateKeyPairSync("ed25519");
+  for (const change of [
+    {network:"xrpl-testnet"}, {network:undefined}, {resultCode:"tecNO_DST"},
+    {disposition:"FAILED"}, {disposition:"UNKNOWN"}, {resultCode:["tesSUCCESS"]},
+    {resultCode:"terRETRY", disposition:"FAILED"},
+  ]) {
+    const result = await reviewInstitutionalCase(input, {
+      lookup:async()=>({...report,...change}), attestationKey:privateKey,
+    });
+    assert.deepEqual(result.reasonCodes, ["TRANSACTION_EVIDENCE_UNVERIFIED"]);
+    assert.equal(result.receipt, null);
+    assert.equal(result.evidenceAttestation, undefined);
+    assert.equal(result.verdict, "HOLD");
+  }
+});

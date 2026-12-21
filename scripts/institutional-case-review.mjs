@@ -24,6 +24,10 @@ export async function reviewInstitutionalCase(input, { lookup = corroborateAutop
     return {...base,reasonCodes:["TRANSACTION_LOOKUP_UNAVAILABLE"]};
   }
   if (!transaction || transaction.schema !== "noshashi.autopsy.v1" ||
+      transaction.network !== "xrpl-mainnet" ||
+      typeof transaction.resultCode !== "string" ||
+      !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(transaction.resultCode) ||
+      transaction.disposition !== (transaction.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
       transaction.hash !== input.hash.toUpperCase() ||
       transaction.status !== "VERIFIED_FACT" ||
       transaction.validated !== true || transaction.simulated !== false ||
