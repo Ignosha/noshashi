@@ -155,6 +155,19 @@
 
   <div class="findings">
 
+    <!-- 0. The top-tokens register. Figures live on its own page, built from its snapshot. -->
+    <article class="f" style="--kind:var(--hold)" data-top-tokens-link>
+      <p class="eyebrow">Issuer controls &middot; Liquidity</p>
+      <h2>The top XRPL tokens, read from the ledger.</h2>
+      <p>
+        For the twenty issued tokens with the most XRP in their AMM pools: whether one
+        key can sign for the issuer, whether it can still freeze holders, and how much
+        of each order book could actually fill. Every row carries a receipt and a live
+        re-check link.
+      </p>
+      <p><a href="/research/top-tokens/">Read the register &rarr;</a></p>
+    </article>
+
     <!-- 1. The order book. The strongest finding, and it was our own bug. -->
     <article class="f" style="--kind:var(--nogo)">
       <p class="eyebrow">Order book depth</p>

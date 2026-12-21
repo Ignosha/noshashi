@@ -63,6 +63,7 @@ import { buildTools, TOOL_PAGES } from "./build-tools.mjs";
 import { buildReport, REPORT_PAGES } from "./build-report.mjs";
 import { buildGuides, GUIDE_PAGES } from "./build-guides.mjs";
 import { buildReplayCheck, REPLAY_CHECK_PAGES } from "./build-replay-check.mjs";
+import { buildTopTokens, TOP_TOKENS_PAGES } from "./build-top-tokens.mjs";
 import { buildBrief, BRIEF_PAGES } from "./build-brief.mjs";
 import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
@@ -2027,6 +2028,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ...REPORT_PAGES,
     ...GUIDE_PAGES,
     ...REPLAY_CHECK_PAGES,
+    ...TOP_TOKENS_PAGES,
     ...BRIEF_PAGES,
     ["/protection/", "weekly", "0.8"],
     ["/releases/1-0-14/", "monthly", "0.7"],
@@ -2133,6 +2135,7 @@ async function main() {
   await buildReport(write);
   await buildGuides(write);
   await buildReplayCheck(write);
+  await buildTopTokens(write);
   await buildBrief(write);
   await buildProtection();
   await buildRelease1014();
