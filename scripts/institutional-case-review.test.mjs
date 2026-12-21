@@ -255,3 +255,45 @@ test("maker and checker must be distinct principals with role-specific proofs", 
   assert.equal(result.authorizationGranted,false);
   assert.equal(result.verdict,"HOLD");
 });
+
+test("single-use review binds validity and tenant and claims one local marker", async t => {
+  const {createHash} = await import("node:crypto");
+  const {mkdtemp,rm} = await import("node:fs/promises");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const {canonicalEvidence,signAttestation} = await import("../supabase/functions/_shared/evidence-receipt.mjs");
+  const directory = await mkdtemp(join(tmpdir(),"review-"));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const expectedPayment={asset:null,value:"42",destinationTag:0};
+  const request={...input,expectedPayment};
+  const now=Date.now();
+  const window={tenant:"desk-a",nonce:"a".repeat(32),issuedAt:now-1000,expiresAt:now+60000};
+  function signed(validity) {
+    const digest=createHash("sha256").update(canonicalEvidence({
+      hash:H,approved,expectedPayment,validity,
+    })).digest("hex");
+    function role(principalId) {
+      const {publicKey,privateKey}=generateKeyPairSync("ed25519");
+      return {principalId,publicKey,attestation:signAttestation(
+        "noshashi.payment-instruction."+principalId+".research.v1",digest,privateKey)};
+    }
+    return {maker:role("maker"),checker:role("checker"),validity,tenant:"desk-a",directory};
+  }
+  let calls=0;
+  const run=instructionTrust=>reviewInstitutionalCase(request,{instructionTrust,lookup:async()=>{
+    calls++;
+    return {...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+      paymentAsset:null,deliveredAmount:{unit:"drops",value:"42"}};
+  }});
+  const trust=signed(window);
+  for(const invalid of [signed({...window,expiresAt:now}),signed({...window,issuedAt:now+30000}),
+      {...trust,tenant:"desk-b"},{...trust,directory:join(directory,"missing")},
+      {...trust,validity:{...window,expiresAt:now+70000}}]){
+    assert.equal((await run(invalid)).receipt,null);
+  }
+  assert.equal(calls,0);
+  const results=await Promise.all([run(trust),run(trust)]);
+  assert.equal(results.filter(r=>r.singleUseVerified===true && r.receipt).length,1);
+  assert.equal((await run(signed(window))).receipt,null);
+  assert.equal(calls,1);
+});

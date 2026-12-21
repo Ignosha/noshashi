@@ -2,6 +2,8 @@
  * NOSHASHI read-only institutional case-review research composition.
  * Never treats customer-provided control snapshots as authenticated evidence.
  */
+import { open } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalEvidence, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
 import { corroborateAutopsy } from "./autopsy-gateway.mjs";
@@ -40,6 +42,18 @@ function verifyRole(role, signer, digest) {
       digest, signer.attestation, signer.publicKey);
 }
 
+function activeWindow(validity) {
+  const now = Date.now();
+  return Number.isSafeInteger(now) && validity.issuedAt <= now && now < validity.expiresAt;
+}
+
+async function claimOnce(validity, directory) {
+  const id = createHash("sha256").update(validity.tenant + ":" + validity.nonce).digest("hex");
+  // Reserve before lookup. Never release on failure or an ambiguous outcome.
+  const marker = await open(join(directory, id + ".used"), "wx", 0o600);
+  await marker.close();
+}
+
 export async function reviewInstitutionalCase(input, options = {}) {
   const { lookup = corroborateAutopsy, attestationKey } = options;
   const authenticate = Object.hasOwn(options, "instructionTrust");
@@ -55,6 +69,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
     return {...base,reasonCodes:["INVALID_CASE_INPUT"]};
   }
   let dual = false;
+  let validity;
   if (authenticate) {
     const rejected = {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
     try {
@@ -63,13 +78,24 @@ export async function reviewInstitutionalCase(input, options = {}) {
       const {hash, approved, expectedPayment} = input;
       const trust = options.instructionTrust;
       if (!compare || !expectedPayment) return rejected;
-      const digest = createHash("sha256")
-        .update(canonicalEvidence({hash, approved, expectedPayment})).digest("hex");
-      if (exactFields(trust, ["maker","checker"])) {
+      const payload = {hash, approved, expectedPayment};
+      if (exactFields(trust, ["maker","checker","validity","tenant","directory"])) {
+        validity = JSON.parse(canonicalEvidence(trust.validity));
+        if (!exactFields(validity, ["tenant","nonce","issuedAt","expiresAt"]) ||
+            typeof validity.tenant !== "string" || !/^[a-z0-9_-]{1,64}$/.test(validity.tenant) ||
+            validity.tenant !== trust.tenant || !isAbsolute(trust.directory) ||
+            typeof validity.nonce !== "string" || !/^[0-9a-f]{32}$/.test(validity.nonce) ||
+            !Number.isSafeInteger(validity.issuedAt) || !Number.isSafeInteger(validity.expiresAt) ||
+            validity.expiresAt - validity.issuedAt > 300000 || !activeWindow(validity)) return rejected;
+        payload.validity = validity;
+      }
+      const digest = createHash("sha256").update(canonicalEvidence(payload)).digest("hex");
+      if (validity || exactFields(trust, ["maker","checker"])) {
         const {maker,checker} = trust;
         if (!verifyRole("maker",maker,digest) || !verifyRole("checker",checker,digest) ||
             maker.principalId === checker.principalId ||
             maker.publicKey.equals(checker.publicKey)) return rejected;
+        if (validity) await claimOnce(validity, trust.directory);
         dual = true;
       } else if (!exactFields(trust, ["publicKey","attestation"]) ||
           !verifyAttestation("noshashi.payment-instruction.research.v0", digest,
@@ -120,6 +146,8 @@ export async function reviewInstitutionalCase(input, options = {}) {
   if (compare && !matchesDelivery(input.expectedPayment, transaction, input.approved, input.current)) {
     return {...base,transaction,drift,reasonCodes:["PAYMENT_INSTRUCTION_UNVERIFIED"]};
   }
+  if (validity && !activeWindow(validity))
+    return {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
   let receipt;
   try {
     receipt = createEvidenceReceipt(transaction);
@@ -141,6 +169,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
   if (drift.verdict === "UNCHANGED" && transaction.disposition === "SUCCESS")
     reasonCodes.push("CONTROL_SNAPSHOTS_NOT_AUTHENTICATED");
   return {...base,transaction,drift,receipt,reasonCodes,
+    ...(validity ? {singleUseVerified:true} : {}),
     ...(dual ? {dualInstructionVerified:true} : {}),
     ...(authenticate ? {instructionAuthenticated:true} : {}),
     ...(compare ? {paymentComparison:"MATCH"} : {}),...(evidenceAttestation ? {evidenceAttestation} : {})};

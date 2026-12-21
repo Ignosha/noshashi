@@ -396,3 +396,13 @@ test("a single verified instruction cannot satisfy a two-role review", async () 
  assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
  assert.equal(result.controls,null);
 });
+
+test("two signatures alone cannot satisfy single-use mode", async () => {
+ const result=await reviewCaseWithLedgerControls(input,{
+   instructionTrust:{maker:{},checker:{},validity:{}},
+   review:async()=>({transaction:tx,instructionAuthenticated:true,dualInstructionVerified:true,paymentComparison:"MATCH"}),
+   controls:async()=>assert.fail("controls must not run"),
+ });
+ assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+ assert.equal(result.controls,null);
+});

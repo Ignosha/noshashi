@@ -156,3 +156,24 @@ is mandatory. Legacy single-key mode cannot supply this result. The diagnostic
 uses two temporary keys and synthetic identities. No identity directory,
 revocation, expiry or durable replay protection is connected. Two valid proofs
 alone cannot establish that two people participated. The verdict stays HOLD.
+
+## Expiring single-use review on one host
+
+For this optional local mode, configure instructionTrust with exactly maker,
+checker, tenant, directory and validity. The trusted caller pins tenant and an
+absolute, private, existing directory outside request data. Both roles sign
+the preceding digest format with validity added alongside hash, approved and
+expectedPayment. Include tenant (1–64 lowercase letters, digits, underscores or
+hyphens), nonce (16 random bytes as lowercase hex), issuedAt and expiresAt
+(Unix milliseconds) inside validity. The research limit is five minutes.
+The start is inclusive and expiry exclusive. Time is checked again after
+transaction lookup before receipt creation.
+
+Require singleUseVerified true on the inner case. The earlier modes do not
+provide it. A verified pair claims one tenant and nonce by exclusive file
+creation before lookup. A failed lookup still consumes the nonce. Retry with
+a newly signed instruction. Missing storage or a duplicate fails closed.
+Preserve the directory and markers across processes. This assumes a trusted
+clock and local filesystem with atomic exclusive creation. It provides no
+multi-host coordination, crash durability guarantee or payment authorization.
+The live diagnostic uses disposable storage and tests a duplicate submission.
