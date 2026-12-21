@@ -6,17 +6,22 @@ import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
  * Composes verified transaction report with pinned read-only control evidence.
  * Does not authenticate customer approval snapshots, trustlines, or sign funds.
  */
-export async function reviewCaseWithLedgerControls(input,{
-  review=reviewInstitutionalCase,controls=lookupPinnedPaymentControls,attestationKey
-}={}){
+export async function reviewCaseWithLedgerControls(input,options={}){
+  const {
+    review=reviewInstitutionalCase,controls=lookupPinnedPaymentControls,attestationKey
+  } = options;
+  const authenticate = Object.hasOwn(options,"instructionTrust");
   const base={schema:"noshashi.case-ledger-controls.research.v0",
     verdict:"HOLD",authorizationGranted:false,controls:null,caseReview:null,
     reasonCodes:[],controlEvidenceAuthenticated:false};
   let caseReview;
   try{caseReview=await review({hash:input?.hash,approved:input?.approved,current:input?.current,
-    ...(input && Object.hasOwn(input,"expectedPayment") ? {expectedPayment:input.expectedPayment} : {})}, {attestationKey});}catch{
+    ...(input && Object.hasOwn(input,"expectedPayment") ? {expectedPayment:input.expectedPayment} : {})}, {attestationKey,
+      ...(authenticate ? {instructionTrust:options.instructionTrust} : {})});}catch{
     return {...base,reasonCodes:["CASE_REVIEW_UNAVAILABLE"]};
   }
+  if(caseReview?.reasonCodes?.includes("INSTRUCTION_ATTESTATION_UNVERIFIED"))
+    return {...base,caseReview,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
   if(!caseReview||caseReview.transaction?.status!=="VERIFIED_FACT"||
      caseReview.transaction.validated!==true||
      caseReview.transaction.simulated!==false||
@@ -38,6 +43,9 @@ export async function reviewCaseWithLedgerControls(input,{
     caseReview.reasonCodes.filter(code=>blockingCaseCodes.has(code)):[];
   if(caseFailures.length)
     return {...base,caseReview,reasonCodes:[...new Set(caseFailures)]};
+  if (authenticate && (caseReview.instructionAuthenticated !== true ||
+      caseReview.paymentComparison !== "MATCH"))
+    return {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
   const destination=input?.current?.destination;
   const issuer=input?.issuer;
   const currency=input?.currency;

@@ -182,3 +182,39 @@ test("payment reconciliation requires exact delivery, issuer, recipient and tag"
  assert.equal((await run(native,xrp)).paymentComparison,"MATCH");
  assert.equal((await run(native,{...xrp,value:"9007199254740992"})).receipt,null);
 });
+
+test("configured instruction verification cannot downgrade or change during lookup", async () => {
+  const {createHash} = await import("node:crypto");
+  const {canonicalEvidence, signAttestation} = await import("../supabase/functions/_shared/evidence-receipt.mjs");
+  const {privateKey,publicKey} = generateKeyPairSync("ed25519");
+  const expectedPayment = {asset:null,value:"42",destinationTag:0};
+  const request = structuredClone({...input,expectedPayment});
+  const digest = createHash("sha256").update(canonicalEvidence({hash:H,approved,expectedPayment})).digest("hex");
+  const attestation = signAttestation("noshashi.payment-instruction.research.v0",digest,privateKey);
+  const instructionTrust = {publicKey,attestation};
+  let calls = 0;
+  const read = async () => {
+    calls++;
+    request.expectedPayment.value = "99";
+    return {...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+      paymentAsset:null,deliveredAmount:{unit:"drops",value:"42"}};
+  };
+  for (const [change,trust] of [
+    [{hash:L},instructionTrust], [{approved:{...approved,policyVersion:"v2"}},instructionTrust],
+    [{expectedPayment:{...expectedPayment,value:"99"}},instructionTrust],
+    [{expectedPayment:{...expectedPayment,destinationTag:null}},instructionTrust],
+    [{expectedPayment:undefined},instructionTrust], [{},null], [{},undefined],
+    [{},{publicKey}], [{},{attestation,publicKey:generateKeyPairSync("ed25519").publicKey}],
+  ]) {
+    const result = await reviewInstitutionalCase({...request,...change},{lookup:read,instructionTrust:trust});
+    assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+    assert.equal(result.receipt,null);
+    assert.equal(result.authorizationGranted,false);
+  }
+  assert.equal(calls,0);
+  const result = await reviewInstitutionalCase(request,{lookup:read,instructionTrust});
+  assert.equal(result.instructionAuthenticated,true);
+  assert.equal(result.paymentComparison,"MATCH");
+  assert.equal(result.verdict,"HOLD");
+  assert.equal(result.authorizationGranted,false);
+});

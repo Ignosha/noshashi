@@ -117,3 +117,25 @@ Only an explicit `paymentComparison` of `MATCH` on the institutional case
 compares these supplied terms with delivery. Omitting the instruction preserves
 the prior transaction-only review. The receipt covers transaction evidence.
 It does not authenticate the instruction, comparison or approver. HOLD remains.
+
+## Local instruction verification
+
+A trusted caller can require verification by passing an own option
+`instructionTrust: {publicKey, attestation}` to either reviewer. Pin the
+Ed25519 public KeyObject outside the request. Never use a request-supplied
+key or let a request decide whether to require verification. Omission uses
+the legacy unauthenticated mode. Explicit null or undefined fails closed.
+
+The detached proof uses the shared signAttestation format with schema
+`noshashi.payment-instruction.research.v0` and the lowercase SHA-256 hex
+digest of UTF-8 canonicalEvidence({hash, approved, expectedPayment}).
+Use exactly the original hash casing. The current observation is separate.
+Verification precedes lookup. Only a successful comparison with a verified
+proof returns instructionAuthenticated true on the inner case. The receipt
+itself still covers only transaction evidence. Retain the instruction and
+proof separately for replay. This local check establishes no signer role,
+expiry, single-use guarantee, independent second approval or signing authority.
+
+Run `node scripts/instruction-live-smoke.mjs` for a historical mainnet
+replay via InFTF and Tatum with a 25-second diagnostic timeout. This uses
+a synthetic instruction and ephemeral key. It leaves default routing intact.

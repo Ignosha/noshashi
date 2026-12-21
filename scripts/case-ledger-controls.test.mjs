@@ -370,3 +370,19 @@ test("payment instruction failures stop before controls", async () => {
  assert.equal(called,false);
  assert.equal(result.authorizationGranted,false);
 });
+
+test("missing configured instruction proof stops the composed review", async () => {
+ const result=await reviewCaseWithLedgerControls({...input,expectedPayment:{asset:null,value:"42",destinationTag:0}},
+   {instructionTrust:{},controls:async()=>assert.fail("no controls")});
+ assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+ assert.equal(result.controls,null);
+ assert.equal(result.authorizationGranted,false);
+});
+
+test("legacy review cannot satisfy configured instruction verification", async () => {
+ const result=await reviewCaseWithLedgerControls(input,{
+   instructionTrust:{},review:async()=>({transaction:tx,paymentComparison:"MATCH"}),
+ });
+ assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+ assert.equal(result.controls,null);
+});

@@ -2,6 +2,8 @@
  * NOSHASHI read-only institutional case-review research composition.
  * Never treats customer-provided control snapshots as authenticated evidence.
  */
+import { createHash } from "node:crypto";
+import { canonicalEvidence, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
 import { corroborateAutopsy } from "./autopsy-gateway.mjs";
 import { evaluateApprovalDrift } from "./approval-drift.mjs";
 import { attestEvidenceReceipt, createEvidenceReceipt } from "./evidence-receipt.mjs";
@@ -31,7 +33,9 @@ function matchesDelivery(expected, tx, approved, current) {
     tx.deliveredAmount.unit === "issued" && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value) && value !== "0";
 }
 
-export async function reviewInstitutionalCase(input, { lookup = corroborateAutopsy, attestationKey } = {}) {
+export async function reviewInstitutionalCase(input, options = {}) {
+  const { lookup = corroborateAutopsy, attestationKey } = options;
+  const authenticate = Object.hasOwn(options, "instructionTrust");
   const base = {
     schema:"noshashi.case-review.research.v0", verdict:"HOLD",
     authorizationGranted:false, transaction:null, drift:null, receipt:null,
@@ -42,6 +46,20 @@ export async function reviewInstitutionalCase(input, { lookup = corroborateAutop
       !exactFields(input, compare ? ["approved","current","expectedPayment","hash"] : ["approved","current","hash"]) ||
       typeof input.hash !== "string" || !/^[a-fA-F0-9]{64}$/.test(input.hash)) {
     return {...base,reasonCodes:["INVALID_CASE_INPUT"]};
+  }
+  if (authenticate) {
+    const rejected = {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
+    try {
+      // Evaluate the same immutable-by-isolation data that the caller signed.
+      input = JSON.parse(canonicalEvidence(input));
+      const {hash, approved, expectedPayment} = input;
+      const {publicKey, attestation} = options.instructionTrust;
+      if (!compare || !expectedPayment) return rejected;
+      const digest = createHash("sha256")
+        .update(canonicalEvidence({hash, approved, expectedPayment})).digest("hex");
+      if (!verifyAttestation("noshashi.payment-instruction.research.v0", digest, attestation, publicKey))
+        return rejected;
+    } catch { return rejected; }
   }
   let transaction;
   try {
@@ -107,5 +125,7 @@ export async function reviewInstitutionalCase(input, { lookup = corroborateAutop
   // and approval drift does not establish institutional signing authority.
   if (drift.verdict === "UNCHANGED" && transaction.disposition === "SUCCESS")
     reasonCodes.push("CONTROL_SNAPSHOTS_NOT_AUTHENTICATED");
-  return {...base,transaction,drift,receipt,reasonCodes,...(compare ? {paymentComparison:"MATCH"} : {}),...(evidenceAttestation ? {evidenceAttestation} : {})};
+  return {...base,transaction,drift,receipt,reasonCodes,
+    ...(authenticate ? {instructionAuthenticated:true} : {}),
+    ...(compare ? {paymentComparison:"MATCH"} : {}),...(evidenceAttestation ? {evidenceAttestation} : {})};
 }
