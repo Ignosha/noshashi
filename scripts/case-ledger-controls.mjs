@@ -11,6 +11,8 @@ export async function reviewCaseWithLedgerControls(input,options={}){
     review=reviewInstitutionalCase,controls=lookupPinnedPaymentControls,attestationKey
   } = options;
   const authenticate = Object.hasOwn(options,"instructionTrust");
+  const dual = authenticate && options.instructionTrust != null &&
+    ["maker","checker"].some(role => Object.hasOwn(options.instructionTrust,role));
   const base={schema:"noshashi.case-ledger-controls.research.v0",
     verdict:"HOLD",authorizationGranted:false,controls:null,caseReview:null,
     reasonCodes:[],controlEvidenceAuthenticated:false};
@@ -43,7 +45,8 @@ export async function reviewCaseWithLedgerControls(input,options={}){
     caseReview.reasonCodes.filter(code=>blockingCaseCodes.has(code)):[];
   if(caseFailures.length)
     return {...base,caseReview,reasonCodes:[...new Set(caseFailures)]};
-  if (authenticate && (caseReview.instructionAuthenticated !== true ||
+  if (authenticate && ((dual && caseReview.dualInstructionVerified !== true) ||
+      caseReview.instructionAuthenticated !== true ||
       caseReview.paymentComparison !== "MATCH"))
     return {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
   const destination=input?.current?.destination;

@@ -218,3 +218,40 @@ test("configured instruction verification cannot downgrade or change during look
   assert.equal(result.verdict,"HOLD");
   assert.equal(result.authorizationGranted,false);
 });
+
+test("maker and checker must be distinct principals with role-specific proofs", async () => {
+  const {createHash} = await import("node:crypto");
+  const {canonicalEvidence, signAttestation} = await import("../supabase/functions/_shared/evidence-receipt.mjs");
+  const expectedPayment = {asset:null,value:"42",destinationTag:0};
+  const request = {...input,expectedPayment};
+  const digest = createHash("sha256").update(canonicalEvidence({hash:H,approved,expectedPayment})).digest("hex");
+  const keys = generateKeyPairSync("ed25519");
+  function proof(role, principalId, pair = generateKeyPairSync("ed25519"), hash = digest) {
+    return {principalId,publicKey:pair.publicKey,
+      attestation:signAttestation("noshashi.payment-instruction."+role+".research.v1",hash,pair.privateKey)};
+  }
+  const maker = proof("maker","alice",keys);
+  const checker = proof("checker","bob");
+  let calls = 0;
+  const read = async () => {
+    calls++;
+    return {...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+      paymentAsset:null,deliveredAmount:{unit:"drops",value:"42"}};
+  };
+  for (const instructionTrust of [
+    {maker}, {maker,checker:null}, {maker:checker,checker:maker},
+    {maker,checker:proof("checker","alice")}, {maker,checker:proof("checker","bob",keys)},
+    {maker,checker:proof("checker","bob",undefined,L)},
+    {maker,checker:{...checker,principalId:" Alice "}},
+  ]) {
+    const rejected = await reviewInstitutionalCase(request,{lookup:read,instructionTrust});
+    assert.deepEqual(rejected.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+    assert.equal(rejected.receipt,null);
+  }
+  assert.equal(calls,0);
+  const result = await reviewInstitutionalCase(request,{lookup:read,instructionTrust:{maker,checker}});
+  assert.equal(result.dualInstructionVerified,true);
+  assert.equal(result.paymentComparison,"MATCH");
+  assert.equal(result.authorizationGranted,false);
+  assert.equal(result.verdict,"HOLD");
+});

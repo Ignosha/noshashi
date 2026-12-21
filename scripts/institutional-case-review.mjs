@@ -33,6 +33,13 @@ function matchesDelivery(expected, tx, approved, current) {
     tx.deliveredAmount.unit === "issued" && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value) && value !== "0";
 }
 
+function verifyRole(role, signer, digest) {
+  return exactFields(signer, ["principalId","publicKey","attestation"]) &&
+    typeof signer.principalId === "string" && /^[a-z0-9][a-z0-9_-]{0,127}$/.test(signer.principalId) &&
+    verifyAttestation("noshashi.payment-instruction." + role + ".research.v1",
+      digest, signer.attestation, signer.publicKey);
+}
+
 export async function reviewInstitutionalCase(input, options = {}) {
   const { lookup = corroborateAutopsy, attestationKey } = options;
   const authenticate = Object.hasOwn(options, "instructionTrust");
@@ -47,18 +54,26 @@ export async function reviewInstitutionalCase(input, options = {}) {
       typeof input.hash !== "string" || !/^[a-fA-F0-9]{64}$/.test(input.hash)) {
     return {...base,reasonCodes:["INVALID_CASE_INPUT"]};
   }
+  let dual = false;
   if (authenticate) {
     const rejected = {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
     try {
       // Evaluate the same immutable-by-isolation data that the caller signed.
       input = JSON.parse(canonicalEvidence(input));
       const {hash, approved, expectedPayment} = input;
-      const {publicKey, attestation} = options.instructionTrust;
+      const trust = options.instructionTrust;
       if (!compare || !expectedPayment) return rejected;
       const digest = createHash("sha256")
         .update(canonicalEvidence({hash, approved, expectedPayment})).digest("hex");
-      if (!verifyAttestation("noshashi.payment-instruction.research.v0", digest, attestation, publicKey))
-        return rejected;
+      if (exactFields(trust, ["maker","checker"])) {
+        const {maker,checker} = trust;
+        if (!verifyRole("maker",maker,digest) || !verifyRole("checker",checker,digest) ||
+            maker.principalId === checker.principalId ||
+            maker.publicKey.equals(checker.publicKey)) return rejected;
+        dual = true;
+      } else if (!exactFields(trust, ["publicKey","attestation"]) ||
+          !verifyAttestation("noshashi.payment-instruction.research.v0", digest,
+            trust.attestation, trust.publicKey)) return rejected;
     } catch { return rejected; }
   }
   let transaction;
@@ -126,6 +141,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
   if (drift.verdict === "UNCHANGED" && transaction.disposition === "SUCCESS")
     reasonCodes.push("CONTROL_SNAPSHOTS_NOT_AUTHENTICATED");
   return {...base,transaction,drift,receipt,reasonCodes,
+    ...(dual ? {dualInstructionVerified:true} : {}),
     ...(authenticate ? {instructionAuthenticated:true} : {}),
     ...(compare ? {paymentComparison:"MATCH"} : {}),...(evidenceAttestation ? {evidenceAttestation} : {})};
 }

@@ -139,3 +139,20 @@ expiry, single-use guarantee, independent second approval or signing authority.
 Run `node scripts/instruction-live-smoke.mjs` for a historical mainnet
 replay via InFTF and Tatum with a 25-second diagnostic timeout. This uses
 a synthetic instruction and ephemeral key. It leaves default routing intact.
+
+## Two-role instruction verification
+
+For the local two-role mode, supply exactly `instructionTrust: {maker, checker}`.
+Each role has a trusted principalId, publicKey and detached attestation. Configure
+the two identities and pinned keys outside request data. Use stable lowercase
+principal IDs with no aliases. Both roles sign the same instruction digest
+described above, using separate schemas
+`noshashi.payment-instruction.maker.research.v1` and
+`noshashi.payment-instruction.checker.research.v1`. Missing proofs, reused
+identities or keys, and swapped roles stop the lookup.
+
+Require `dualInstructionVerified === true` on the inner case when this mode
+is mandatory. Legacy single-key mode cannot supply this result. The diagnostic
+uses two temporary keys and synthetic identities. No identity directory,
+revocation, expiry or durable replay protection is connected. Two valid proofs
+alone cannot establish that two people participated. The verdict stays HOLD.

@@ -386,3 +386,13 @@ test("legacy review cannot satisfy configured instruction verification", async (
  assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
  assert.equal(result.controls,null);
 });
+
+test("a single verified instruction cannot satisfy a two-role review", async () => {
+ const result=await reviewCaseWithLedgerControls(input,{
+   instructionTrust:{maker:{},checker:{}},
+   review:async()=>({transaction:tx,instructionAuthenticated:true,paymentComparison:"MATCH"}),
+   controls:async()=>assert.fail("controls must not run"),
+ });
+ assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+ assert.equal(result.controls,null);
+});
