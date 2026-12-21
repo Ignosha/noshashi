@@ -103,7 +103,7 @@ export function renderTopTokens(snapshot) {
 
   const table = rows.map((r) => {
     const check = `/api/v1/asset-risk?issuer=${encodeURIComponent(r.issuer)}&amp;currency=${encodeURIComponent(r.currency)}`;
-    const low = (v) => (v != null && v < 50 ? ' class="tt-bad"' : "");
+    const low = (v) => (v != null && v < 50 ? ' class="n tt-bad"' : ' class="n"');
     return `
           <tr>
             <td class="n">${r.rank}</td><td>${esc(r.token)}</td><td class="tt-addr">${esc(r.issuer)}</td>
@@ -112,8 +112,8 @@ export function renderTopTokens(snapshot) {
             <td${r.single_key ? ' class="tt-bad"' : ""}>${r.single_key ? "Yes" : "No"}</td>
             <td${r.can_freeze ? ' class="tt-hold"' : ""}>${r.can_freeze ? "Yes" : "No"}</td>
             <td class="n">${r.transfer_fee_pct.toFixed(2)}%</td>
-            <td class="n"${low(r.fillable_bid_pct)}>${pct(r.fillable_bid_pct)}</td>
-            <td class="n"${low(r.fillable_ask_pct)}>${pct(r.fillable_ask_pct)}</td>
+            <td${low(r.fillable_bid_pct)}>${pct(r.fillable_bid_pct)}</td>
+            <td${low(r.fillable_ask_pct)}>${pct(r.fillable_ask_pct)}</td>
             <td class="n">${int(r.ledger_index)}</td>
             <td class="tt-addr" title="${esc(r.receipt_sha256)}">${esc(r.receipt_sha256.slice(0, 16))}…</td>
             <td><a href="${check}">Re-check</a></td>

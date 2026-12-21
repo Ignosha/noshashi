@@ -47,6 +47,8 @@ describe("top-tokens research page", () => {
     expect(html).toContain("no order book");
     expect(html).toContain("Supply concentration is not measured.");
     expect(html).not.toMatch(/<script/);
+    expect(html).not.toMatch(/class="[^"]*"\s+class=/);
+    expect(html).toContain('<td class="n tt-bad">10.0%</td>');
   });
 
   it("ships a snapshot read from the ledger, not a fixture", () => {
