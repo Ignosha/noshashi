@@ -9,9 +9,11 @@ name: Send update email
 # same file the site's /status/ page renders, so it cannot announce
 # something the site does not already say.
 #
-# Requires RESEND_API_KEY and RESEND_AUDIENCE_ID in the repository's
-# Actions secrets. Without them the job renders the email and stops
-# without sending, so it is safe to merge before the secrets exist.
+# Requires RESEND_API_KEY in the repository's Actions secrets, plus either
+# RESEND_AUDIENCE_ID (a Resend broadcast) or SUPABASE_SERVICE_ROLE_KEY (the
+# Supabase list: confirmed, not-unsubscribed subscribers only). Without
+# them the job renders the email and stops without sending, so it is safe
+# to merge before the secrets exist.
 
 on:
   push:
@@ -41,6 +43,7 @@ jobs:
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_AUDIENCE_ID: ${{ secrets.RESEND_AUDIENCE_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CONTACT_FROM: ${{ secrets.CONTACT_FROM }}
           BASE: ${{ github.event.before }}
         run: |
@@ -48,8 +51,8 @@ jobs:
             echo "No previous commit to compare with. Nothing sent."
             exit 0
           fi
-          if [ -z "$RESEND_API_KEY" ] || [ -z "$RESEND_AUDIENCE_ID" ]; then
-            echo "RESEND_API_KEY or RESEND_AUDIENCE_ID is not set: rendering only, nothing sent."
+          if [ -z "$RESEND_API_KEY" ] || { [ -z "$RESEND_AUDIENCE_ID" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; }; then
+            echo "Sending needs RESEND_API_KEY and either RESEND_AUDIENCE_ID or SUPABASE_SERVICE_ROLE_KEY: rendering only, nothing sent."
             node scripts/send-update.mjs --auto --base "$BASE"
             exit 0
           fi

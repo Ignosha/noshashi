@@ -24,7 +24,16 @@
  * incidents stay on the status page; they are not news to a subscriber
  * list. No new entry, no email.
  *
- * Needs RESEND_API_KEY and RESEND_AUDIENCE_ID in the environment.
+ * Two lists, chosen the same way /api/subscribe chooses where to store:
+ *
+ *   - RESEND_AUDIENCE_ID set: a Resend broadcast to that audience.
+ *   - Otherwise the Supabase list (noshashi.update_subscribers), read with
+ *     SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY through
+ *     noshashi_update_recipients: confirmed addresses that have not
+ *     unsubscribed, and nothing else. Each one gets its own email, with its
+ *     own unsubscribe link, through Resend's batch endpoint.
+ *
+ * Sending needs RESEND_API_KEY and one of the two.
  */
 
 import { execFileSync } from "node:child_process";
@@ -39,6 +48,9 @@ import { updateEmail } from "../api/_lib/email.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://api.resend.com";
 const SITE = "https://www.noshashi.app";
+const SUPABASE_URL_DEFAULT = "https://xiurbiwuwcfowqnpmwki.supabase.co";
+/** Resend's batch endpoint takes at most 100 emails per call. */
+export const BATCH = 100;
 /** Entry kinds that become an email. */
 export const NEWS_KINDS = new Set(["release", "milestone", "note"]);
 
@@ -70,6 +82,72 @@ export function updatesAt(sha, cwd = ROOT) {
   const entries = JSON.parse(execFileSync("git", ["show", `${sha}:${file}`], options));
   if (!Array.isArray(entries)) throw new Error("Previous mission log must contain an array.");
   return entries;
+}
+
+/**
+ * Every address on the Supabase list that may be emailed: confirmed, not
+ * unsubscribed. The database function already filters; the same rule is
+ * applied again here so a wrong function cannot widen who gets mail.
+ */
+export async function supabaseRecipients({ url, key, fetchImpl = fetch, pageSize = 500 }) {
+  if (!key) throw new Error("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is required to read the list.");
+  const out = [];
+  let after = null;
+  for (;;) {
+    const r = await fetchImpl(`${url}/rest/v1/rpc/noshashi_update_recipients`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_after: after, p_limit: pageSize }),
+    });
+    if (!r.ok) throw new Error(`Reading the list failed: ${r.status}`);
+    const rows = await r.json();
+    if (!Array.isArray(rows)) throw new Error("Reading the list returned something other than rows.");
+    for (const row of rows) {
+      if (row && row.confirmed_at && !row.unsubscribed_at && typeof row.email === "string" && row.token) {
+        out.push({ email: row.email, token: String(row.token) });
+      }
+    }
+    if (rows.length < pageSize) return out;
+    after = rows[rows.length - 1].id;
+  }
+}
+
+/** One email per recipient, each addressed to that recipient alone. */
+export function personalEmails(recipients, render, from) {
+  return recipients.map(({ email, token }) => {
+    const unsubscribeUrl = `${SITE}/api/subscribe?unsubscribe=${encodeURIComponent(token)}`;
+    const mail = render(unsubscribeUrl);
+    return {
+      from,
+      to: [email],
+      subject: mail.subject,
+      html: mail.html,
+      headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
+    };
+  });
+}
+
+/** Sends `emails` through Resend's batch endpoint. Returns how many went. */
+export async function sendBatches(emails, { key, fetchImpl = fetch, pause = 600 }) {
+  let sent = 0;
+  for (let i = 0; i < emails.length; i += BATCH) {
+    const chunk = emails.slice(i, i + BATCH);
+    const r = await fetchImpl(`${API}/emails/batch`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(chunk),
+    });
+    if (!r.ok) {
+      const detail = await r.json().catch(() => ({}));
+      const error = new Error(`Batch ${i / BATCH + 1} failed: ${r.status} ${detail?.message || ""}`.trim());
+      error.sent = sent;
+      throw error;
+    }
+    sent += chunk.length;
+    // Resend's default rate limit is 2 requests a second.
+    if (pause && i + BATCH < emails.length) await new Promise((done) => setTimeout(done, pause));
+  }
+  return sent;
 }
 
 function arg(name, fallback = null) {
@@ -105,14 +183,9 @@ async function main() {
     process.exit(1);
   }
 
-  const mail = updateEmail({
-    entries,
-    headline,
-    intro,
-    // Resend substitutes this per recipient on a broadcast.
-    unsubscribeUrl: "{{{RESEND_UNSUBSCRIBE_URL}}}",
-  });
-  return send({ mail, entries });
+  const render = (unsubscribeUrl) => updateEmail({ entries, headline, intro, unsubscribeUrl });
+  // Resend substitutes this per recipient on a broadcast.
+  return send({ mail: render("{{{RESEND_UNSUBSCRIBE_URL}}}"), render, entries });
 }
 
 /** The email for the entries added since --base, or null when there are none. */
@@ -123,13 +196,9 @@ async function autoMail() {
   const entries = newEntries(updatesAt(base), now).slice(0, 6);
   if (!entries.length) return null;
   const headline = entries.length === 1 ? entries[0].title : `${entries.length} new updates`;
-  const mail = updateEmail({
-    entries,
-    headline,
-    intro: "Everything below is in the public mission log, so this email cannot claim something the site does not.",
-    unsubscribeUrl: "{{{RESEND_UNSUBSCRIBE_URL}}}",
-  });
-  return { mail, entries };
+  const intro = "Everything below is in the public mission log, so this email cannot claim something the site does not.";
+  const render = (unsubscribeUrl) => updateEmail({ entries, headline, intro, unsubscribeUrl });
+  return { mail: render("{{{RESEND_UNSUBSCRIBE_URL}}}"), render, entries };
 }
 
 async function send(built) {
@@ -137,7 +206,7 @@ async function send(built) {
     console.log("No new release, milestone or note in the mission log. Nothing to send.");
     return;
   }
-  const { mail, entries } = built;
+  const { mail, render, entries } = built;
   const preview = path.join(os.tmpdir(), "noshashi-update-preview.html");
   await writeFile(preview, mail.html, "utf8");
 
@@ -153,12 +222,30 @@ async function send(built) {
 
   const key = process.env.RESEND_API_KEY;
   const audience = process.env.RESEND_AUDIENCE_ID;
-  if (!key || !audience) {
-    console.error("\nRESEND_API_KEY and RESEND_AUDIENCE_ID must both be set to send.");
+  const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key || !(audience || supabaseKey)) {
+    console.error("\nRESEND_API_KEY and either RESEND_AUDIENCE_ID or SUPABASE_SECRET_KEY (SUPABASE_SERVICE_ROLE_KEY) must be set to send.");
     process.exit(1);
   }
 
   const from = process.env.CONTACT_FROM || "NOSHASHI <noreply@noshashi.app>";
+
+  if (!audience) {
+    const recipients = await supabaseRecipients({ url: process.env.SUPABASE_URL || SUPABASE_URL_DEFAULT, key: supabaseKey });
+    console.log(`list:     Supabase, ${recipients.length} confirmed subscriber${recipients.length === 1 ? "" : "s"}`);
+    if (!recipients.length) {
+      console.log("\nNobody has confirmed yet. Nothing sent.");
+      return;
+    }
+    try {
+      const sent = await sendBatches(personalEmails(recipients, render, from), { key });
+      console.log(`\nSENT — ${sent} email${sent === 1 ? "" : "s"}`);
+    } catch (error) {
+      console.error(`${error.message}. ${error.sent ?? 0} of ${recipients.length} were sent before it stopped; re-running sends to everyone again.`);
+      process.exit(1);
+    }
+    return;
+  }
 
   // Created as a broadcast, then sent as a separate call. Resend needs
   // both, and the split means a creation failure never half-sends.

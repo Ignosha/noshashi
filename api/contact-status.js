@@ -64,7 +64,10 @@ export default async function handler(req, res) {
         configured: true,
         note: process.env.RESEND_AUDIENCE_ID
           ? "Subscribers are stored in a Resend Audience."
-          : "Subscribers are stored in the NOSHASHI Supabase project (noshashi.update_subscribers).",
+          : "Subscribers are stored in the NOSHASHI Supabase project (noshashi.update_subscribers), with double opt-in.",
+        // The Supabase list needs the server secret to accept and confirm
+        // subscribers. Reported as a yes/no, never the key.
+        serverKeyConfigured: Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
       },
     },
     problem: null,

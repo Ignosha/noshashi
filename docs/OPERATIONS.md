@@ -316,15 +316,27 @@ that reaches the team.
 
 ### The update list
 
-Subscribers are stored in a **Resend Audience**, not a database. The
-site has no server-side state anywhere else, and a subscribers table
-would be the first — carrying a retention question, an export
-obligation and a breach surface — to store what Resend already stores,
-with unsubscribe handling included.
+Subscribers are stored in one of two places, chosen by `RESEND_AUDIENCE_ID`:
+
+- **Resend Audience** (`RESEND_AUDIENCE_ID` set). Resend owns the list and
+  its unsubscribe handling. The contact is added immediately: this path
+  has no double opt-in.
+- **Supabase** (`noshashi.update_subscribers`, otherwise). Double opt-in:
+  `/api/subscribe` calls `noshashi_subscribe` with the service-role key
+  and emails a confirmation link; the address is on the list only once
+  that link's button is pressed (`noshashi_confirm_subscription`). A
+  re-subscribe after unsubscribing stays unsubscribed until confirmed.
+  `send-update.mjs` sends only to confirmed, not-unsubscribed rows
+  (`noshashi_update_recipients`). Rows from before double opt-in
+  (migration `20261221120000`) are unconfirmed and get nothing until the
+  address subscribes again and confirms. Unsubscribe links use the
+  publishable key and keep working without the server secret.
 
 | Variable | Effect |
 |---|---|
-| `RESEND_AUDIENCE_ID` | Enables `/api/subscribe`. Without it the endpoint returns 503 and says so |
+| `RESEND_API_KEY` | Sends the welcome / confirmation emails and updates. The Supabase list returns 503 without it, since nobody could confirm |
+| `RESEND_AUDIENCE_ID` | Stores subscribers in that Resend Audience instead of Supabase |
+| `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` | Server-only. Needed by `/api/subscribe` (Supabase list) and by `send-update.mjs --send` to read the confirmed list. Never the publishable key |
 
 Sending an update:
 

@@ -240,6 +240,31 @@ export function welcomeEmail({ unsubscribeUrl } = {}) {
   };
 }
 
+/**
+ * The double opt-in email sent on subscribe to the Supabase list. Nothing
+ * else is ever sent to the address unless this link is used, so it carries
+ * no unsubscribe link: ignoring it is how to decline.
+ */
+export function confirmEmail({ confirmUrl } = {}) {
+  const body = `
+    ${eyebrow("Confirm")}
+    ${headline("Confirm your subscription.")}
+    ${para("Someone, hopefully you, asked for NOSHASHI product updates at this address. We'll email when we ship a new release or a new free check, or find a risk on the XRP Ledger worth knowing about.")}
+    ${button("Confirm subscription", confirmUrl)}
+    ${para("Nothing is sent until you confirm. If this wasn't you, ignore this email: the link stops working after 7 days and you won't hear from us again.", { size: 13 })}`;
+
+  return {
+    subject: "NOSHASHI — confirm your subscription",
+    html: shell({
+      title: "Confirm your subscription",
+      kicker: "Confirm",
+      preheader: "One click to start getting NOSHASHI product updates. Ignore this email to decline.",
+      body,
+      footNote: "You are receiving this one email because this address was entered at noshashi.app.",
+    }),
+  };
+}
+
 /** A product update, built from mission-log entries. */
 export function updateEmail({ entries, headline: title, intro, unsubscribeUrl } = {}) {
   const rows = (entries || []).slice(0, 6).map((e, i) => logEntry(e, i)).join("");
