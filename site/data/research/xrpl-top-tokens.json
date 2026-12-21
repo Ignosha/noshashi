@@ -1,0 +1,3483 @@
+{
+ "schema": "noshashi.research.top-tokens.v1",
+ "generated_at": "2026-12-21T19:16:54.187Z",
+ "method": {
+  "window_end_ledger": 109145541,
+  "window_ledgers": 600,
+  "ledgers_read": 597,
+  "ledgers_refused": 3,
+  "tokens_seen": 240,
+  "candidates": 211,
+  "xrp_amm_pools": 159,
+  "amm_ledger": 109145743,
+  "ranking": "Issued tokens appearing at least twice in the 600 validated ledgers ending 109145541, ranked by the XRP in their XRP AMM pool at ledger 109145743.",
+  "checks": "Each token is read by NOSHASHI's public asset-risk check (GET /api/v1/asset-risk), unmodified: issuer controls at one validated ledger, and the XRP order book within 10% of a reference mid, up to 100 offers a side, counting only funded offers."
+ },
+ "tokens": [
+  {
+   "rank": 1,
+   "token": "CRYPTO",
+   "currency": "43525950544F0000000000000000000000000000",
+   "issuer": "rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo",
+   "amm_xrp": 2607294,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": null,
+   "book_fillable_xrp": null,
+   "fillable_bid_pct": null,
+   "fillable_ask_pct": null,
+   "ledger_index": 109145755,
+   "evaluated_at": "2026-12-21T19:15:54.962Z",
+   "receipt_sha256": "E5B6875A97E2DD88EF99CDF666A1F7B0D11E22602C8E76F6E175B8CB050963BC"
+  },
+  {
+   "rank": 2,
+   "token": "RLUSD",
+   "currency": "524C555344000000000000000000000000000000",
+   "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+   "amm_xrp": 2123278,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "2 signers must agree to reach the quorum of 25, derived from summed weights rather than a headcount.",
+   "book_quoted_xrp": 165776,
+   "book_fillable_xrp": 165399,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 99.5,
+   "ledger_index": 109145756,
+   "evaluated_at": "2026-12-21T19:15:57.764Z",
+   "receipt_sha256": "4E2CCA31FABD7AC63E98C0492E71E71141BED70E637F519A5FC767340FE1466C"
+  },
+  {
+   "rank": 3,
+   "token": "WLBN",
+   "currency": "574C424E00000000000000000000000000000000",
+   "issuer": "rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5",
+   "amm_xrp": 661114,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": null,
+   "book_fillable_xrp": null,
+   "fillable_bid_pct": null,
+   "fillable_ask_pct": null,
+   "ledger_index": 109145757,
+   "evaluated_at": "2026-12-21T19:16:00.397Z",
+   "receipt_sha256": "255E1D38E4134DB309DE8E0E009323F4FD3510CA39C61342B3D1A3F2B551A734"
+  },
+  {
+   "rank": 4,
+   "token": "FUZZY",
+   "currency": "46555A5A59000000000000000000000000000000",
+   "issuer": "rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62",
+   "amm_xrp": 505052,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 284571,
+   "book_fillable_xrp": 1243,
+   "fillable_bid_pct": 61.3,
+   "fillable_ask_pct": 0.3,
+   "ledger_index": 109145757,
+   "evaluated_at": "2026-12-21T19:16:02.969Z",
+   "receipt_sha256": "C1BDB79241FA283F04619C8872BFED1131928D0332CC6D7C9C849162195B0C21"
+  },
+  {
+   "rank": 5,
+   "token": "XPM",
+   "currency": "XPM",
+   "issuer": "rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa",
+   "amm_xrp": 226483,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrrhoLvTp, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 237404,
+   "book_fillable_xrp": 284,
+   "fillable_bid_pct": 15.2,
+   "fillable_ask_pct": 0.1,
+   "ledger_index": 109145758,
+   "evaluated_at": "2026-12-21T19:16:05.860Z",
+   "receipt_sha256": "424885246C86016631E18350FCDCDB1EDFD0D0B1C55F97E11FB90A41B2EBD71B"
+  },
+  {
+   "rank": 6,
+   "token": "ARMY",
+   "currency": "41524D5900000000000000000000000000000000",
+   "issuer": "rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC",
+   "amm_xrp": 213433,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 4648,
+   "book_fillable_xrp": 391,
+   "fillable_bid_pct": 91.1,
+   "fillable_ask_pct": 4.1,
+   "ledger_index": 109145759,
+   "evaluated_at": "2026-12-21T19:16:08.882Z",
+   "receipt_sha256": "E99639D6FA361235B9ABCD30DA82ECC670814B2BB0EEC540B85B35B69CF6F690"
+  },
+  {
+   "rank": 7,
+   "token": "PHNIX",
+   "currency": "50484E4958000000000000000000000000000000",
+   "issuer": "rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN",
+   "amm_xrp": 172939,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 3592,
+   "book_fillable_xrp": 414,
+   "fillable_bid_pct": 0.3,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145760,
+   "evaluated_at": "2026-12-21T19:16:11.534Z",
+   "receipt_sha256": "7FF7BFF521686E81BAB72BB092CCC07DD3159E6E752C61F1D2C78C274062857E"
+  },
+  {
+   "rank": 8,
+   "token": "XLM",
+   "currency": "XLM",
+   "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+   "amm_xrp": 164707,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer.",
+   "book_quoted_xrp": 14411,
+   "book_fillable_xrp": 14411,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145760,
+   "evaluated_at": "2026-12-21T19:16:14.308Z",
+   "receipt_sha256": "F011A85385B9D0575B17B1D297493A5944575976E8A0B9CC2FA5D2B0AE1B1BC4"
+  },
+  {
+   "rank": 9,
+   "token": "USDC",
+   "currency": "5553444300000000000000000000000000000000",
+   "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+   "amm_xrp": 154048,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "2 signers must agree to reach the quorum of 2, derived from summed weights rather than a headcount.",
+   "book_quoted_xrp": 412182,
+   "book_fillable_xrp": 128953,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 17.3,
+   "ledger_index": 109145761,
+   "evaluated_at": "2026-12-21T19:16:16.947Z",
+   "receipt_sha256": "DD7F6FB0C1FCDB583E39275C3F2F985A9E25B81F9DC908D4A0AD8D1ED06BE2B6"
+  },
+  {
+   "rank": 10,
+   "token": "BTC",
+   "currency": "BTC",
+   "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+   "amm_xrp": 148429,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0.15,
+   "signer_detail": "No signer list. The master key is disabled and a regular key is set, so rUUs1jns6tdUQwAABDJyHMUHvdGNvNADvJ signs for this issuer on its own.",
+   "book_quoted_xrp": 2810,
+   "book_fillable_xrp": 2810,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145762,
+   "evaluated_at": "2026-12-21T19:16:20.354Z",
+   "receipt_sha256": "0D617B0243960DF39BAE18C5C16AF48647986C957CCCE2F4B4AA0DB0DB75A2F4"
+  },
+  {
+   "rank": 11,
+   "token": "WETH",
+   "currency": "5745544800000000000000000000000000000000",
+   "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+   "amm_xrp": 137353,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "19 signers must agree to reach the quorum of 1223320, derived from summed weights rather than a headcount.",
+   "book_quoted_xrp": 1497,
+   "book_fillable_xrp": 1497,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145763,
+   "evaluated_at": "2026-12-21T19:16:24.529Z",
+   "receipt_sha256": "E936FCBBC1528B6A3EBA12F1D40B164FA87D513EA06E77D312EC306247776DE6"
+  },
+  {
+   "rank": 12,
+   "token": "EVR",
+   "currency": "EVR",
+   "issuer": "ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+   "amm_xrp": 137031,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0.2,
+   "signer_detail": "No signer list. The master key is enabled and a regular key is set, so rpyGRxiKmPjwLJqPJ1ksX9LqrTPB3LxSNf signs for this issuer on its own.",
+   "book_quoted_xrp": 204114,
+   "book_fillable_xrp": 853,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 0.2,
+   "ledger_index": 109145764,
+   "evaluated_at": "2026-12-21T19:16:27.377Z",
+   "receipt_sha256": "E707428DCA7540E21C66D5EB065A95FF28E19E033013FE7B18DBCE8EAEED5662"
+  },
+  {
+   "rank": 13,
+   "token": "XAH",
+   "currency": "XAH",
+   "issuer": "rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+   "amm_xrp": 120436,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "No signer list. The master key is enabled and a regular key is set, so rpgcp6DpuzrqeA4tic1q5XCzDMmnmXn65F signs for this issuer on its own.",
+   "book_quoted_xrp": 305503,
+   "book_fillable_xrp": 2235,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 0.7,
+   "ledger_index": 109145764,
+   "evaluated_at": "2026-12-21T19:16:30.004Z",
+   "receipt_sha256": "01D50C40158064E958781BD5AA8E17BA05A29B9048CEB1015D77CD94BD4C4DAE"
+  },
+  {
+   "rank": 14,
+   "token": "CNY",
+   "currency": "CNY",
+   "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+   "amm_xrp": 117814,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer.",
+   "book_quoted_xrp": 132222,
+   "book_fillable_xrp": 52943,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 37.6,
+   "ledger_index": 109145765,
+   "evaluated_at": "2026-12-21T19:16:32.698Z",
+   "receipt_sha256": "1C2EBB93A50BFB934EEFA05570029C3DBF024DD810C410B04D075D791285974E"
+  },
+  {
+   "rank": 15,
+   "token": "DROP",
+   "currency": "44524F5000000000000000000000000000000000",
+   "issuer": "rszenFJoDdiGjyezQc8pME9KWDQH43Tswh",
+   "amm_xrp": 115755,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 1910,
+   "book_fillable_xrp": 982,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 37.5,
+   "ledger_index": 109145766,
+   "evaluated_at": "2026-12-21T19:16:35.635Z",
+   "receipt_sha256": "046CF6FF7E3D8F6B85B9D5F1FAE813466BE497D42F4B678C2BB6FEE6A9ED3B2F"
+  },
+  {
+   "rank": 16,
+   "token": "USDT",
+   "currency": "5553445400000000000000000000000000000000",
+   "issuer": "rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt",
+   "amm_xrp": 104423,
+   "verdict": "no-go",
+   "single_key": true,
+   "can_freeze": true,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0.1,
+   "signer_detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer.",
+   "book_quoted_xrp": 4255,
+   "book_fillable_xrp": 4255,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145766,
+   "evaluated_at": "2026-12-21T19:16:38.409Z",
+   "receipt_sha256": "164673F0E8B7075253D67401DB9E0BFF1D036D56674A23EF505C1167587A1821"
+  },
+  {
+   "rank": 17,
+   "token": "BEAR",
+   "currency": "4245415200000000000000000000000000000000",
+   "issuer": "rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW",
+   "amm_xrp": 99426,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrrhoLvTp, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 185,
+   "book_fillable_xrp": 185,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145767,
+   "evaluated_at": "2026-12-21T19:16:41.667Z",
+   "receipt_sha256": "0530A47D051093538C834879DD34C2A0DE13EAF823280AED68EB1F3156A7207C"
+  },
+  {
+   "rank": 18,
+   "token": "BCHAMP",
+   "currency": "424348414D500000000000000000000000000000",
+   "issuer": "rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi",
+   "amm_xrp": 86865,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": 1370,
+   "book_fillable_xrp": 1370,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145768,
+   "evaluated_at": "2026-12-21T19:16:44.551Z",
+   "receipt_sha256": "27290EFEC6CEEAFB23886143555D3AAF7FEB98F53CA555BBF386519C3D680949"
+  },
+  {
+   "rank": 19,
+   "token": "SHX",
+   "currency": "SHX",
+   "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+   "amm_xrp": 81988,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "19 signers must agree to reach the quorum of 1223320, derived from summed weights rather than a headcount.",
+   "book_quoted_xrp": 4802,
+   "book_fillable_xrp": 4802,
+   "fillable_bid_pct": 100,
+   "fillable_ask_pct": 100,
+   "ledger_index": 109145769,
+   "evaluated_at": "2026-12-21T19:16:47.161Z",
+   "receipt_sha256": "535594B802FA3311710EAA419E580EFC06A4F00418B66878F7868A83ED046F82"
+  },
+  {
+   "rank": 20,
+   "token": "ATM",
+   "currency": "ATM",
+   "issuer": "raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ",
+   "amm_xrp": 72866,
+   "verdict": "hold",
+   "single_key": false,
+   "can_freeze": false,
+   "requires_permission": false,
+   "frozen_now": false,
+   "transfer_fee_pct": 0,
+   "signer_detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.",
+   "book_quoted_xrp": null,
+   "book_fillable_xrp": null,
+   "fillable_bid_pct": null,
+   "fillable_ask_pct": null,
+   "ledger_index": 109145770,
+   "evaluated_at": "2026-12-21T19:16:50.860Z",
+   "receipt_sha256": "F970F2E4CB785781A9BF6D688762DF1AA588A08DC8358DEE2AA07363A7FE1F1F"
+  }
+ ],
+ "pools": [
+  {
+   "rank": 1,
+   "token": "CRYPTO",
+   "currency": "43525950544F0000000000000000000000000000",
+   "issuer": "rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo",
+   "amm_xrp": 2607294,
+   "token_reserve": 5140142.310050738,
+   "trades_seen": 64,
+   "amm_account": "rLjUKpwUVmz3vCTmFkXungxwzdoyrWRsFG"
+  },
+  {
+   "rank": 2,
+   "token": "RLUSD",
+   "currency": "524C555344000000000000000000000000000000",
+   "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+   "amm_xrp": 2123278,
+   "token_reserve": 1592904.735047882,
+   "trades_seen": 11581,
+   "amm_account": "rhWTXC2m2gGGA9WozUaoMm6kLAVPb1tcS3"
+  },
+  {
+   "rank": 3,
+   "token": "WLBN",
+   "currency": "574C424E00000000000000000000000000000000",
+   "issuer": "rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5",
+   "amm_xrp": 661114,
+   "token_reserve": 1364490.407403568,
+   "trades_seen": 4,
+   "amm_account": "rpXbdqWU5RbCycRAcxinyX6cCsRnU5RXgm"
+  },
+  {
+   "rank": 4,
+   "token": "FUZZY",
+   "currency": "46555A5A59000000000000000000000000000000",
+   "issuer": "rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62",
+   "amm_xrp": 505052,
+   "token_reserve": 9700050582.788612,
+   "trades_seen": 140,
+   "amm_account": "rBudi9ArACZzLrReUWKFZmHve13LD7CbrM"
+  },
+  {
+   "rank": 5,
+   "token": "XPM",
+   "currency": "XPM",
+   "issuer": "rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa",
+   "amm_xrp": 226483,
+   "token_reserve": 80058499.20318419,
+   "trades_seen": 18,
+   "amm_account": "rakZprdzwsUJ1rD2ouhYYAVP7tPbhrCbtz"
+  },
+  {
+   "rank": 6,
+   "token": "ARMY",
+   "currency": "41524D5900000000000000000000000000000000",
+   "issuer": "rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC",
+   "amm_xrp": 213433,
+   "token_reserve": 47435995.08634632,
+   "trades_seen": 12,
+   "amm_account": "rnsRq5ahgbFeRiAgBVvFTafyAgiS9x9Ztn"
+  },
+  {
+   "rank": 7,
+   "token": "PHNIX",
+   "currency": "50484E4958000000000000000000000000000000",
+   "issuer": "rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN",
+   "amm_xrp": 172939,
+   "token_reserve": 30352257156.72178,
+   "trades_seen": 22,
+   "amm_account": "rLJMi56CJMUnELQ5XzSrefn2WuFAwKQmDt"
+  },
+  {
+   "rank": 8,
+   "token": "XLM",
+   "currency": "XLM",
+   "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+   "amm_xrp": 164707,
+   "token_reserve": 1113057.443489059,
+   "trades_seen": 30,
+   "amm_account": "rprDM9hEWv7ACi1y9ZXrtRyySoWVLuU5zs"
+  },
+  {
+   "rank": 9,
+   "token": "USDC",
+   "currency": "5553444300000000000000000000000000000000",
+   "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+   "amm_xrp": 154048,
+   "token_reserve": 115487.5098213643,
+   "trades_seen": 1028,
+   "amm_account": "rM7cHVPfhe9yxQNk2kDNBEQqoQmMcQGPWE"
+  },
+  {
+   "rank": 10,
+   "token": "BTC",
+   "currency": "BTC",
+   "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+   "amm_xrp": 148429,
+   "token_reserve": 2.481525666502538,
+   "trades_seen": 1632,
+   "amm_account": "rQBeAghWHEwWvKShryBSa5yR3VRX9oyQ5T"
+  },
+  {
+   "rank": 11,
+   "token": "WETH",
+   "currency": "5745544800000000000000000000000000000000",
+   "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+   "amm_xrp": 137353,
+   "token_reserve": 69.58008612685722,
+   "trades_seen": 137,
+   "amm_account": "rnSB7YPhTMfWzWH9ecv9VL2cU65b2TpXdn"
+  },
+  {
+   "rank": 12,
+   "token": "EVR",
+   "currency": "EVR",
+   "issuer": "ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+   "amm_xrp": 137031,
+   "token_reserve": 653860.4859541128,
+   "trades_seen": 54,
+   "amm_account": "r36cEzVdd1rzFMjCf7NdBWHYNREjoNUbsm"
+  },
+  {
+   "rank": 13,
+   "token": "XAH",
+   "currency": "XAH",
+   "issuer": "rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+   "amm_xrp": 120436,
+   "token_reserve": 2881296.977862683,
+   "trades_seen": 886,
+   "amm_account": "r9zeQhjj3scQFDRriCJpMjDtW6eWjWnp6M"
+  },
+  {
+   "rank": 14,
+   "token": "CNY",
+   "currency": "CNY",
+   "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+   "amm_xrp": 117814,
+   "token_reserve": 596389.5043004178,
+   "trades_seen": 578,
+   "amm_account": "rEKkGGiLMfL28q74W4QAEPeRwXvcxWdutn"
+  },
+  {
+   "rank": 15,
+   "token": "DROP",
+   "currency": "44524F5000000000000000000000000000000000",
+   "issuer": "rszenFJoDdiGjyezQc8pME9KWDQH43Tswh",
+   "amm_xrp": 115755,
+   "token_reserve": 49663.72707383307,
+   "trades_seen": 15,
+   "amm_account": "rMzZ16KNa5NRbosSp3Y3enxVDb6DrjhJ3L"
+  },
+  {
+   "rank": 16,
+   "token": "USDT",
+   "currency": "5553445400000000000000000000000000000000",
+   "issuer": "rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt",
+   "amm_xrp": 104423,
+   "token_reserve": 78576.39393788665,
+   "trades_seen": 5,
+   "amm_account": "rwDMCDG2s1qDJovdLJm4Hnpyv1ib9LzQkk"
+  },
+  {
+   "rank": 17,
+   "token": "BEAR",
+   "currency": "4245415200000000000000000000000000000000",
+   "issuer": "rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW",
+   "amm_xrp": 99426,
+   "token_reserve": 42244460.32506122,
+   "trades_seen": 472,
+   "amm_account": "rwE86ARLXfyKYCVmFpk511ddYfs5Fh6Vcp"
+  },
+  {
+   "rank": 18,
+   "token": "BCHAMP",
+   "currency": "424348414D500000000000000000000000000000",
+   "issuer": "rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi",
+   "amm_xrp": 86865,
+   "token_reserve": 36406435.59979653,
+   "trades_seen": 60,
+   "amm_account": "rNVWpnUrR5RMjLsV3dcvjbFm6knaGcqd4Q"
+  },
+  {
+   "rank": 19,
+   "token": "SHX",
+   "currency": "SHX",
+   "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+   "amm_xrp": 81988,
+   "token_reserve": 22213361.74254983,
+   "trades_seen": 18,
+   "amm_account": "rMpTKAquQfx5sAepbeKQczaPyyMZMMmwea"
+  },
+  {
+   "rank": 20,
+   "token": "ATM",
+   "currency": "ATM",
+   "issuer": "raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ",
+   "amm_xrp": 72866,
+   "token_reserve": 12288389003.20268,
+   "trades_seen": 12,
+   "amm_account": "rUDdZsUbxbyCp2WeB2DTRLUpyDs1LUubK9"
+  },
+  {
+   "rank": 21,
+   "token": "USD",
+   "currency": "USD",
+   "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+   "amm_xrp": 62335,
+   "token_reserve": 46885.91425189087,
+   "trades_seen": 425,
+   "amm_account": "r9YRQDsCZQsGwsGxuYVt7ja1qD2J9qfAz8"
+  },
+  {
+   "rank": 22,
+   "token": "mXRP",
+   "currency": "6D58525000000000000000000000000000000000",
+   "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+   "amm_xrp": 60671,
+   "token_reserve": 58562.04846188313,
+   "trades_seen": 3,
+   "amm_account": "rUkK6Tjwksc7PdpTDSoppFFY2VfUD4GNeJ"
+  },
+  {
+   "rank": 23,
+   "token": "YELLOW",
+   "currency": "59454C4C4F570000000000000000000000000000",
+   "issuer": "r4ZosXJjnRikUaRyTTAjTx84Si6NJhaazf",
+   "amm_xrp": 59288,
+   "token_reserve": 709954.8173163596,
+   "trades_seen": 170,
+   "amm_account": "rN7RMgWBddwVWCcMTiswEtKqYSTfrcxmra"
+  },
+  {
+   "rank": 24,
+   "token": "CULT",
+   "currency": "43554C5400000000000000000000000000000000",
+   "issuer": "rCULtAKrKbQjk1Tpmg5hkw4dpcf9S9KCs",
+   "amm_xrp": 59268,
+   "token_reserve": 424.2478332309688,
+   "trades_seen": 11,
+   "amm_account": "rwyUJtAL1pAUhSnoNhuWm4edjTanGUyvFH"
+  },
+  {
+   "rank": 25,
+   "token": "USDC",
+   "currency": "5553444300000000000000000000000000000000",
+   "issuer": "rcEGREd8NmkKRE8GE424sksyt1tJVFZwu",
+   "amm_xrp": 53287,
+   "token_reserve": 39994.31027831526,
+   "trades_seen": 454,
+   "amm_account": "rGHt6LT5v9DVaEAmFzj5ciuxuj41ZjLofs"
+  },
+  {
+   "rank": 26,
+   "token": "FLR",
+   "currency": "FLR",
+   "issuer": "rcxJwVnftZzXqyH9YheB8TgeiZUhNo1Eu",
+   "amm_xrp": 51628,
+   "token_reserve": 9752929.678351158,
+   "trades_seen": 251,
+   "amm_account": "r9ZKrNu1RJQg1UoqJ24pn5ZqynJg7rifGY"
+  },
+  {
+   "rank": 27,
+   "token": "LHT",
+   "currency": "LHT",
+   "issuer": "rHashLabsu2H6hXDSunL8AcVDmTyE17Z35",
+   "amm_xrp": 49412,
+   "token_reserve": 430462288.1183017,
+   "trades_seen": 82,
+   "amm_account": "rGRUZfeqTrwizmiT4fZdVYgEWdoac2WBQ"
+  },
+  {
+   "rank": 28,
+   "token": "FARM",
+   "currency": "4641524D00000000000000000000000000000000",
+   "issuer": "rPrAEfVATUNDTJm9CUa8tYeD7oJrVdEGhU",
+   "amm_xrp": 46977,
+   "token_reserve": 85168403.17024443,
+   "trades_seen": 26,
+   "amm_account": "r9ty72onzxp6YfpAP6D9DE8TsMToJhNfft"
+  },
+  {
+   "rank": 29,
+   "token": "SEAL",
+   "currency": "5345414C00000000000000000000000000000000",
+   "issuer": "r4pXXQzJ8soYSX4QKeeW4BzRQS1PCtVYLJ",
+   "amm_xrp": 45789,
+   "token_reserve": 35574766302.28426,
+   "trades_seen": 735,
+   "amm_account": "rfqbzs3qQ7BEeBecZxUCU4sdaqeUkxrwdD"
+  },
+  {
+   "rank": 30,
+   "token": "PROFIT",
+   "currency": "50524F4649540000000000000000000000000000",
+   "issuer": "rJwLNwaBUh9a7ajk9FeeLAuA791wVe3oyg",
+   "amm_xrp": 42578,
+   "token_reserve": 91528056170.97327,
+   "trades_seen": 17,
+   "amm_account": "rwS2g7HgHv3YTepHoSsnwQLmyUZ6rJuCjb"
+  },
+  {
+   "rank": 31,
+   "token": "ARMY",
+   "currency": "41524D5900000000000000000000000000000000",
+   "issuer": "r319FqohpKLwjtcV2mosyC5sy125fDk4uH",
+   "amm_xrp": 42363,
+   "token_reserve": 101561714.6427599,
+   "trades_seen": 12,
+   "amm_account": "rMWGqKN9AVuRpyNjEfJuY4KcTj4JRjXado"
+  },
+  {
+   "rank": 32,
+   "token": "PLX",
+   "currency": "PLX",
+   "issuer": "rGLEgQdktoN4Be5thhk6seg1HifGPBxY5Q",
+   "amm_xrp": 40454,
+   "token_reserve": 141031267.688673,
+   "trades_seen": 72,
+   "amm_account": "rGQGMpTSSCk82iMWwaAtaSkuVW5UzenVBS"
+  },
+  {
+   "rank": 33,
+   "token": "PHX",
+   "currency": "PHX",
+   "issuer": "rskkPc3Eea3phZmzYqdoRFXeHg1GF7oVzG",
+   "amm_xrp": 34910,
+   "token_reserve": 31158.73187200361,
+   "trades_seen": 230,
+   "amm_account": "r3FfFoFF6NLDf96KtrezZHpWP7RvDNnKEC"
+  },
+  {
+   "rank": 34,
+   "token": "bull",
+   "currency": "62756C6C00000000000000000000000000000000",
+   "issuer": "rwxrCZTjrxXmtYA6v6krDKjjFaRuUiAhvJ",
+   "amm_xrp": 22554,
+   "token_reserve": 261542202.9989062,
+   "trades_seen": 22,
+   "amm_account": "rHFofSpDWmyBkzUxknfi1uEeAeTVjpYSrG"
+  },
+  {
+   "rank": 35,
+   "token": "CSC",
+   "currency": "CSC",
+   "issuer": "rCSCManTZ8ME9EoLrSHHYKW8PPwWMgkwr",
+   "amm_xrp": 22125,
+   "token_reserve": 317129805.6078499,
+   "trades_seen": 18,
+   "amm_account": "rf7g4JWCxu9oE1MKsWTihL9whY75AphCaV"
+  },
+  {
+   "rank": 36,
+   "token": "666",
+   "currency": "666",
+   "issuer": "rhvf9fe6PP3GC8Bku2Ug7iQPjPDxYZfrxN",
+   "amm_xrp": 20780,
+   "token_reserve": 146247.5965749298,
+   "trades_seen": 182,
+   "amm_account": "rfD5fzDHvh5WGiep3TgiSz2GcyqCHX7uCA"
+  },
+  {
+   "rank": 37,
+   "token": "BURN",
+   "currency": "4255524E00000000000000000000000000000000",
+   "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+   "amm_xrp": 20658,
+   "token_reserve": 5507255437082.089,
+   "trades_seen": 33,
+   "amm_account": "r9weajFYoHv23cMdTWUXs5rwdR8sMR93mB"
+  },
+  {
+   "rank": 38,
+   "token": "DONNIE",
+   "currency": "444F4E4E49450000000000000000000000000000",
+   "issuer": "rhhaVvZF69sQBgiDuM2avL2pbrryT5cGTF",
+   "amm_xrp": 19082,
+   "token_reserve": 180436014.543307,
+   "trades_seen": 7,
+   "amm_account": "rUEnHSg3tLbvD89yDXggsTH62K8kT9BEHD"
+  },
+  {
+   "rank": 39,
+   "token": "Horizon",
+   "currency": "486F72697A6F6E00000000000000000000000000",
+   "issuer": "rDKJWtrPqKiMBzK9FTVvebMVec7FJtJLx6",
+   "amm_xrp": 18557,
+   "token_reserve": 16598.87334043467,
+   "trades_seen": 27,
+   "amm_account": "rUvNptFueTp8KStj9kXcnomqzMupQAaoQK"
+  },
+  {
+   "rank": 40,
+   "token": "SOLO",
+   "currency": "534F4C4F00000000000000000000000000000000",
+   "issuer": "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz",
+   "amm_xrp": 18521,
+   "token_reserve": 2851535.413005288,
+   "trades_seen": 5,
+   "amm_account": "rMEJo9H5XvTe17UoAJzj8jtKVvTRcxwngo"
+  }
+ ],
+ "reports": [
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo",
+    "currency": "43525950544F0000000000000000000000000000",
+    "currency_label": "CRYPTO"
+   },
+   "evaluated_at": "2026-12-21T19:15:54.962Z",
+   "ledgers": {
+    "issuer_controls": 109145755,
+    "liquidity": 109145755,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "24EE4A892CB6793FC8EB06EDDC6E44C3F07BD3D7BD38448B492E8EF62C14D93A",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145755,
+    "reference": {
+     "bid": 0.2,
+     "ask": 0.99,
+     "mid": 0.595
+    },
+    "quoted": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable_ratio": {
+     "bid": null,
+     "ask": null
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 40.895921,
+      "average_price": 0.00409,
+      "worst_price": 0.000301,
+      "impact_vs_mid_pct": -99.3127,
+      "levels_used": 3
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 972.087031,
+      "fully_fillable": false,
+      "unfilled": 9027.912969,
+      "xrp": 1902612.693793,
+      "average_price": 1957.245219,
+      "worst_price": 249999.992816,
+      "impact_vs_mid_pct": 328848.7763,
+      "levels_used": 69
+     }
+    },
+    "units": "quantities in CRYPTO; prices in XRP per CRYPTO",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo",
+    "certificate": "/api/authority?issuer=rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo",
+    "order_book_raw": "/api/book?currency=43525950544F0000000000000000000000000000&issuer=rRbiKwcueo6MchUpMFDce9XpDwHhRLPFo&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "E5B6875A97E2DD88EF99CDF666A1F7B0D11E22602C8E76F6E175B8CB050963BC",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+    "currency": "524C555344000000000000000000000000000000",
+    "currency_label": "RLUSD"
+   },
+   "evaluated_at": "2026-12-21T19:15:57.764Z",
+   "ledgers": {
+    "issuer_controls": 109145756,
+    "liquidity": 109145756,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "CB85843E8BD5E6F4BC2B720B529425AE4F1E290D08E197A1A496F420C12DC998",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "2 signers must agree to reach the quorum of 25, derived from summed weights rather than a headcount."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145756,
+    "reference": {
+     "bid": 1.3340830734238522,
+     "ask": 1.3348961273018454,
+     "mid": 1.3344896003628488
+    },
+    "quoted": {
+     "bid": 63811.813663323526,
+     "ask": 60412.377563696784
+    },
+    "fillable": {
+     "bid": 63811.70493731396,
+     "ask": 60130.27910239514
+    },
+    "fillable_ratio": {
+     "bid": 0.9999982961460688,
+     "ask": 0.995330452588061
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 13329.397118,
+      "average_price": 1.33294,
+      "worst_price": 1.332321,
+      "impact_vs_mid_pct": -0.1161,
+      "levels_used": 20
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 13362.869502,
+      "average_price": 1.336287,
+      "worst_price": 1.337041,
+      "impact_vs_mid_pct": 0.1347,
+      "levels_used": 27
+     }
+    },
+    "units": "quantities in RLUSD; prices in XRP per RLUSD",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+    "certificate": "/api/authority?issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+    "order_book_raw": "/api/book?currency=524C555344000000000000000000000000000000&issuer=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "4E2CCA31FABD7AC63E98C0492E71E71141BED70E637F519A5FC767340FE1466C",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5",
+    "currency": "574C424E00000000000000000000000000000000",
+    "currency_label": "WLBN"
+   },
+   "evaluated_at": "2026-12-21T19:16:00.397Z",
+   "ledgers": {
+    "issuer_controls": 109145757,
+    "liquidity": 109145757,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "2251CBF155C475EFEB7EE2E84D2E800366A851B9FF2FDE96E750FFD1A7DEC2C8",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is set. The issuer has irrevocably given up the ability to freeze any line of this issuance."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145757,
+    "reference": {
+     "bid": 0.031,
+     "ask": 0.4860158095243259,
+     "mid": 0.25850790476216295
+    },
+    "quoted": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable_ratio": {
+     "bid": null,
+     "ask": null
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 50,
+      "fully_fillable": false,
+      "unfilled": 9950,
+      "xrp": 1.55,
+      "average_price": 0.031,
+      "worst_price": 0.031,
+      "impact_vs_mid_pct": -88.0081,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 16935.054122,
+      "average_price": 1.693505,
+      "worst_price": 3.0016,
+      "impact_vs_mid_pct": 555.1078,
+      "levels_used": 21
+     }
+    },
+    "units": "quantities in WLBN; prices in XRP per WLBN",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5",
+    "certificate": "/api/authority?issuer=rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5",
+    "order_book_raw": "/api/book?currency=574C424E00000000000000000000000000000000&issuer=rDJz8WJhsKgydqJzSZXMpsJot3eRmSkR5&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "255E1D38E4134DB309DE8E0E009323F4FD3510CA39C61342B3D1A3F2B551A734",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62",
+    "currency": "46555A5A59000000000000000000000000000000",
+    "currency_label": "FUZZY"
+   },
+   "evaluated_at": "2026-12-21T19:16:02.969Z",
+   "ledgers": {
+    "issuer_controls": 109145757,
+    "liquidity": 109145757,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "7EE2A9814F61CA5C6860E4512AF0705263ACDEBA28A1F7AD6B92CA6603F441F4",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145757,
+    "reference": {
+     "bid": 0.00005197689242399409,
+     "ask": 0.00005218606533701371,
+     "mid": 0.0000520814788805039
+    },
+    "quoted": {
+     "bid": 13627709.71215465,
+     "ask": 5450331032.546784
+    },
+    "fillable": {
+     "bid": 8357312.811173737,
+     "ask": 15515081.19045665
+    },
+    "fillable_ratio": {
+     "bid": 0.6132587931279305,
+     "ask": 0.002846630984027936
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.519769,
+      "average_price": 0.000052,
+      "worst_price": 0.000052,
+      "impact_vs_mid_pct": -0.2008,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.521861,
+      "average_price": 0.000052,
+      "worst_price": 0.000052,
+      "impact_vs_mid_pct": 0.2008,
+      "levels_used": 1
+     }
+    },
+    "units": "quantities in FUZZY; prices in XRP per FUZZY",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62",
+    "certificate": "/api/authority?issuer=rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62",
+    "order_book_raw": "/api/book?currency=46555A5A59000000000000000000000000000000&issuer=rhCAT4hRdi2Y9puNdkpMzxrdKa5wkppR62&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "C1BDB79241FA283F04619C8872BFED1131928D0332CC6D7C9C849162195B0C21",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa",
+    "currency": "XPM",
+    "currency_label": "XPM"
+   },
+   "evaluated_at": "2026-12-21T19:16:05.860Z",
+   "ledgers": {
+    "issuer_controls": 109145758,
+    "liquidity": 109145758,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "3C42ACD612F0826E24690633816EEE81402D4B9F6839CAC87E8D4B4DF341F40E",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrrhoLvTp, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145758,
+    "reference": {
+     "bid": 0.0028082007975529805,
+     "ask": 0.0028278999999999986,
+     "mid": 0.0028180503987764896
+    },
+    "quoted": {
+     "bid": 55400.80624650674,
+     "ask": 84188527.3394385
+    },
+    "fillable": {
+     "bid": 8435.818764906746,
+     "ask": 92317.74869567937
+    },
+    "fillable_ratio": {
+     "bid": 0.1522688808421206,
+     "ask": 0.0010965597286607092
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 26.445465,
+      "average_price": 0.002645,
+      "worst_price": 0.0025,
+      "impact_vs_mid_pct": -6.1569,
+      "levels_used": 4
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 28.449868,
+      "average_price": 0.002845,
+      "worst_price": 0.00285,
+      "impact_vs_mid_pct": 0.9559,
+      "levels_used": 3
+     }
+    },
+    "units": "quantities in XPM; prices in XRP per XPM",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa",
+    "certificate": "/api/authority?issuer=rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa",
+    "order_book_raw": "/api/book?currency=XPM&issuer=rXPMxBeefHGxx2K7g5qmmWq3gFsgawkoa&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "424885246C86016631E18350FCDCDB1EDFD0D0B1C55F97E11FB90A41B2EBD71B",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC",
+    "currency": "41524D5900000000000000000000000000000000",
+    "currency_label": "ARMY"
+   },
+   "evaluated_at": "2026-12-21T19:16:08.882Z",
+   "ledgers": {
+    "issuer_controls": 109145759,
+    "liquidity": 109145759,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "457CC0BBA4021A943D4B2AE4F1745D8EBAA83304B76B4238844BFC4CC952E1F4",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145759,
+    "reference": {
+     "bid": 0.00444275472550871,
+     "ask": 0.004569107294179048,
+     "mid": 0.004505931009843879
+    },
+    "quoted": {
+     "bid": 51517.93082963533,
+     "ask": 980137.8117110494
+    },
+    "fillable": {
+     "bid": 46926.69424945499,
+     "ask": 40011.781490189074
+    },
+    "fillable_ratio": {
+     "bid": 0.910880803901789,
+     "ask": 0.040822607813017206
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 44.427547,
+      "average_price": 0.004443,
+      "worst_price": 0.004443,
+      "impact_vs_mid_pct": -1.4021,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 46.582151,
+      "average_price": 0.004658,
+      "worst_price": 0.0048,
+      "impact_vs_mid_pct": 3.3796,
+      "levels_used": 3
+     }
+    },
+    "units": "quantities in ARMY; prices in XRP per ARMY",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC",
+    "certificate": "/api/authority?issuer=rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC",
+    "order_book_raw": "/api/book?currency=41524D5900000000000000000000000000000000&issuer=rGG3wQ4kUzd7Jnmk1n5NWPZjjut62kCBfC&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "E99639D6FA361235B9ABCD30DA82ECC670814B2BB0EEC540B85B35B69CF6F690",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN",
+    "currency": "50484E4958000000000000000000000000000000",
+    "currency_label": "PHNIX"
+   },
+   "evaluated_at": "2026-12-21T19:16:11.534Z",
+   "ledgers": {
+    "issuer_controls": 109145760,
+    "liquidity": 109145760,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "A78E925AEDE9BB53AFA89E572041FDDB10986E072EB6D6F2AE5B8BEF5DBEE987",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145760,
+    "reference": {
+     "bid": 0.000005599999999999986,
+     "ask": 0.000005750709728429591,
+     "mid": 0.0000056753548642147886
+    },
+    "quoted": {
+     "bid": 561769592.3009537,
+     "ask": 71151799.50854209
+    },
+    "fillable": {
+     "bid": 1823451.6732324325,
+     "ask": 71151799.50854209
+    },
+    "fillable_ratio": {
+     "bid": 0.0032459066817122502,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.056,
+      "average_price": 0.000006,
+      "worst_price": 0.000006,
+      "impact_vs_mid_pct": -1.3278,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.057507,
+      "average_price": 0.000006,
+      "worst_price": 0.000006,
+      "impact_vs_mid_pct": 1.3278,
+      "levels_used": 1
+     }
+    },
+    "units": "quantities in PHNIX; prices in XRP per PHNIX",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN",
+    "certificate": "/api/authority?issuer=rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN",
+    "order_book_raw": "/api/book?currency=50484E4958000000000000000000000000000000&issuer=rDFXbW2ZZCG5WgPtqwNiA2xZokLMm9ivmN&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "7FF7BFF521686E81BAB72BB092CCC07DD3159E6E752C61F1D2C78C274062857E",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "currency": "XLM",
+    "currency_label": "XLM"
+   },
+   "evaluated_at": "2026-12-21T19:16:14.308Z",
+   "ledgers": {
+    "issuer_controls": 109145760,
+    "liquidity": 109145760,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "7B56FC8473512B13C9AA38A230F20B1B70B7D126012EF884C20BCE74731DB66C",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145760,
+    "reference": {
+     "bid": 0.14800000133782681,
+     "ask": 0.1489196759694028,
+     "mid": 0.1484598386536148
+    },
+    "quoted": {
+     "bid": 72136.74642628853,
+     "ask": 24936.092052015345
+    },
+    "fillable": {
+     "bid": 72136.74642628853,
+     "ask": 24936.092052015345
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 1463.577555,
+      "average_price": 0.146358,
+      "worst_price": 0.145,
+      "impact_vs_mid_pct": -1.4159,
+      "levels_used": 6
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 1514.232143,
+      "average_price": 0.151423,
+      "worst_price": 0.155,
+      "impact_vs_mid_pct": 1.9961,
+      "levels_used": 8
+     }
+    },
+    "units": "quantities in XLM; prices in XRP per XLM",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "certificate": "/api/authority?issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "order_book_raw": "/api/book?currency=XLM&issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "F011A85385B9D0575B17B1D297493A5944575976E8A0B9CC2FA5D2B0AE1B1BC4",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    "currency": "5553444300000000000000000000000000000000",
+    "currency_label": "USDC"
+   },
+   "evaluated_at": "2026-12-21T19:16:16.947Z",
+   "ledgers": {
+    "issuer_controls": 109145761,
+    "liquidity": 109145761,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "AB3A8B9C7AFAE1BB00C596F2207DC1816389668C9DAEA164C95DD38ED7214B35",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "2 signers must agree to reach the quorum of 2, derived from summed weights rather than a headcount."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145761,
+    "reference": {
+     "bid": 1.332800213248034,
+     "ask": 1.336241657590645,
+     "mid": 1.3345209354193397
+    },
+    "quoted": {
+     "bid": 52205.29127147537,
+     "ask": 256656.33984684202
+    },
+    "fillable": {
+     "bid": 52205.29127147537,
+     "ask": 44423.545806842005
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 0.1730857138902217
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 13321.980231,
+      "average_price": 1.332198,
+      "worst_price": 1.332161,
+      "impact_vs_mid_pct": -0.1741,
+      "levels_used": 3
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 13384.178392,
+      "average_price": 1.338418,
+      "worst_price": 1.338867,
+      "impact_vs_mid_pct": 0.292,
+      "levels_used": 20
+     }
+    },
+    "units": "quantities in USDC; prices in XRP per USDC",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    "certificate": "/api/authority?issuer=rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    "order_book_raw": "/api/book?currency=5553444300000000000000000000000000000000&issuer=rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "DD7F6FB0C1FCDB583E39275C3F2F985A9E25B81F9DC908D4A0AD8D1ED06BE2B6",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+    "currency": "BTC",
+    "currency_label": "BTC"
+   },
+   "evaluated_at": "2026-12-21T19:16:20.354Z",
+   "ledgers": {
+    "issuer_controls": 109145762,
+    "liquidity": 109145762,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "5BD49221C589EA0582848CF905C70CF44B15BBB5100208DD2271640D4D02DD92",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list. The master key is disabled and a regular key is set, so rUUs1jns6tdUQwAABDJyHMUHvdGNvNADvJ signs for this issuer on its own."
+     },
+     {
+      "id": "NO_TRANSFER_FEE",
+      "label": "No issuer transfer fee",
+      "severity": "warn",
+      "passed": false,
+      "detail": "The issuer charges 0.15% on every transfer between holders. The rate is set by the issuer and can be changed by them."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145762,
+    "reference": {
+     "bid": 56290.562905695326,
+     "ask": 62000.00000000001,
+     "mid": 59145.28145284767
+    },
+    "quoted": {
+     "bid": 0.011575370852225212,
+     "ask": 0.03592242139767104
+    },
+    "fillable": {
+     "bid": 0.011575370852225212,
+     "ask": 0.03592242139767104
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 6.970124,
+      "fully_fillable": false,
+      "unfilled": 9993.029876,
+      "xrp": 110387.274257,
+      "average_price": 15837.204488,
+      "worst_price": 9010,
+      "impact_vs_mid_pct": -73.2232,
+      "levels_used": 43
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 5.27672,
+      "fully_fillable": false,
+      "unfilled": 9994.72328,
+      "xrp": 1437664.035546,
+      "average_price": 272454.094755,
+      "worst_price": 6750000,
+      "impact_vs_mid_pct": 360.6523,
+      "levels_used": 57
+     }
+    },
+    "units": "quantities in BTC; prices in XRP per BTC",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+    "certificate": "/api/authority?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+    "order_book_raw": "/api/book?currency=BTC&issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "0D617B0243960DF39BAE18C5C16AF48647986C957CCCE2F4B4AA0DB0DB75A2F4",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "currency": "5745544800000000000000000000000000000000",
+    "currency_label": "WETH"
+   },
+   "evaluated_at": "2026-12-21T19:16:24.529Z",
+   "ledgers": {
+    "issuer_controls": 109145763,
+    "liquidity": 109145763,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "E5CDFFA15D84F32710EA617C719DAA2AC59C81040E9A886F303F7919BF031AEA",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is set. The issuer has irrevocably given up the ability to freeze any line of this issuance."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "19 signers must agree to reach the quorum of 1223320, derived from summed weights rather than a headcount."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145763,
+    "reference": {
+     "bid": 1970.8316994743284,
+     "ask": 1975.4699999999996,
+     "mid": 1973.150849737164
+    },
+    "quoted": {
+     "bid": 0.4235174370361743,
+     "ask": 0.3352479280494958
+    },
+    "fillable": {
+     "bid": 0.4235174370361743,
+     "ask": 0.3352479280494958
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 8841.621485,
+      "average_price": 0.884162,
+      "worst_price": 0.000001,
+      "impact_vs_mid_pct": -99.9552,
+      "levels_used": 6
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 0.335248,
+      "fully_fillable": false,
+      "unfilled": 9999.664752,
+      "xrp": 662.7,
+      "average_price": 1976.745998,
+      "worst_price": 1977.74,
+      "impact_vs_mid_pct": 0.1822,
+      "levels_used": 3
+     }
+    },
+    "units": "quantities in WETH; prices in XRP per WETH",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "certificate": "/api/authority?issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "order_book_raw": "/api/book?currency=5745544800000000000000000000000000000000&issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "E936FCBBC1528B6A3EBA12F1D40B164FA87D513EA06E77D312EC306247776DE6",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+    "currency": "EVR",
+    "currency_label": "EVR"
+   },
+   "evaluated_at": "2026-12-21T19:16:27.377Z",
+   "ledgers": {
+    "issuer_controls": 109145764,
+    "liquidity": 109145764,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "FC337884F0B4F133B2C58C9C9129A2F59D857EEAD167EFFD22D3459CA5726480",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list. The master key is enabled and a regular key is set, so rpyGRxiKmPjwLJqPJ1ksX9LqrTPB3LxSNf signs for this issuer on its own."
+     },
+     {
+      "id": "NO_TRANSFER_FEE",
+      "label": "No issuer transfer fee",
+      "severity": "warn",
+      "passed": false,
+      "detail": "The issuer charges 0.20% on every transfer between holders. The rate is set by the issuer and can be changed by them."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145764,
+    "reference": {
+     "bid": 0.20765180173052472,
+     "ask": 0.21102326738839464,
+     "mid": 0.2093375345594597
+    },
+    "quoted": {
+     "bid": 2588.32969452755,
+     "ask": 972457.4141255269
+    },
+    "fillable": {
+     "bid": 2588.32969452755,
+     "ask": 1486.4805922390367
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 0.0015285816845519557
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 1631.872274,
+      "average_price": 0.163187,
+      "worst_price": 0.14,
+      "impact_vs_mid_pct": -22.0459,
+      "levels_used": 14
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 2546.014679,
+      "average_price": 0.254601,
+      "worst_price": 0.295,
+      "impact_vs_mid_pct": 21.6225,
+      "levels_used": 12
+     }
+    },
+    "units": "quantities in EVR; prices in XRP per EVR",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+    "certificate": "/api/authority?issuer=ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+    "order_book_raw": "/api/book?currency=EVR&issuer=ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "E707428DCA7540E21C66D5EB065A95FF28E19E033013FE7B18DBCE8EAEED5662",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+    "currency": "XAH",
+    "currency_label": "XAH"
+   },
+   "evaluated_at": "2026-12-21T19:16:30.004Z",
+   "ledgers": {
+    "issuer_controls": 109145764,
+    "liquidity": 109145764,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "4894EE435C92BD3075DA068B5A6DC4848882353B95DB2FBD45C825C34B647371",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list. The master key is enabled and a regular key is set, so rpgcp6DpuzrqeA4tic1q5XCzDMmnmXn65F signs for this issuer on its own."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145764,
+    "reference": {
+     "bid": 0.041568750173910735,
+     "ask": 0.04169999979838239,
+     "mid": 0.04163437498614656
+    },
+    "quoted": {
+     "bid": 4654.151320151255,
+     "ask": 7333096.363745638
+    },
+    "fillable": {
+     "bid": 4654.151320151255,
+     "ask": 49010.05214655303
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 0.006683404896853069
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 383.617497,
+      "average_price": 0.038362,
+      "worst_price": 0.03707,
+      "impact_vs_mid_pct": -7.8604,
+      "levels_used": 11
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 418.434702,
+      "average_price": 0.041843,
+      "worst_price": 0.041981,
+      "impact_vs_mid_pct": 0.5022,
+      "levels_used": 3
+     }
+    },
+    "units": "quantities in XAH; prices in XRP per XAH",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+    "certificate": "/api/authority?issuer=rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+    "order_book_raw": "/api/book?currency=XAH&issuer=rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "01D50C40158064E958781BD5AA8E17BA05A29B9048CEB1015D77CD94BD4C4DAE",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "currency": "CNY",
+    "currency_label": "CNY"
+   },
+   "evaluated_at": "2026-12-21T19:16:32.698Z",
+   "ledgers": {
+    "issuer_controls": 109145765,
+    "liquidity": 109145765,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "7AECA19D4CD6937FB874A864C7BE95E7B18774B3B66CE23C3087D56DCD5CC8AB",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145765,
+    "reference": {
+     "bid": 0.19764564507585639,
+     "ask": 0.19932230416583616,
+     "mid": 0.19848397462084627
+    },
+    "quoted": {
+     "bid": 25975.02640085025,
+     "ask": 640180.4335995328
+    },
+    "fillable": {
+     "bid": 25975.02640085025,
+     "ask": 240761.66453161
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 0.3760840723885968
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 1889.679408,
+      "average_price": 0.188968,
+      "worst_price": 0.186567,
+      "impact_vs_mid_pct": -4.7944,
+      "levels_used": 11
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 2059.937258,
+      "average_price": 0.205994,
+      "worst_price": 0.206965,
+      "impact_vs_mid_pct": 3.7836,
+      "levels_used": 5
+     }
+    },
+    "units": "quantities in CNY; prices in XRP per CNY",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "certificate": "/api/authority?issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y",
+    "order_book_raw": "/api/book?currency=CNY&issuer=rKiCet8SdvWxPXnAgYarFUXMh1zCPz432Y&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "1C2EBB93A50BFB934EEFA05570029C3DBF024DD810C410B04D075D791285974E",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rszenFJoDdiGjyezQc8pME9KWDQH43Tswh",
+    "currency": "44524F5000000000000000000000000000000000",
+    "currency_label": "DROP"
+   },
+   "evaluated_at": "2026-12-21T19:16:35.635Z",
+   "ledgers": {
+    "issuer_controls": 109145766,
+    "liquidity": 109145766,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "3261D17BC081D404E1B15F47F7337ED9E381BE3FF37175981BCA8A6FA5B51560",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145766,
+    "reference": {
+     "bid": 2.32540638769477,
+     "ask": 2.339374163102404,
+     "mid": 2.332390275398587
+    },
+    "quoted": {
+     "bid": 182.00535744785952,
+     "ask": 636.8577500328142
+    },
+    "fillable": {
+     "bid": 182.00535744785952,
+     "ask": 238.7039350328143
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 0.3748151530235991
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 12632.691521,
+      "average_price": 1.263269,
+      "worst_price": 0.222,
+      "impact_vs_mid_pct": -45.838,
+      "levels_used": 62
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 5528.797915,
+      "fully_fillable": false,
+      "unfilled": 4471.202085,
+      "xrp": 29975.746244,
+      "average_price": 5.421747,
+      "worst_price": 7,
+      "impact_vs_mid_pct": 132.4546,
+      "levels_used": 56
+     }
+    },
+    "units": "quantities in DROP; prices in XRP per DROP",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rszenFJoDdiGjyezQc8pME9KWDQH43Tswh",
+    "certificate": "/api/authority?issuer=rszenFJoDdiGjyezQc8pME9KWDQH43Tswh",
+    "order_book_raw": "/api/book?currency=44524F5000000000000000000000000000000000&issuer=rszenFJoDdiGjyezQc8pME9KWDQH43Tswh&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "046CF6FF7E3D8F6B85B9D5F1FAE813466BE497D42F4B678C2BB6FEE6A9ED3B2F",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt",
+    "currency": "5553445400000000000000000000000000000000",
+    "currency_label": "USDT"
+   },
+   "evaluated_at": "2026-12-21T19:16:38.409Z",
+   "ledgers": {
+    "issuer_controls": 109145766,
+    "liquidity": 109145766,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "no-go",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "CCF08D566F550FEA3DBC430A93DF79DA24CFEBF6FD16F65F6AA7B2D666CC05B6",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": false,
+      "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": false,
+      "detail": "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer."
+     },
+     {
+      "id": "NO_TRANSFER_FEE",
+      "label": "No issuer transfer fee",
+      "severity": "warn",
+      "passed": false,
+      "detail": "The issuer charges 0.10% on every transfer between holders. The rate is set by the issuer and can be changed by them."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145766,
+    "reference": {
+     "bid": 1.320306311064167,
+     "ask": 1.3336889837289942,
+     "mid": 1.3269976473965808
+    },
+    "quoted": {
+     "bid": 1644.160781,
+     "ask": 1562.406662
+    },
+    "fillable": {
+     "bid": 1644.160781,
+     "ask": 1562.406662
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 9466.125136,
+      "average_price": 0.946613,
+      "worst_price": 0.735294,
+      "impact_vs_mid_pct": -28.6651,
+      "levels_used": 12
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 7897.58654,
+      "fully_fillable": false,
+      "unfilled": 2102.41346,
+      "xrp": 15059.331667,
+      "average_price": 1.906827,
+      "worst_price": 2.5,
+      "impact_vs_mid_pct": 43.6948,
+      "levels_used": 16
+     }
+    },
+    "units": "quantities in USDT; prices in XRP per USDT",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt",
+    "certificate": "/api/authority?issuer=rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt",
+    "order_book_raw": "/api/book?currency=5553445400000000000000000000000000000000&issuer=rGbUjUtNVq5M3Un5r4efJqHed4o5P2Usdt&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "164673F0E8B7075253D67401DB9E0BFF1D036D56674A23EF505C1167587A1821",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW",
+    "currency": "4245415200000000000000000000000000000000",
+    "currency_label": "BEAR"
+   },
+   "evaluated_at": "2026-12-21T19:16:41.667Z",
+   "ledgers": {
+    "issuer_controls": 109145767,
+    "liquidity": 109145767,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "545929670755B9CCE1A442B2CFDFB34053AC1A2B1F2848F05F1E8BC4508B353A",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrrhoLvTp, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145767,
+    "reference": {
+     "bid": 0.002,
+     "ask": 0.0023690446855187688,
+     "mid": 0.0021845223427593846
+    },
+    "quoted": {
+     "bid": 5000,
+     "ask": 79700.83370823305
+    },
+    "fillable": {
+     "bid": 5000,
+     "ask": 79700.83370823305
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 19.5,
+      "average_price": 0.00195,
+      "worst_price": 0.0019,
+      "impact_vs_mid_pct": -10.7356,
+      "levels_used": 2
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 23.73702,
+      "average_price": 0.002374,
+      "worst_price": 0.00238,
+      "impact_vs_mid_pct": 8.66,
+      "levels_used": 4
+     }
+    },
+    "units": "quantities in BEAR; prices in XRP per BEAR",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW",
+    "certificate": "/api/authority?issuer=rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW",
+    "order_book_raw": "/api/book?currency=4245415200000000000000000000000000000000&issuer=rBEARGUAsyu7tUw53rufQzFdWmJHpJEqFW&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "0530A47D051093538C834879DD34C2A0DE13EAF823280AED68EB1F3156A7207C",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi",
+    "currency": "424348414D500000000000000000000000000000",
+    "currency_label": "BCHAMP"
+   },
+   "evaluated_at": "2026-12-21T19:16:44.551Z",
+   "ledgers": {
+    "issuer_controls": 109145768,
+    "liquidity": 109145768,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "D9CF115EED5C274860C3BF0A15EE39D377C2DB4B62CEB92927E9ECF3A96F61E8",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145768,
+    "reference": {
+     "bid": 0.002361011934414244,
+     "ask": 0.0023929012610084013,
+     "mid": 0.0023769565977113227
+    },
+    "quoted": {
+     "bid": 35893.85507293409,
+     "ask": 540466.722991573
+    },
+    "fillable": {
+     "bid": 35893.85507293409,
+     "ask": 540466.722991573
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 22.48703,
+      "average_price": 0.002249,
+      "worst_price": 0.0022,
+      "impact_vs_mid_pct": -5.3957,
+      "levels_used": 3
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 23.989687,
+      "average_price": 0.002399,
+      "worst_price": 0.0024,
+      "impact_vs_mid_pct": 0.9261,
+      "levels_used": 3
+     }
+    },
+    "units": "quantities in BCHAMP; prices in XRP per BCHAMP",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi",
+    "certificate": "/api/authority?issuer=rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi",
+    "order_book_raw": "/api/book?currency=424348414D500000000000000000000000000000&issuer=rhYhn7s6z4HAfuJm7ehuSE7wxepRoUPwpi&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "27290EFEC6CEEAFB23886143555D3AAF7FEB98F53CA555BBF386519C3D680949",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "currency": "SHX",
+    "currency_label": "SHX"
+   },
+   "evaluated_at": "2026-12-21T19:16:47.161Z",
+   "ledgers": {
+    "issuer_controls": 109145769,
+    "liquidity": 109145769,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "113433B86D4ED7BA13FD839C9DB897564756D53AC45B60E62182323C6D95170B",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is set. The issuer has irrevocably given up the ability to freeze any line of this issuance."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "19 signers must agree to reach the quorum of 1223320, derived from summed weights rather than a headcount."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145769,
+    "reference": {
+     "bid": 0.003579994988000002,
+     "ask": 0.0038461600000000004,
+     "mid": 0.003713077494000001
+    },
+    "quoted": {
+     "bid": 1284469.1324820425,
+     "ask": 8815
+    },
+    "fillable": {
+     "bid": 1284469.1324820425,
+     "ask": 8815
+    },
+    "fillable_ratio": {
+     "bid": 1,
+     "ask": 1
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 35.79995,
+      "average_price": 0.00358,
+      "worst_price": 0.00358,
+      "impact_vs_mid_pct": -3.5842,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 39.917044,
+      "average_price": 0.003992,
+      "worst_price": 0.004149,
+      "impact_vs_mid_pct": 7.5039,
+      "levels_used": 6
+     }
+    },
+    "units": "quantities in SHX; prices in XRP per SHX",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "certificate": "/api/authority?issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw",
+    "order_book_raw": "/api/book?currency=SHX&issuer=rfmS3zqrQrka8wVyhXifEeyTwe8AMz2Yhw&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "535594B802FA3311710EAA419E580EFC06A4F00418B66878F7868A83ED046F82",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  },
+  {
+   "schema": "noshashi.asset-risk.v1",
+   "asset": {
+    "issuer": "raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ",
+    "currency": "ATM",
+    "currency_label": "ATM"
+   },
+   "evaluated_at": "2026-12-21T19:16:50.860Z",
+   "ledgers": {
+    "issuer_controls": 109145770,
+    "liquidity": 109145770,
+    "gap": 0
+   },
+   "issuer_controls": {
+    "authority_verdict": "hold",
+    "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+    "rules_version": 3,
+    "certificate_digest": "518EAB443C3146FCBDDBF606B4267B8E1BEEE3BBB84F9F0E3FFD92D45573CA08",
+    "checks": [
+     {
+      "id": "FREEZE_SURRENDERED",
+      "label": "Freeze permanently surrendered",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
+     },
+     {
+      "id": "NOT_GLOBALLY_FROZEN",
+      "label": "Issuance not frozen now",
+      "severity": "block",
+      "passed": true,
+      "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+     },
+     {
+      "id": "OPEN_HOLDING",
+      "label": "Holding does not require issuer permission",
+      "severity": "warn",
+      "passed": true,
+      "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+     },
+     {
+      "id": "NO_UNILATERAL_SIGNER",
+      "label": "No single key controls the issuer",
+      "severity": "block",
+      "passed": true,
+      "detail": "The master key is disabled and the regular key is set to rrrrrrrrrrrrrrrrrrrrBZbvji, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance."
+     },
+     {
+      "id": "SUPPLY_CONCENTRATION",
+      "label": "Supply concentration",
+      "severity": "warn",
+      "passed": false,
+      "state": "INSUFFICIENT_DATA",
+      "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+     }
+    ]
+   },
+   "liquidity": {
+    "ledger_index": 109145770,
+    "reference": {
+     "bid": 0.000005795046364975338,
+     "ask": 0.000007154451601382863,
+     "mid": 0.0000064747489831791
+    },
+    "quoted": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable": {
+     "bid": 0,
+     "ask": 0
+    },
+    "fillable_ratio": {
+     "bid": null,
+     "ask": null
+    },
+    "band": 0.1,
+    "levels_requested": 100,
+    "exit": {
+     "sell": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.05795,
+      "average_price": 0.000006,
+      "worst_price": 0.000006,
+      "impact_vs_mid_pct": -10.4977,
+      "levels_used": 1
+     },
+     "buy": {
+      "size": 10000,
+      "filled": 10000,
+      "fully_fillable": true,
+      "unfilled": 0,
+      "xrp": 0.071545,
+      "average_price": 0.000007,
+      "worst_price": 0.000007,
+      "impact_vs_mid_pct": 10.4977,
+      "levels_used": 1
+     }
+    },
+    "units": "quantities in ATM; prices in XRP per ATM",
+    "disclosures": [
+     "Within 10% of the reference mid (a chosen parameter; the whole book when no mid can be set).",
+     "Reference mid is the tightest uncrossed bid/ask pair, so one stale offer cannot set it.",
+     "DEX order book only: AMM pool liquidity is not included.",
+     "At most the number of offers per side stated in `levels_requested`; deeper offers are not counted.",
+     "Fillable counts what each offer's owner held at this ledger (taker_gets_funded)."
+    ]
+   },
+   "unknowns": [],
+   "limitations": [
+    "Not a rating. Nothing here says an asset is safe, legitimate or a good investment.",
+    "Off-ledger facts are not read: backing, reserves, redemption, attestations and the issuer's legal identity.",
+    "A domain on the issuer account is self-declared; confirm it against the issuer's own xrp-ledger.toml.",
+    "Liquidity is the XRP order book on the DEX only. AMM pools and other trading pairs are not included.",
+    "Exit estimates walk resting offers at one ledger. Books change every few seconds and other orders can fill first.",
+    "Issuer settings can change after this ledger, except those an issuer has given up permanently (lsfNoFreeze)."
+   ],
+   "evidence": {
+    "issuer_state": "/api/issuer-state?issuer=raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ",
+    "certificate": "/api/authority?issuer=raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ",
+    "order_book_raw": "/api/book?currency=ATM&issuer=raDZ4t8WPXkmDfJWMLBcNZmmSHmBC523NZ&format=raw"
+   },
+   "receipt": {
+    "algorithm": "SHA-256",
+    "digest": "F970F2E4CB785781A9BF6D688762DF1AA588A08DC8358DEE2AA07363A7FE1F1F",
+    "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+   }
+  }
+ ]
+}
