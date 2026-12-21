@@ -18,7 +18,9 @@ for (const page of [template, html]) {
   assert.match(page, /<h1 class="lx-headline rf-headline">Verify payments\.<br><em>Keep the evidence\.<\/em><\/h1>/);
   assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
   assert.match(page, /href="\/replay-check\/">Explore payment recovery/);
-  assert.match(page, /id="payment-assurance"[\s\S]*?Replay Check \/ ACH and XRPL[\s\S]*?Protect \/ XRPL payment controls[\s\S]*?Quantum Shield \/ Evidence integrity[\s\S]*?Ledger tools \/ XRPL and Stellar/);
+  // The register is the homepage's one product list; the separate payment-assurance cards repeated it.
+  assert.doesNotMatch(page, /id="payment-assurance"/);
+  assert.match(page, /class="fi-note[^"]*">[\s\S]*?href="\/stellar\/"/);
   assert.match(page, /id="feature-introduction" aria-labelledby="fi-title"/);
   const register = page.slice(page.indexOf('id="feature-introduction"'), page.indexOf('id="buyer-paths"'));
   assert.equal((register.match(/class="fi-entry"/g) ?? []).length, 9);
