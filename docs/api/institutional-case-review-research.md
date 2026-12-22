@@ -206,6 +206,15 @@ Ordinary unit tests use a stub. After immediate shutdown and PostgreSQL
 recovery, both committed claims must remain visible and the original nonce
 must still be rejected. The harness stops the server and removes its cluster.
 
-This checks a single local database with a synthetic tenant. It does not
-test multi-host failover, recovery from a stale backup, real staff identity,
-credential rotation or production isolation.
+Reserve both loopback ports 55487 and 55488. The harness copies the stopped
+cluster, then commits a new claim on the restarted primary. The restored
+standby must reject writes and initially lack that claim. After enabling
+streaming, the test requires both the original and newer claims within
+15 seconds. It stops the primary before promotion and verifies that both
+replays fail while a fresh claim succeeds. Both clusters are disposable.
+
+This single-host exercise uses synthetic tenants and a quiet primary.
+Two sampled claims cannot prove full replication. Keep review writes
+disabled after a restore until the old writer is fenced and all acknowledged
+claims are independently reconciled. Multi-host failover, automated fencing,
+real staff identity, credential rotation and production isolation remain open.

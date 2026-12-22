@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +15,11 @@ const admin = secret(), reviewer = secret();
 const config = {host:"127.0.0.1",port:55487,database:"postgres",ssl:false,connectionTimeoutMillis:3000};
 const sql = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const ctl = (...args) => execFileSync("pg_ctl", ["-D",data,"-w",...args]);
-let running = false;
-async function connect(user,password,fn) {
-  const client = new Client({...config,user,password});
+const replica = join(root,"replica");
+const standby = (...args) => execFileSync("pg_ctl", ["-D",replica,"-w","-t","20",...args]);
+let running = false, replicating = false;
+async function connect(user,password,fn,port=config.port) {
+  const client = new Client({...config,port,user,password});
   await client.connect();
   try { await fn(client); } finally { await client.end(); }
 }
@@ -52,7 +54,50 @@ try {
     assert.equal((await db.query("SELECT nonce FROM noshashi_review.instruction_claim")).rowCount,2);
   });
   console.log("Restricted claims, tenant isolation and restart replay checks passed.");
+
+  // Seed the standby from a consistent, stopped cluster.
+  ctl("stop");
+  running = false;
+  cpSync(data,replica,{recursive:true});
+  writeFileSync(join(replica,"standby.signal"),"");
+  ctl("-o","-k '' -h 127.0.0.1 -p 55487 -c wal_keep_size=128MB","-l",join(root,"log"),"start");
+  running = true;
+  const recent = secret().slice(0,32);
+  const claim = (db,key) => db.query(insert,["desk-a",key]);
+  await connect("desk-a",reviewer,async db=>{
+    assert.equal((await claim(db,recent)).rowCount,1);
+  });
+  standby("-o","-k '' -h 127.0.0.1 -p 55488","-l",join(root,"standby.log"),"start");
+  replicating = true;
+  await connect("desk-a",reviewer,async db=>{
+    assert.equal((await db.query("SELECT pg_is_in_recovery() AS recovering")).rows[0].recovering,true);
+    await assert.rejects(claim(db,recent),{code:"25006"});
+    const snapshot = await db.query("SELECT nonce FROM noshashi_review.instruction_claim");
+    assert.ok(snapshot.rows.some(row=>row.nonce===nonce));
+    assert.ok(!snapshot.rows.some(row=>row.nonce===recent));
+    // Prove the copy is stale before allowing it to stream.
+    writeFileSync(join(replica,"postgresql.auto.conf"),
+      `primary_conninfo = 'host=127.0.0.1 port=55487 user=agent password=${admin} sslmode=disable'\n`,
+      {mode:0o600});
+    standby("reload");
+    const deadline = Date.now()+15000;
+    while (true) {
+      const rows = await db.query("SELECT nonce FROM noshashi_review.instruction_claim WHERE nonce IN ($1,$2)",[nonce,recent]);
+      if (rows.rowCount === 2) break;
+      assert.ok(Date.now()<deadline,"Missing restored or replicated claim, refusing promotion");
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  },55488);
+  ctl("stop");
+  running = false;
+  standby("promote");
+  await connect("desk-a",reviewer,async db=>{
+    for (const key of [nonce,recent]) assert.equal((await claim(db,key)).rowCount,0);
+    assert.equal((await claim(db,secret().slice(0,32))).rowCount,1);
+  },55488);
+  console.log("Cold copy, streaming catch-up and promoted standby replay checks passed.");
 } finally {
-  if (running) ctl("stop");
+  try { if (replicating) standby("stop"); }
+  finally { if (running) ctl("stop"); }
   rmSync(root,{recursive:true,force:true});
 }
