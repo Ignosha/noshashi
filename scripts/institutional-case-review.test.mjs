@@ -297,3 +297,47 @@ test("single-use review binds validity and tenant and claims one local marker", 
   assert.equal((await run(signed(window))).receipt,null);
   assert.equal(calls,1);
 });
+
+test("shared claims require exact database confirmation and cannot fall back to files", async t => {
+  const {createHash,randomBytes}=await import("node:crypto");
+  const {canonicalEvidence,signAttestation}=await import("../supabase/functions/_shared/evidence-receipt.mjs");
+  const expectedPayment={asset:null,value:"42",destinationTag:0};
+  const now=Date.now();
+  const validity={tenant:"desk-a",nonce:randomBytes(16).toString("hex"),issuedAt:now-1000,expiresAt:now+60000};
+  const digest=createHash("sha256").update(canonicalEvidence({
+    hash:H,approved,expectedPayment,validity,replayScope:"postgres-v1",
+  })).digest("hex");
+  function role(principalId) {
+    const {publicKey,privateKey}=generateKeyPairSync("ed25519");
+    return {principalId,publicKey,attestation:signAttestation(
+      "noshashi.payment-instruction."+principalId+".research.v1",digest,privateKey)};
+  }
+  const trust={maker:role("maker"),checker:role("checker"),tenant:validity.tenant,validity};
+  let calls=0;
+  const run=storage=>reviewInstitutionalCase({...input,expectedPayment},{
+    instructionTrust:{...trust,...storage},lookup:async()=>{
+      calls++;
+      return {...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+        paymentAsset:null,deliveredAmount:{unit:"drops",value:"42"}};
+    }});
+  for (const storage of [{directory:"/missing"}, {pool:null},
+    {pool:{query:async()=>{throw Error("offline");}}},
+    {pool:{query:async()=>({command:"INSERT",rowCount:1,rows:[{tenant:"other",nonce:validity.nonce}]})}}]) {
+    assert.equal((await run(storage)).receipt,null);
+  }
+  assert.equal(calls,0);
+  const password=process.env.NOSHASHI_DISPOSABLE_PG_PASSWORD;
+  if (!password) {
+    const pool={query:async()=>({command:"INSERT",rowCount:1,rows:[validity]})};
+    assert.equal((await run({pool})).sharedClaimVerified,true);
+    return;
+  }
+  const {Pool}=await import("pg");
+  const pools=Array.from({length:4},()=>new Pool({host:"127.0.0.1",port:55487,
+    database:"postgres",user:"agent",password,ssl:false,connectionTimeoutMillis:3000}));
+  t.after(()=>Promise.all(pools.map(pool=>pool.end())));
+  const results=await Promise.all(pools.map(pool=>run({pool})));
+  assert.equal(results.filter(r=>r.sharedClaimVerified && r.receipt).length,1);
+  assert.equal(results.filter(r=>r.receipt===null).length,3);
+  assert.equal(calls,1);
+});

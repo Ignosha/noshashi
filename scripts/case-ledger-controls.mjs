@@ -46,7 +46,8 @@ export async function reviewCaseWithLedgerControls(input,options={}){
     caseReview.reasonCodes.filter(code=>blockingCaseCodes.has(code)):[];
   if(caseFailures.length)
     return {...base,caseReview,reasonCodes:[...new Set(caseFailures)]};
-  if (authenticate && ((singleUse && caseReview.singleUseVerified !== true) ||
+  if (authenticate && ((Object.hasOwn(options.instructionTrust ?? {},"pool") &&
+      caseReview.sharedClaimVerified !== true) || (singleUse && caseReview.singleUseVerified !== true) ||
       (dual && caseReview.dualInstructionVerified !== true) ||
       caseReview.instructionAuthenticated !== true ||
       caseReview.paymentComparison !== "MATCH"))

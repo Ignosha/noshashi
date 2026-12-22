@@ -47,6 +47,22 @@ function activeWindow(validity) {
   return Number.isSafeInteger(now) && validity.issuedAt <= now && now < validity.expiresAt;
 }
 
+// Use a trusted autocommit pool. A transaction-bound client could roll back
+// the reservation after we had already issued evidence.
+async function claimShared(pool, validity) {
+  const {tenant, nonce, issuedAt, expiresAt} = validity;
+  const result = await pool.query(`
+    INSERT INTO noshashi_review.instruction_claim (tenant, nonce)
+    SELECT $1, $2
+    WHERE statement_timestamp() >= to_timestamp($3::bigint / 1000.0)
+      AND statement_timestamp() < to_timestamp($4::bigint / 1000.0)
+    ON CONFLICT (tenant, nonce) DO NOTHING
+    RETURNING tenant, nonce`, [tenant, nonce, issuedAt, expiresAt]);
+  return result?.command === "INSERT" && result.rowCount === 1 &&
+    Array.isArray(result.rows) && result.rows.length === 1 &&
+    result.rows[0]?.tenant === tenant && result.rows[0]?.nonce === nonce;
+}
+
 async function claimOnce(validity, directory) {
   const id = createHash("sha256").update(validity.tenant + ":" + validity.nonce).digest("hex");
   // Reserve before lookup. Never release on failure or an ambiguous outcome.
@@ -70,6 +86,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
   }
   let dual = false;
   let validity;
+  let shared = false;
   if (authenticate) {
     const rejected = {...base,reasonCodes:["INSTRUCTION_ATTESTATION_UNVERIFIED"]};
     try {
@@ -79,15 +96,17 @@ export async function reviewInstitutionalCase(input, options = {}) {
       const trust = options.instructionTrust;
       if (!compare || !expectedPayment) return rejected;
       const payload = {hash, approved, expectedPayment};
-      if (exactFields(trust, ["maker","checker","validity","tenant","directory"])) {
+      shared = exactFields(trust, ["maker","checker","validity","tenant","pool"]);
+      if (shared || exactFields(trust, ["maker","checker","validity","tenant","directory"])) {
         validity = JSON.parse(canonicalEvidence(trust.validity));
         if (!exactFields(validity, ["tenant","nonce","issuedAt","expiresAt"]) ||
             typeof validity.tenant !== "string" || !/^[a-z0-9_-]{1,64}$/.test(validity.tenant) ||
-            validity.tenant !== trust.tenant || !isAbsolute(trust.directory) ||
+            validity.tenant !== trust.tenant || (!shared && !isAbsolute(trust.directory)) ||
             typeof validity.nonce !== "string" || !/^[0-9a-f]{32}$/.test(validity.nonce) ||
             !Number.isSafeInteger(validity.issuedAt) || !Number.isSafeInteger(validity.expiresAt) ||
             validity.expiresAt - validity.issuedAt > 300000 || !activeWindow(validity)) return rejected;
         payload.validity = validity;
+        if (shared) payload.replayScope = "postgres-v1";
       }
       const digest = createHash("sha256").update(canonicalEvidence(payload)).digest("hex");
       if (validity || exactFields(trust, ["maker","checker"])) {
@@ -95,7 +114,9 @@ export async function reviewInstitutionalCase(input, options = {}) {
         if (!verifyRole("maker",maker,digest) || !verifyRole("checker",checker,digest) ||
             maker.principalId === checker.principalId ||
             maker.publicKey.equals(checker.publicKey)) return rejected;
-        if (validity) await claimOnce(validity, trust.directory);
+        if (shared) {
+          if (!await claimShared(trust.pool, validity) || !activeWindow(validity)) return rejected;
+        } else if (validity) await claimOnce(validity, trust.directory);
         dual = true;
       } else if (!exactFields(trust, ["publicKey","attestation"]) ||
           !verifyAttestation("noshashi.payment-instruction.research.v0", digest,
@@ -169,6 +190,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
   if (drift.verdict === "UNCHANGED" && transaction.disposition === "SUCCESS")
     reasonCodes.push("CONTROL_SNAPSHOTS_NOT_AUTHENTICATED");
   return {...base,transaction,drift,receipt,reasonCodes,
+    ...(shared ? {sharedClaimVerified:true} : {}),
     ...(validity ? {singleUseVerified:true} : {}),
     ...(dual ? {dualInstructionVerified:true} : {}),
     ...(authenticate ? {instructionAuthenticated:true} : {}),

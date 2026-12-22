@@ -177,3 +177,23 @@ Preserve the directory and markers across processes. This assumes a trusted
 clock and local filesystem with atomic exclusive creation. It provides no
 multi-host coordination, crash durability guarantee or payment authorization.
 The live diagnostic uses disposable storage and tests a duplicate submission.
+
+## Shared PostgreSQL evaluation
+
+Replace directory in the expiring two-role configuration with a trusted
+node-postgres autocommit Pool named pool. Pin every reviewer to the same
+writable database and schema. Include replayScope equal to "postgres-v1"
+alongside validity in the signed payload. File-mode proofs cannot substitute.
+Require sharedClaimVerified on the inner case. A missing or ambiguous database
+acknowledgement stops review without fallback. The unique tenant and nonce
+claim is consumed even if subsequent ledger lookup fails. Use bounded query
+and connection timeouts. Never supply a transaction-scoped client.
+
+For an isolated test only, load scripts/instruction-claims.sql into a fresh
+loopback PostgreSQL database named postgres on port 55487 with user agent.
+Make pg available locally and set NOSHASHI_DISPOSABLE_PG_PASSWORD to the
+temporary password for node --test scripts/institutional-case-review.test.mjs.
+This races four separate pools. Without that variable the suite uses a stub.
+No production migration or grants are included. Multi-host failover, retention,
+restricted service permissions and recovery after database rollback remain
+untested. Keep claims across restarts and do not mix storage modes.
