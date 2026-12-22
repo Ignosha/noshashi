@@ -334,7 +334,7 @@ test("shared claims require exact database confirmation and cannot fall back to 
   }
   const {Pool}=await import("pg");
   const pools=Array.from({length:4},()=>new Pool({host:"127.0.0.1",port:55487,
-    database:"postgres",user:"agent",password,ssl:false,connectionTimeoutMillis:3000}));
+    database:"postgres",user:"desk-a",password,ssl:false,connectionTimeoutMillis:3000}));
   t.after(()=>Promise.all(pools.map(pool=>pool.end())));
   const results=await Promise.all(pools.map(pool=>run({pool})));
   assert.equal(results.filter(r=>r.sharedClaimVerified && r.receipt).length,1);

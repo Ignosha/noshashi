@@ -189,11 +189,23 @@ acknowledgement stops review without fallback. The unique tenant and nonce
 claim is consumed even if subsequent ledger lookup fails. Use bounded query
 and connection timeouts. Never supply a transaction-scoped client.
 
-For an isolated test only, load scripts/instruction-claims.sql into a fresh
-loopback PostgreSQL database named postgres on port 55487 with user agent.
-Make pg available locally and set NOSHASHI_DISPOSABLE_PG_PASSWORD to the
-temporary password for node --test scripts/institutional-case-review.test.mjs.
-This races four separate pools. Without that variable the suite uses a stub.
-No production migration or grants are included. Multi-host failover, retention,
-restricted service permissions and recovery after database rollback remain
-untested. Keep claims across restarts and do not mix storage modes.
+### Restricted reviewer recovery test
+
+Run `node scripts/check-instruction-recovery.mjs` as an unprivileged user
+with local PostgreSQL initdb and pg_ctl on PATH, the optional pg driver
+available, and loopback port 55487 free. The test creates its own temporary
+cluster with random credentials. It loads instruction-claims.sql and
+instruction-reviewer.sql from scripts. Never apply the fixture to an existing
+database. No production grants or migrations are included.
+
+The desk-a login can insert and read tenant and nonce for its own tenant.
+The test checks cross-tenant visibility and insert denial, blocks update,
+delete and truncate, then runs the four-pool race under that login. The child
+process receives NOSHASHI_DISPOSABLE_PG_PASSWORD only for this test.
+Ordinary unit tests use a stub. After immediate shutdown and PostgreSQL
+recovery, both committed claims must remain visible and the original nonce
+must still be rejected. The harness stops the server and removes its cluster.
+
+This checks a single local database with a synthetic tenant. It does not
+test multi-host failover, recovery from a stale backup, real staff identity,
+credential rotation or production isolation.
