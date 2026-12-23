@@ -31,6 +31,11 @@ for (const page of [template, html]) {
   const stages = [...register.matchAll(/<h3 id="fi-stage-\d">([^<]+)<\/h3>/g)].map((m) => m[1]);
   assert.deepEqual(stages, ["Before it moves", "After it settles", "At month-end", "Learn the method"]);
   assert.match(register, /Live checks read the XRP Ledger\. ACH runs on fictional cases today/);
+  // Technical depth is folded, not removed, and the live check stays in view.
+  assert.equal((page.match(/<details class="fi-more"/g) ?? []).length, 2);
+  assert.match(page, /<\/details>\s*<section class="lx-investigation" id="lx-investigate"/);
+  // Ledger readings must never read as customer stories.
+  assert.match(page, /id="cases"[\s\S]*?on the dates shown, not customer stories/);
   // One playback on entry, no replay control; one short access label per row.
   assert.doesNotMatch(register, /data-fi-replay|Replay animation/);
   const statuses = [...register.matchAll(/<span class="fi-status mono">([^<]+)<\/span>/g)].map((m) => m[1]);
