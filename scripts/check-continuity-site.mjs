@@ -27,10 +27,19 @@ for (const page of [template, html]) {
   for (const label of ["Ledger Desk", "Continuity", "Protect", "Replay Check", "Quantum Shield", "APIs &amp; evidence", "NOSHX AI", "Academy", "Research"]) {
     assert.ok(register.includes('<span class="fi-name">' + label + '</span>'));
   }
+  // Products are grouped by payment stage, and the page says which rail is live.
+  const stages = [...register.matchAll(/<h3 id="fi-stage-\d">([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(stages, ["Before it moves", "After it settles", "At month-end", "Learn the method"]);
+  assert.match(register, /Live checks read the XRP Ledger\. ACH runs on fictional cases today/);
+  // Technical depth is folded, not removed, and the live check stays in view.
+  assert.equal((page.match(/<details class="fi-more"/g) ?? []).length, 2);
+  assert.match(page, /<\/details>\s*<section class="lx-investigation" id="lx-investigate"/);
+  // Ledger readings must never read as customer stories.
+  assert.match(page, /id="cases"[\s\S]*?on the dates shown, not customer stories/);
   // One playback on entry, no replay control; one short access label per row.
   assert.doesNotMatch(register, /data-fi-replay|Replay animation/);
   const statuses = [...register.matchAll(/<span class="fi-status mono">([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(statuses, ["Free", "Demo", "Evaluation", "Demo", "Evaluation", "Free tier", "Free", "Free", "Free"]);
+  assert.deepEqual(statuses, ["Free", "Evaluation", "Demo", "Demo", "Free tier", "Evaluation", "Free", "Free", "Free"]);
   assert.match(page, /src="\/assets\/feature-register\.js"/);
   assert.match(page, /href="\/assets\/feature-register\.css"/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
