@@ -6,6 +6,11 @@ services:
     entrypoint: ["/usr/local/bin/node", "tools/presign-guard/managed-guard.ts"]
     command: ["/etc/noshashi/managed.json"]
     user: "1000:1000"
+    environment:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NLSPATH: ""
+      LOCPATH: ""
     read_only: true
     init: true
     cap_drop: [ALL]

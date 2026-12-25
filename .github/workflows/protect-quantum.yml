@@ -2,6 +2,11 @@ name: Protect quantum evidence
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      require_release_clearance:
+        description: Fail this run if the exact candidate still has high, critical, or unknown vulnerability matches
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -16,7 +21,11 @@ jobs:
       - run: node --input-type=module -e "import {generateKeyPairSync} from 'node:crypto'; generateKeyPairSync('ml-dsa-65')"
       - run: npx tsc --project tools/presign-guard/tsconfig.json
       - run: npx vitest run --config tools/presign-guard/hybrid-vitest.config.mjs
-      - run: npm sbom --omit=dev --sbom-format=cyclonedx > protect-sbom.cdx.json
+      - run: node --test tools/presign-guard/container-security.test.mjs
+      - run: |
+          runtime_dir=$(mktemp -d)
+          node tools/presign-guard/runtime-package.mjs package-lock.json "$runtime_dir"
+          (cd "$runtime_dir" && npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx) > protect-sbom.cdx.json
       - uses: actions/upload-artifact@v4
         with:
           name: protect-node-production-sbom
@@ -75,6 +84,9 @@ jobs:
             "$scanner_dir/grype" "docker-archive:$image_archive" --output json > "$scanner_dir/report.json"
             jq 'del(.descriptor.configuration)' "$scanner_dir/report.json" > "$report"
             node tools/presign-guard/container-scan-summary.mjs "$report" "$image_id" "$config_id" > "$scanner_dir/summary.md"
+            if [ "$image" = "noshashi-protect:ci" ]; then
+              printf "%s\n%s\n" "$image_id" "$config_id" > protect-candidate-digests.txt
+            fi
             printf '\n### %s\n\n%s image bytes · %s Debian packages\n\n' "$image" "$image_size" "$package_count" | tee -a "$GITHUB_STEP_SUMMARY"
             tee -a "$GITHUB_STEP_SUMMARY" < "$scanner_dir/summary.md"
             rm "$image_archive"
@@ -90,4 +102,11 @@ jobs:
             protect-container-vulnerabilities.json
             protect-container-baseline-vulnerabilities.json
             protect-container-scan-db.json
+            protect-candidate-digests.txt
           if-no-files-found: ignore
+      - name: Enforce the production vulnerability threshold (manual release check)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.require_release_clearance }}
+        run: |
+          mapfile -t digest < protect-candidate-digests.txt
+          test "${#digest[@]}" -eq 2
+          node tools/presign-guard/container-scan-summary.mjs protect-container-vulnerabilities.json "${digest[0]}" "${digest[1]}" --require-release-clearance

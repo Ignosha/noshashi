@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const [reportPath, imageId, configId, ...extra] = process.argv.slice(2);
 const sha256 = /^sha256:[a-f0-9]{64}$/;
-assert.ok(reportPath && sha256.test(imageId ?? "") && sha256.test(configId ?? "") && !extra.length,
+assert.ok(reportPath && sha256.test(imageId ?? "") && sha256.test(configId ?? "") && (extra.length === 0 || (extra.length === 1 && extra[0] === "--require-release-clearance")),
   "Pass a Grype JSON report, the Docker image ID, and its archived image config digest");
 const report = JSON.parse(readFileSync(reportPath, "utf8"));
 assert.equal(report.source?.target?.imageID, configId, "Scanned image configuration must match the saved runtime image");
@@ -29,8 +29,9 @@ console.log("## Protect container vulnerability scan\n");
 console.log(`Docker image ID \`${imageId}\` · runtime config \`${configId}\` · Grype \`${cell(report.descriptor.version)}\`\n`);
 console.log(severity.map(label => `${label} ${counts.get(label)}`).join(" · ") + "\n");
 console.log(`${highPriority.length} high or critical package matches · ${fixed.length} with a reported fixed version\n`);
-console.log(highPriority.length ? "Release disposition **review required**. Triage high and critical findings against the exact image.\n" :
-  "The scanner reported zero high or critical matches for this image. Review the full report as part of release validation.\n");
+const blocked = highPriority.length > 0 || counts.get("Unknown") > 0;
+console.log(blocked ? "Production release security gate: **BLOCKED**. High, critical or unknown findings remain; triage against the exact image. Evaluation-only CI is not release approval.\n" :
+  "Production scan threshold met for this image only. Independent review and institution-side tests are still required.\n");
 if (highPriority.length) {
   console.log("| Severity | Advisory | Package (ecosystem) | Installed | Reported fixed versions |\n| --- | --- | --- | --- | --- |");
   const prioritized = highPriority.toSorted((a, b) =>
@@ -40,3 +41,5 @@ if (highPriority.length) {
   }
   if (prioritized.length > 25) console.log("\nSee the full JSON artifact for the remaining matches.");
 }
+
+if (extra[0] === "--require-release-clearance" && blocked) process.exitCode = 1;

@@ -144,7 +144,13 @@ async function probe(minimal) {
     assert.equal(existsSync(path), false, `Expected build-only tool to be absent from the runtime: ${path}`);
   }
   assert.ok(getCACertificates("default").length, "The Node runtime must have default TLS trust roots");
+  assert.equal(existsSync("/opt/noshashi/node_modules/react"), false, "Website packages must not ship in Guard");
+  assert.equal(existsSync("/opt/noshashi/node_modules/@supabase/supabase-js"), false, "Unneeded client packages must not ship in Guard");
   if (minimal) {
+    assert.equal(process.env.LANG, "C.UTF-8");
+    assert.equal(process.env.LC_ALL, "C.UTF-8");
+    assert.equal(process.env.NLSPATH, "");
+    assert.equal(process.env.LOCPATH, "");
     assert.match(readFileSync("/etc/ssl/certs/ca-certificates.crt", "utf8"), /-----BEGIN CERTIFICATE-----/);
     for (const path of ["/bin/sh", "/bin/bash", "/usr/bin/apt", "/usr/bin/dpkg"]) {
       assert.equal(existsSync(path), false, `Expected operating system tool to be absent from the minimal runtime: ${path}`);

@@ -4,6 +4,7 @@
 !tools/
 !tools/presign-guard/
 !tools/presign-guard/*.ts
+!tools/presign-guard/runtime-package.mjs
 !api/
 !api/_lib/
 !api/_lib/classic-address.js
