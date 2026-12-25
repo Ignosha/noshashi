@@ -716,6 +716,7 @@ network. Do not call from a browser.
 | `GET /v1/market/:pair` | Not built (exit estimate available through §6a) |
 | `GET /v1/combined/:address` | Not built |
 | Webhook delivery, signing, retries | Not built |
+| MCP server for AI assistants, `POST https://www.noshashi.app/mcp` | Built (free, keyless): six read-only checks. See `api/_lib/routes/mcp.js` |
 | OpenAPI 3.1 document | Built for seven free, keyless reads: `site/openapi.json`, served at `/openapi.json`. The keyed Compliance API is not in it yet |
 
 Apply the migration before deploying the function — the function reads
