@@ -1,0 +1,23 @@
+# Weekly research-to-press desk checklist
+
+The press hub distinguishes original external reporting carrying a directly inspectable citation from syndications, NOSHASHI's own approved reporting, and unverified leads. No paid placements, automatic publication, outbound emails, personal-data collection or customer claims are implied. The hub has no new analytics and no browser identity tracking. Count only voluntarily attributed inbound messages manually, without posting individual contacts or logging unnecessary personal data.
+
+## Collect one reproducible candidate each week
+
+1. Choose a narrow operator question with a source-backed reason it matters. Don't generate a story to meet a quota. Confirm the existing tools and study scope before implying an institutional gap.
+2. Pick named XRPL mainnet asset and issuer, a UTC cutoff, and the validated ledger index/hash/close time returned by the read-only API. Use matching historical ledgers in every compared read. Inspect the sample limit and price-band disclosures. For liquidity, start with `/api/book-health?at=YYYY-MM-DD`, then use the raw input links described at [Book health](https://www.noshashi.app/book-health/); record the exact request and response bytes/checksum with retrieval time. The daily endpoint is a re-read, not a permanent snapshot archive.
+3. Preserve a dated evidence packet privately (source URLs, raw responses, ledger identities, units, offer caps, scope, inputs, reproducible calculations and their version). Reconcile units; distinguish the offer book from AMM reserves. If the ledger, timestamps, historical source or data is missing/conflicting, mark it unresolved and don't publish the unsupported finding.
+4. Write limitations next to every material finding. A capped dated sample is not complete market liquidity, an executable quote, completed trade, bank-dollar cash-out, reserve backing or customer-credit confirmation. If using a model, separate modeled output from observations and identify assumptions, rounding, excluded fees and routes.
+5. Verify the article's original publisher, byline, date, direct citation and independent evidence before adding to the curated press register. If syndicated, associate it with the original and don't increase the original-report count. Avoid publisher imagery/logos and don't assert endorsement, affiliation or commercial relationship. The press register is reviewed manually; it is not fed by an external headline ingestion service.
+
+## Existing exact-content editorial gate
+
+Use the owner-only existing editorial CLI rather than a second publishing engine. On the owner's machine use `node scripts/editorial/cli.mjs collect --store /absolute/private/directory`; the store must be owner-only outside the repository. Capture candidate source details and numbered claims in the existing private queue's article schema. Include claim evidence states, source links, checked times and limitations (see `api/_lib/editorial.js`). Run `review --store ...` and read the locally generated review page; retain a private record of the approval digest. Only the owner may approve the exact reviewed digest using the documented `approve --slug <slug> --confirm-digest <digest> --store ...`. A subsequent `publish` with that digest must pass the approval checks. Export with `export --store ...`, review the public projection and submit a separate reviewed change for site publication. Neither collection nor the CLI sends emails or deploys the site. Repeat weekly as a review cadence, not a claim of a scheduled service.
+
+## Corrections and retractions
+
+Do not silently replace evidence. Document affected claim, date and changed source; keep the original private evidence packet and add a revision with the reason and corrected scope. Have the owner review the updated exact content (the prior digest must not authorize changed claims). Existing editorial validation requires a correction notice for corrected material and reason/date/actor for retraction. On the public articles, retain the correction/retraction notice. If a press citation ceases to be verifiable, update the register through reviewed change, stating the reason in the PR; don't present a dead link as verified. Contact only if explicitly authorized. The proposed press/media API is **not implemented**.
+
+## Verification before publishing
+
+Check every source link; run the press unit tests and site build. At a desktop and narrow-phone viewport confirm navigation, downloaded files, light/dark contrast, heading order, keyboard focus and no horizontal overflow. Check the deployed URL after the approved merge; a passing preview is not a deployed page.
