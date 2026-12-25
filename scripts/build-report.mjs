@@ -21,6 +21,8 @@
 
 import { renderPage, breadcrumb } from "../api/_lib/shell.js";
 import { EVIDENCE_TIERS, DEFAULT_TIER } from "../api/_lib/evidence-tiers.js";
+import { evidenceCsv } from "../api/_lib/report-export.js";
+import { bookSnapshotError } from "../supabase/functions/_shared/bookSnapshot.js";
 
 const FUNCTIONS = "https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1";
 const usd = (cents) => `$${(cents / 100).toLocaleString("en-US")}`;
@@ -363,7 +365,7 @@ async function buildBuilder(write) {
   const body = `<div class="page-head no-print">
   <p class="eyebrow">Ledger Evidence Report · builder</p>
   <h1>Build the report from live ledger data</h1>
-  <p>Name the accounts, read them, then print to PDF and download the raw evidence. Every figure is read now,
+  <p>Name the accounts or books, read them, then print to PDF and download the raw evidence and CSV summary. Every figure comes
      from validated XRP Ledger mainnet, through NOSHASHI's public endpoints.</p>
 </div>
 <section>
@@ -372,11 +374,12 @@ async function buildBuilder(write) {
     <div class="form-field"><label for="rp-issuers">Issuing accounts (up to ${REPORT_LIMITS.issuers})</label><textarea id="rp-issuers" spellcheck="false"></textarea></div>
     <div class="form-field"><label for="rp-wallets">Treasury wallets (up to ${REPORT_LIMITS.wallets})</label><textarea id="rp-wallets" spellcheck="false"></textarea></div>
     <div class="form-field"><label for="rp-books">Order books, CURRENCY.issuer (up to ${REPORT_LIMITS.books})</label><textarea id="rp-books" spellcheck="false"></textarea></div>
-    <div class="form-field" style="max-width:220px"><label for="rp-at">Period end for the treasury section (UTC)</label><input id="rp-at" type="date"></div>
+    <div class="form-field" style="max-width:220px"><label for="rp-at">Period end for treasury and order books (UTC)</label><input id="rp-at" type="date"></div>
     <div class="er-actions" style="display:flex;gap:12px;flex-wrap:wrap">
       <button class="btn" type="submit">Read the ledger</button>
       <button class="btn" type="button" id="rp-print" disabled>Print or save as PDF</button>
       <button class="btn" type="button" id="rp-raw" disabled>Download raw evidence (JSON)</button>
+      <button class="btn" type="button" id="rp-csv" disabled>Download summary (CSV)</button>
     </div>
     <p class="form-status" id="rp-status" role="status" aria-live="polite"></p>
   </form>
@@ -387,7 +390,9 @@ async function buildBuilder(write) {
 (function(){${COMMON_JS}
   var form=document.getElementById("rp-form"); if(!form)return;
   var out=document.getElementById("rp-out"), status=document.getElementById("rp-status");
-  var printBtn=document.getElementById("rp-print"), rawBtn=document.getElementById("rp-raw");
+  var printBtn=document.getElementById("rp-print"), rawBtn=document.getElementById("rp-raw"), csvBtn=document.getElementById("rp-csv");
+  ${evidenceCsv.toString()}
+  ${bookSnapshotError.toString()}
   var LIMITS=${JSON.stringify(REPORT_LIMITS)};
   var ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
   var evidence=null;
@@ -423,7 +428,7 @@ async function buildBuilder(write) {
             at:form.querySelector("#rp-at").value};
   }
   function check(s){
-    if(!s.issuers.length&&!s.wallets.length)return "Name at least one issuing account or one wallet.";
+    if(!s.issuers.length&&!s.wallets.length&&!s.books.length)return "Name at least one issuing account, wallet or order book.";
     if(s.issuers.length>LIMITS.issuers)return "At most "+LIMITS.issuers+" issuing accounts.";
     if(s.wallets.length>LIMITS.wallets)return "At most "+LIMITS.wallets+" wallets.";
     if(s.books.length>LIMITS.books)return "At most "+LIMITS.books+" order books.";
@@ -446,9 +451,9 @@ async function buildBuilder(write) {
     return get(url).then(function(reply){return {kind:"treasury",subject:wallets.join(","),request:url,reply:reply};},
                          function(err){return {kind:"treasury",subject:wallets.join(","),request:url,error:err.message};});
   }
-  function bookSource(book){
-    var p=book.split("."), url="/api/book?currency="+encodeURIComponent(currencyCode(p[0]))+"&issuer="+encodeURIComponent(p[1]);
-    return get(url).then(function(reply){return {kind:"book",subject:book,request:url,reply:reply};},
+  function bookSource(book,at){
+    var p=book.split("."), code=currencyCode(p[0]).toUpperCase(), url="/api/book?currency="+encodeURIComponent(code)+"&issuer="+encodeURIComponent(p[1])+(at?"&at="+encodeURIComponent(at):"");
+    return get(url).then(function(reply){var problem=bookSnapshotError(reply,code,p[1],at);return problem?{kind:"book",subject:book,request:url,error:problem}:{kind:"book",subject:book,request:url,reply:reply};},
                          function(err){return {kind:"book",subject:book,request:url,error:err.message};});
   }
 
@@ -461,8 +466,8 @@ async function buildBuilder(write) {
     h+='<p class="meta">Ledger '+n(r.ledgerIndex,0)+' · evaluated '+esc(r.evaluatedAt)+' · rules version '+esc(r.rulesVersion)+' · digest <span class="mono">'+esc(r.digest)+'</span></p>';
     h+='<div class="rp-scroll"><table><thead><tr><th>Fact</th><th>Reading</th><th>Detail</th></tr></thead><tbody>';
     (r.checks||[]).forEach(function(c){
-      var cls=c.state==="INSUFFICIENT_DATA"?"na":c.passed?"ok":(c.severity==="block"?"bad":"warn");
-      var word=c.state==="INSUFFICIENT_DATA"?"Not measured":c.passed?"Holds":"Does not hold";
+      var cls=(c.state==="INSUFFICIENT_DATA"||c.state==="NOT_APPLICABLE")?"na":c.passed?"ok":(c.severity==="block"?"bad":"warn");
+      var word=c.state==="INSUFFICIENT_DATA"?"Not measured":c.state==="NOT_APPLICABLE"?"Not applicable":c.passed?"Holds":"Does not hold";
       h+='<tr><td>'+esc(c.label)+'</td><td class="'+cls+'">'+word+'</td><td>'+esc(c.detail)+'</td></tr>';
     });
     return h+'</tbody></table></div><p class="meta">'+esc(r.disclaimer||"")+'</p>';
@@ -502,7 +507,7 @@ async function buildBuilder(write) {
     var h='<h3>'+esc(src.subject)+'</h3>';
     if(src.error)return h+unread(src);
     var r=src.reply, cur=esc(r.currency_label||label(r.currency));
-    h+='<p class="meta">XRP/'+cur+' · ledger '+n(r.ledger_index,0)+' · read '+esc(r.read_at)+' · '+esc(r.units||"")+'</p>';
+    h+='<p class="meta">XRP/'+cur+' · ledger '+n(r.ledger_index,0)+' · hash <span class="mono">'+esc(r.ledger_hash)+'</span> · closed '+esc(r.close_time)+' · read '+esc(r.read_at)+' · '+esc(r.units||"")+'</p>';
     h+='<div class="rp-scroll"><table><thead><tr><th>Side</th><th class="num">Quoted ('+cur+')</th><th class="num">Funded ('+cur+')</th><th class="num">Funded share</th></tr></thead><tbody>';
     ["bid","ask"].forEach(function(side){
       h+='<tr><td>'+(side==="bid"?"Bids (buying XRP)":"Asks (selling XRP into)")+'</td><td class="num">'+n(r.quoted&&r.quoted[side])+'</td><td class="num">'+n(r.fillable&&r.fillable[side])+'</td><td class="num">'+pct(r.fillable_ratio&&r.fillable_ratio[side])+'</td></tr>';
@@ -514,10 +519,10 @@ async function buildBuilder(write) {
   function run(){
     var s=readForm(), problem=check(s);
     if(problem){say(status,problem,"bad");return;}
-    say(status,"Reading validated XRP Ledger mainnet…",""); printBtn.disabled=true; rawBtn.disabled=true;
+    say(status,"Reading validated XRP Ledger mainnet…",""); printBtn.disabled=true; rawBtn.disabled=true; csvBtn.disabled=true;
     var jobs=s.issuers.map(issuerSource);
     if(s.wallets.length)jobs.push(treasurySource(s.wallets,s.at));
-    s.books.forEach(function(b){jobs.push(bookSource(b));});
+    s.books.forEach(function(b){jobs.push(bookSource(b,s.at));});
     Promise.all(jobs).then(function(sources){
       var generated=new Date().toISOString();
       evidence={report:"NOSHASHI Ledger Evidence Report",prepared_for:s.org||null,generated_at:generated,
@@ -535,19 +540,19 @@ async function buildBuilder(write) {
       '<tr><th>Issuing accounts</th><td class="mono">'+(s.issuers.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Treasury wallets</th><td class="mono">'+(s.wallets.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Order books</th><td class="mono">'+(s.books.map(esc).join("<br>")||"—")+'</td></tr>'+
-      '<tr><th>Period end</th><td>'+(s.at?esc(s.at)+" (treasury section; issuer and book sections are read at the latest validated ledger)":"None: every section is read at the latest validated ledger")+'</td></tr></tbody></table>';
+      '<tr><th>Period end</th><td>'+(s.at?esc(s.at)+" (treasury and order books; issuer controls are read at the latest validated ledger)":"None: every section is read at the latest validated ledger")+'</td></tr></tbody></table>';
     if(failed)h+='<p class="bad">'+failed+' of '+sources.length+' readings could not be taken. Those sections say so; read again before relying on this report.</p>';
     if(issuers.length)h+='<h2>'+(++sec)+'. Issuer controls</h2>'+issuers.map(renderIssuer).join("");
     if(treasury)h+='<h2>'+(++sec)+'. Treasury: holdings and who can move them</h2>'+renderTreasury(treasury,s.at);
     if(books.length)h+='<h2>'+(++sec)+'. Order-book depth: quoted against funded</h2>'+books.map(renderBook).join("");
     h+='<h2>'+(++sec)+'. How to re-check this report</h2><p class="meta">Each figure came from one of these public requests to https://www.noshashi.app, which read validated XRP Ledger mainnet. '+
-      'The raw evidence file holds every reply exactly as received; its SHA-256 is stated above. A section read at a past period end can be re-read at the same ledger index; one read at the latest ledger shows the ledger index it was read at.</p><ul class="meta">'+
+      'The raw evidence file records the requests, replies and failures; its SHA-256 is stated above. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
       sources.map(function(x){return '<li class="mono">'+esc(x.request)+'</li>';}).join("")+'</ul>';
     h+='<h2>'+(++sec)+'. Limitations</h2><p class="meta">A record of public ledger facts at the stated ledger indexes. Not an audit opinion, an attestation, a valuation, fair-value guidance under any accounting standard, '+
-      'or a legal or compliance determination about any asset or person. Depth counts offers within 10% of each book\\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+
+      'or a legal or compliance determination about any asset or person. Depth counts the available offers within 10% of each book\\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+
       'NOSHASHI did not hold, sign for or move any of the accounts named.</p>';
     out.innerHTML=h; out.hidden=false;
-    printBtn.disabled=false; rawBtn.disabled=false;
+    printBtn.disabled=false; rawBtn.disabled=false; csvBtn.disabled=false;
     say(status,failed?"Built, with "+failed+" reading(s) missing.":"Built. Print it to PDF and download the raw evidence to go with it.",failed?"bad":"");
   }
 
@@ -560,13 +565,20 @@ async function buildBuilder(write) {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   });
 
+  csvBtn.addEventListener("click",function(){
+    if(!evidence)return;
+    var blob=new Blob([evidenceCsv(evidence)],{type:"text/csv;charset=utf-8"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="noshashi-ledger-evidence-"+evidence.generated_at.slice(0,10)+".csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  });
+
   var q=new URLSearchParams(location.search);
   form.querySelector("#rp-org").value=q.get("org")||"";
   form.querySelector("#rp-issuers").value=items(q.get("issuers")).join("\\n");
   form.querySelector("#rp-wallets").value=items(q.get("wallets")).join("\\n");
   form.querySelector("#rp-books").value=items(q.get("books")).join("\\n");
   if(/^\\d{4}-\\d{2}-\\d{2}$/.test(q.get("at")||""))form.querySelector("#rp-at").value=q.get("at");
-  if(q.get("issuers")||q.get("wallets"))run();
+  if(q.get("issuers")||q.get("wallets")||q.get("books"))run();
 })();
 </script>`;
 

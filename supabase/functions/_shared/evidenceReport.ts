@@ -118,7 +118,7 @@ export function requestsFor(scope: Scope, periodEnd: string | null, tier?: Tier)
   }
   for (const book of scope.books) {
     const [currency, issuer] = book.split(".");
-    out.push({ kind: "book", subject: book, path: `/api/book?currency=${encodeURIComponent(currencyCode(currency))}&issuer=${encodeURIComponent(issuer)}` });
+    out.push({ kind: "book", subject: book, path: `/api/book?currency=${encodeURIComponent(currencyCode(currency))}&issuer=${encodeURIComponent(issuer)}${periodEnd ? `&at=${encodeURIComponent(periodEnd)}` : ""}` });
   }
   return out;
 }
@@ -146,11 +146,11 @@ const fmtDate = (iso: string) =>
  */
 const CHECK_WORDS: Record<string, { holds: string; fails: string }> = {
   FREEZE_SURRENDERED: {
-    holds: "The issuer has permanently given up the power to freeze holders' balances.",
-    fails: "The issuer can still freeze any holder's balance of this token, at any time and without notice.",
+    holds: "The issuer has surrendered individual trust-line freeze; global freeze may still be possible.",
+    fails: "The issuer has retained individual trust-line freeze capability; applicability depends on the asset and account controls.",
   },
   NOT_GLOBALLY_FROZEN: {
-    holds: "No freeze is in effect: holders can move the token today.",
+    holds: "The issuer-wide global freeze flag is not set; individual restrictions may still apply.",
     fails: "Every holding of this token is frozen right now.",
   },
   OPEN_HOLDING: {
@@ -184,7 +184,7 @@ export function findings(sources: Source[]): string[] {
     const r = s.reply;
     if (s.kind === "issuer") {
       for (const c of r.checks ?? []) {
-        if (c.state === "INSUFFICIENT_DATA" || c.passed) continue;
+        if (c.state === "INSUFFICIENT_DATA" || c.state === "NOT_APPLICABLE" || c.passed !== false) continue;
         out.push(`${CHECK_WORDS[c.id]?.fails ?? `${c.label}: does not hold. ${c.detail}`} (Issuer ${short(s.subject)}, ledger ${num(r.ledgerIndex, 0)}.)`);
       }
     } else if (s.kind === "mpt") {
@@ -216,11 +216,11 @@ export function findings(sources: Source[]): string[] {
       const ask = r.fillable_ratio?.ask;
       if (typeof ask === "number" && ask < 0.5) {
         const cur = r.currency_label || currencyLabel(r.currency ?? "");
-        out.push(`On the XRP/${cur} order book (issuer ${short(String(r.issuer ?? s.subject.split(".")[1]))}), only ${pct(ask)} of the advertised selling depth within 10% of the market price was backed by funds; the rest are offers their owners can no longer pay for.`);
+        out.push(`On the XRP/${cur} order book (issuer ${short(String(r.issuer ?? s.subject.split(".")[1]))}), only ${pct(ask)} of the advertised selling depth within 10% of the market price was backed by funds; the remainder was not funded in the returned offers at that ledger.`);
       }
     }
   }
-  if (!out.length) out.push("Nothing we read raised a concern: no retained issuer power, no wallet that one key can move, and no order book that is mostly unfunded. The detail follows.");
+  if (!out.length) out.push("No findings met the summary conditions in the returned evidence. This is not a clearance; review coverage and unmeasured checks in the detail.");
   return out;
 }
 
@@ -273,10 +273,10 @@ export function reportModel(input: ReportInput): ReportModel {
   blocks.push({ type: "heading", text: `${++n}. Summary` });
   blocks.push({
     type: "para",
-    text: `On ${fmtDate(input.generatedAt)} we read ${list} directly from the XRP Ledger${
-      ledgers.length ? `, at ledger ${num(Math.max(...ledgers), 0)}` : ""
-    }. Every statement below comes from that reading and nothing else: no estimates, no third-party data, and nothing we were told.${
-      periodEnd ? ` Treasury holdings are stated as at the close of ${fmtDate(`${periodEnd}T12:00:00Z`)} (UTC).` : ""
+    text: `On ${fmtDate(input.generatedAt)} we requested public XRP Ledger evidence for ${list}${
+      ledgers.length ? `, at ledger${new Set(ledgers).size === 1 ? ` ${num(ledgers[0], 0)}` : `s ${num(Math.min(...ledgers), 0)} to ${num(Math.max(...ledgers), 0)}`}` : ""
+    }. Each section states its own ledger and any evidence limitation.${
+      periodEnd ? ` Treasury and named books use the requested period end (${fmtDate(`${periodEnd}T12:00:00Z`)} UTC); issuer controls, MPTs and history are read separately, not at the period end.` : ""
     }`,
   });
   blocks.push({ type: "subheading", text: "What stood out" });
@@ -300,12 +300,13 @@ export function reportModel(input: ReportInput): ReportModel {
           { label: "What it means", width: 0.54 },
         ],
         rows: (r.checks ?? []).map((c: Any) => {
-          const na = c.state === "INSUFFICIENT_DATA";
+          const na = c.state === "INSUFFICIENT_DATA" || typeof c.passed !== "boolean";
+          const inapplicable = c.state === "NOT_APPLICABLE";
           const words = CHECK_WORDS[c.id];
-          const meaning = na ? "Not measured in this report." : words ? (c.passed ? words.holds : words.fails) : c.detail;
+          const meaning = inapplicable ? "Not applicable to this reading." : na ? "Not measured in this report." : words ? (c.passed ? words.holds : words.fails) : c.detail;
           return {
-            cells: [c.label, na ? "Not measured" : c.passed ? "Yes" : "No", c.id === "NO_UNILATERAL_SIGNER" && !na ? `${meaning} ${c.detail}` : meaning],
-            tones: [null, na ? "muted" : c.passed ? "good" : c.severity === "block" ? "bad" : "warn", null],
+            cells: [c.label, inapplicable ? "Not applicable" : na ? "Not measured" : c.passed ? "Yes" : "No", c.id === "NO_UNILATERAL_SIGNER" && !na ? `${meaning} ${c.detail}` : meaning],
+            tones: [null, na || inapplicable ? "muted" : c.passed ? "good" : c.severity === "block" ? "bad" : "warn", null],
           };
         }),
       });
@@ -348,7 +349,7 @@ export function reportModel(input: ReportInput): ReportModel {
   for (const s of histories) {
     if (s === histories[0]) {
       blocks.push({ type: "heading", text: `${++n}. What the issuer has done` });
-      blocks.push({ type: "para", text: "Every time the issuer itself froze or unfroze a holder, took tokens back, changed its keys or signers, or changed its own powers. Read from validated ledgers; only transactions the issuer sent and that succeeded are listed." });
+      blocks.push({ type: "para", text: "Observed issuer actions involving freeze or unfreeze, clawback, keys, signers, or issuer powers, within the reported history coverage. Read from validated ledgers; only transactions the issuer sent and that succeeded are listed." });
     }
     blocks.push({ type: "subheading", text: `Issuer ${short(s.subject)}` });
     if (s.error) {
@@ -471,7 +472,7 @@ export function reportModel(input: ReportInput): ReportModel {
   blocks.push({ type: "heading", text: `${++n}. How to check this report` });
   blocks.push({
     type: "para",
-    text: `This report comes with an evidence file holding every reply the XRP Ledger gave us, exactly as received. Its fingerprint (SHA-256) is below. Anyone, your auditor included, can confirm the report was issued by NOSHASHI and has not been changed: go to noshashi.app/evidence-report/verify and enter the fingerprint. Every figure can also be re-read independently from the public XRP Ledger at the ledger numbers stated.`,
+    text: `This report comes with an evidence file holding the NOSHASHI endpoint requests and replies. Its fingerprint (SHA-256) is below. Anyone, your auditor included, can confirm the report was issued by NOSHASHI and has not been changed: go to noshashi.app/evidence-report/verify and enter the fingerprint. Ledger references identify the evidence; replay depends on source retention and supported history.`,
   });
   blocks.push({ type: "facts", rows: [["Fingerprint (SHA-256)", input.digest], ["Report reference", input.reference]] });
 
