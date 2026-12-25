@@ -1,0 +1,14 @@
+name: tmp mcp live
+on: { push: { branches: [claude/mcp-server] } }
+permissions: { contents: read }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -q "mcp==2.3.0"
+      - run: |
+          node .github/tmp/srv.mjs & sleep 3
+          python3 .github/tmp/c.py
