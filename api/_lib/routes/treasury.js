@@ -16,7 +16,7 @@
  */
 
 import { rippleRpc, ADDRESS_RE } from "../authority.js";
-import { assembleBook, DISCLOSURES as BOOK_DISCLOSURES } from "../book.js";
+import { requireOffers, assembleBook, DISCLOSURES as BOOK_DISCLOSURES } from "../book.js";
 import {
   REFERENCE_BOOKS,
   MAX_WALLETS,
@@ -122,6 +122,9 @@ export default async function handler(req, res) {
       ),
     ]);
 
+    // Validate both sides before returning even a raw or cached report.
+    for (const [bid, ask] of books) { requireOffers(bid.offers); requireOffers(ask.offers); }
+
     // Historical reads never change; the latest one does.
     const historical = index !== latest;
     res.setHeader(
@@ -136,7 +139,7 @@ export default async function handler(req, res) {
         ledger: header.ledger,
         fee_settings: fees,
         account_info: Object.fromEntries(wallets.map((w, i) => [w, infos[i]])),
-        book_offers: REFERENCE_BOOKS.map((b, i) => ({ ...b, bids: books[i][0].offers ?? [], asks: books[i][1].offers ?? [] })),
+        book_offers: REFERENCE_BOOKS.map((b, i) => ({ ...b, bids: books[i][0].offers, asks: books[i][1].offers })),
         amm_info: REFERENCE_BOOKS.map((b, i) => ({ ...b, result: amms[i] })),
       });
     }
@@ -148,13 +151,13 @@ export default async function handler(req, res) {
     const keysNeeded = walletRows.map((w) => w.control.keys_needed).filter((k) => k !== null && k !== undefined);
 
     const bookRows = REFERENCE_BOOKS.map((b, i) => {
-      const book = assembleBook(books[i][0].offers ?? [], books[i][1].offers ?? [], index);
+      const book = assembleBook(books[i][0].offers, books[i][1].offers, index);
       const sell = sellXrpInto(book, totalNumber);
       return {
         label: b.label,
         currency: b.currency,
         issuer: b.issuer,
-        offers_read: { bids: (books[i][0].offers ?? []).length, asks: (books[i][1].offers ?? []).length },
+        offers_read: { bids: books[i][0].offers.length, asks: books[i][1].offers.length },
         mid_price: sell.mid_price,
         sell,
         amm: ammOf(amms[i]),
@@ -193,6 +196,7 @@ export default async function handler(req, res) {
     report.digest = await treasuryDigest(report);
     return res.status(200).json(report);
   } catch (error) {
+    res.setHeader("Cache-Control", "no-store");
     return res.status(502).json({
       error: "Could not read the ledger from a public XRPL node. Try again shortly.",
       detail: error instanceof Error ? error.message : String(error),
