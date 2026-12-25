@@ -262,12 +262,12 @@ describe("concentration abstains rather than guesses", () => {
 });
 
 describe("an unreadable issuer is never a pass", () => {
-  it("blocks when the account could not be read", () => {
+  it("reports no finding when the account could not be read", () => {
     const s = surface({ control: null, posture: null, unreadable: ["control: timeout"] });
     const checks = authorityChecks(s);
     expect(checks).toHaveLength(1);
     expect(checks[0].id).toBe("AUTHORITY_READABLE");
-    expect(verdictFor(checks)).toBe("no-go");
+    expect(verdictFor(checks)).toBe("insufficient-data");
   });
 });
 
@@ -600,7 +600,7 @@ describe("an unreadable posture never reads as a clean one", () => {
     expect(checks).toHaveLength(1);
     expect(checks[0].id).toBe("AUTHORITY_READABLE");
     expect(checks[0].passed).toBe(false);
-    expect(verdictFor(checks)).toBe("no-go");
+    expect(verdictFor(checks)).toBe("insufficient-data");
   });
 
   it("says what failed, even when the surface did not record it", () => {

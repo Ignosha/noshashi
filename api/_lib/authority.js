@@ -817,11 +817,13 @@ export function authorityChecks(surface) {
  * so a failed read cannot suppress an established blocking finding;
  * INSUFFICIENT DATA outranks HOLD because with a source missing there
  * is not enough to conclude. `unreadable` means a source threw — not
- * that a supply walk was simply not requested.
+ * that a supply walk was simply not requested. A failed
+ * AUTHORITY_READABLE means nothing was read, so it is no finding either.
  */
 export function verdictFor(checks, options = {}) {
-  if (checks.some((c) => c.severity === "block" && !c.passed)) return "no-go";
-  if ((options.unreadable?.length ?? 0) > 0) return "insufficient-data";
+  const unread = (c) => c.id === "AUTHORITY_READABLE" && !c.passed;
+  if (checks.some((c) => c.severity === "block" && !c.passed && !unread(c))) return "no-go";
+  if (checks.some(unread) || (options.unreadable?.length ?? 0) > 0) return "insufficient-data";
   if (checks.some((c) => !c.passed)) return "hold";
   return "go";
 }
