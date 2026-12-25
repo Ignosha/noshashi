@@ -88,7 +88,7 @@ describe("each kind of event", () => {
 });
 
 describe("coverage", () => {
-  const page = (txs, marker) => ({ transactions: txs, ...(marker ? { marker } : {}), ledger_index_min: 1, ledger_index_max: 1000000, validated: true });
+  const page = (txs, marker) => ({ account: ISSUER, transactions: txs, ...(marker ? { marker } : {}), ledger_index_min: 1, ledger_index_max: 1000000, validated: true });
 
   it("a history read in one page is complete", async () => {
     const rpc = async () => page([entry({ TransactionType: "SetRegularKey", RegularKey: "rK" })]);
@@ -170,24 +170,52 @@ describe("GET /api/issuer-history", () => {
       setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
       status(code) { this.statusCode = code; return this; },
       json(body) { this.body = body; return this; },
+      send(body) { this.body = body; return this; },
     };
     return handler({ method: "GET", query }, res, { rpc }).then(() => res);
   }
 
   it("answers from the ledger and caches", async () => {
-    const res = await call({ issuer: SOLO }, async () => ({ transactions: fixture.transactions, ledger_index_min: 32570, ledger_index_max: 100000000, validated: true }));
+    const res = await call({ issuer: SOLO }, async () => ({ account: SOLO, transactions: fixture.transactions, ledger_index_min: 32570, ledger_index_max: 100000000, validated: true }));
     expect(res.statusCode).toBe(200);
     expect(res.body.events).toHaveLength(4);
     expect(res.headers["cache-control"]).toContain("s-maxage=900");
   });
 
   it("returns 502 without caching invalid ledger evidence", async () => {
-    const res = await call({ issuer: SOLO }, async () => ({ transactions: null, validated: true, ledger_index_min: 32570, ledger_index_max: 100000000 }));
+    const res = await call({ issuer: SOLO }, async () => ({ account: SOLO, transactions: null, validated: true, ledger_index_min: 32570, ledger_index_max: 100000000 }));
     expect(res.statusCode).toBe(502);
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 
   it("refuses a bad address", async () => {
     expect((await call({ issuer: "GABC" })).statusCode).toBe(400);
+  });
+});
+
+describe("authority evidence exports and corroboration", () => {
+  const page = (txs, marker) => ({ account: ISSUER, transactions: txs, ledger_index_min: 1, ledger_index_max: 1000000, validated: true, ...(marker ? { marker } : {}) });
+  it("refuses a response for another account, even when empty", async () => {
+    await expect(readIssuerHistory(ISSUER, { rpc: async () => ({ ...page([]), account: SOLO }) })).rejects.toThrow(/account mismatch/);
+  });
+  it("refuses conflicting transaction data on overlapping pages", async () => {
+    const tx = entry({ TransactionType: "AccountSet", SetFlag: 6 }, "tesSUCCESS", 5);
+    const rpc = async (_c, params) => params.forward ? page([tx], "m") : page([{ ...tx, tx_json: { ...tx.tx_json, SetFlag: 7 } }]);
+    await expect(readIssuerHistory(ISSUER, { rpc })).rejects.toThrow(/Conflicting duplicate/);
+  });
+  it("retains exact currency and distinct signed freeze actions", () => {
+    const currency = "5553440000000000000000000000000000000000";
+    const e = eventOf(entry({ TransactionType: "TrustSet", Flags: 0x00500000, LimitAmount: { currency, issuer: SOLO, value: "0" } }), ISSUER);
+    expect(e).toMatchObject({ currency, holder: SOLO, actions: ["SET_FREEZE", "SET_DEEP_FREEZE"] });
+  });
+  it("CSV emits the coverage scope even with no events", async () => {
+    const res = { headers: {}, setHeader(k,v){this.headers[k] = v;}, status(n){this.code = n;return this;}, json(v){this.body=v;return this;}, send(v){this.body=v;return this;} };
+    await handler({method:"GET", url:"/api/issuer-history?issuer="+ISSUER+"&format=csv"}, res, {rpc:async()=>page([])});
+    expect(res.code).toBe(200);
+    expect(res.headers["Content-Type"]).toBe("text/csv; charset=utf-8");
+    expect(res.body).toContain('"coverage_complete"');
+    expect(res.body).toContain('"true","0"');
+    expect(res.body).toContain("earlier unavailable ledgers are not covered");
+    expect(res.body.split("\r\n").filter(Boolean)).toHaveLength(2);
   });
 });

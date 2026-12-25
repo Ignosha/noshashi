@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { ASSETS, subtractDecimals } from "../api/_lib/stablecoin.js";
 import {
-  supplyChange, readSupplyLog, foldTicker, classifyToken, preflightOf, findLedgerAt, readWalletLookalikes, readStatement,
+  supplyChange, readSupplyLog, obligationThreshold, foldTicker, classifyToken, preflightOf, findLedgerAt, readWalletLookalikes, readStatement,
 } from "../api/_lib/stablecoin-workflows.js";
-import { statement, events, lookalikes, preflight, crosschain } from "../api/_lib/routes/stablecoin.js";
+import { statement, events, lookalikes, preflight, crosschain, supplyLog } from "../api/_lib/routes/stablecoin.js";
 
 const RL = ASSETS.rlusd;
 const US = ASSETS.usdc;
@@ -217,5 +217,27 @@ describe("workflow routes", () => {
     await crosschain({ method: "GET", headers: {}, query: { asset: "rlusd" } }, b, { snapshot: async () => ({ observed_at: "t", xrpl: { value: "1" }, ethereum: { value: "2" }, limitation: "not summed" }) });
     expect(b.body).toMatchObject({ xrpl: { value: "1" }, ethereum: { value: "2" } });
     expect(b.body.total).toBeUndefined();
+  });
+});
+
+describe("obligation-change threshold evidence", () => {
+  it("uses exact token units, including negative changes and equality", () => {
+    const report = { periods: [{ period: "1d", change: "-0.000000000000001", direction: "DOWN" }, { period: "7d", change: "0.00000000000000099", direction: "UP" }] };
+    expect(obligationThreshold(report,"1e-15").periods.map(p=>p.threshold_reached)).toEqual([true,false]);
+  });
+  it("rejects nonpositive threshold before calling the ledger", async () => {
+    const response = res(), rpc = vi.fn();
+    await supplyLog({method:"GET",headers:{},query:{asset:"rlusd",min_change:"0"}},response,{rpc});
+    expect(response.code).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("adds a threshold comparison to the digested response without claiming a live alert", async () => {
+    const rpc = chain(1_000_000, i => i === 1_000_000 ? "120" : "100");
+    const response = res();
+    await supplyLog({method:"GET",headers:{},query:{asset:"rlusd",min_change:"20"}},response,{rpc});
+    expect(response.code).toBe(200);
+    expect(response.body.threshold_check.periods.every(p=>p.threshold_reached)).toBe(true);
+    expect(response.body.limitation).toContain("not establish minting or redemption");
+    expect(response.body.receipt.digest).toMatch(/^[A-F0-9]{64}$/);
   });
 });
