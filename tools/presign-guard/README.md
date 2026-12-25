@@ -18,6 +18,17 @@ only withhold approval, and Fireblocks fails closed when it does.
 | **Every issued-token amount** | A ticker from an issuer you don't accept (counterfeit RLUSD), a token you haven't listed, or an issuer under Global Freeze |
 | **The ledger's own answer**: `simulate` on two servers run by different operators | Any transaction the ledger would refuse (`tec`, `tef`, `tem`) |
 
+The direct pre-sign ledger reader is Mainnet-only: both configured HTTPS
+providers must report network ID 0 and agree on the validated ledger
+anchor before unsigned transaction simulation. Mainnet transactions must
+omit the [NetworkID field](https://xrpl.org/docs/references/protocol/transactions/common-fields#networkid-field).
+Different ports or a fully qualified trailing-dot hostname are not a second
+provider; separate hostnames still do not establish operator independence.
+Do not disable TLS certificate verification. Test-network reads belong to
+the separately configured read-only monitor; never exercise the direct
+guard against customer funds or signer enforcement until production gates
+are approved.
+
 A fact it cannot read (a server, the sanctions list or an issuer) means RETRY,
 never a pass. The Co-signer retries every 3 minutes for up to an hour by default.
 

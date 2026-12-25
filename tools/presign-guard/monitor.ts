@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { canonical, sha256 } from "./guard.ts";
-import { rpc } from "./ledger.ts";
+import { requireTlsVerification, rpc } from "./ledger.ts";
 import { reconcilePayment } from "./reconcile.ts";
 import { reconcileStellarPayment, type stellarEndpoints } from "./stellar-reconcile.ts";
 import { type MonitorEvent, type MonitorStore, type Observation, type Payment } from "./monitor-store.ts";
@@ -38,6 +38,7 @@ export function webhookSender(endpoint: string, secret: Buffer, clock = Date.now
   return async (event: MonitorEvent, signal: AbortSignal) => {
     const { body, headers } = signedWebhook(event, secret, clock());
     try {
+      requireTlsVerification();
       const response = await fetch(url, { method: "POST", redirect: "manual", signal, headers, body: new Uint8Array(body) });
       void response.body?.cancel().catch(() => {});
       // A redirect is a failed attempt. The client never follows it.

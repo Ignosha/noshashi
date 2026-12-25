@@ -4,7 +4,7 @@ import { digestOf } from "../policy";
 import { decodeCurrency } from "../format";
 import { fetchIssuerPosture } from "../xrpl/client";
 import { readControlSurface, type ControlSurface } from "./control";
-import { readIssuance, type IssuanceReport, type CurrencySurveillance } from "./issuance";
+import { concentrationMeasurable, readIssuance, type IssuanceReport, type CurrencySurveillance } from "./issuance";
 
 /**
  * Authority certificate — who can still act on an issued asset.
@@ -199,7 +199,12 @@ export async function readAuthoritySurface(
             // Without obligations the walk has no denominator, and an empty
             // currency list would read as "nothing issued": a failed read
             // passing as NOT_APPLICABLE. It is recorded as a failed walk.
-            if (!report.obligationsError) return report;
+            if (!report.obligationsError) {
+              if (!report.truncated && !report.walkError &&
+                  report.currencies.every((currency) => concentrationMeasurable(report, currency))) return report;
+              unreadable.push("issuance: holder evidence incomplete or inconsistent at the pinned ledger");
+              return null;
+            }
             unreadable.push(`issuance: outstanding supply unreadable (${report.obligationsError})`);
             return null;
           },
@@ -316,7 +321,7 @@ export function authorityChecks(surface: AuthoritySurface): PolicyCheck[] {
     severity: "warn",
     passed: posture.noFreeze || cannotSign,
     detail: posture.noFreeze
-      ? "lsfNoFreeze is set. The issuer has irrevocably given up the ability to freeze any line of this issuance."
+      ? "lsfNoFreeze is set. The issuer has irrevocably given up individual trust-line freeze rights, but can still enable irreversible GlobalFreeze."
       : cannotSign
         ? "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
         : "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder.",
@@ -477,7 +482,7 @@ export function authorityChecks(surface: AuthoritySurface): PolicyCheck[] {
      */
     const provenance =
       surface.issuance.source === "indexer"
-        ? ` Holder balances are from ${surface.issuance.sourceName}, not read from the ledger directly; their total was reconciled against the ledger's own obligations to within ${Math.abs(currency.coverage - 1) * 100 < 0.01 ? "0.01" : (Math.abs(currency.coverage - 1) * 100).toFixed(2)}%, which establishes that none are missing or invented but not that each is attributed correctly.`
+        ? ` Holder balances are from ${surface.issuance.sourceName}, not read from the ledger directly; their total was reconciled against the ledger's own obligations to within ${Math.abs(currency.coverage - 1) * 100 < 0.01 ? "0.01" : (Math.abs(currency.coverage - 1) * 100).toFixed(2)}%, which compares aggregate totals only and does not establish that each holder is present or attributed correctly.`
         : " Holder balances were read from validated ledger state.";
     checks.push({
       id: "SUPPLY_CONCENTRATION",
@@ -486,7 +491,7 @@ export function authorityChecks(surface: AuthoritySurface): PolicyCheck[] {
       passed: !concentrated,
       detail:
         (concentrated
-          ? `HHI ${Math.round(currency.hhi)} over ${currency.holders} holders at ${(currency.coverage * 100).toFixed(1)}% coverage. The largest holder carries ${currency.topHolderPct.toFixed(1)}% and the top five carry ${currency.topFivePct.toFixed(1)}%.`
+          ? `HHI ${Math.round(currency.hhi)} over ${currency.holders} holders at ${(currency.coverage * 100).toFixed(1)}% coverage. The largest holder carries ${(currency.topHolderPct * 100).toFixed(1)}% and the top five carry ${(currency.topFivePct * 100).toFixed(1)}%.`
           : `HHI ${Math.round(currency.hhi)} over ${currency.holders} holders at ${(currency.coverage * 100).toFixed(1)}% coverage, below the ${HHI_CONCENTRATED} threshold.`) + provenance,
     });
   }

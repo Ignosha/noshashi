@@ -53,7 +53,7 @@ import { rpc } from "@/lib/xrpl/client";
  * is no page count at which partial results become safe to report.
  */
 const MAX_PAGES = 250;
-const PAGE_SIZE = 400;
+const PAGE_SIZE = 200;
 
 /** Reports walk progress so a 40-second survey is not a bare spinner. */
 export type IssuanceProgress = {
@@ -149,25 +149,40 @@ export async function readIssuance(
    * the whole survey; now it is recorded and the walk goes ahead.
    */
   let obligationsError: string | undefined;
-  const [info, balances] = await Promise.all([
-    rpc("account_info", { account: issuer, ledger_index: "validated" }),
-    rpc("gateway_balances", { account: issuer, ledger_index: "validated" }).catch(
-      (caught: unknown): Record<string, any> => {
-        obligationsError = caught instanceof Error ? caught.message : "gateway_balances failed";
-        return {};
+  const info = await rpc("account_info", { account: issuer, ledger_index: "validated" });
+  const validatedIndex = info.ledger_index;
+  if (info.validated !== true || !Number.isSafeInteger(validatedIndex) || validatedIndex <= 0 ||
+      info.account_data?.Account !== issuer || !Number.isInteger(info.account_data?.Flags)) {
+    throw new Error("Issuer account evidence is malformed or not validated.");
+  }
+  const pinned = (reply: Record<string, any>) => {
+    if (reply.validated !== true || reply.ledger_index !== validatedIndex) throw new Error("Issuer evidence was not returned at the pinned validated ledger.");
+  };
+  const balances = await rpc("gateway_balances", { account: issuer, ledger_index: validatedIndex }).then((reply) => {
+    pinned(reply);
+    if (reply.obligations !== undefined && (!reply.obligations || typeof reply.obligations !== "object" || Array.isArray(reply.obligations))) {
+      throw new Error("Malformed issuer obligations.");
+    }
+    for (const value of Object.values(reply.obligations ?? {})) {
+      if (typeof value !== "string" || !value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0) {
+        throw new Error("Malformed issuer obligation amount.");
       }
-    ),
-  ]);
+    }
+    return reply;
+  }).catch((caught: unknown): Record<string, any> => {
+    obligationsError = caught instanceof Error ? caught.message : "gateway_balances failed";
+    return {};
+  });
 
   const data = info.account_data ?? {};
   const flags = Number(data.Flags ?? 0);
 
-  const outstanding: Record<string, number> = {};
+  const outstanding: Record<string, number> = Object.create(null);
   for (const [currency, value] of Object.entries(
     (balances.obligations ?? {}) as Record<string, string>
   )) {
     const n = Number(value);
-    if (Number.isFinite(n)) outstanding[currency] = n;
+    if (Number.isFinite(n) && n > 0) outstanding[currency] = n;
   }
 
   // Walk every holder line the ledger will give us.
@@ -176,6 +191,9 @@ export async function readIssuance(
   let pages = 0;
   let truncated = false;
   let walkError: string | undefined;
+  const seenLines = new Set<string>();
+  const seenMarkers = new Set<string>();
+  let linesWalked = 0;
 
   while (pages < MAX_PAGES) {
     /*
@@ -189,10 +207,26 @@ export async function readIssuance(
     try {
       res = await rpc("account_lines", {
         account: issuer,
-        ledger_index: "validated",
+        ledger_index: validatedIndex,
         limit: PAGE_SIZE,
         ...(marker ? { marker } : {}),
       });
+      pinned(res);
+      if (!Array.isArray(res.lines)) throw new Error("Malformed holder page.");
+      const pageKeys = new Set<string>();
+      for (const raw of res.lines) {
+        if (typeof raw?.account !== "string" || !raw.account || typeof raw.currency !== "string" || !raw.currency ||
+            typeof raw.balance !== "string" || !raw.balance.trim() || !Number.isFinite(Number(raw.balance))) {
+          throw new Error("Malformed holder line.");
+        }
+        const key = JSON.stringify([raw.account, raw.currency]);
+        if (seenLines.has(key) || pageKeys.has(key)) throw new Error("Duplicate holder line.");
+        pageKeys.add(key);
+      }
+      const markerKey = res.marker === undefined ? undefined : JSON.stringify(res.marker);
+      if (markerKey && seenMarkers.has(markerKey)) throw new Error("Repeated holder-page marker.");
+      if (markerKey) seenMarkers.add(markerKey);
+      for (const key of pageKeys) seenLines.add(key);
     } catch (caught) {
       if (pages === 0) throw caught; // Nothing read at all: a real failure.
       walkError = caught instanceof Error ? caught.message : "the walk was interrupted";
@@ -200,12 +234,15 @@ export async function readIssuance(
       break;
     }
 
-    for (const raw of (res.lines ?? []) as Array<Record<string, any>>) {
+    for (const raw of res.lines as Array<Record<string, any>>) {
+      linesWalked += 1;
+      // Positive balances are assets the issuer holds, not its liabilities.
+      if (Number(raw.balance) > 0) continue;
       lines.push({
         account: String(raw.account ?? ""),
         currency: String(raw.currency ?? ""),
         // From the issuer's side a holder's balance is reported negative.
-        held: Math.abs(Number(raw.balance ?? 0)),
+        held: Math.max(0, -Number(raw.balance)),
         limit: Number(raw.limit_peer ?? raw.limit ?? 0),
         // Present-and-true, never absent-means-false.
         frozenByIssuer: raw.freeze === true,
@@ -215,7 +252,7 @@ export async function readIssuance(
 
     marker = res.marker;
     pages += 1;
-    onProgress?.({ linesWalked: lines.length, pages });
+    onProgress?.({ linesWalked, pages });
     if (!marker) break;
     if (pages >= MAX_PAGES) truncated = true;
   }
@@ -267,14 +304,14 @@ export async function readIssuance(
         })()
       : undefined,
     currencies,
-    linesWalked: lines.length,
+    linesWalked,
     truncated,
     walkError,
     obligationsError,
     requiresAuth: (flags & LSF_REQUIRE_AUTH) !== 0,
     canFreeze: (flags & LSF_NO_FREEZE) === 0,
     globalFreeze: (flags & LSF_GLOBAL_FREEZE) !== 0,
-    ledgerIndex: Number(info.ledger_index ?? 0),
+    ledgerIndex: validatedIndex,
     readAt: new Date().toISOString(),
   };
 }
@@ -290,7 +327,12 @@ export type IssuanceFinding = {
 /** A regulator treats anything above this as a highly concentrated market. */
 const HHI_CONCENTRATED = 2500;
 /** Coverage below this means the holder walk missed too much to trust. */
-const COVERAGE_FLOOR = 0.95;
+/** On a complete, pinned ledger walk the totals must reconcile (allow tiny
+ * floating-point error), not just clear a percentage floor. */
+export function concentrationMeasurable(report: IssuanceReport, currency: CurrencySurveillance): boolean {
+  return !report.truncated && !report.walkError && !report.obligationsError &&
+    Number.isFinite(currency.coverage) && Math.abs(currency.coverage - 1) <= 1e-6;
+}
 
 export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
   const out: IssuanceFinding[] = [];
@@ -318,7 +360,7 @@ export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
       id: "truncated",
       severity: "warn",
       title: "Holder walk stopped before the end",
-      detail: `Read ${report.linesWalked.toLocaleString()} lines and the ledger had more. Every concentration figure below is computed on that subset, and concentration on a partial holder set can only understate — the largest holder may be on a page this did not reach.`,
+      detail: `Read ${report.linesWalked.toLocaleString()} lines and the ledger had more. The observed share distribution can overstate or understate actual concentration. No complete-issuance concentration can be established.`,
       action: "Treat the figures as provisional until a complete walk is possible.",
     });
   }
@@ -327,12 +369,12 @@ export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
     if (c.outstanding <= 0) continue;
 
     // Coverage is the integrity check: two different commands should agree.
-    if (c.coverage < COVERAGE_FLOOR) {
+    if (!concentrationMeasurable(report, c)) {
       out.push({
         id: `coverage-${c.currency}`,
         severity: "warn",
-        title: `${c.currency}: holder lines account for only ${(c.coverage * 100).toFixed(1)}% of supply`,
-        detail: `gateway_balances reports ${c.outstanding.toLocaleString(undefined, { maximumFractionDigits: 2 })} outstanding, but the holder lines read sum to ${c.observedHeld.toLocaleString(undefined, { maximumFractionDigits: 2 })}. Those come from different commands and should agree, so the gap is holders this walk did not see.`,
+        title: `${c.currency}: holder lines account for ${(c.coverage * 100).toFixed(1)}% of supply`,
+        detail: `gateway_balances reports ${c.outstanding.toLocaleString(undefined, { maximumFractionDigits: 2 })} outstanding, but the holder lines read sum to ${c.observedHeld.toLocaleString(undefined, { maximumFractionDigits: 2 })}. Those commands should reconcile at the pinned ledger; a mismatch or incomplete walk prevents a full-distribution claim.`,
         action: "Trust the outstanding figure; treat the holder breakdown as incomplete.",
       });
     }
@@ -343,7 +385,7 @@ export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
      * all-clear, and a red one is a false alarm; neither is salvageable by
      * printing a caveat next to it.
      */
-    const measurable = c.coverage >= COVERAGE_FLOOR;
+    const measurable = concentrationMeasurable(report, c);
 
     if (!measurable) {
       out.push({
@@ -399,7 +441,7 @@ export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
       severity: "critical",
       title: "Every balance you issued is frozen right now",
       detail:
-        "lsfGlobalFreeze is set. No holder can send or redeem anything you issued while it stands.",
+        "lsfGlobalFreeze is set. Normal market transfers are blocked while it stands. Direct issuer redemption is a distinct path.",
     });
   } else if (report.canFreeze) {
     out.push({
@@ -414,10 +456,10 @@ export function issuanceFindings(report: IssuanceReport): IssuanceFinding[] {
   } else {
     out.push({
       id: "no-freeze",
-      severity: "ok",
-      title: "You have permanently surrendered freeze",
+      severity: "info",
+      title: "You have surrendered individual freeze rights",
       detail:
-        "lsfNoFreeze is set and cannot be undone. Holders can verify that you are unable to immobilise their balances.",
+        "lsfNoFreeze is set and cannot be undone. The issuer can still enable irreversible GlobalFreeze.",
     });
   }
 

@@ -4,6 +4,7 @@ import { inspectEncryptedAudit, loadAuditKeys, type AuditEncryptionConfig, type 
 import { checkpointArchive, type CheckpointArchiveConfig } from "./checkpoint-archive.ts";
 import { checkBroker } from "./broker-check.ts";
 import { privateDatabase, readConfig } from "./secure-files.ts";
+import { ledgerHostname } from "./ledger.ts";
 import { serveGuard, type Config } from "./server.ts";
 
 function provider(url: string) {
@@ -11,7 +12,7 @@ function provider(url: string) {
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || parsed.search) {
     throw new Error("Use dedicated HTTPS sources without embedded credentials");
   }
-  return parsed.hostname.replace(/\.$/, "");
+  return ledgerHostname(parsed);
 }
 
 // An exclusive transaction is released on process death. Use only local

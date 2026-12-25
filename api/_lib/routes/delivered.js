@@ -22,38 +22,79 @@
  *                anyone can check the rows against the source
  */
 
-import { rippleRpc, ADDRESS_RE } from "../authority.js";
+import { rippleRpcWithSource } from "../authority.js";
+import { isValidClassicAddress } from "../classic-address.js";
 import { deliveredRows, toCsv, summarize, RIPPLE_EPOCH } from "../delivered.js";
 import { take, clientKey } from "../rate-limit.js";
 import { queryOf } from "../query.js";
 
-const PAGE_LIMIT = 400;
+const PAGE_LIMIT = 200;
 const MAX_PAGES = 25;
 const BUDGET_MS = 40_000;
+const HASH_RE = /^[0-9a-f]{64}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function parseDate(value, endOfDay) {
   if (!value) return null;
   if (!DATE_RE.test(value)) return NaN;
-  const ms = Date.parse(`${value}T${endOfDay ? "23:59:59" : "00:00:00"}Z`);
-  return Number.isFinite(ms) ? ms : NaN;
+  const ms = Date.parse(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== value) return NaN;
+  return endOfDay ? ms + 86_400_000 - 1 : ms;
 }
 
 const txDateMs = (entry) => {
-  if (entry.close_time_iso) return Date.parse(entry.close_time_iso);
+  if (entry.close_time_iso !== undefined) {
+    if (typeof entry.close_time_iso !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(entry.close_time_iso)) return NaN;
+    const ms = Date.parse(entry.close_time_iso);
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 19) === entry.close_time_iso.slice(0, 19) ? ms : NaN;
+  }
   const tx = entry.tx_json ?? entry.tx ?? {};
-  const seconds = Number(tx.date ?? entry.date);
-  return Number.isFinite(seconds) ? (seconds + RIPPLE_EPOCH) * 1000 : NaN;
+  const seconds = tx.date ?? entry.date;
+  return Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 0xffffffff ? (seconds + RIPPLE_EPOCH) * 1000 : NaN;
 };
 
+function validatePage(result, account, range) {
+  if (!result || !Array.isArray(result.transactions) || result.validated === false ||
+      result.account !== account) throw new Error("Invalid account_tx response");
+  const min = result.ledger_index_min, max = result.ledger_index_max;
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min ||
+      (range && (min !== range.min || max !== range.max))) throw new Error("Invalid or changed account_tx range");
+  if (!result.transactions.length && result.validated !== true) throw new Error("Unvalidated empty account_tx page");
+  return { min, max };
+}
+
+function evidenceOf(entry, result, range) {
+  if (!entry || entry.validated === false || (entry.validated !== true && result.validated !== true)) {
+    throw new Error("Unvalidated account_tx transaction");
+  }
+  const tx = entry.tx_json ?? entry.tx;
+  const meta = entry.meta ?? entry.metaData;
+  const hash = entry.hash ?? tx?.hash;
+  const ledger = entry.ledger_index ?? tx?.ledger_index;
+  const ms = txDateMs(entry);
+  if (typeof hash !== "string" || !HASH_RE.test(hash) ||
+      (entry.hash !== undefined && tx?.hash !== undefined && String(tx.hash).toUpperCase() !== hash.toUpperCase()) ||
+      (entry.ledger_index !== undefined && tx?.ledger_index !== undefined && entry.ledger_index !== tx.ledger_index) ||
+      !Number.isSafeInteger(ledger) || ledger < range.min || ledger > range.max ||
+      !Number.isFinite(ms) || typeof tx?.TransactionType !== "string" ||
+      !isValidClassicAddress(tx.Account) || typeof meta?.TransactionResult !== "string") {
+    throw new Error("Malformed account_tx transaction");
+  }
+  if (tx.TransactionType === "Payment" && (!isValidClassicAddress(tx.Destination) ||
+      (tx.DestinationTag !== undefined && (!Number.isSafeInteger(tx.DestinationTag) || tx.DestinationTag < 0 || tx.DestinationTag > 0xffffffff)) ||
+      typeof tx.Fee !== "string" || !/^\d{1,19}$/.test(tx.Fee))) throw new Error("Malformed payment evidence");
+  return { hash: hash.toUpperCase(), ledger, ms };
+}
+
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const account = String(queryOf(req).account ?? "").trim();
-  if (!ADDRESS_RE.test(account)) {
+  if (!isValidClassicAddress(account)) {
     return res.status(400).json({ error: "Pass ?account= an XRPL classic address. They begin with r." });
   }
   const fromMs = parseDate(String(queryOf(req).from ?? ""), false);
@@ -75,7 +116,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Expose-Headers", "X-NOSHASHI-Complete, X-NOSHASHI-Stopped-Because, X-NOSHASHI-Oldest-Ledger");
+  res.setHeader("Access-Control-Expose-Headers", "X-NOSHASHI-Complete, X-NOSHASHI-Stopped-Because, X-NOSHASHI-Oldest-Ledger, X-NOSHASHI-Searched-Min-Ledger, X-NOSHASHI-Searched-Max-Ledger");
 
   const started = Date.now();
   const transactions = [];
@@ -84,23 +125,34 @@ export default async function handler(req, res) {
   let stoppedBecause = "end_of_history";
   let oldestLedger = null;
   let newestLedger = null;
+  let range = null;
+  let source = null;
+  let previousLedger = Infinity;
+  let previousMs = Infinity;
+  const seen = new Map();
+  const seenMarkers = new Set();
 
   try {
     for (;;) {
-      const result = await rippleRpc(
+      // The RPC adapter can try three endpoints. Split the remaining
+      // budget across them instead of allowing each to get a fresh 12s.
+      const remaining = BUDGET_MS - (Date.now() - started);
+      if (pages > 0 && remaining < 300) { stoppedBecause = "time_budget"; break; }
+      const { result, endpoint } = await rippleRpcWithSource(
         "account_tx",
         {
           account,
-          ledger_index_min: -1,
-          ledger_index_max: -1,
+          ledger_index_min: range?.min ?? -1,
+          ledger_index_max: range?.max ?? -1,
           forward: false,
           limit: PAGE_LIMIT,
           ...(marker ? { marker } : {}),
         },
-        12_000,
+        Math.min(12_000, Math.max(100, Math.floor(remaining / 3))),
       );
       pages += 1;
-      const page = result.transactions ?? [];
+      if (!Array.isArray(result?.transactions)) throw new Error("Invalid account_tx transactions");
+      const page = result.transactions;
 
       if (format === "raw") {
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
@@ -113,21 +165,37 @@ export default async function handler(req, res) {
         });
       }
 
-      newestLedger ??= result.ledger_index_max ?? null;
+      if (source && endpoint !== source) throw new Error("account_tx pagination source changed");
+      source = endpoint;
+      range = validatePage(result, account, range);
+      newestLedger = range.max;
       let passedFrom = false;
       for (const entry of page) {
-        const ms = txDateMs(entry);
-        const ledger = Number(entry.ledger_index ?? (entry.tx ?? entry.tx_json ?? {}).ledger_index);
-        if (Number.isFinite(ledger)) oldestLedger = ledger;
+        const { ms, ledger, hash } = evidenceOf(entry, result, range);
+        const fingerprint = JSON.stringify(entry);
+        if (seen.has(hash)) {
+          if (seen.get(hash) !== fingerprint) throw new Error("Conflicting duplicate transaction evidence");
+          continue;
+        }
+        seen.set(hash, fingerprint);
+        if (ledger > previousLedger || ms > previousMs) throw new Error("account_tx evidence is not newest first");
+        previousLedger = ledger;
+        previousMs = ms;
+        oldestLedger = ledger;
         if (fromMs !== null && ms < fromMs) {
           passedFrom = true;
-          break;
+          continue;
         }
         if (toMs !== null && ms > toMs) continue;
         transactions.push(entry);
       }
 
       marker = result.marker;
+      if (marker) {
+        const key = JSON.stringify(marker);
+        if (seenMarkers.has(key)) throw new Error("Repeated account_tx pagination marker");
+        seenMarkers.add(key);
+      }
       if (passedFrom) { stoppedBecause = "reached_from_date"; break; }
       if (!marker) { stoppedBecause = "end_of_history"; break; }
       if (pages >= MAX_PAGES) { stoppedBecause = "page_cap"; break; }
@@ -140,6 +208,11 @@ export default async function handler(req, res) {
     });
   }
 
+  // Exhaustion of a public node's available history does not prove a
+  // requested earlier date was covered.
+  if (stoppedBecause === "end_of_history" && fromMs !== null && previousMs > fromMs) {
+    stoppedBecause = "start_date_not_reached";
+  }
   const complete = stoppedBecause === "end_of_history" || stoppedBecause === "reached_from_date";
   const rows = deliveredRows(account, transactions);
 
@@ -161,13 +234,16 @@ export default async function handler(req, res) {
       stopped_because: stoppedBecause,
       pages_read: pages,
       newest_ledger: newestLedger,
+      searched_ledger_min: range.min,
+      searched_ledger_max: range.max,
+      source,
       oldest_ledger_reached: oldestLedger,
       summary: summarize(rows),
       rows,
       note:
         "amount_delivered is the ledger's delivered_amount, never Amount. "
-        + "'unavailable' means the ledger did not record it (payments before 2014-01-20). "
-        + "Successful payments only. Not tax advice.",
+        + "'unavailable' means delivered metadata is absent or invalid. "
+        + "Successful payments only, within the reported searched ledger range; earlier unavailable ledgers and recipient internal accounting are not covered. Not tax advice.",
     });
   }
 
@@ -176,6 +252,8 @@ export default async function handler(req, res) {
   res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
   res.setHeader("X-NOSHASHI-Complete", String(complete));
   res.setHeader("X-NOSHASHI-Stopped-Because", stoppedBecause);
+  res.setHeader("X-NOSHASHI-Searched-Min-Ledger", String(range.min));
+  res.setHeader("X-NOSHASHI-Searched-Max-Ledger", String(range.max));
   if (oldestLedger) res.setHeader("X-NOSHASHI-Oldest-Ledger", String(oldestLedger));
   return res.status(200).send(toCsv(rows));
 }

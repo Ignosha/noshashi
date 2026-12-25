@@ -12,7 +12,7 @@ import { monitorInbox } from "./monitor-inbox.ts";
 import { monitorBackup } from "./monitor-backup.ts";
 import { configureMonitor, parseWatch } from "./monitor-config.ts";
 import { MonitorStore } from "./monitor-store.ts";
-import { ledgerObserver, monitorTick, operatorEndpoint, signedWebhook, verifyMonitorWebhook } from "./monitor.ts";
+import { ledgerObserver, monitorTick, operatorEndpoint, signedWebhook, verifyMonitorWebhook, webhookSender } from "./monitor.ts";
 import { parseReconciliation } from "./reconcile.ts";
 
 const time = 1_800_000_000_000;
@@ -333,4 +333,26 @@ it("durably accepts signed notifications once across restarts and rejects confli
     expect(deliver({ ...event, findings: ["CHANGED"] })).toBe(409);
     expect(receiver.read(event.id)).toEqual(event);
   } finally { receiver.close(); }
+});
+
+it("rejects a fully-qualified alias of the same XRPL host when configuring a monitor", () => {
+  const settings = join(dir, "same-host.json");
+  const evidenceKeyFile = join(dir, "evidence.key");
+  writeFileSync(evidenceKeyFile, config.key.toString("hex"), { mode: 0o600 });
+  writeFileSync(settings, JSON.stringify({ tenant: config.tenant, database: path, networkId: 1, evidenceKeyFile,
+    evidenceKeyId: config.keyId, xrpl: ["https://a.invalid/", "https://a.invalid.:8443/"] }), { mode: 0o600 });
+  expect(() => configureMonitor(settings)).toThrow(/distinct XRPL hostnames/);
+});
+
+it("does not deliver a signed notification if TLS certificate verification was disabled", async () => {
+  const store = open();
+  add(store);
+  const event = store.finishCheck(store.claimCheck(time), match, time);
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+  try {
+    expect(await webhookSender(config.endpoint, webhookKey, () => time)(event, AbortSignal.timeout(500))).toBe("transport_unavailable");
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally { vi.unstubAllEnvs(); }
 });

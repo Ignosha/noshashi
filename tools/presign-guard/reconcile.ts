@@ -1,6 +1,6 @@
 // Reuse the existing exact-decimal settlement evaluator. No submission or custody.
 import { evaluateSettlement, validateExpectation, unresolvedSettlement, HASH } from "../../api/_lib/settlement-exceptions.js";
-import { rpc } from "./ledger.ts";
+import { ledgerHostname, rpc } from "./ledger.ts";
 import { recoverRead } from "./rapid-response.ts";
 import { canonical, sha256, signedTransactionId, signingHash, withoutApiFields } from "./guard.ts";
 
@@ -13,7 +13,7 @@ export function parseReconciliation(body: Record<string, unknown>) {
   return { hash: body.transaction_hash.toUpperCase(), expectation, ...(expected ? { expectedSigningHash: expected.toUpperCase() } : {}) };
 }
 export async function reconcilePayment(input: ReturnType<typeof parseReconciliation>, servers: string[], signal: AbortSignal, read = rpc, networkId = 0) {
-  const origins = [...new Map(servers.map(s => [new URL(s).hostname.replace(/\.$/, ""), s])).values()].slice(0, 2);
+  const origins = [...new Map(servers.map(s => [ledgerHostname(s), s])).values()].slice(0, 2);
   const expected = input.expectedSigningHash;
   let verifiedNetworkId: number | null = null;
   const finish = (report: ReturnType<typeof unresolvedSettlement>, ledgerHash: string | null, observedSigningHash: string | null = null) => {

@@ -41,7 +41,7 @@ export type Policy = {
   version: string;
   /** observe: always APPROVE and record what enforce would have done. Run this first. */
   mode: "enforce" | "observe";
-  /** Fireblocks asset IDs that settle on the XRP Ledger, e.g. ["XRP"] or ["XRP_TEST"]. */
+  /** Fireblocks asset IDs that settle on the XRP Ledger, e.g. ["XRP"]. Direct pre-sign evidence is Mainnet-only. */
   xrplAssets: string[];
   /** What to answer for assets on other chains, which this guard does not inspect. */
   otherAssets: "approve" | "reject";

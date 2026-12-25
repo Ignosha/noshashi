@@ -9,7 +9,7 @@ import { createProtectClient } from "./client.ts";
 import { canonical, sha256 } from "./guard.ts";
 import { localHybridEvidenceSigner, verifyHybridEvidence } from "./hybrid-passport.ts";
 import { handler } from "./server.ts";
-import { parseStellarIntent, reconcileStellarPayment, stellarEndpoints } from "./stellar-reconcile.ts";
+import { horizonJson, parseStellarIntent, reconcileStellarPayment, stellarEndpoints } from "./stellar-reconcile.ts";
 
 const testnet = "Test SDF Network ; September 2015";
 const pubnet = "Public Global Stellar Network ; September 2015";
@@ -146,4 +146,13 @@ it("serves a scoped signed Stellar response through the client with a separate e
     expect(audit).toEqual([expect.objectContaining({ institution: tenant, credentialId: "analyst", operationId, transactionHash, receiptHash: report.receiptHash })]);
     expect(JSON.stringify(audit)).not.toContain(destination);
   } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+it("does not read Horizon over a process with certificate verification disabled", async () => {
+  const fetchMock = vi.fn();
+  vi.stubEnv("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+  try {
+    await expect(horizonJson(new URL("https://first.invalid/"), "ledgers", AbortSignal.timeout(500), fetchMock)).rejects.toThrow(/certificate verification/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally { vi.unstubAllEnvs(); }
 });

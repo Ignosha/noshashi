@@ -332,3 +332,44 @@ Live read-only probes may be unresolved when either public endpoint times
 out; that is not evidence that the payment failed. No customer signer,
 customer HTTPS receiver, managed key custody, or independently retained
 checkpoint archive was provisioned. Production remains HOLD.
+
+## December 25 follow-up — pre-sign source domain and TLS controls
+
+Synced the evaluation branch with main at `26899d0a` (#305). This is
+not a production merge. The direct pre-sign evidence reader must agree on
+XRPL Mainnet (network ID 0) and the same validated ledger at two distinct
+configured hostnames before it sends an unsigned transaction for simulation.
+It refuses an explicit transaction NetworkID field because Mainnet requires
+omission. Port and trailing-dot hostname aliases no longer count as distinct
+providers in pre-sign, corroboration, settlement and monitor configuration.
+Distinct DNS names are not proof of independent ownership; institution-side
+operator qualification remains required. Ledger and screening reads require
+clean HTTPS endpoints. Disabling Node's TLS certificate verification causes
+ledger/screening evidence to be withheld, Horizon requests to abort, and
+notification delivery to fail safely rather than send evidence.
+
+Five original failing cases reproduced unsafe APPROVE decisions for wrong
+network and aliased sources, prohibited NetworkID fields, and acceptance of
+a duplicate-source monitor configuration. Two additional cases reproduced
+APPROVE with a cleartext provider and with TLS certificate verification
+disabled. The corrections retain read-only and shadow-mode boundaries.
+These are local synthetic regression tests, not a customer signer exercise.
+
+### #271 acceptance status
+
+- Versioned intent, signature binding, beneficiary proof and evidence export
+  implemented for the bounded evaluation scope; the beneficiary proof is not
+  independently established legal identity.
+- Read-only settlement and monitoring are implemented; provider corroboration
+  does not establish internal credit. Recovery operations are coordination,
+  not transaction reversal, custody, or funds movement.
+- Prior 100 synthetic matching cases, mutation/replay checks, hybrid evidence,
+  encrypted audit and restricted-container isolation do not replace the
+  required 100+ institution-supplied representative cases, measured reviewer
+  agreement, false holds, authorization path and monitored failover.
+- An institution-owned signer sandbox, managed key custody, a customer-owned
+  authenticated HTTPS receiver, independent checkpoint retention, operational
+  restoration and independent security review remain mandatory.
+- The five Debian stable advisories from the exact-image scan remain
+  unresolved as of December 25. No suppression, cross-release package
+  substitutions, or waiver is permitted; see CONTAINER_SECURITY.md.

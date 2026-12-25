@@ -1,3 +1,4 @@
+import { requireTlsVerification } from "./ledger.ts";
 import { MAX_STELLAR_AMOUNT, STELLAR_USDC_ISSUER, isStellarUint64, stellarAmountUnits } from "../../api/_lib/stellar-payment.js";
 import { isStellarAccountId } from "../../api/_lib/stellar-strkey.js";
 import { canonical, sha256 } from "./guard.ts";
@@ -75,6 +76,7 @@ class EvidenceFailure extends Error {
 function hex(value: unknown) { return typeof value === "string" && hash.test(value); }
 
 export async function horizonJson(base: URL, path: string, signal: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<Json> {
+  requireTlsVerification();
   const response = await fetchImpl(new URL(path, base), { method: "GET", headers: { accept: "application/json" }, redirect: "error", cache: "no-store", signal });
   if (!response.ok || !response.body) {
     await response.body?.cancel();

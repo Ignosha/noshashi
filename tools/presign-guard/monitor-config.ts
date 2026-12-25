@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { privateDatabase, readConfig, secret } from "./secure-files.ts";
 export { privateDatabase, readConfig } from "./secure-files.ts";
+import { ledgerHostname } from "./ledger.ts";
 import { parseReconciliation } from "./reconcile.ts";
 import { MonitorStore, type MonitorNetwork, type Notify } from "./monitor-store.ts";
 import { ledgerObserver, operatorEndpoint, stellarObserver, webhookSender } from "./monitor.ts";
@@ -27,7 +28,7 @@ export function configureMonitor(path: string, expectedInstitution?: string, sna
     if (typeof networkId !== "number" || !Number.isInteger(networkId) || networkId < 0 || networkId > 0xffffffff) throw new Error("Numeric XRPL network ID required");
     if (!Array.isArray(config.xrpl) || config.xrpl.length !== 2) throw new Error("Configure two XRPL HTTPS endpoints");
     const urls = config.xrpl.map(operatorEndpoint);
-    if (new URL(urls[0]).hostname === new URL(urls[1]).hostname) throw new Error("Configure two distinct XRPL hostnames");
+    if (ledgerHostname(urls[0]) === ledgerHostname(urls[1])) throw new Error("Configure two distinct XRPL hostnames");
     return { networkId, observe: ledgerObserver(urls, networkId) };
   };
   if (stellar && (config.networkId !== undefined || config.xrpl !== undefined)) throw new Error("Use one ledger network per monitoring database");

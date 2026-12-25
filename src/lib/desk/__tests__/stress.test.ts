@@ -340,3 +340,56 @@ describe("stressPortfolio", () => {
     expect(stressSummaryLines(report)).toEqual(lines);
   });
 });
+
+
+describe("price and execution evidence regression", () => {
+  it("uses XRP per issued unit consistently for mark, proceeds, and slippage", () => {
+    const B = book([[0.49, 1_000]], 0.5);
+    const r = stressPortfolio([{ exposure: exposure("rIssuerOne", 100, { noFreeze: true }), currency: "USD", book: B, pool: null }], config);
+    expect(r.markXrp).toBe(50);
+    expect(r.recoverableXrp).toBe(49);
+    expect(r.recoveryRatio).toBeCloseTo(0.98);
+    expect(r.positions[0].route.vwap).toBe(0.49);
+    expect(r.positions[0].route.slippageBps).toBeCloseTo(200);
+  });
+
+  it("derives a pool-only mark from XRP reserves divided by issued reserves", () => {
+    const r = stressPortfolio([{ exposure: exposure("rIssuerOne", 10, { noFreeze: true }), currency: "USD", book: null, pool: pool(500, 1_000) }], config);
+    expect(r.markXrp).toBe(5);
+    expect(r.positions[0].route.vwap).toBeCloseTo(500 / 1010);
+  });
+
+  it.each([pool(0, 1_000), pool(1_000, 0), pool(Number.NaN, 1_000)])("does not fill through an invalid pool", (p) => {
+    const r = routeExit(null, p, 100);
+    expect(r.toPool).toBe(0);
+    expect(r.unfilled).toBe(100);
+    expect(r.proceedsXrp).toBe(0);
+  });
+
+  it("does not fill through a pool with zero retained depth", () => {
+    const r = routeExit(null, pool(1_000, 1_000), 100, { book: 1, pool: 0 });
+    expect(r.toPool).toBe(0);
+    expect(r.unfilled).toBe(100);
+  });
+
+  it("enforces the configured execution-price floor on both venues", () => {
+    const input: StressInput = { exposure: exposure("rIssuerOne", 100, { noFreeze: true }), currency: "USD", book: book([[0.94, 1_000]], 1), pool: pool(1_000, 1_000) };
+    const tight = stressPortfolio([input], { ...config, slippageBudgetBps: 300 });
+    const relaxed = stressPortfolio([input], { ...config, slippageBudgetBps: 1_000 });
+    expect(tight.positions[0].route.toBook).toBe(0);
+    expect(tight.positions[0].route.toPool).toBeLessThan(31);
+    expect(tight.positions[0].route.slippageBps).toBeLessThanOrEqual(300 + 1e-8);
+    expect(tight.positions[0].route.unfilled).toBeGreaterThan(69);
+    expect(relaxed.recoverableXrp).toBeGreaterThan(tight.recoverableXrp);
+  });
+
+  it("does not claim a route or finite exit time for individual and global freezes", () => {
+    const B = book([[1, 1_000]], 1);
+    for (const e of [{ ...exposure("rIssuerOne", 100), frozen: true }, exposure("rIssuerOne", 100, { globalFreeze: true })]) {
+      const r = stressPortfolio([{ exposure: e, currency: "USD", book: B, pool: null }], config);
+      expect(r.recoverableXrp).toBe(0);
+      expect(r.positions[0].route.unfilled).toBe(100);
+      expect(r.positions[0].daysToExit).toBe(Number.POSITIVE_INFINITY);
+    }
+  });
+});

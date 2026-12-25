@@ -100,3 +100,41 @@ it.each(["network", "missing network", "reserve"])("refuses inconsistent %s evid
   });
   expect(d.enforced).toBe("RETRY");
 });
+
+it("withholds approval for two sources on the same foreign network", async () => {
+  let simulated = false;
+  const d = await assess((method, result) => {
+    if (method === "server_info") result.info.network_id = 1;
+    if (method === "simulate") simulated = true;
+  });
+  expect(d.enforced).toBe("RETRY");
+  expect(simulated).toBe(false);
+});
+
+it("does not treat a fully-qualified hostname spelling as an independent source", async () => {
+  expect((await assess(undefined, payment, [servers[0], "https://one.invalid.:8443"])).enforced).toBe("RETRY");
+});
+
+it.each([0, 1025])("refuses a NetworkID field (%i) on a Mainnet-only pre-sign request", async networkId => {
+  let rpcSeen = false;
+  const d = await assess(() => { rpcSeen = true; }, { ...payment, NetworkID: networkId });
+  expect(d.enforced).not.toBe("APPROVE");
+  expect(rpcSeen).toBe(false);
+});
+
+it("withholds approval before reading a cleartext evidence source", async () => {
+  let rpcSeen = false;
+  const d = await assess(() => { rpcSeen = true; }, payment, [servers[0], "http://two.invalid/"]);
+  expect(d.enforced).toBe("RETRY");
+  expect(rpcSeen).toBe(false);
+});
+
+it("withholds approval if process-wide TLS certificate verification is disabled", async () => {
+  vi.stubEnv("NODE_TLS_REJECT_UNAUTHORIZED", "0");
+  let rpcSeen = false;
+  try {
+    const d = await assess(() => { rpcSeen = true; });
+    expect(d.enforced).toBe("RETRY");
+    expect(rpcSeen).toBe(false);
+  } finally { vi.unstubAllEnvs(); }
+});
