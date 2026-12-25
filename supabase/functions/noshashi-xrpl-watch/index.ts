@@ -99,6 +99,7 @@ import {
   type XrplEvent,
 } from "../_shared/xrplEvents.ts";
 import { assessProtection, digestOf, heldAccountFrom, type HeldAccount } from "../_shared/protection.ts";
+import { readValidatedWatchPages, freshSanctionsSnapshot } from "../_shared/watchEvidence.ts";
 import { applySchema, CONTENT_TYPES, sanitizeFields, serialize, type ExportFormat } from "../_shared/exportSchema.ts";
 
 function createServiceClient(url: string, serviceRoleKey: string) {
@@ -161,7 +162,7 @@ async function xrpl(method: string, params: Record<string, unknown>): Promise<Re
 async function validatedLedger(): Promise<number> {
   const result = await xrpl("ledger", { ledger_index: "validated" });
   const index = Number(result.ledger_index ?? result.ledger?.ledger_index);
-  if (!Number.isFinite(index) || index <= 0) throw new Error("The validated ledger index could not be read.");
+  if (result.validated !== true || !Number.isSafeInteger(index) || index <= 0) throw new Error("The validated ledger index could not be read.");
   return index;
 }
 
@@ -172,6 +173,7 @@ class Reads {
   private hops = new Map<string, Promise<FundingHop>>();
   private listed = new Map<string, SanctionEntry | null>();
   private reported = new Map<string, ThreatEntry | null>();
+  private sanctionsSnapshot?: ReturnType<typeof sanctionsStatus>;
 
   /** The database, for the sanctions list. Without it nothing is looked up. */
   constructor(private supabase?: ServiceClient) {}
@@ -182,7 +184,11 @@ class Reads {
    */
   async sanctions(accounts: string[]): Promise<Record<string, SanctionEntry>> {
     const missing = [...new Set(accounts)].filter((a) => !this.listed.has(a));
-    if (missing.length && this.supabase) {
+    if (!this.supabase) throw new Error("Sanctions data unavailable");
+    this.sanctionsSnapshot ??= sanctionsStatus(this.supabase);
+    const status = await this.sanctionsSnapshot;
+    if (!freshSanctionsSnapshot(status.list_as_of, status.listed)) throw new Error("Sanctions snapshot unavailable or stale");
+    if (missing.length) {
       const { data, error } = await this.supabase.schema("noshashi").rpc("sanctions_lookup", { p_addresses: missing });
       if (error) throw error;
       for (const a of missing) this.listed.set(a, null);
@@ -301,42 +307,34 @@ type ReadRequest = {
  * One account's events between two ledgers, oldest first, with incoming
  * payments screened when asked. Reads at most MAX_PAGES pages; when more
  * remain, `processedTo` stops short of the last ledger read so the next
- * read resumes there (its events are then skipped as duplicates).
+ * read resumes there (only completed-ledger events are recorded).
  */
 async function readEvents(req: ReadRequest): Promise<{ events: Array<XrplEvent & { screening?: unknown }>; processedTo: number; complete: boolean }> {
   const wanted = new Set(req.types);
   const events: Array<XrplEvent & { screening?: unknown }> = [];
-  let marker: unknown = undefined;
-  let processedTo = req.toLedger;
-  // Past MAX_PAGES only while still inside the first ledger: stopping there
-  // would leave nothing complete to advance to, and the watch would stall.
-  for (let page = 0; page < MAX_PAGES || (processedTo < req.fromLedger && page < HARD_PAGE_CAP); page++) {
-    const result = await xrpl("account_tx", {
+  const read = await readValidatedWatchPages({
+    address: req.address, from: req.fromLedger, to: req.toLedger,
+    maxPages: MAX_PAGES, hardPageCap: HARD_PAGE_CAP,
+    fetchPage: marker => xrpl("account_tx", {
       account: req.address,
       ledger_index_min: req.fromLedger,
       ledger_index_max: req.toLedger,
       forward: true,
       limit: PAGE_LIMIT,
-      ...(marker ? { marker } : {}),
-    });
-    const rows = (result.transactions ?? []) as Reply[];
-    for (const row of rows) {
-      if (row.validated === false) continue;
-      const { tx, meta, ledgerIndex } = normalizeTx(row);
-      for (const event of classifyTransaction(tx, meta, req.address, ledgerIndex)) {
-        if (!wanted.has(event.type)) continue;
-        events.push(req.screenDeposits && event.type === "payment_in"
-          ? { ...event, screening: await req.reads.screen(event, req.config, req.currentLedger, req.knownAddresses) }
-          : event);
-      }
+      api_version: 2,
+      ...(marker != null ? { marker } : {}),
+    }),
+  });
+  for (const row of read.rows) {
+    const { tx, meta, ledgerIndex } = normalizeTx(row);
+    for (const event of classifyTransaction(tx, meta, req.address, ledgerIndex)) {
+      if (!wanted.has(event.type)) continue;
+      events.push(req.screenDeposits && event.type === "payment_in"
+        ? { ...event, screening: await req.reads.screen(event, req.config, req.currentLedger, req.knownAddresses) }
+        : event);
     }
-    marker = result.marker;
-    if (!marker) return { events, processedTo, complete: true };
-    const lastLedger = rows.length ? normalizeTx(rows[rows.length - 1]).ledgerIndex : req.fromLedger;
-    processedTo = Math.max(req.fromLedger - 1, lastLedger - 1);
   }
-  // A single ledger larger than every page read: record what was read and move past it.
-  return { events, processedTo: Math.max(processedTo, req.fromLedger), complete: false };
+  return { events, processedTo: read.processedTo, complete: read.complete };
 }
 
 async function readWatch(supabase: ServiceClient, watch: Watch, validated: number, reads: Reads, known: string[]): Promise<{ recorded: number; error?: string }> {
@@ -711,8 +709,12 @@ async function handleSanctions(supabase: ServiceClient, request: Request, reques
   if (!addresses.length || addresses.length > 50 || !addresses.every((a) => ADDRESS_RE.test(a))) {
     return json(400, { error: "invalid_request", message: "Send ?addresses= with 1 to 50 classic addresses, comma-separated." }, requestId, PUBLIC_CORS);
   }
+  const status = await sanctionsStatus(supabase);
+  if (!freshSanctionsSnapshot(status.list_as_of, status.listed)) {
+    return json(503, { error: "sanctions_snapshot_unavailable", ...status }, requestId, { ...PUBLIC_CORS, "Cache-Control": "no-store" });
+  }
   const hits = await new Reads(supabase).sanctions(addresses);
-  return json(200, { ...(await sanctionsStatus(supabase)), hits: Object.values(hits) }, requestId, PUBLIC_CORS);
+  return json(200, { ...status, hits: Object.values(hits), limitation: "Published OFAC XRPL address matches only; not sanctions clearance." }, requestId, { ...PUBLIC_CORS, "Cache-Control": "no-store" });
 }
 
 // ── Domain verification (public) ────────────────────────────────────

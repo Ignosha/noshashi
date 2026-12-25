@@ -59,3 +59,26 @@ It does not identify the producer or independently verify XRPL consensus. A matc
 does not establish invoice-list completeness, allocate transactions, make an
 accounting entry, prove compliance, or guarantee a payment's legal finality.
 No keys are requested for wallets; the API key is only for NOSHASHI processing.
+
+### Offline memo-reference candidate discovery
+
+When the original transaction hash is unknown, you may search a saved bounded
+`account_tx` export locally, e.g. a `format=raw` response from `/api/delivered`.
+Prepare a file with 1–25 known invoice references; use the recipient account
+in the export, and specify the destination tag explicitly (use `null` for an
+untagged invoice, not zero):
+
+```json
+{"invoices":[{"invoice_id":"INV-123","destination":"REPLACE_WITH_RECIPIENT_ADDRESS","destination_tag":0}]}
+```
+
+```sh
+node packages/cli/bin/noshashi-review.mjs find-candidates --input invoices.json --ledger account-tx.json --output candidates.json
+```
+
+This command performs no network request and requires no API key. Only exact,
+ASCII memo references are considered. The results are **unverified candidate
+hashes**, not matched or posted payments; a missing candidate is not proof of
+non-payment. Review a candidate's exact issuer, delivered amount, network,
+recipient, tag, duplicate history and internal records independently before
+using it. No raw memo text is included in the output.

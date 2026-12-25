@@ -33,8 +33,9 @@ import {
 } from "../stablecoin.js";
 import { STABLECOIN_PLANS, BUY, upgradeOffer } from "../stablecoin-keys.js";
 import { resolveStablecoinPlan } from "../stablecoin-subscriptions.js";
-import { readSupplyLog, readTokenCheck, readWalletLookalikes, readPreflight, readStatement, readCompare, WORKFLOW_LIMITATIONS } from "../stablecoin-workflows.js";
+import { readSupplyLog, obligationThreshold, readTokenCheck, readWalletLookalikes, readPreflight, readStatement, readCompare, WORKFLOW_LIMITATIONS } from "../stablecoin-workflows.js";
 import { readIssuerHistory, tally } from "../issuer-history.js";
+import { decimal } from "../rlusd.js";
 import { snapshot as rlusdSnapshot } from "../rlusd.js";
 
 const HASH = /^[A-Fa-f0-9]{64}$/;
@@ -215,9 +216,19 @@ async function slowCached(key, read) {
 export async function supplyLog(req, res, deps = {}) {
   const g = await begin(req, res);
   if (!g) return;
+  const requested = queryOf(req).min_change;
+  let threshold;
+  if (requested !== undefined) {
+    try {
+      threshold = decimal(requested);
+      if (threshold === "0") throw new Error("zero threshold");
+    } catch {
+      return res.status(400).json({ error: "min_change must be a positive decimal in token units." });
+    }
+  }
   try {
     const r = deps.rpc ? await readSupplyLog(g.asset, deps.rpc) : await slowCached(`supply:${g.asset.id}`, () => readSupplyLog(g.asset));
-    return send(res, { kind: "supply_log", asset: g.asset, ...r }, WORKFLOW_LIMITATIONS.supply);
+    return send(res, { kind: "supply_log", asset: g.asset, ...r, ...(threshold === undefined ? {} : { threshold_check: obligationThreshold(r, threshold) }) }, WORKFLOW_LIMITATIONS.supply);
   } catch { return unavailable(res); }
 }
 

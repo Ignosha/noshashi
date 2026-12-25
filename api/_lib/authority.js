@@ -330,8 +330,11 @@ function postureFromInfo(issuer, result) {
  * concentration check then abstains instead of reporting a number about
  * the holders that happened to fit in the pages read.
  */
-function validatedObligations(balances) {
-  if (balances.validated !== true || !Number.isSafeInteger(balances.ledger_index) || balances.ledger_index <= 0) {
+const ledgerEvidenceHash = value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value) ? value.toUpperCase() : null;
+function validatedObligations(balances, issuer) {
+  if (balances.validated !== true || balances.account !== issuer || balances.ledger_current_index !== undefined ||
+      (balances.ledger_hash !== undefined && !ledgerEvidenceHash(balances.ledger_hash)) ||
+      !Number.isSafeInteger(balances.ledger_index) || balances.ledger_index <= 0) {
     throw new Error("Supply obligations not from a validated ledger.");
   }
   if (balances.obligations !== undefined && (!balances.obligations || typeof balances.obligations !== "object" || Array.isArray(balances.obligations))) {
@@ -350,7 +353,7 @@ async function readIssuanceSupply(
   { maxPages = MAX_PAGES, pageLimit = PAGE_SIZE, budgetMs = WALK_BUDGET_MS } = {}
 ) {
   const deadline = Date.now() + budgetMs;
-  const outstanding = validatedObligations(balances);
+  const outstanding = validatedObligations(balances, issuer);
   if (Object.keys(outstanding).length === 0) {
     return { issuer, currencies: [], linesWalked: 0, truncated: false, ledgerIndex: 0 };
   }
@@ -358,6 +361,7 @@ async function readIssuanceSupply(
   const held = Object.create(null);
   for (const currency of Object.keys(outstanding)) held[currency] = [];
   const validatedIndex = balances.ledger_index;
+  let knownHash = ledgerEvidenceHash(balances.ledger_hash);
   const seenLines = new Set();
   const seenMarkers = new Set();
 
@@ -377,7 +381,13 @@ async function readIssuanceSupply(
         limit: pageLimit,
         ...(marker ? { marker } : {}),
       });
-      if (page.validated !== true || page.ledger_index !== validatedIndex || !Array.isArray(page.lines)) throw new Error("Holder page not from pinned ledger.");
+      const pageHash = ledgerEvidenceHash(page.ledger_hash);
+      if (page.validated !== true || page.account !== issuer || page.ledger_current_index !== undefined ||
+          page.ledger_index !== validatedIndex || !Array.isArray(page.lines) ||
+          (page.ledger_hash !== undefined && (!pageHash || (knownHash && pageHash !== knownHash)))) {
+        throw new Error("Holder page evidence is not bound to the requested issuer and pinned ledger.");
+      }
+      if (pageHash) knownHash = pageHash;
       const pageKeys = new Set();
       for (const line of page.lines) {
         if (typeof line?.account !== "string" || !line.account || typeof line.currency !== "string" || !line.currency ||
@@ -535,7 +545,7 @@ async function readSupply(issuer) {
     account: issuer,
     ledger_index: "validated",
   });
-  const outstanding = validatedObligations(balances);
+  const outstanding = validatedObligations(balances, issuer);
   if (Object.keys(outstanding).length === 0) {
     return {
       issuer,
