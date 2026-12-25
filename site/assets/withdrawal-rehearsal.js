@@ -87,6 +87,11 @@
     byId('wr-gate').dataset.gate=data.gate;
     set('wr-gate', data.gate);
     set('wr-owner', data.next.owner);
+    const blockingStage = ['before','after'].includes(data.next.stage) ? data.next.stage : undefined;
+    // Repeat the affected reference beside the gate so Finance/Ops need not
+    // hunt through the full readout, while showing no arbitrary real IDs.
+    byId('wr-blocker-refs').hidden = !blockingStage;
+    set('wr-blocker-refs', blockingStage ? byId('wr-'+blockingStage+'-refs').textContent : '');
     const isMissingAccounting = data.gate === 'HOLD' && data.next.reason === 'no_posted_record_supplied';
     set('wr-why', isMissingAccounting ? missingAccounting : '');
     byId('wr-why').hidden = !isMissingAccounting;

@@ -94,6 +94,8 @@ describe('public withdrawal rehearsal',()=>{
     expect(text('posted')).toBe('0 supplied (complete export unavailable)');
     expect(text('after-refs')).toBe('Run sample-after / Order order-after / Tx synthetic-tx-after');
     expect(text('before-refs')).toBe('Run sample-before / Order order-before / Tx synthetic-tx-before');
+    expect(elements['wr-blocker-refs'].hidden).toBe(false);
+    expect(text('blocker-refs')).toBe(text('after-refs'));
     expect(rows('after').find(row=>row[0].startsWith('Accounting'))).toEqual(['Accounting / UNKNOWN','No accounting record supplied for this payout.']);
     expect(elements['wr-case-link'].href).toBe('/withdrawal-rehearsal/?case=missing-journal');
     expect(elements['wr-api-link'].href).toBe('/api/v1/rehearsals/sample?case=missing-journal');
