@@ -78,3 +78,25 @@
 .ac-wrap :is(a,summary,button):focus-visible{outline:2px solid var(--ink);outline-offset:5px}
 @media(max-width:850px){.ac-hero:has(.ac-hero-copy){gap:32px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.ac-grid{gap:24px}.ac-reading{gap:36px}.ac-facts>div{padding:20px}}
 @media(max-width:640px){.ac-hero:has(.ac-hero-copy),.ac-reading{grid-template-columns:minmax(0,1fr)}.ac-hero{margin-top:0}.ac-hero h1{font-size:clamp(44px,11vw,64px)}.ac-hero .cta{align-items:flex-start;flex-direction:column}.ac-fieldnotes{margin-top:6px}.ac-facts{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:40px}.ac-facts>div:nth-child(3){border-left:0;padding-left:0}.ac-facts>div:nth-child(n+3){border-top:1px solid var(--rule)}.ac-facts dd{font-size:36px}.ac-facts .ac-fact-word{font-size:24px}.ac-grid{grid-template-columns:minmax(0,1fr);gap:28px;margin-bottom:48px}.ac-level summary{gap:10px;flex-wrap:wrap}.ac-level summary h3{gap:16px;flex-basis:70%;font-size:14px}.ac-level summary .ac-meta{order:3;flex-basis:100%;margin-left:32px}.ac-level ol{margin-left:0}.ac-reading{gap:16px;margin-top:42px}.ac-next{align-items:flex-start;flex-direction:column}.ac-result dl{grid-template-columns:minmax(0,1fr)}}
+
+/* The NOSHASHI map, and the other ways to learn. */
+.ac-grid h3{font:400 25px/1.25 "Instrument Serif",Georgia,serif;margin:14px 0 10px}
+.ac-grid>div>a{display:inline-block;margin-top:14px;font-size:14px;padding:6px 0}
+.ac-course{margin-bottom:72px}.ac-course .ac-grid{margin-bottom:0}
+.ac-map{overflow-x:auto}
+.ac-map table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5}
+.ac-map :is(th,td){text-align:left;font-weight:400;padding:14px 18px 14px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.ac-map thead th{font:11px/1.6 "IBM Plex Mono",monospace;color:var(--muted)}
+.ac-map tbody td:first-child,.ac-map tbody td:last-child{color:var(--muted)}
+.ac-ways{list-style:none;margin:0 0 24px;padding:0}
+.ac-ways li{display:flex;justify-content:space-between;gap:18px;padding:13px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.ac-ways span{color:var(--muted);text-align:right}
+@media(max-width:640px){
+.ac-course{margin-bottom:48px}
+.ac-map{overflow:visible}.ac-map thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ac-map :is(table,tbody,tr,th,td){display:block}
+.ac-map tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.ac-map tbody :is(th,td){padding:0;border:0}
+.ac-map tbody th{grid-column:1/-1;font-size:16px}.ac-map tbody td:first-child{grid-column:1/-1;font-size:12px}
+.ac-ways li{flex-direction:column;gap:2px}.ac-ways span{text-align:left}
+}

@@ -3,37 +3,291 @@
   "title": "NOSHASHI Academy",
   "levels": [
     {
-      "id": "L1",
+      "id": "L0",
       "n": 1,
+      "title": "Meet NOSHASHI",
+      "blurb": "What NOSHASHI does, which tool to use when, and one real payment checked from start to finish. Start here."
+    },
+    {
+      "id": "L1",
+      "n": 2,
       "title": "Ledger basics",
       "blurb": "What the XRP Ledger is, how it agrees, and what accounts, transactions and tokens are."
     },
     {
       "id": "L2",
-      "n": 2,
+      "n": 3,
       "title": "Who is in control",
       "blurb": "What issuers can still do, who can sign for an account, NFT rights, and how the rules change."
     },
     {
       "id": "L3",
-      "n": 3,
+      "n": 4,
       "title": "Markets and payments",
       "blurb": "Order books, AMM pools, partial payments, and checking that an invoice was really paid."
     },
     {
       "id": "L4",
-      "n": 4,
+      "n": 5,
       "title": "NOSHASHI at work",
-      "blurb": "Compliance words, how the app reads the ledger, verdicts and receipts, every screen, and teams."
+      "blurb": "Compliance words, verdicts and receipts, every screen in the app, teams, access proof, and connecting it to your own systems."
     },
     {
       "id": "L5",
-      "n": 5,
+      "n": 6,
       "title": "Keeping people safe",
       "blurb": "Protecting an account, what to do after a theft, getting stuck XRP back, and protecting customers."
     }
   ],
   "lessons": [
+    {
+      "id": "a14",
+      "level": "L0",
+      "title": "What NOSHASHI does",
+      "minutes": 5,
+      "source": "/learn/#l13",
+      "video": "01-what-noshashi-does",
+      "goals": [
+        "I can say what NOSHASHI does in one sentence.",
+        "I can describe NOSHASHI's two questions."
+      ],
+      "cards": [
+        {
+          "kind": "idea",
+          "title": "Three records should agree",
+          "text": "When a company moves money, three records should match: what was approved, what arrived, and what the books say. NOSHASHI compares them, shows you where they differ, and keeps the evidence."
+        },
+        {
+          "kind": "idea",
+          "title": "Two questions before money moves",
+          "text": "Am I allowed to move this? Could I actually get out of it? The first is about rules, such as whether a token's issuer can freeze it. The second is about the market: whether anyone could really buy it from you."
+        },
+        {
+          "kind": "analogy",
+          "title": "Think of it like",
+          "text": "A careful bookkeeper who checks every payment against the bank statement, writes down where they looked, and says \"I can't tell\" when the records don't settle it."
+        },
+        {
+          "kind": "idea",
+          "title": "It never touches your money",
+          "text": "NOSHASHI only reads public records. It never asks for your keys, never signs and never moves money. When it cannot tell, it says so instead of guessing or showing zero."
+        },
+        {
+          "kind": "idea",
+          "title": "Anyone can check the answer",
+          "text": "Each reading names the ledger it came from, a numbered page of the public record that never changes. A receipt also carries a SHA-256 digest, a fingerprint of the exact result. Change one character and the fingerprint changes completely."
+        },
+        {
+          "kind": "idea",
+          "title": "Where you use it",
+          "text": "Many tools run free in your browser at noshashi.app. There is also a desktop app for Mac, Windows and Linux. It is made for payment teams, treasury, compliance, token issuers and auditors."
+        }
+      ],
+      "words": [
+        "Digest (SHA-256)",
+        "Hash",
+        "Mainnet"
+      ],
+      "keyIdea": "NOSHASHI compares what was approved, what arrived and what was recorded, and keeps evidence anyone can check. It only reads.",
+      "labs": [],
+      "quiz": [
+        {
+          "question": "What are NOSHASHI's two questions?",
+          "options": [
+            "Am I allowed to move this? Could I actually get out of it?",
+            "What is the price? Should I buy?",
+            "Who is the CEO? Where is the office?"
+          ],
+          "answer": 0,
+          "why": "Law and policy on one side, market reality on the other."
+        },
+        {
+          "question": "What does NOSHASHI do when the ledger does not give enough to decide?",
+          "options": [
+            "Says so, instead of guessing or showing zero",
+            "Shows zero",
+            "Guesses"
+          ],
+          "answer": 0,
+          "why": "It withholds the figure and explains why."
+        },
+        {
+          "question": "What is a SHA-256 digest?",
+          "options": [
+            "A fingerprint of the exact result",
+            "A password",
+            "A transaction fee"
+          ],
+          "answer": 0,
+          "why": "Change one character of the result and the digest changes completely."
+        }
+      ]
+    },
+    {
+      "id": "a22",
+      "level": "L0",
+      "title": "Which tool do I need?",
+      "minutes": 4,
+      "source": "/products/",
+      "video": null,
+      "goals": [
+        "I can pick a NOSHASHI tool from the moment I am in.",
+        "I can say what none of the tools do."
+      ],
+      "cards": [
+        {
+          "kind": "idea",
+          "title": "Start with the moment you are in",
+          "text": "You never need to learn every tool. Ask when you need help: before the money moves, after it arrives, or when someone asks you to prove what happened."
+        },
+        {
+          "kind": "idea",
+          "title": "Before it moves",
+          "text": "Ledger Desk shows who can freeze a token and how much of it you could really sell. Pre-Sign Guard runs on your own servers and answers APPROVE, REJECT or RETRY before a transaction is signed."
+        },
+        {
+          "kind": "idea",
+          "title": "After it settles",
+          "text": "Continuity checks that a deposit reached your books once, for the right amount. The delivered-amount export lists what each payment stated beside what arrived. Replay Check shows the risk of paying twice after an outage, using made-up practice cases."
+        },
+        {
+          "kind": "idea",
+          "title": "When someone asks for proof",
+          "text": "Domain proof shows who was allowed in a restricted market at a past moment. The Ledger Evidence Report is a paid written report for an auditor or partner."
+        },
+        {
+          "kind": "try",
+          "title": "Try one now",
+          "text": "Open noshashi.app/certificate and enter a token issuer's address. You will see what that issuer can still do to people who hold the token. It is free and needs no account or wallet."
+        },
+        {
+          "kind": "warning",
+          "title": "What no tool here does",
+          "text": "None of them hold your money, sign for you or send a payment. None of them rate a token or give legal or financial advice. They show you facts and where the facts came from."
+        }
+      ],
+      "words": [
+        "Receipt",
+        "Freeze"
+      ],
+      "keyIdea": "Pick by the moment: before it moves, after it settles, or when you must prove it.",
+      "labs": [],
+      "quiz": [
+        {
+          "question": "A customer's deposit arrived. You want to know it was credited once, for the right amount. Which tool?",
+          "options": [
+            "Continuity",
+            "Pre-Sign Guard",
+            "Domain proof"
+          ],
+          "answer": 0,
+          "why": "Continuity compares what the ledger delivered with what your books credited."
+        },
+        {
+          "question": "You are thinking of accepting a token and want to know who can freeze it. When does this check belong?",
+          "options": [
+            "Before the money moves",
+            "After it settles",
+            "Only at the end of the year"
+          ],
+          "answer": 0,
+          "why": "Issuer powers matter before you hold the token, while you can still say no."
+        },
+        {
+          "question": "Can any NOSHASHI tool send a payment for you?",
+          "options": [
+            "No, they only read and report",
+            "Yes, once you connect a wallet",
+            "Yes, on a paid plan"
+          ],
+          "answer": 0,
+          "why": "NOSHASHI never holds, signs or sends money on any plan."
+        }
+      ]
+    },
+    {
+      "id": "a23",
+      "level": "L0",
+      "title": "One payment, start to finish",
+      "minutes": 5,
+      "source": "/",
+      "video": null,
+      "goals": [
+        "I can follow one payment from approval to evidence.",
+        "I can explain why \"successful\" is not the same as \"paid in full\"."
+      ],
+      "cards": [
+        {
+          "kind": "example",
+          "title": "A real payment, 27 August 2026",
+          "text": "A payment on the XRP Ledger said 999,333 LRC, a token. The ledger marked it successful. Only 3,959 arrived. An account was swapping with itself, so nobody lost money, but the record shows the trap."
+        },
+        {
+          "kind": "idea",
+          "title": "Step 1: What was approved?",
+          "text": "Write down what should arrive before you look: the amount, the exact token and its issuer, and the account that should receive it. Without this, there is nothing to compare."
+        },
+        {
+          "kind": "idea",
+          "title": "Step 2: What arrived?",
+          "text": "Read the delivered amount, not the stated one. \"Successful\" only means the ledger accepted the payment under its own rules. Those rules let some payments deliver less than they say."
+        },
+        {
+          "kind": "idea",
+          "title": "Step 3: What do the books say?",
+          "text": "The books should show one credit, for the amount that arrived. Books that trusted the stated amount here would be about 250 times too high. Two credits for one payment is also wrong."
+        },
+        {
+          "kind": "idea",
+          "title": "Step 4: Keep the evidence",
+          "text": "Save the ledger number, the transaction's hash, what was checked and what was not. Months later, someone else can look up the same page and get the same answer."
+        },
+        {
+          "kind": "try",
+          "title": "Do it yourself",
+          "text": "Open Labs and choose \"Did this invoice get paid?\". You get a recorded practice case, pick the evidence that matters and decide. It needs no account and no wallet."
+        }
+      ],
+      "words": [
+        "delivered_amount",
+        "Partial payment",
+        "Ledger index"
+      ],
+      "keyIdea": "Approved, arrived, recorded, kept. Check all four and most payment mistakes show themselves.",
+      "labs": [],
+      "quiz": [
+        {
+          "question": "The payment said 999,333 and the ledger marked it successful. How much should the books record?",
+          "options": [
+            "The 3,959 that arrived",
+            "999,333",
+            "Nothing, because it failed"
+          ],
+          "answer": 0,
+          "why": "Record what was delivered. Successful does not mean the full stated amount arrived."
+        },
+        {
+          "question": "What should you write down first?",
+          "options": [
+            "What should arrive, before looking at the payment",
+            "The price of XRP",
+            "The sender's password"
+          ],
+          "answer": 0,
+          "why": "You can only spot a difference if you know what was approved."
+        },
+        {
+          "question": "Why keep the ledger number with your answer?",
+          "options": [
+            "So someone else can check the same page later",
+            "It makes the payment faster",
+            "It lets you reverse the payment"
+          ],
+          "answer": 0,
+          "why": "A validated ledger never changes, so the same number leads to the same facts."
+        }
+      ]
+    },
     {
       "id": "a1",
       "level": "L1",
@@ -72,13 +326,26 @@
           "text": "Every NOSHASHI result says which ledger it was read at, for example \"ledger 107,207,971\". Because that ledger can never change, anyone can ask any server for the same ledger later and check the reading."
         }
       ],
-      "words": ["Ledger", "Ledger index", "Validator", "Consensus", "Validated ledger", "UNL"],
+      "words": [
+        "Ledger",
+        "Ledger index",
+        "Validator",
+        "Consensus",
+        "Validated ledger",
+        "UNL"
+      ],
       "keyIdea": "A ledger index is a sequence number, not a timestamp. Close time is separate. A node reporting validated is evidence to inspect, not independent consensus verification.",
-      "labs": ["network"],
+      "labs": [
+        "network"
+      ],
       "quiz": [
         {
           "question": "How often does the XRP Ledger make a new ledger?",
-          "options": ["Every 3 to 5 seconds", "Every 10 minutes", "Once a day"],
+          "options": [
+            "Every 3 to 5 seconds",
+            "Every 10 minutes",
+            "Once a day"
+          ],
           "answer": 0,
           "why": "A new ledger closes every 3 to 5 seconds, each with a higher ledger index."
         },
@@ -142,25 +409,48 @@
           "text": "An account's Sequence number is not how many transactions it made. It starts near the ledger index when the account was created, so a big number can mean a young account."
         }
       ],
-      "words": ["Address", "Account", "Seed", "Reserve", "Owner reserve", "Drops", "Sequence", "X-address"],
+      "words": [
+        "Address",
+        "Account",
+        "Seed",
+        "Reserve",
+        "Owner reserve",
+        "Drops",
+        "Sequence",
+        "X-address"
+      ],
       "keyIdea": "Whoever holds the key owns the account. Balance minus reserve is what can actually move.",
-      "labs": ["address"],
+      "labs": [
+        "address"
+      ],
       "quiz": [
         {
           "question": "Which of these is an XRPL address?",
-          "options": ["rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "107587014", "F3B8B18E6AEFDCEA3388D0B0932820C4F10F4849847E7989876FA9CD19687A70"],
+          "options": [
+            "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+            "107587014",
+            "F3B8B18E6AEFDCEA3388D0B0932820C4F10F4849847E7989876FA9CD19687A70"
+          ],
           "answer": 0,
           "why": "Addresses start with r. The second is a ledger index, and the third is a 64-character transaction hash. All three are real, from lessons in this course."
         },
         {
           "question": "An account has 10 XRP and owns 5 objects. About how much can it spend?",
-          "options": ["8 XRP", "10 XRP", "5 XRP"],
+          "options": [
+            "8 XRP",
+            "10 XRP",
+            "5 XRP"
+          ],
           "answer": 0,
           "why": "1 XRP base reserve plus 5 × 0.2 XRP owner reserve locks 2 XRP, leaving 8."
         },
         {
           "question": "Does NOSHASHI ever need your secret key?",
-          "options": ["No, it only reads public data", "Yes, to check your balance", "Only once, to sign in"],
+          "options": [
+            "No, it only reads public data",
+            "Yes, to check your balance",
+            "Only once, to sign in"
+          ],
           "answer": 0,
           "why": "NOSHASHI never asks for a secret, never signs and never moves money."
         }
@@ -199,25 +489,46 @@
           "text": "A payment can say tesSUCCESS and deliver a tiny part of its stated amount. Level 3 shows how, and what to check instead."
         }
       ],
-      "words": ["Transaction", "Transaction cost", "tesSUCCESS", "tec", "Metadata", "Fee pressure"],
+      "words": [
+        "Transaction",
+        "Transaction cost",
+        "tesSUCCESS",
+        "tec",
+        "Metadata",
+        "Fee pressure"
+      ],
       "keyIdea": "Only a result in a validated ledger is final. Read the metadata, not the request.",
-      "labs": ["gate"],
+      "labs": [
+        "gate"
+      ],
       "quiz": [
         {
           "question": "A result starts with tec. What happened?",
-          "options": ["It failed but was recorded, and the fee was charged", "It succeeded", "It was never sent"],
+          "options": [
+            "It failed but was recorded, and the fee was charged",
+            "It succeeded",
+            "It was never sent"
+          ],
           "answer": 0,
           "why": "tec codes are recorded failures: nothing moved except the fee."
         },
         {
           "question": "Where is a transaction's final result stored?",
-          "options": ["In its metadata, in a validated ledger", "In the sender's email", "In the Amount field"],
+          "options": [
+            "In its metadata, in a validated ledger",
+            "In the sender's email",
+            "In the Amount field"
+          ],
           "answer": 0,
           "why": "Metadata records what actually happened once the ledger is validated."
         },
         {
           "question": "What happens to the small XRP fee every transaction pays?",
-          "options": ["It is destroyed", "It goes to validators", "It goes to NOSHASHI"],
+          "options": [
+            "It is destroyed",
+            "It goes to validators",
+            "It goes to NOSHASHI"
+          ],
           "answer": 0,
           "why": "The transaction cost is burned. That protects the network from spam without paying anyone."
         }
@@ -256,25 +567,48 @@
           "text": "A token is identified by its currency code AND its issuer address. Anyone can issue a token called USD. Scammers send look-alike tokens to people's accounts. Always ask: who issued this?"
         }
       ],
-      "words": ["Token", "Issuer", "Trust line", "Limit", "Currency code", "Obligations", "Stablecoin", "IOU"],
+      "words": [
+        "Token",
+        "Issuer",
+        "Trust line",
+        "Limit",
+        "Currency code",
+        "Obligations",
+        "Stablecoin",
+        "IOU"
+      ],
       "keyIdea": "Ask \"who issued this?\" before \"what is it called?\". The issuer address is the token's identity.",
-      "labs": ["claims"],
+      "labs": [
+        "claims"
+      ],
       "quiz": [
         {
           "question": "What identifies a token on the XRPL?",
-          "options": ["Its currency code and its issuer address together", "Its currency code alone", "Its price"],
+          "options": [
+            "Its currency code and its issuer address together",
+            "Its currency code alone",
+            "Its price"
+          ],
           "answer": 0,
           "why": "Anyone can use the code USD. The issuer address is what makes it a specific token."
         },
         {
           "question": "What must you open before you can hold a token?",
-          "options": ["A trust line to its issuer", "A bank account", "A payment channel"],
+          "options": [
+            "A trust line to its issuer",
+            "A bank account",
+            "A payment channel"
+          ],
           "answer": 0,
           "why": "A TrustSet transaction opens the trust line that records your limit and balance."
         },
         {
           "question": "A stranger sends you 1,000 \"USD\" from an issuer you have never heard of. What should you think?",
-          "options": ["It may be a look-alike token; check the issuer", "I just received 1,000 dollars", "Ripple sent it"],
+          "options": [
+            "It may be a look-alike token; check the issuer",
+            "I just received 1,000 dollars",
+            "Ripple sent it"
+          ],
           "answer": 0,
           "why": "A familiar code from an unknown issuer is a classic impersonation. NOSHASHI's Inbox flags these."
         }
@@ -318,19 +652,39 @@
           "text": "Bitstamp: freeze rights kept, one key can sign, 0.15% fee → NO-GO. Sologenic: No Freeze set, blackholed, 0.01% fee → HOLD. A NO-GO is not an accusation. Regulated issuers often must keep freeze rights. It tells you what they can still do."
         }
       ],
-      "words": ["Freeze", "Global freeze", "No Freeze", "Deep freeze", "Clawback", "Require Auth", "Transfer fee", "Flag"],
+      "words": [
+        "Freeze",
+        "Global freeze",
+        "No Freeze",
+        "Deep freeze",
+        "Clawback",
+        "Require Auth",
+        "Transfer fee",
+        "Flag"
+      ],
       "keyIdea": "A token can be yours on paper and still be frozen or taken back. Read the issuer's powers before you hold it.",
-      "labs": ["authority", "address"],
+      "labs": [
+        "authority",
+        "address"
+      ],
       "quiz": [
         {
           "question": "What does clawback let an issuer do?",
-          "options": ["Take its tokens back out of a holder's account", "Change the price of XRP", "Read your secret key"],
+          "options": [
+            "Take its tokens back out of a holder's account",
+            "Change the price of XRP",
+            "Read your secret key"
+          ],
           "answer": 0,
           "why": "Clawback lets the issuer recover tokens. It can only be enabled before any trust lines exist."
         },
         {
           "question": "An issuer has set No Freeze. What does that mean?",
-          "options": ["It has given up freezing, permanently", "It is frozen right now", "It can freeze, but only on weekends"],
+          "options": [
+            "It has given up freezing, permanently",
+            "It is frozen right now",
+            "It can freeze, but only on weekends"
+          ],
           "answer": 0,
           "why": "No Freeze can never be switched back off."
         },
@@ -379,25 +733,46 @@
           "text": "An account with its master key disabled, its regular key set to an address nobody can sign for, and no signer list is blackholed. Nobody can ever sign for it again. Its settings are frozen in time."
         }
       ],
-      "words": ["Master key", "Regular key", "Signer list", "Multi-signature", "Quorum", "Blackholed"],
+      "words": [
+        "Master key",
+        "Regular key",
+        "Signer list",
+        "Multi-signature",
+        "Quorum",
+        "Blackholed"
+      ],
       "keyIdea": "Count weights, not people, and check whether a master key can skip the whole process.",
-      "labs": ["treasury"],
+      "labs": [
+        "treasury"
+      ],
       "quiz": [
         {
           "question": "Weights: Alice 3, Bob 2, Carol 2. Quorum 5. What is the fewest people who can sign?",
-          "options": ["2", "3", "1"],
+          "options": [
+            "2",
+            "3",
+            "1"
+          ],
           "answer": 0,
           "why": "Alice (3) plus Bob or Carol (2) reaches 5."
         },
         {
           "question": "A treasury has a signer list, but its master key is still enabled. What is the risk?",
-          "options": ["One person with the master key can bypass the list", "None, the list always wins", "The account is blackholed"],
+          "options": [
+            "One person with the master key can bypass the list",
+            "None, the list always wins",
+            "The account is blackholed"
+          ],
           "answer": 0,
           "why": "An enabled master key can sign alone, skipping the signer list."
         },
         {
           "question": "What does blackholed mean?",
-          "options": ["Nobody can ever sign for the account again", "The account was deleted", "The account is frozen by Ripple"],
+          "options": [
+            "Nobody can ever sign for the account again",
+            "The account was deleted",
+            "The account is frozen by Ripple"
+          ],
           "answer": 0,
           "why": "With no usable key and no signer list, nothing can change its settings or supply."
         }
@@ -431,25 +806,43 @@
           "text": "Because the rules are inside the ID, NOSHASHI's Token Rights screen can decode them straight from the 64 characters, without asking the ledger."
         }
       ],
-      "words": ["NFT", "NFTokenID", "Transfer fee"],
+      "words": [
+        "NFT",
+        "NFTokenID",
+        "Transfer fee"
+      ],
       "keyIdea": "Owning an NFT does not mean the issuer is done with it. Its ID tells you what they kept.",
-      "labs": ["nft"],
+      "labs": [
+        "nft"
+      ],
       "quiz": [
         {
           "question": "Where are an NFT's rules stored?",
-          "options": ["Inside its NFTokenID", "In a PDF from the seller", "Nowhere, they are secret"],
+          "options": [
+            "Inside its NFTokenID",
+            "In a PDF from the seller",
+            "Nowhere, they are secret"
+          ],
           "answer": 0,
           "why": "The ID encodes the flags and the transfer fee the issuer set at minting."
         },
         {
           "question": "What does mutable mean for an NFT?",
-          "options": ["The issuer can change what it points to after you buy it", "It can be split into pieces", "It is free"],
+          "options": [
+            "The issuer can change what it points to after you buy it",
+            "It can be split into pieces",
+            "It is free"
+          ],
           "answer": 0,
           "why": "A mutable NFT's URI can change, so the picture or document can change."
         },
         {
           "question": "What is the highest transfer fee an NFT issuer can set?",
-          "options": ["50% of every resale", "1%", "100%"],
+          "options": [
+            "50% of every resale",
+            "1%",
+            "100%"
+          ],
           "answer": 0,
           "why": "NFT transfer fees go up to 50%."
         }
@@ -482,25 +875,43 @@
           "text": "AMM pools (XLS-30), Clawback (XLS-39), NFTs (XLS-20), Credentials (XLS-70), Permissioned Domains (XLS-80) and Deep Freeze (XLS-77). An XLS number is the public proposal behind a feature."
         }
       ],
-      "words": ["Amendment", "Amendment blocked", "XLS"],
+      "words": [
+        "Amendment",
+        "Amendment blocked",
+        "XLS"
+      ],
       "keyIdea": "New rules need a supermajority for two weeks. What is enabled today is readable from the ledger.",
-      "labs": ["network"],
+      "labs": [
+        "network"
+      ],
       "quiz": [
         {
           "question": "How does an amendment switch on?",
-          "options": ["80% of validators support it for two weeks in a row", "Ripple decides", "The first person to vote wins"],
+          "options": [
+            "80% of validators support it for two weeks in a row",
+            "Ripple decides",
+            "The first person to vote wins"
+          ],
           "answer": 0,
           "why": "It needs a supermajority that holds for two weeks."
         },
         {
           "question": "What is an XLS number?",
-          "options": ["The public proposal behind a feature", "A ledger index", "A type of fee"],
+          "options": [
+            "The public proposal behind a feature",
+            "A ledger index",
+            "A type of fee"
+          ],
           "answer": 0,
           "why": "For example, XLS-30 is the proposal for AMM pools."
         },
         {
           "question": "What happens to a server that did not upgrade in time?",
-          "options": ["It becomes amendment blocked", "It earns a reward", "Nothing"],
+          "options": [
+            "It becomes amendment blocked",
+            "It earns a reward",
+            "Nothing"
+          ],
           "answer": 0,
           "why": "It stops following the ledger until it is upgraded."
         }
@@ -539,25 +950,49 @@
           "text": "USD from Bitstamp: listed and funded almost the same (1.0×). SOLO from Sologenic: listed 2,545 times what was funded. Deep stablecoin books are close to honest; the gap is in long-tail tokens. Re-measure before quoting: books change every few seconds."
         }
       ],
-      "words": ["DEX", "Offer", "Order book", "Spread", "Mid price", "Listed depth", "Funded depth", "Unfunded offer", "taker_gets_funded"],
+      "words": [
+        "DEX",
+        "Offer",
+        "Order book",
+        "Spread",
+        "Mid price",
+        "Listed depth",
+        "Funded depth",
+        "Unfunded offer",
+        "taker_gets_funded"
+      ],
       "keyIdea": "Listed depth is an advert. Funded depth is what you can actually get out at.",
-      "labs": ["book"],
+      "labs": [
+        "book"
+      ],
       "quiz": [
         {
           "question": "Three offers list 10,000 each. Owners hold 10,000, 500 and 0. What is the funded depth?",
-          "options": ["10,500", "30,000", "0"],
+          "options": [
+            "10,500",
+            "30,000",
+            "0"
+          ],
           "answer": 0,
           "why": "Only what owners can actually deliver counts: 10,000 + 500 + 0."
         },
         {
           "question": "What is an unfunded offer?",
-          "options": ["An offer still listed whose owner cannot fill it", "An offer with no fee", "An offer for XRP only"],
+          "options": [
+            "An offer still listed whose owner cannot fill it",
+            "An offer with no fee",
+            "An offer for XRP only"
+          ],
           "answer": 0,
           "why": "It shows on the book but cannot trade."
         },
         {
           "question": "Where is the gap between listed and funded depth usually largest?",
-          "options": ["Long-tail tokens", "Major stablecoins", "There is never a gap"],
+          "options": [
+            "Long-tail tokens",
+            "Major stablecoins",
+            "There is never a gap"
+          ],
           "answer": 0,
           "why": "In the September 2026 sample, stablecoin books were close to honest while SOLO and BTC were thousands of times overstated."
         }
@@ -595,25 +1030,43 @@
           "text": "The Pool Governance screen shows who votes the fee, what share of LP tokens those votes carry, and who holds the auction slot. A pool whose fee is set by one big holder behaves differently from one with many voters."
         }
       ],
-      "words": ["AMM", "LP token", "Auction slot"],
+      "words": [
+        "AMM",
+        "LP token",
+        "Auction slot"
+      ],
       "keyIdea": "A pool's fee and discounts are governed by whoever holds the most LP tokens. Check who that is.",
-      "labs": ["amm"],
+      "labs": [
+        "amm"
+      ],
       "quiz": [
         {
           "question": "What sets an AMM pool's price?",
-          "options": ["The ratio of the two balances in the pool", "Ripple", "The last trade on another blockchain"],
+          "options": [
+            "The ratio of the two balances in the pool",
+            "Ripple",
+            "The last trade on another blockchain"
+          ],
           "answer": 0,
           "why": "The pool prices trades from the ratio of what it holds."
         },
         {
           "question": "Who votes on a pool's trading fee?",
-          "options": ["LP token holders, weighted by their LP tokens", "Validators", "The first depositor only"],
+          "options": [
+            "LP token holders, weighted by their LP tokens",
+            "Validators",
+            "The first depositor only"
+          ],
           "answer": 0,
           "why": "Voting power follows LP token holdings."
         },
         {
           "question": "What does the auction slot give its holder?",
-          "options": ["Much cheaper trades for a while", "Ownership of the pool", "The right to freeze the pool"],
+          "options": [
+            "Much cheaper trades for a while",
+            "Ownership of the pool",
+            "The right to freeze the pool"
+          ],
           "answer": 0,
           "why": "The slot holder trades at a heavily discounted fee."
         }
@@ -652,25 +1105,46 @@
           "text": "A destination tag is a number that tells a shared account, like an exchange, which customer a payment is for. A missing tag is a common reason a deposit seems lost."
         }
       ],
-      "words": ["Partial payment", "delivered_amount", "Destination tag", "Path", "Escrow", "Check (payment)", "Payment channel"],
+      "words": [
+        "Partial payment",
+        "delivered_amount",
+        "Destination tag",
+        "Path",
+        "Escrow",
+        "Check (payment)",
+        "Payment channel"
+      ],
       "keyIdea": "Credit what was delivered, never what was asked for.",
-      "labs": ["settlement"],
+      "labs": [
+        "settlement"
+      ],
       "quiz": [
         {
           "question": "Which figure should you credit for a payment?",
-          "options": ["delivered_amount in the metadata", "The Amount field", "Whatever the sender says in an email"],
+          "options": [
+            "delivered_amount in the metadata",
+            "The Amount field",
+            "Whatever the sender says in an email"
+          ],
           "answer": 0,
           "why": "delivered_amount is what actually arrived."
         },
         {
           "question": "Can a partial payment say tesSUCCESS and still deliver almost nothing?",
-          "options": ["Yes", "No, success means everything arrived"],
+          "options": [
+            "Yes",
+            "No, success means everything arrived"
+          ],
           "answer": 0,
           "why": "In the real LRC case, about 0.4% arrived and the result was tesSUCCESS."
         },
         {
           "question": "What is a destination tag for?",
-          "options": ["Telling a shared account which customer a payment is for", "Paying the fee", "Freezing a token"],
+          "options": [
+            "Telling a shared account which customer a payment is for",
+            "Paying the fee",
+            "Freezing a token"
+          ],
           "answer": 0,
           "why": "Exchanges and custodians use the tag to credit the right customer."
         }
@@ -714,25 +1188,46 @@
           "text": "Testnet is a practice copy of the XRP Ledger where XRP has no value. The Invoice check has a TESTNET switch, and the testnet lab gives you real testnet payments to check."
         }
       ],
-      "words": ["delivered_amount", "Partial payment", "Destination tag", "Digest (SHA-256)", "Mainnet"],
+      "words": [
+        "delivered_amount",
+        "Partial payment",
+        "Destination tag",
+        "Digest (SHA-256)",
+        "Mainnet"
+      ],
       "keyIdea": "An invoice is paid only by what was delivered, to the right account and tag, in a validated ledger.",
-      "labs": ["invoice", "invoice-testnet"],
+      "labs": [
+        "invoice",
+        "invoice-testnet"
+      ],
       "quiz": [
         {
           "question": "Which answer means the invoice was paid?",
-          "options": ["VERIFIED", "HOLD", "REJECTED"],
+          "options": [
+            "VERIFIED",
+            "HOLD",
+            "REJECTED"
+          ],
           "answer": 0,
           "why": "Only VERIFIED is green. HOLD needs a person to look; REJECTED did not pay."
         },
         {
           "question": "A payment delivered slightly less than the invoice, and partial payments are not allowed. What will the check say?",
-          "options": ["REJECTED", "VERIFIED", "It rounds up and says VERIFIED"],
+          "options": [
+            "REJECTED",
+            "VERIFIED",
+            "It rounds up and says VERIFIED"
+          ],
           "answer": 0,
           "why": "Amounts are exact. The real CSC case was REJECTED for exactly this reason."
         },
         {
           "question": "What is testnet?",
-          "options": ["A practice copy of the XRP Ledger where XRP has no value", "A faster mainnet", "A NOSHASHI server"],
+          "options": [
+            "A practice copy of the XRP Ledger where XRP has no value",
+            "A faster mainnet",
+            "A NOSHASHI server"
+          ],
           "answer": 0,
           "why": "Testnet lets you practise with real transactions that cost nothing."
         }
@@ -776,84 +1271,52 @@
           "text": "Credentials (XLS-70) let a trusted issuer, like a KYC provider, vouch for an account without revealing personal data. Permissioned domains (XLS-80) admit only accounts holding the right credentials."
         }
       ],
-      "words": ["Compliance", "KYC", "AML", "Travel Rule", "CASP / VASP", "MiCA", "Credential", "Selective disclosure", "Permissioned domain", "HHI"],
+      "words": [
+        "Compliance",
+        "KYC",
+        "AML",
+        "Travel Rule",
+        "CASP / VASP",
+        "MiCA",
+        "Credential",
+        "Selective disclosure",
+        "Permissioned domain",
+        "HHI"
+      ],
       "keyIdea": "Know who you deal with, know what the asset allows, and keep evidence you can show later.",
-      "labs": ["credentials"],
+      "labs": [
+        "credentials"
+      ],
       "quiz": [
         {
           "question": "What does KYC mean?",
-          "options": ["Know Your Customer: checking who a customer is", "Keep Your Coins", "A type of token"],
+          "options": [
+            "Know Your Customer: checking who a customer is",
+            "Keep Your Coins",
+            "A type of token"
+          ],
           "answer": 0,
           "why": "KYC is identity verification."
         },
         {
           "question": "What can behaviour screening NOT see?",
-          "options": ["What a token's issuer can still do", "Who sent a payment", "Sanctions lists"],
+          "options": [
+            "What a token's issuer can still do",
+            "Who sent a payment",
+            "Sanctions lists"
+          ],
           "answer": 0,
           "why": "Issuer powers are a property of the asset, stored in the issuer's flags."
         },
         {
           "question": "What does a credential (XLS-70) let an issuer do?",
-          "options": ["Vouch for an account without revealing personal data", "Freeze any account", "Change the fee"],
+          "options": [
+            "Vouch for an account without revealing personal data",
+            "Freeze any account",
+            "Change the fee"
+          ],
           "answer": 0,
           "why": "That is selective disclosure: proof without the underlying data."
-        }
-      ]
-    },
-    {
-      "id": "a14",
-      "level": "L4",
-      "title": "What NOSHASHI is, and how it reads",
-      "minutes": 5,
-      "source": "/learn/#l13",
-      "video": "01-what-noshashi-does",
-      "goals": [
-        "I can describe NOSHASHI's two questions.",
-        "I can list how NOSHASHI keeps its readings honest."
-      ],
-      "cards": [
-        {
-          "kind": "idea",
-          "title": "Both questions, one reading",
-          "text": "NOSHASHI is a desktop app for macOS, Windows and Linux. It answers both compliance questions about any account, token, pool or payment: am I allowed to move this, and could I get out of it? It reads both from the same ledger reading."
-        },
-        {
-          "kind": "idea",
-          "title": "How it stays honest",
-          "text": "It reads validated ledgers only. It compares several public servers and shows any disagreement. When it cannot tell, it says so instead of showing zero. It never asks for keys, never signs and never moves money."
-        },
-        {
-          "kind": "idea",
-          "title": "Stamped and fingerprinted",
-          "text": "Every result carries the ledger index it was read at and a SHA-256 digest: a fingerprint of the exact result. Change one character and the fingerprint changes completely."
-        },
-        {
-          "kind": "idea",
-          "title": "Who uses it",
-          "text": "Compliance officers, trading desks, treasury teams, token issuers and auditors. And anyone checking an address before paying it, for free."
-        }
-      ],
-      "words": ["Digest (SHA-256)", "Hash", "Mainnet", "Counterparty", "Adjudication"],
-      "keyIdea": "Validated only, compared across servers, honest about unknowns, and never holding keys.",
-      "labs": ["network"],
-      "quiz": [
-        {
-          "question": "What are NOSHASHI's two questions?",
-          "options": ["Am I allowed to move this? Could I actually get out of it?", "What is the price? Should I buy?", "Who is the CEO? Where is the office?"],
-          "answer": 0,
-          "why": "Law and policy on one side, market reality on the other."
-        },
-        {
-          "question": "What does NOSHASHI do when the ledger does not give enough to decide?",
-          "options": ["Says so, instead of guessing or showing zero", "Shows zero", "Guesses"],
-          "answer": 0,
-          "why": "It withholds the figure and explains why."
-        },
-        {
-          "question": "What is a SHA-256 digest?",
-          "options": ["A fingerprint of the exact result", "A password", "A transaction fee"],
-          "answer": 0,
-          "why": "Change one character of the result and the digest changes completely."
         }
       ]
     },
@@ -890,25 +1353,49 @@
           "text": "Your organisation can tune checks with its own thresholds and required credentials. A verdict says when a policy was applied, or that it shows raw ledger facts only."
         }
       ],
-      "words": ["GO", "HOLD", "NO-GO", "Blocking check", "Warning check", "REVIEW", "INSUFFICIENT_DATA", "NOT_APPLICABLE", "Receipt", "Policy"],
+      "words": [
+        "GO",
+        "HOLD",
+        "NO-GO",
+        "Blocking check",
+        "Warning check",
+        "REVIEW",
+        "INSUFFICIENT_DATA",
+        "NOT_APPLICABLE",
+        "Receipt",
+        "Policy"
+      ],
       "keyIdea": "Read the verdict, then open the checks: every result names the exact rule that decided it.",
-      "labs": ["gate"],
+      "labs": [
+        "gate"
+      ],
       "quiz": [
         {
           "question": "A blocking check failed. What is the verdict?",
-          "options": ["NO-GO", "HOLD", "GO"],
+          "options": [
+            "NO-GO",
+            "HOLD",
+            "GO"
+          ],
           "answer": 0,
           "why": "Any failed blocking check gives NO-GO."
         },
         {
           "question": "Is INSUFFICIENT_DATA a pass?",
-          "options": ["No, it is an abstention", "Yes"],
+          "options": [
+            "No, it is an abstention",
+            "Yes"
+          ],
           "answer": 0,
           "why": "Not enough data never counts as passing."
         },
         {
           "question": "What lets someone check later that a receipt was not altered?",
-          "options": ["Recomputing its SHA-256 digest", "Asking NOSHASHI support", "Looking at the colour"],
+          "options": [
+            "Recomputing its SHA-256 digest",
+            "Asking NOSHASHI support",
+            "Looking at the colour"
+          ],
           "answer": 0,
           "why": "The same contents always give the same digest; any change gives a different one."
         }
@@ -952,25 +1439,46 @@
           "text": "Check an Address (10 a month), Inbox (claims sent to you), Token Rights (NFTs), Ledger Sync (what four servers say) and the Security Center's free tools work without a paid plan."
         }
       ],
-      "words": ["HUD", "Provenance", "Passport", "Concentration"],
+      "words": [
+        "HUD",
+        "Provenance",
+        "Passport",
+        "Concentration"
+      ],
       "keyIdea": "Mission Control first, then the screen that answers your question. Buttons say READING… while they work.",
-      "labs": ["address", "provenance", "workstation"],
+      "labs": [
+        "address",
+        "provenance",
+        "workstation"
+      ],
       "quiz": [
         {
           "question": "Which screen should you glance at first to confirm you are connected?",
-          "options": ["Mission Control", "Pricing", "Settings"],
+          "options": [
+            "Mission Control",
+            "Pricing",
+            "Settings"
+          ],
           "answer": 0,
           "why": "A climbing ledger number means a live, current connection."
         },
         {
           "question": "Which screen tells you how old a counterparty is and who funded it?",
-          "options": ["Provenance", "Order Book", "Token Rights"],
+          "options": [
+            "Provenance",
+            "Order Book",
+            "Token Rights"
+          ],
           "answer": 0,
           "why": "Provenance traces an account's real age and first funder."
         },
         {
           "question": "Which screen shows who can move a treasury?",
-          "options": ["Control Surface", "Inbox", "Ledger Sync"],
+          "options": [
+            "Control Surface",
+            "Inbox",
+            "Ledger Sync"
+          ],
           "answer": 0,
           "why": "Control Surface reads the master key, signer list and minimum signers."
         }
@@ -1009,27 +1517,210 @@
           "text": "The Agent explains; the ledger decides. Always confirm important points against the readings and receipts themselves."
         }
       ],
-      "words": ["Four-eyes", "Exception", "Investigation", "Hash-chained log", "Observer", "Webhook", "Compliance API"],
+      "words": [
+        "Four-eyes",
+        "Exception",
+        "Investigation",
+        "Hash-chained log",
+        "Observer",
+        "Webhook",
+        "Compliance API"
+      ],
       "keyIdea": "Two people approve rule changes, every decision is logged, and the ledger, not the AI, decides.",
-      "labs": ["noshx", "workstation"],
+      "labs": [
+        "noshx",
+        "workstation"
+      ],
       "quiz": [
         {
           "question": "What is four-eyes approval?",
-          "options": ["A second person must approve a policy change", "Two screens at once", "A type of freeze"],
+          "options": [
+            "A second person must approve a policy change",
+            "Two screens at once",
+            "A type of freeze"
+          ],
           "answer": 0,
           "why": "One person drafts, another approves; both are logged."
         },
         {
           "question": "Why is an investigation's log hash-chained?",
-          "options": ["So entries cannot be quietly edited or removed", "To make it faster", "To hide it from auditors"],
+          "options": [
+            "So entries cannot be quietly edited or removed",
+            "To make it faster",
+            "To hide it from auditors"
+          ],
           "answer": 0,
           "why": "Each entry includes the fingerprint of the one before."
         },
         {
           "question": "The Agent and a ledger reading disagree. Which do you trust?",
-          "options": ["The ledger reading", "The Agent", "Whichever is longer"],
+          "options": [
+            "The ledger reading",
+            "The Agent",
+            "Whichever is longer"
+          ],
           "answer": 0,
           "why": "The Agent explains; the ledger decides."
+        }
+      ]
+    },
+    {
+      "id": "a24",
+      "level": "L4",
+      "title": "Who was allowed at that moment?",
+      "minutes": 4,
+      "source": "/domain-proof/",
+      "video": null,
+      "goals": [
+        "I can explain why today's approvals do not answer a question about the past.",
+        "I can say what a domain proof does not prove."
+      ],
+      "cards": [
+        {
+          "kind": "idea",
+          "title": "Some markets have a guest list",
+          "text": "On the XRP Ledger, a permissioned domain is a market or space that only approved accounts can use. Approval is a credential: a pass that a trusted company issues and the account accepts."
+        },
+        {
+          "kind": "idea",
+          "title": "The auditor's question",
+          "text": "\"Was everyone in this trade allowed to be there?\" Today's guest list cannot answer that. Passes expire, get removed or are added later. You need the list as it stood when the trade happened."
+        },
+        {
+          "kind": "example",
+          "title": "A real trade, 1 October 2026",
+          "text": "An account traded 1,000 RLUSD for about 888.57 EUROP in a permissioned market, in ledger 107,367,251. Two accounts took part. Both held a valid \"EUROP_Approved\" pass at that moment, so the answer was yes."
+        },
+        {
+          "kind": "idea",
+          "title": "Three possible answers",
+          "text": "Allowed, not allowed, or cannot tell. If a pass changed in the same ledger as the trade, the order is unclear, so the tool says it cannot tell. It never turns a gap into a yes."
+        },
+        {
+          "kind": "warning",
+          "title": "What it does not prove",
+          "text": "It cannot say who owns an account, whether the company behind the pass checked identity properly, or whether the trade was lawful. It is a record of ledger facts."
+        },
+        {
+          "kind": "try",
+          "title": "Try it",
+          "text": "Open noshashi.app/domain-proof and press \"Use a real trade\". It is free and reads the live ledger."
+        }
+      ],
+      "words": [
+        "Permissioned domain",
+        "Credential",
+        "Validated ledger"
+      ],
+      "keyIdea": "To prove access in the past, read the ledger as it stood then, not as it stands now.",
+      "labs": [],
+      "quiz": [
+        {
+          "question": "Why can't you use today's list of approved accounts for a trade from months ago?",
+          "options": [
+            "Passes may have expired, been removed or been added since",
+            "The ledger deletes old trades",
+            "Approved accounts are secret"
+          ],
+          "answer": 0,
+          "why": "Only the state at that moment shows who was allowed then."
+        },
+        {
+          "question": "A pass was changed in the same ledger as the trade. What does the tool answer?",
+          "options": [
+            "Cannot tell",
+            "Allowed",
+            "Not allowed"
+          ],
+          "answer": 0,
+          "why": "The order inside that ledger is unclear, so it reports that instead of guessing."
+        },
+        {
+          "question": "What does a \"yes\" from domain proof NOT show?",
+          "options": [
+            "That identity checks were done properly",
+            "That the account held a valid pass",
+            "Which ledger was read"
+          ],
+          "answer": 0,
+          "why": "It proves what the ledger recorded, not the quality of checks done elsewhere."
+        }
+      ]
+    },
+    {
+      "id": "a25",
+      "level": "L4",
+      "title": "Four ways to use NOSHASHI",
+      "minutes": 4,
+      "source": "/developers/",
+      "video": null,
+      "goals": [
+        "I can choose between the website, the app, the API and an AI assistant.",
+        "I can keep keys and secrets out of every one of them."
+      ],
+      "cards": [
+        {
+          "kind": "idea",
+          "title": "1. In your browser",
+          "text": "The free tools at noshashi.app need no account. Use them for one question at a time: one issuer, one payment, one trade."
+        },
+        {
+          "kind": "idea",
+          "title": "2. In the desktop app",
+          "text": "The app for Mac, Windows and Linux brings the screens together, with your own policy, saved verdicts and exports. Use it when checking is part of your job."
+        },
+        {
+          "kind": "idea",
+          "title": "3. From your own systems",
+          "text": "Developers can ask the same questions with code, through an API. Some checks are free without a key. Higher volume and company workflows use a paid plan. Your software receives the answer and the ledger number."
+        },
+        {
+          "kind": "idea",
+          "title": "4. Through an AI assistant",
+          "text": "If your assistant supports MCP connectors, add noshashi.app/mcp. Then ask in plain words, such as \"What did this payment really deliver?\" It has seven checks, all read-only."
+        },
+        {
+          "kind": "warning",
+          "title": "The same rule everywhere",
+          "text": "NOSHASHI never needs a seed phrase or private key. An AI assistant can also explain an answer badly, so check important points against the reading itself."
+        }
+      ],
+      "words": [
+        "Compliance API",
+        "Seed"
+      ],
+      "keyIdea": "One question: use the website. A daily job: use the app. Many questions: connect the API or an assistant.",
+      "labs": [],
+      "quiz": [
+        {
+          "question": "You want to check one payment, once. What is the simplest way?",
+          "options": [
+            "A free tool on the website",
+            "Build an API connection",
+            "Buy an enterprise plan"
+          ],
+          "answer": 0,
+          "why": "The free browser tools are made for one question at a time."
+        },
+        {
+          "question": "A page asks for your seed phrase so it can check your account. What do you do?",
+          "options": [
+            "Refuse, because reading public records never needs it",
+            "Enter it if the site looks official",
+            "Send half of it"
+          ],
+          "answer": 0,
+          "why": "Anyone can read a public ledger. A request for your seed is a request for your money."
+        },
+        {
+          "question": "Can the AI assistant connection move your money?",
+          "options": [
+            "No, its checks are read-only",
+            "Yes, if you ask politely",
+            "Yes, after ten questions"
+          ],
+          "answer": 0,
+          "why": "The connection cannot sign, send or hold anything."
         }
       ]
     },
@@ -1066,13 +1757,26 @@
           "text": "Take addresses from your own saved records, never from your transaction history. The Security Center's free SAFE SEND names any look-alike of an address you have paid before."
         }
       ],
-      "words": ["Seed", "Regular key", "Signer list", "Address poisoning", "Hardening plan", "Security Guardian"],
+      "words": [
+        "Seed",
+        "Regular key",
+        "Signer list",
+        "Address poisoning",
+        "Hardening plan",
+        "Security Guardian"
+      ],
       "keyIdea": "Your account is exactly as safe as the least protected key that can sign for it.",
-      "labs": ["security"],
+      "labs": [
+        "security"
+      ],
       "quiz": [
         {
           "question": "How are most XRPL accounts emptied?",
-          "options": ["The secret was exposed", "The ledger was hacked", "A validator stole it"],
+          "options": [
+            "The secret was exposed",
+            "The ledger was hacked",
+            "A validator stole it"
+          ],
           "answer": 0,
           "why": "Fake sites, cloud notes, screenshots and malware expose secrets."
         },
@@ -1088,7 +1792,11 @@
         },
         {
           "question": "Where should you copy a payee's address from?",
-          "options": ["Your own saved records", "Your transaction history", "A message from a stranger"],
+          "options": [
+            "Your own saved records",
+            "Your transaction history",
+            "A message from a stranger"
+          ],
           "answer": 0,
           "why": "History is exactly where poisoned look-alikes appear."
         }
@@ -1127,25 +1835,44 @@
           "text": "Incident Response follows the value hop by hop, past dust and deleted accounts, says where it is now, rates each recovery path honestly, and writes a fingerprinted dossier for police, exchanges and issuers."
         }
       ],
-      "words": ["AccountDelete", "Incident dossier", "Freeze", "Clawback"],
+      "words": [
+        "AccountDelete",
+        "Incident dossier",
+        "Freeze",
+        "Clawback"
+      ],
       "keyIdea": "Nothing reverses a validated payment. Speed, evidence and the right request to the right party are what recover funds, when anything can.",
-      "labs": ["security"],
+      "labs": [
+        "security"
+      ],
       "quiz": [
         {
           "question": "Someone offers to reverse your stolen XRP for a fee. What is it?",
-          "options": ["A scam", "A real service", "Ripple support"],
+          "options": [
+            "A scam",
+            "A real service",
+            "Ripple support"
+          ],
           "answer": 0,
           "why": "Validated payments cannot be reversed by anyone."
         },
         {
           "question": "What should you do first?",
-          "options": ["Move what is left to a new account made on a clean device", "Wait a week", "Post your seed online for help"],
+          "options": [
+            "Move what is left to a new account made on a clean device",
+            "Wait a week",
+            "Post your seed online for help"
+          ],
           "answer": 0,
           "why": "Whoever has the old key can take the rest at any moment."
         },
         {
           "question": "Who can sometimes freeze stolen funds?",
-          "options": ["An exchange that received them, or the token's issuer", "Nobody, ever", "Any validator"],
+          "options": [
+            "An exchange that received them, or the token's issuer",
+            "Nobody, ever",
+            "Any validator"
+          ],
           "answer": 0,
           "why": "Custodians and issuers with freeze rights are the realistic paths."
         }
@@ -1184,25 +1911,45 @@
           "text": "Anyone can write a domain on an account. It is proven only when that website lists the account in its xrp-ledger.toml file. The Security Center's free DOMAIN CHECK tests this."
         }
       ],
-      "words": ["Escrow", "EscrowFinish", "Check (payment)", "Owner reserve", "Pre-sign check", "Domain verification"],
+      "words": [
+        "Escrow",
+        "EscrowFinish",
+        "Check (payment)",
+        "Owner reserve",
+        "Pre-sign check",
+        "Domain verification"
+      ],
       "keyIdea": "Nobody can reverse a theft, but you can finish, cancel, cash and clean up what is yours, and refuse to sign what you have not read.",
-      "labs": ["recovery"],
+      "labs": [
+        "recovery"
+      ],
       "quiz": [
         {
           "question": "An escrow has matured. Does the XRP move by itself?",
-          "options": ["No, someone must submit EscrowFinish", "Yes, automatically"],
+          "options": [
+            "No, someone must submit EscrowFinish",
+            "Yes, automatically"
+          ],
           "answer": 0,
           "why": "Escrows wait for a finishing transaction."
         },
         {
           "question": "Which signature can hand control of your account to someone else?",
-          "options": ["SetRegularKey", "Payment of 1 XRP to a friend", "TrustSet"],
+          "options": [
+            "SetRegularKey",
+            "Payment of 1 XRP to a friend",
+            "TrustSet"
+          ],
           "answer": 0,
           "why": "SetRegularKey and SignerListSet give signing power away."
         },
         {
           "question": "An account's Domain says bitstamp.net. Is it proven?",
-          "options": ["Only if bitstamp.net lists it in its xrp-ledger.toml", "Yes, always", "Yes, if the account is old"],
+          "options": [
+            "Only if bitstamp.net lists it in its xrp-ledger.toml",
+            "Yes, always",
+            "Yes, if the account is old"
+          ],
           "answer": 0,
           "why": "Anyone can write a domain; the website must list the account back."
         }
@@ -1241,25 +1988,44 @@
           "text": "NOSHASHI shows what is really set aside. It pays no claims, and no government scheme stands behind it."
         }
       ],
-      "words": ["Proof of reserves", "Merkle sum tree", "Inclusion proof", "Coverage ratio", "Protection fund", "Withdrawal screening", "Scam registry"],
+      "words": [
+        "Proof of reserves",
+        "Merkle sum tree",
+        "Inclusion proof",
+        "Coverage ratio",
+        "Protection fund",
+        "Withdrawal screening",
+        "Scam registry"
+      ],
       "keyIdea": "A promise about customers' XRP is worth what the ledger can show.",
       "labs": [],
       "quiz": [
         {
           "question": "Why are reserves alone not enough?",
-          "options": ["The business might owe customers more than it holds", "Reserves are always fake", "The ledger hides them"],
+          "options": [
+            "The business might owe customers more than it holds",
+            "Reserves are always fake",
+            "The ledger hides them"
+          ],
           "answer": 0,
           "why": "You need liabilities too, to work out coverage."
         },
         {
           "question": "A protection fund sits behind one key. How much does it count for?",
-          "options": ["Nothing, whoever holds the key can take it", "Everything", "Half"],
+          "options": [
+            "Nothing, whoever holds the key can take it",
+            "Everything",
+            "Half"
+          ],
           "answer": 0,
           "why": "Only escrow or a real signer list makes a fund hard to take."
         },
         {
           "question": "Is NOSHASHI's protection view insurance?",
-          "options": ["No, it is verification", "Yes, it pays claims"],
+          "options": [
+            "No, it is verification",
+            "Yes, it pays claims"
+          ],
           "answer": 0,
           "why": "It shows what is set aside; it does not pay claims."
         }

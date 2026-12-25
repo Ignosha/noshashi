@@ -424,7 +424,7 @@ function Home({ progress, labsDone, setView,onReview,onPractice,onCases }: { pro
           <Button variant="outline" onClick={() => setView({ kind: "words" })}>
             WORD LIST
           </Button>
-          {ready.ok && (
+          {(ready.ok || progress.certificate) && (
             <Button variant="outline" onClick={() => setView({ kind: "certificate" })}>
               MY CERTIFICATE
             </Button>
@@ -434,7 +434,7 @@ function Home({ progress, labsDone, setView,onReview,onPractice,onCases }: { pro
 
       <div className="learning-actions"><Button variant="outline" onClick={onReview}>REVIEW DUE ({due})</Button><Button variant="outline" onClick={onCases}>LABS &amp; ANALYST CASES</Button><Button variant="outline" onClick={onPractice}>PRACTICE TEST · 25 QUESTIONS</Button></div>
       <details className="learning-details"><summary>NOSHASHI in one minute: what the whole project does</summary><p>NOSHASHI helps you inspect public XRPL evidence and explain a decision. It does not hold your keys or guarantee that a token is safe.</p><dl className="learning-project"><div><dt>VERIFY</dt><dd>Check validation and what a payment actually delivered. Start with the invoice case; use the public delivered-payment tool for exploration.</dd></div><div><dt>INVESTIGATE</dt><dd>Inspect issuer permissions and funded liquidity. Flags do not prove reserves; a depth snapshot does not guarantee a fill.</dd></div><div><dt>DECIDE</dt><dd>Apply a stated training policy and explain GO, HOLD or NO-GO. A setting is not a legal compliance determination.</dd></div><div><dt>PROVE</dt><dd>Keep source, ledger, close time, rules and limitations with the finding. A SHA-256 receipt is a hash, not a digital signature.</dd></div></dl><p>Academy is the free learning environment. Its workstation is a restricted training copy, not an enterprise account. Browser demos and desktop software have different access and release limitations; check the release panel below.</p><p><a href="https://www.noshashi.app/delivered/">Payment tool</a> · <a href="https://www.noshashi.app/certificate/">Issuer controls</a> · <a href="https://www.noshashi.app/book-health/">Book health</a> · <a href="https://www.noshashi.app/trust/">Trust &amp; limitations</a></p></details>
-      <section className="learning-paths"><h3>Choose one path</h3><div><h4>Beginner / one small step</h4><p>Start with ledger basics, then accounts, issuers, payments, liquidity and policy. The complete 21-lesson course map stays below.</p><button onClick={()=>setView({kind:"lesson",id:"a1"})}>BEGIN WITH ONE SHARED RECORD →</button></div><div><h4>Institutional tester / three evidence questions</h4><p>Payment verification → issuer controls → funded liquidity. End with a policy handoff. No installation or wallet required.</p><a href="?case=invoice">1. Did the invoice get paid?</a> · <a href="?case=issuer">2. Issuer controls</a> · <a href="?case=liquidity">3. Funded exit depth</a> · <a href="?case=verdict">4. Explain a verdict</a></div><p className="learning-note">Learning loop: try to recall → check evidence → explain in your words → return after 1, 3, 7 and 21 days. No streak penalties or forced countdown. You can stop after one question.</p></section>
+      <section className="learning-paths"><h3>Where to start</h3><div><h4>New to NOSHASHI</h4><p>What it does, which tool to use when, and one real payment checked from start to finish. {lessonsIn("L0").length} lessons, about {lessonsIn("L0").reduce((n,l)=>n+l.minutes,0)} minutes.</p><button onClick={()=>setView({kind:"lesson",id:LESSONS[0].id})}>MEET NOSHASHI →</button></div><div><h4>New to the XRP Ledger</h4><p>Accounts, tokens and payments in plain words. No experience needed.</p><button onClick={()=>setView({kind:"lesson",id:"a1"})}>START WITH LEDGER BASICS →</button></div><div><h4>Ready to practice</h4><p>Four recorded cases. No installation or wallet required.</p><a href="?case=invoice">1. Did the invoice get paid?</a> · <a href="?case=issuer">2. Issuer controls</a> · <a href="?case=liquidity">3. Funded exit depth</a> · <a href="?case=verdict">4. Explain a verdict</a></div><p className="learning-note">Stop after one question if you like. Ideas come back for a quick review after 1, 3, 7 and 21 days. No streaks, no countdown.</p></section>
       {LEVELS.map((level) => {
         const s = levelSummary(progress, level.id);
         return (
@@ -485,8 +485,8 @@ function Home({ progress, labsDone, setView,onReview,onPractice,onCases }: { pro
           <Button variant="outline" onClick={() => setView({ kind: "exam" })}>
             {progress.exam.tries ? "TAKE THE FINAL CHECK AGAIN" : "TAKE THE FINAL CHECK"}
           </Button>
-          <Button variant="outline" disabled={!ready.ok} onClick={() => setView({ kind: "certificate" })}>
-            {ready.ok ? "GET MY CERTIFICATE" : `CERTIFICATE: ${ready.missing.length} LESSON${ready.missing.length === 1 ? "" : "S"}${ready.examPassed ? "" : " AND THE FINAL CHECK"} TO GO`}
+          <Button variant="outline" disabled={!ready.ok && !progress.certificate} onClick={() => setView({ kind: "certificate" })}>
+            {progress.certificate ? "OPEN MY CERTIFICATE" : ready.ok ? "GET MY CERTIFICATE" : `CERTIFICATE: ${ready.missing.length} LESSON${ready.missing.length === 1 ? "" : "S"}${ready.examPassed ? "" : " AND THE FINAL CHECK"} TO GO`}
           </Button>
         </div>
       </section>
@@ -1011,7 +1011,8 @@ function CertificateView({
     setBusy(false);
   };
 
-  if (!ready.ok) {
+  // A certificate already earned stays readable when lessons are added later.
+  if (!ready.ok && !cert) {
     return (
       <div>
         <Back onClick={onHome} />
