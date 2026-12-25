@@ -694,6 +694,146 @@
           }
         }
       }
+    },
+    "/api/v1/domain-proof": {
+      "get": {
+        "operationId": "getDomainProof",
+        "summary": "Whether accounts were allowed in a permissioned domain at a past ledger",
+        "description": "Send tx alone to check every account in one permissioned trade or payment, or send domain, account and ledger together. State is read before and after the ledger; UNDETERMINED means access changed inside it.",
+        "parameters": [
+          {
+            "name": "tx",
+            "in": "query",
+            "required": false,
+            "description": "A trade or payment made inside a permissioned domain.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            },
+            "example": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "description": "The permissioned domain ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "The account to check.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            }
+          },
+          {
+            "name": "ledger",
+            "in": "query",
+            "required": false,
+            "description": "The ledger index to check at.",
+            "schema": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Send tx, or domain, account and ledger together.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transaction or ledger is not on the nodes read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not confirmed in a validated ledger.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The transaction did not trade or pay inside a permissioned domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1407,6 +1547,284 @@
           },
           "result": {
             "type": "object"
+          }
+        }
+      },
+      "DomainProof": {
+        "type": "object",
+        "required": [
+          "schema",
+          "network",
+          "verdict",
+          "domain",
+          "ledger",
+          "transaction",
+          "accounts",
+          "complete",
+          "scope",
+          "receipt",
+          "read_from"
+        ],
+        "properties": {
+          "schema": {
+            "const": "noshashi.domain-proof.v1"
+          },
+          "network": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "IN_DOMAIN",
+              "NOT_IN_DOMAIN",
+              "UNDETERMINED"
+            ]
+          },
+          "domain": {
+            "type": "object",
+            "required": [
+              "id",
+              "existed",
+              "owner",
+              "accepts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "existed": {
+                "type": "boolean"
+              },
+              "owner": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "accepts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "issuer",
+                    "credential_type",
+                    "credential_type_hex"
+                  ],
+                  "properties": {
+                    "issuer": {
+                      "type": "string"
+                    },
+                    "credential_type": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "credential_type_hex": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ledger": {
+            "type": "object",
+            "required": [
+              "index",
+              "hash",
+              "parent_hash",
+              "closed_at",
+              "expiry_judged_at"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "hash": {
+                "type": "string"
+              },
+              "parent_hash": {
+                "type": "string"
+              },
+              "closed_at": {
+                "type": "string"
+              },
+              "expiry_judged_at": {
+                "type": "string"
+              }
+            }
+          },
+          "transaction": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "hash",
+                  "type",
+                  "result",
+                  "accounts_involved"
+                ],
+                "properties": {
+                  "hash": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "accounts_involved": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "account",
+                "verdict",
+                "basis",
+                "credentials"
+              ],
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "verdict": {
+                  "type": "string",
+                  "enum": [
+                    "IN_DOMAIN",
+                    "NOT_IN_DOMAIN",
+                    "UNDETERMINED"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "DOMAIN_OWNER",
+                    "CREDENTIAL",
+                    "NO_VALID_CREDENTIAL",
+                    "NO_SUCH_DOMAIN",
+                    "CHANGED_IN_THIS_LEDGER"
+                  ]
+                },
+                "credentials": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "issuer",
+                      "credential_type",
+                      "credential_type_hex",
+                      "status",
+                      "credential_id",
+                      "expires_at",
+                      "last_changed_by"
+                    ],
+                    "properties": {
+                      "issuer": {
+                        "type": "string"
+                      },
+                      "credential_type": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "credential_type_hex": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "VALID",
+                          "EXPIRED",
+                          "NOT_ACCEPTED",
+                          "NOT_HELD"
+                        ]
+                      },
+                      "credential_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expires_at": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "last_changed_by": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "SENDER",
+                      "RECEIVER",
+                      "FILLED_OFFER_OWNER"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          "read_from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

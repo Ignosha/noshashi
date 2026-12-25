@@ -17,6 +17,7 @@
 import authority from "../../authority.js";
 import assetRisk from "./asset-risk.js";
 import delivered from "./delivered.js";
+import domainProof from "./domain-proof.js";
 import { destinationPreflight, paymentReceipt } from "./payment-evidence.js";
 import stellarAuthority from "./stellar-authority.js";
 import { clientKey, take } from "../rate-limit.js";
@@ -105,6 +106,19 @@ const TOOLS = [
       from: from ?? new Date((to ? Date.parse(`${to}T00:00:00Z`) || Date.now() : Date.now()) - 7 * DAY).toISOString().slice(0, 10),
     }),
     shape: (body) => ({ ...body, rows: body.rows.slice(0, MAX_ROWS), rows_returned: Math.min(body.rows.length, MAX_ROWS) }),
+  },
+  {
+    name: "prove_xrpl_domain_access",
+    title: "Prove who was allowed in a permissioned domain",
+    description: "Whether every account in one permissioned-domain trade or payment on the XRP Ledger met the domain's credential rule at that moment. Send tx alone, or domain, account and ledger together. UNDETERMINED means access changed inside that same ledger, not yes or no.",
+    inputSchema: input({
+      tx: { type: "string", pattern: "^[A-Fa-f0-9]{64}$", description: "Hash of a trade or payment made inside a permissioned domain, 64 hex characters." },
+      domain: { type: "string", pattern: "^[A-Fa-f0-9]{64}$", description: "The permissioned domain's ID, 64 hex characters." },
+      account: { ...XRPL, description: "The account to check, starting with r." },
+      ledger: { type: "integer", minimum: 2, maximum: 4294967295, description: "The ledger index to check at." },
+    }, []),
+    route: domainProof,
+    query: ({ tx, domain, account, ledger }) => ({ tx, domain, account, ledger }),
   },
 ];
 

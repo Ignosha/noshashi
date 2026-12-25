@@ -45,7 +45,7 @@ describe("legacy clients", () => {
 
   it("lists read-only tools and calls one", async () => {
     const { tools } = (await legacyCall("tools/list")).body.result;
-    expect(tools).toHaveLength(6);
+    expect(tools).toHaveLength(7);
     for (const tool of tools) expect(tool.annotations.readOnlyHint, tool.name).toBe(true);
     const { result } = (await legacyCall("tools/call", { name: "check_xrpl_payment", arguments: { hash } })).body;
     expect(result.isError).toBe(false);

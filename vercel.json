@@ -193,6 +193,7 @@
   ],
   "rewrites": [
     { "source": "/mcp", "destination": "/api/tools?tool=mcp" },
+    { "source": "/api/v1/domain-proof", "destination": "/api/tools?tool=v1/domain-proof" },
     { "source": "/api/replay-check", "destination": "/api/tools?tool=replay-check" },
     { "source": "/api/noshx-explain", "destination": "/api/support-chat?mode=noshx-cloud-preview" },
     { "source": "/api/v1/signer-quorum", "destination": "/api/tools?tool=v1/signer-quorum" },

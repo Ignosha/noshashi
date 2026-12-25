@@ -267,6 +267,86 @@
         "digest": "540E50C8170AA0902453087688669A6787499AFAFBED685BBA33E8FFE45CB506",
         "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
       }
+    },
+    "/api/v1/domain-proof": {
+      "schema": "noshashi.domain-proof.v1",
+      "network": "XRPL Mainnet",
+      "verdict": "IN_DOMAIN",
+      "domain": {
+        "id": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+        "existed": true,
+        "owner": "rHgk8sXaXEG4kFDXJgCoKk2WaWPBYXvhWr",
+        "accepts": [
+          {
+            "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+            "credential_type": "EUROP_Approved",
+            "credential_type_hex": "4555524F505F417070726F766564"
+          }
+        ]
+      },
+      "ledger": {
+        "index": 107367251,
+        "hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+        "parent_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+        "closed_at": "2026-10-01T20:52:20.000Z",
+        "expiry_judged_at": "2026-10-01T20:52:11.000Z"
+      },
+      "transaction": {
+        "hash": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07",
+        "type": "OfferCreate",
+        "result": "tesSUCCESS",
+        "accounts_involved": 2
+      },
+      "accounts": [
+        {
+          "account": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+          "verdict": "IN_DOMAIN",
+          "basis": "CREDENTIAL",
+          "credentials": [
+            {
+              "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+              "credential_type": "EUROP_Approved",
+              "credential_type_hex": "4555524F505F417070726F766564",
+              "status": "VALID",
+              "credential_id": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3",
+              "expires_at": null,
+              "last_changed_by": "C38FA41CA39394BFF3BE7F9911832CDED85CD432516B641D5558A2313853B687"
+            }
+          ],
+          "roles": [
+            "SENDER"
+          ]
+        },
+        {
+          "account": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+          "verdict": "IN_DOMAIN",
+          "basis": "CREDENTIAL",
+          "credentials": [
+            {
+              "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+              "credential_type": "EUROP_Approved",
+              "credential_type_hex": "4555524F505F417070726F766564",
+              "status": "VALID",
+              "credential_id": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573",
+              "expires_at": null,
+              "last_changed_by": "4291D4139B8FE46C7A71834A60A4FC316EC50DACF683428B17944B1977FB6AB3"
+            }
+          ],
+          "roles": [
+            "FILLED_OFFER_OWNER"
+          ]
+        }
+      ],
+      "complete": true,
+      "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+      "receipt": {
+        "algorithm": "SHA-256",
+        "digest": "D88BC789AD12417B61E1907D6060F3D80C552663EE1AC32444442341B820601F",
+        "covers": "every field except receipt and read_from"
+      },
+      "read_from": [
+        "https://xrplcluster.com"
+      ]
     }
   }
 }
