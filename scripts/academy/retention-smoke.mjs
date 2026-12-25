@@ -59,6 +59,15 @@ try {
   await p.goto(base + "/academy/");
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: out + "/academy-public.png" });
+  await p.getByRole("button", { name: /Yes, it says successful/ }).click();
+  await p.getByText("That’s the trap.").waitFor();
+  await p.getByRole("button", { name: "3,959", exact: true }).click();
+  await p.getByRole("link", { name: "See the full check" }).waitFor();
+  await p.getByRole("button", { name: "When I need proof" }).click();
+  await p.getByText("Was everyone in this trade allowed?").click();
+  assert.ok(await p.getByRole("link", { name: "Open Domain proof" }).isVisible());
+  assert.equal(await p.getByText("Can someone freeze this token?").isVisible(), false);
+  checks.push("Academy page: the payment question, tool finder and answers work");
   await p.setViewportSize({ width: 390, height: 900 });
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "/academy/ fits a phone");
   await p.setViewportSize({ width: 1440, height: 1000 });

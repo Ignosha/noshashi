@@ -14,4 +14,7 @@ it('builds Academy learning paths and existing in-app entry points', async () =>
     expect(page).toContain('href="/' + tool + '/"');
   }
   expect(page).toContain('Review published Academy downloads');
+  // The payment's answer is in the page itself, so it reads without script.
+  expect(page).toContain('Only 3,959 LRC arrived.');
+  expect(page).toContain('src="/assets/academy-page.js"');
 });
