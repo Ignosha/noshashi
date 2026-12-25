@@ -1,0 +1,21 @@
+name: tmp rebuild noshx
+on:
+  push:
+    branches: [claude/openapi-public-reads]
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm install --no-audit --no-fund
+      - run: npm run -s site:noshx
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site/assets/noshx
+          git diff --cached --quiet || git commit -m "Rebuild the website assistant bundle"
+          git push
