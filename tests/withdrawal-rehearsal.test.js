@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import apiTools from '../api/tools.js';
 import { compareRehearsal, InputError } from '../api/_lib/withdrawal-rehearsal.js';
 import { buildWithdrawalRehearsal } from '../scripts/build-withdrawal-rehearsal.mjs';
@@ -51,21 +51,28 @@ describe('public withdrawal rehearsal',()=>{
     expect(r.body.fixture.after.receipt.network).toBe('synthetic-testnet');
     expect(r.body.report.evidenceDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
   });
-  it('explains the hold in the page and displays exact human and raw amounts',async()=>{
+  async function publicUI(search='',selected='clean') {
     let html;
     await buildWithdrawalRehearsal((_,contents)=>{html=contents;});
     const node=()=>({
-      textContent:'',dataset:{},handlers:{},hidden:false,
+      textContent:'',dataset:{},handlers:{},hidden:false,children:[],
       addEventListener(event,fn){this.handlers[event]=fn;},
-      setAttribute(){},removeAttribute(){},append(){},replaceChildren(){},
+      setAttribute(){},removeAttribute(){},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},
     });
     const elements=Object.fromEntries([...html.matchAll(/id="(wr-[^"]+)"/g)].map(([,id])=>[id,node()]));
-    let selected='missing-journal';
-    elements['wr-cases'].querySelector=()=>({value:selected});
+    const calls=[];
+    elements['wr-cases'].querySelector=selector=>{
+      const match=selector.match(/^input\[value="([^"]+)"\]$/);
+      if (match) return {set checked(value){if(value) selected=match[1];}};
+      if (selector==='input:checked') return {value:selected};
+      throw Error('unexpected selector '+selector);
+    };
     const source=await readFile(new URL('../site/assets/withdrawal-rehearsal.js',import.meta.url),'utf8');
     runInNewContext(source,{
       document:{getElementById:id=>elements[id],createElement:node},
+      window:{location:{search}},URLSearchParams,
       fetch:async url=>{
+        calls.push(url);
         const r=await call(new URL(url,'https://test.invalid').search);
         return {ok:r.status===200,headers:{get:()=> 'application/json'},json:()=>r.body};
       },
@@ -73,22 +80,65 @@ describe('public withdrawal rehearsal',()=>{
     });
     const run=()=>elements['wr-run'].handlers.click();
     const text=id=>elements['wr-'+id].textContent;
+    const rows=id=>elements['wr-'+id].children.map(row=>row.children.map(child=>child.textContent));
+    return {elements,run,text,rows,calls,select(value){selected=value;elements['wr-cases'].handlers.change();}};
+  }
+  it('explains the hold in the page and displays exact human and raw amounts',async()=>{
+    const {elements,run,text,rows,select}=await publicUI('','missing-journal');
     await run();
     expect(elements['wr-result'].hidden).toBe(false);
     expect(text('gate')).toBe('HOLD');
     expect(text('owner')).toBe('Finance operations');
     expect(text('why')).toBe('No accounting record supplied for this payout.');
     expect(elements['wr-why'].hidden).toBe(false);
-    expect(text('posted')).toBe('None supplied');
+    expect(text('posted')).toBe('0 supplied (complete export unavailable)');
+    expect(text('after-refs')).toBe('Run sample-after / Order order-after / Tx synthetic-tx-after');
+    expect(text('before-refs')).toBe('Run sample-before / Order order-before / Tx synthetic-tx-before');
+    expect(rows('after').find(row=>row[0].startsWith('Accounting'))).toEqual(['Accounting / UNKNOWN','No accounting record supplied for this payout.']);
+    expect(elements['wr-case-link'].href).toBe('/withdrawal-rehearsal/?case=missing-journal');
+    expect(elements['wr-api-link'].href).toBe('/api/v1/rehearsals/sample?case=missing-journal');
     expect(text('expected')).toBe('1 NEAR');
     expect(text('delivered')).toBe('1 NEAR');
     expect(text('expected-raw')).toBe('1000000000000000000000000 yoctoNEAR');
     expect(elements['wr-expected-details'].open).toBe(false);
-    selected='short-delivery';
+    select('short-delivery');
+    expect(elements['wr-result'].hidden).toBe(true);
+    expect(elements['wr-download'].disabled).toBe(true);
     await run();
     expect(text('gate')).toBe('NO-GO');
     expect(elements['wr-why'].hidden).toBe(true);
     expect(text('delivered')).toBe('0.999999999999999999999999 NEAR');
+    expect(text('posted')).toBe('1 supplied (declared complete export)');
+    expect(rows('after').find(row=>row[0].startsWith('Accounting'))?.[0]).toBe('Accounting / NOT EVALUATED');
+    expect(rows('comparison').find(row=>row[0].startsWith('Signing scheme'))?.[0]).toBe('Signing scheme change / NOT EVALUATED');
+    // UI distinction does not rewrite the machine's evidence or gate.
+    const raw=(await call('?case=short-delivery')).body.report;
+    expect(raw.after.checks.find(c=>c.id==='accounting').status).toBe('UNKNOWN');
+    expect(raw.comparison.find(c=>c.id==='signing_change').status).toBe('UNKNOWN');
+    select('duplicate-journal');
+    await run();
+    expect(text('posted')).toBe('2 supplied (declared complete export)');
+    expect(rows('after').find(row=>row[0].startsWith('Accounting'))?.[0]).toBe('Accounting / MISMATCH');
+  });
+  it('auto-runs exactly one allowlisted synthetic deep link, never forwarding arbitrary inputs',async()=>{
+    const ui=await publicUI('?case=missing-journal');
+    await vi.waitFor(()=>expect(ui.text('gate')).toBe('HOLD'));
+    expect(ui.calls).toEqual(['/api/v1/rehearsals/sample?case=missing-journal']);
+    for(const query of ['','?case=bogus','?case=clean&case=missing-journal','?case=__proto__','?case=clean&customer=private']) {
+      const invalid=await publicUI(query);
+      expect(invalid.calls).toEqual([]);
+      await invalid.run();
+      expect(invalid.calls).toEqual(['/api/v1/rehearsals/sample?case=clean']);
+    }
+  });
+  it('has direct case, API and scoped evaluation navigation',async()=>{
+    let html;
+    await buildWithdrawalRehearsal((_,contents)=>{html=contents;});
+    expect(html).toContain('href="/withdrawal-rehearsal/?case=missing-journal"');
+    expect(html).toContain('href="#api">Sample API');
+    expect(html).toContain('href="/contact/?topic=institutions">Request a scoped evaluation');
+    expect(html).toContain('id="wr-case-link"');
+    expect(html).toContain('id="wr-api-link"');
   });
   it('rejects all non-synthetic inputs and fails closed',async()=>{
     for (const [query,opts,expected] of [
