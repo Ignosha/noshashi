@@ -425,7 +425,7 @@ try {
       throw new DOMException("fixture storage denied", "SecurityError");
     };
   });
-  await l.goto(base + "/academy/app/?lesson=a1");
+  await l.goto(base + "/academy/app/?lesson=a14");
   await l.getByText(/Device storage is unavailable/).waitFor();
   await l.getByRole("button", { name: /^NEXT CARD →$/i, exact: true }).click();
   await l.getByRole("button", { name: "Course map", exact: true }).click();
