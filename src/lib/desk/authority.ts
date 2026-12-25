@@ -552,13 +552,19 @@ export const AUTHORITY_VERDICT_COPY: Record<Status, { title: string; blurb: stri
  * that is a deliberate scope choice by the caller, it is already stated
  * in the checks, and it must not turn every flags-only certificate into
  * INSUFFICIENT DATA.
+ *
+ * AUTHORITY_READABLE is the one blocking check that is not a finding about
+ * the issuer: it fails when the account could not be read at all. A node
+ * outage used to publish NO-GO, "unilateral authority present", about an
+ * issuer nobody had looked at. The check still fails and still blocks a GO.
  */
 export function verdictFor(
   checks: PolicyCheck[],
   options: { unreadable?: string[] } = {}
 ): Status {
-  if (checks.some((c) => c.severity === "block" && !c.passed)) return "no-go";
-  if ((options.unreadable?.length ?? 0) > 0) return "insufficient-data";
+  const unread = (c: PolicyCheck) => c.id === "AUTHORITY_READABLE" && !c.passed;
+  if (checks.some((c) => c.severity === "block" && !c.passed && !unread(c))) return "no-go";
+  if (checks.some(unread) || (options.unreadable?.length ?? 0) > 0) return "insufficient-data";
   if (checks.some((c) => !c.passed)) return "hold";
   return "go";
 }
