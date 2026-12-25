@@ -242,9 +242,9 @@ function historyPage(reply, expectedRange) {
  */
 export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleRpc } = {}) {
   if (!ADDRESS_RE.test(issuer)) throw new Error("Not an XRPL classic address");
-  const params = { account: issuer, ledger_index_min: -1, ledger_index_max: -1, limit: PAGE, api_version: 2 };
+  const params = { account: issuer, limit: PAGE, api_version: 2 };
 
-  const first = await rpc("account_tx", { ...params, forward: true }, 15000);
+  const first = await rpc("account_tx", { ...params, ledger_index_min: -1, ledger_index_max: -1, forward: true }, 15000);
   const { transactions: earliest, range } = historyPage(first);
   const entries = [...earliest];
   let complete = !first.marker;
@@ -254,7 +254,7 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
     let marker;
     const seenMarkers = new Set();
     for (let page = 0; page < recentPages; page += 1) {
-      const reply = await rpc("account_tx", { ...params, ...range, forward: false, ...(marker ? { marker } : {}) }, 15000);
+      const reply = await rpc("account_tx", { ...params, ledger_index_min: range.ledger_index_min, ledger_index_max: range.ledger_index_max, forward: false, ...(marker ? { marker } : {}) }, 15000);
       const { transactions: txs } = historyPage(reply, range);
       read += txs.length;
       entries.push(...txs);
