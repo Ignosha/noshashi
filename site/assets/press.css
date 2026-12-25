@@ -1,0 +1,21 @@
+/* Press desk: inherits the shared graphite/light palettes and shell. */
+body[data-fintech-page="press"] .ph-hero{padding:clamp(3rem,8vw,7rem) 0 2.5rem;max-width:900px}
+body[data-fintech-page="press"] .ph-hero h1{font-size:clamp(2.6rem,7vw,5.8rem);line-height:1.04;letter-spacing:-.055em;margin:.8rem 0 1.2rem;overflow-wrap:break-word}
+.ph-hero h1 em{font-style:normal;color:var(--muted)}
+.ph-hero>p:not(.eyebrow),.ph-section>p:not(.eyebrow){max-width:78ch;line-height:1.65}
+.ph-actions,.ph-index{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.5rem 0}
+.ph-index{padding:1rem 0;border-block:1px solid var(--rule)}
+.ph-index>a,.ph-links a,.ph-card h3 a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.ph-index>a{display:flex;align-items:center;min-height:44px;padding:0 .7rem}
+.ph-section{padding:clamp(2rem,5vw,3.75rem) 0;border-bottom:1px solid var(--rule);scroll-margin-top:90px}
+.ph-section h2{margin:.65rem 0 1rem;letter-spacing:-.035em;line-height:1.15;font-size:clamp(1.8rem,4vw,3rem)}
+.ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1.4rem}
+.ph-card{min-width:0;background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:clamp(1rem,3vw,1.8rem);overflow-wrap:anywhere}
+.ph-card h3{font-size:clamp(1.2rem,2vw,1.6rem);line-height:1.28;margin:.5rem 0}
+.ph-card p{margin:.8rem 0;line-height:1.65}
+.ph-source,.ph-note{font-size:.86rem;color:var(--muted)}
+.ph-links{list-style:none;display:grid;gap:.4rem;margin:1rem 0 0;padding:0}
+.ph-mark{max-width:100%;height:auto;display:inline-block}
+.ph-section:last-child{margin-bottom:3rem}
+body[data-fintech-page="press"] a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media(max-width:720px){.ph-grid{grid-template-columns:minmax(0,1fr)}.ph-actions>a{max-width:100%;white-space:normal;text-align:center}.ph-hero h1{max-width:100%}}

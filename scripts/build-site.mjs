@@ -62,6 +62,7 @@ import { externalizeSite } from "./inline-scripts.mjs";
 import { buildTools, TOOL_PAGES } from "./build-tools.mjs";
 import { buildReport, REPORT_PAGES } from "./build-report.mjs";
 import { buildGuides, GUIDE_PAGES } from "./build-guides.mjs";
+import { buildPress, PRESS_PAGES } from "./build-press.mjs";
 import { buildReplayCheck, REPLAY_CHECK_PAGES } from "./build-replay-check.mjs";
 import { buildTopTokens, TOP_TOKENS_PAGES } from "./build-top-tokens.mjs";
 import { buildBrief, BRIEF_PAGES } from "./build-brief.mjs";
@@ -1808,9 +1809,11 @@ async function buildResearchShell() {
     <h2 id="reporting-title">NOSHASHI data, in context.</h2>
     <p>CryptoSlate cited NOSHASHI’s XRP/RLUSD liquidity measurements and linked to the underlying dated inputs in its market analysis.</p>
     <a href="https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/">Read the CryptoSlate analysis <span aria-hidden="true">↗</span></a>
+    <p><a href="/press/">See verified reporting citations and media materials</a></p>
     <p class="pv-note">An editorial citation, not a customer, partnership or endorsement. The article’s execution estimates are modeled outcomes, not completed trades.</p>
   </section>`;
-  if (!html.includes("data-reporting-citation")) html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
+  if (html.includes("data-reporting-citation")) html = html.replace(/<section\b[^>]*\bdata-reporting-citation[^>]*>[\s\S]*?<\/section>/, citation);
+  else html = html.replace('<div class="findings">', citation + '\n<div class="findings">');
   if (!html.includes('src="/assets/nav.js"')) html = html.replace('<script src="/assets/i18n.js" defer></script>', '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
   if (!html.includes("data-theme-toggle-script")) html = html.replace("</body>", `${THEME_TOGGLE.replace("<script>", "<script data-theme-toggle-script>")}\n</body>`);
   await write("research/index.html", html);
@@ -2027,6 +2030,7 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ...tokenPages,
     ...REPORT_PAGES,
     ...GUIDE_PAGES,
+    ...PRESS_PAGES,
     ...REPLAY_CHECK_PAGES,
     ...TOP_TOKENS_PAGES,
     ...BRIEF_PAGES,
@@ -2134,6 +2138,7 @@ async function main() {
   await buildProducts(write);
   await buildReport(write);
   await buildGuides(write);
+  await buildPress(write);
   await buildReplayCheck(write);
   await buildTopTokens(write);
   await buildBrief(write);
