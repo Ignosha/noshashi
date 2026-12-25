@@ -40,6 +40,9 @@ nsh.badgeUrl("r…", { style: "card" });
 
 Free calls are rate-limited per caller.
 
+Not using JavaScript? Seven free endpoints are described in the
+[OpenAPI file](https://www.noshashi.app/openapi.json).
+
 ## Keyed calls (`nsh_live_…`)
 
 ```js
