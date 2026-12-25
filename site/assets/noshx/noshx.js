@@ -1,14 +1,14 @@
 var Yt = Object.defineProperty;
 var Vt = (e, t, n) => t in e ? Yt(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
-var N = (e, t, n) => Vt(e, typeof t != "symbol" ? t + "" : t, n);
-function de(e) {
+var I = (e, t, n) => Vt(e, typeof t != "symbol" ? t + "" : t, n);
+function le(e) {
   const t = Number(e) / 1e6;
   return Number.isFinite(t) ? t.toFixed(6).replace(/\.?0+$/, "") : "0";
 }
 function Tt(e) {
   return new Date((e + 946684800) * 1e3);
 }
-function j(e) {
+function W(e) {
   if (!/^[0-9A-F]{40}$/i.test(e)) return e;
   const t = (e.match(/../g) ?? []).map((n) => String.fromCharCode(parseInt(n, 16))).join("").replace(/\0+$/, "").trim();
   return t && /^[\x20-\x7E]+$/.test(t) ? t : e;
@@ -19,14 +19,14 @@ const Jt = /* @__PURE__ */ new Set(["slowDown", "tooBusy"]), Qt = /* @__PURE__ *
 };
 class an {
   constructor(t, n, s = sn, a = () => Math.random() * 250) {
-    N(this, "rotate");
-    N(this, "giveUp");
-    N(this, "clock");
-    N(this, "jitter");
-    N(this, "inFlight", 0);
-    N(this, "waiting", []);
-    N(this, "coolUntil", 0);
-    N(this, "streak", 0);
+    I(this, "rotate");
+    I(this, "giveUp");
+    I(this, "clock");
+    I(this, "jitter");
+    I(this, "inFlight", 0);
+    I(this, "waiting", []);
+    I(this, "coolUntil", 0);
+    I(this, "streak", 0);
     this.rotate = t, this.giveUp = n, this.clock = s, this.jitter = a;
   }
   /** Outstanding commands, for tests and diagnostics. */
@@ -68,52 +68,52 @@ class an {
       await this.acquire();
       let s;
       try {
-        const o = await t();
-        return this.streak = 0, o;
-      } catch (o) {
-        s = o;
+        const i = await t();
+        return this.streak = 0, i;
+      } catch (i) {
+        s = i;
       } finally {
         this.release();
       }
-      const a = s?.code ?? "", i = Jt.has(a);
-      if (!i && !Qt.has(a)) throw s;
-      if (i ? this.throttled() : await this.clock.sleep(Pe + this.jitter()), n >= en)
-        throw i ? this.giveUp(nn, a) : s;
+      const a = s?.code ?? "", o = Jt.has(a);
+      if (!o && !Qt.has(a)) throw s;
+      if (o ? this.throttled() : await this.clock.sleep(Pe + this.jitter()), n >= en)
+        throw o ? this.giveUp(nn, a) : s;
     }
   }
 }
-const se = [
+const ae = [
   "wss://xrplcluster.com",
   "wss://s1.ripple.com",
   "wss://s2.ripple.com"
 ], _t = 12e3, on = /* @__PURE__ */ new Set(["gateway_balances", "account_lines"]), rn = 45e3, cn = (e) => on.has(e) ? rn : _t, dn = 2e4;
-class R extends Error {
+class O extends Error {
   constructor(n, s) {
     super(n);
-    N(this, "code");
+    I(this, "code");
     this.code = s, this.name = "XrplError";
   }
 }
 class ln {
   constructor() {
-    N(this, "socket", null);
-    N(this, "pending", /* @__PURE__ */ new Map());
-    N(this, "nextId", 1);
-    N(this, "endpointIndex", 0);
-    N(this, "attempt", 0);
-    N(this, "retryTimer", 0);
-    N(this, "connecting", null);
-    N(this, "streamHandlers", /* @__PURE__ */ new Set());
-    N(this, "statusHandlers", /* @__PURE__ */ new Set());
-    N(this, "latencyMs", 0);
-    N(this, "connected", !1);
+    I(this, "socket", null);
+    I(this, "pending", /* @__PURE__ */ new Map());
+    I(this, "nextId", 1);
+    I(this, "endpointIndex", 0);
+    I(this, "attempt", 0);
+    I(this, "retryTimer", 0);
+    I(this, "connecting", null);
+    I(this, "streamHandlers", /* @__PURE__ */ new Set());
+    I(this, "statusHandlers", /* @__PURE__ */ new Set());
+    I(this, "latencyMs", 0);
+    I(this, "connected", !1);
     // Every read goes through the pacer: bounded concurrency, and a cool-down
     // plus retry (then the next server) when a public node says slowDown.
-    N(this, "pacer", new an(
+    I(this, "pacer", new an(
       () => {
         this.reconnect();
       },
-      (t, n) => new R(t, n)
+      (t, n) => new O(t, n)
     ));
   }
   /** Round-trip time of the most recent successful command. */
@@ -125,7 +125,7 @@ class ln {
   }
   /** The public server this link uses now, or will try next. */
   currentEndpoint() {
-    return se[this.endpointIndex % se.length];
+    return ae[this.endpointIndex % ae.length];
   }
   /**
    * Drop the current connection and open a fresh one on the next public
@@ -142,7 +142,7 @@ class ln {
       }
     }
     for (const [, n] of this.pending)
-      window.clearTimeout(n.timer), n.reject(new R("Connection reset", "disconnected"));
+      window.clearTimeout(n.timer), n.reject(new O("Connection reset", "disconnected"));
     this.pending.clear();
     try {
       return await this.ensureSocket(), !0;
@@ -164,33 +164,33 @@ class ln {
   }
   ensureSocket() {
     return this.socket && this.socket.readyState === WebSocket.OPEN ? Promise.resolve(this.socket) : this.connecting ? this.connecting : (this.connecting = new Promise((t, n) => {
-      const s = se[this.endpointIndex % se.length];
+      const s = ae[this.endpointIndex % ae.length];
       let a;
       try {
         a = new WebSocket(s);
-      } catch (o) {
-        this.connecting = null, n(o instanceof Error ? o : new Error(String(o)));
+      } catch (i) {
+        this.connecting = null, n(i instanceof Error ? i : new Error(String(i)));
         return;
       }
       this.socket = a;
-      const i = window.setTimeout(() => {
+      const o = window.setTimeout(() => {
         a.close();
       }, _t);
       a.onopen = () => {
-        window.clearTimeout(i), this.attempt = 0, this.connecting = null, this.setConnected(!0), a.send(
+        window.clearTimeout(o), this.attempt = 0, this.connecting = null, this.setConnected(!0), a.send(
           JSON.stringify({
             id: this.nextId++,
             command: "subscribe",
             streams: ["ledger", "transactions"]
           })
         ), t(a);
-      }, a.onmessage = (o) => this.handleMessage(o), a.onerror = () => {
-        window.clearTimeout(i);
+      }, a.onmessage = (i) => this.handleMessage(i), a.onerror = () => {
+        window.clearTimeout(o);
       }, a.onclose = () => {
-        window.clearTimeout(i), this.connecting = null, this.socket = null, this.setConnected(!1);
-        for (const [, o] of this.pending)
-          window.clearTimeout(o.timer), o.reject(new R("Connection closed", "disconnected"));
-        this.pending.clear(), n(new R("Connection closed", "disconnected")), this.scheduleReconnect();
+        window.clearTimeout(o), this.connecting = null, this.socket = null, this.setConnected(!1);
+        for (const [, i] of this.pending)
+          window.clearTimeout(i.timer), i.reject(new O("Connection closed", "disconnected"));
+        this.pending.clear(), n(new O("Connection closed", "disconnected")), this.scheduleReconnect();
       };
     }), this.connecting);
   }
@@ -215,7 +215,7 @@ class ln {
       if (!s) return;
       if (window.clearTimeout(s.timer), this.pending.delete(n.id), n.status === "error") {
         s.reject(
-          new R(
+          new O(
             String(n.error_message ?? n.error ?? "Ledger error"),
             String(n.error ?? "")
           )
@@ -233,14 +233,14 @@ class ln {
     return this.pacer.run(() => this.send(t, n));
   }
   async send(t, n = {}) {
-    const s = await this.ensureSocket(), a = this.nextId++, i = performance.now();
-    return new Promise((o, r) => {
+    const s = await this.ensureSocket(), a = this.nextId++, o = performance.now();
+    return new Promise((i, r) => {
       const c = window.setTimeout(() => {
-        this.pending.delete(a), r(new R(`Timed out: ${t}`));
+        this.pending.delete(a), r(new O(`Timed out: ${t}`));
       }, cn(t));
       this.pending.set(a, {
         resolve: (d) => {
-          this.latencyMs = Math.max(1, Math.round(performance.now() - i)), o(d);
+          this.latencyMs = Math.max(1, Math.round(performance.now() - o)), i(d);
         },
         reject: r,
         timer: c
@@ -254,26 +254,26 @@ class ln {
   }
 }
 const un = new ln();
-async function S(e, t = {}) {
+async function T(e, t = {}) {
   return un.request(e, t);
 }
 async function hn() {
   const [e, t] = await Promise.all([
-    S("ledger", { ledger_index: "validated", transactions: !1, expand: !1 }),
-    S("fee").catch(() => ({}))
+    T("ledger", { ledger_index: "validated", transactions: !1, expand: !1 }),
+    T("fee").catch(() => ({}))
   ]), n = e.ledger ?? {};
   return {
     ledgerIndex: Number(n.ledger_index ?? e.ledger_index ?? 0),
     ledgerHash: String(n.ledger_hash ?? ""),
     closeTime: Tt(Number(n.close_time ?? 0)).toLocaleString(),
     validated: !!(e.validated ?? !1),
-    baseFeeXrp: de(Number(t.drops?.base_fee ?? 10)),
-    openLedgerFeeXrp: de(Number(t.drops?.open_ledger_fee ?? 10)),
+    baseFeeXrp: le(Number(t.drops?.base_fee ?? 10)),
+    openLedgerFeeXrp: le(Number(t.drops?.open_ledger_fee ?? 10)),
     queueSize: Number(t.current_queue_size ?? 0),
     txnCount: Number(n.transactions?.length ?? 0)
   };
 }
-function le(e) {
+function ue(e) {
   try {
     if (!e) return;
     const t = Uint8Array.from(
@@ -289,7 +289,7 @@ function fn(e) {
 }
 async function pn(e, t = "validated") {
   try {
-    const s = (await S("account_info", {
+    const s = (await T("account_info", {
       account: e,
       ledger_index: t
     })).account_data ?? {};
@@ -298,18 +298,18 @@ async function pn(e, t = "validated") {
       balanceXrp: (Number(s.Balance ?? 0) / 1e6).toFixed(2),
       sequence: Number(s.Sequence ?? 0),
       ownerCount: Number(s.OwnerCount ?? 0),
-      domain: le(String(s.Domain ?? ""))
+      domain: ue(String(s.Domain ?? ""))
     };
   } catch (n) {
-    if (n instanceof R && n.code === "actNotFound") return fn(e);
-    throw n instanceof R && n.code === "actMalformed" ? new R(
+    if (n instanceof O && n.code === "actNotFound") return fn(e);
+    throw n instanceof O && n.code === "actMalformed" ? new O(
       "Address failed its base58 checksum — check for a mistyped character.",
       "actMalformed"
     ) : n;
   }
 }
 async function gn(e, t = "validated") {
-  return ((await S("account_objects", {
+  return ((await T("account_objects", {
     account: e,
     ledger_index: t,
     type: "credential",
@@ -317,17 +317,17 @@ async function gn(e, t = "validated") {
   })).account_objects ?? []).map((a) => ({
     subject: String(a.Subject ?? ""),
     issuer: String(a.Issuer ?? ""),
-    credentialType: le(String(a.CredentialType ?? "")) ?? String(a.CredentialType ?? "UNKNOWN"),
+    credentialType: ue(String(a.CredentialType ?? "")) ?? String(a.CredentialType ?? "UNKNOWN"),
     // XLS-70 marks acceptance with the lsfAccepted flag (0x00010000).
     accepted: (Number(a.Flags ?? 0) & 65536) !== 0,
     revoked: !!(a.Revoked ?? !1),
-    uri: a.URI ? le(String(a.URI)) : void 0,
+    uri: a.URI ? ue(String(a.URI)) : void 0,
     expiration: a.Expiration ? Number(a.Expiration) : void 0
   }));
 }
 async function mn(e, t = 40) {
   try {
-    return ((await S("account_tx", {
+    return ((await T("account_tx", {
       account: e,
       ledger_index_min: -1,
       ledger_index_max: -1,
@@ -335,22 +335,22 @@ async function mn(e, t = 40) {
       forward: !1,
       limit: t
     })).transactions ?? []).map((a) => {
-      const i = a.tx ?? a.tx_json ?? {}, o = a.meta ?? {}, r = o.delivered_amount ?? o.DeliveredAmount, c = typeof r == "string" ? Number(de(r)) : void 0, d = String(i.Account ?? ""), l = String(i.Destination ?? ""), h = d === e ? "out" : l === e ? "in" : "cross", p = Tt(Number(i.date ?? 0));
+      const o = a.tx ?? a.tx_json ?? {}, i = a.meta ?? {}, r = i.delivered_amount ?? i.DeliveredAmount, c = typeof r == "string" ? Number(le(r)) : void 0, d = String(o.Account ?? ""), l = String(o.Destination ?? ""), h = d === e ? "out" : l === e ? "in" : "cross", p = Tt(Number(o.date ?? 0));
       return {
-        hash: String(i.hash ?? a.hash ?? ""),
-        transactionType: String(i.TransactionType ?? "UNKNOWN"),
-        result: String(o.TransactionResult ?? "—"),
-        ledgerIndex: Number(a.ledger_index ?? i.ledger_index ?? 0),
+        hash: String(o.hash ?? a.hash ?? ""),
+        transactionType: String(o.TransactionType ?? "UNKNOWN"),
+        result: String(i.TransactionResult ?? "—"),
+        ledgerIndex: Number(a.ledger_index ?? o.ledger_index ?? 0),
         date: p.toLocaleString(),
         timestamp: p.getTime(),
         direction: h,
         counterparty: h === "out" ? l || "—" : d || "—",
         amountXrp: c,
-        feeXrp: de(String(i.Fee ?? "0"))
+        feeXrp: le(String(o.Fee ?? "0"))
       };
     });
   } catch (n) {
-    if (n instanceof R && n.code === "actNotFound") return [];
+    if (n instanceof O && n.code === "actNotFound") return [];
     throw n;
   }
 }
@@ -360,7 +360,7 @@ function yn(e) {
 const wn = 262144, bn = 4194304, vn = 2097152, kn = 1048576;
 async function Sn(e) {
   try {
-    return ((await S("account_lines", {
+    return ((await T("account_lines", {
       account: e,
       ledger_index: "validated",
       limit: 200
@@ -381,24 +381,24 @@ async function Sn(e) {
       // resolved from the issuer's own flags below
     }));
   } catch (t) {
-    if (t instanceof R && t.code === "actNotFound") return [];
+    if (t instanceof O && t.code === "actNotFound") return [];
     throw t;
   }
 }
 async function xt(e) {
   try {
-    const n = (await S("account_info", {
+    const n = (await T("account_info", {
       account: e,
       ledger_index: "validated"
-    })).account_data ?? {}, s = Number(n.Flags ?? 0), a = Number(n.TransferRate ?? 0), i = a > 1e9 ? Math.round((a - 1e9) / 1e9 * 1e4) : 0;
+    })).account_data ?? {}, s = Number(n.Flags ?? 0), a = Number(n.TransferRate ?? 0), o = a > 1e9 ? Math.round((a - 1e9) / 1e9 * 1e4) : 0;
     return {
       address: e,
-      domain: le(String(n.Domain ?? "")),
+      domain: ue(String(n.Domain ?? "")),
       noFreeze: (s & vn) !== 0,
       globalFreeze: (s & bn) !== 0,
       requireAuth: (s & wn) !== 0,
       masterDisabled: (s & kn) !== 0,
-      transferRateBps: i
+      transferRateBps: o
     };
   } catch (t) {
     return {
@@ -414,13 +414,13 @@ async function xt(e) {
 }
 async function $n(e) {
   try {
-    const t = await S("gateway_balances", {
+    const t = await T("gateway_balances", {
       account: e,
       ledger_index: "validated"
     }), n = t.obligations ?? {}, s = {};
-    for (const [a, i] of Object.entries(n)) {
-      const o = Number(i);
-      Number.isFinite(o) && (s[a] = o);
+    for (const [a, o] of Object.entries(n)) {
+      const i = Number(o);
+      Number.isFinite(i) && (s[a] = i);
     }
     return {
       issuer: e,
@@ -436,18 +436,18 @@ async function $n(e) {
     };
   }
 }
-const Tn = "https://xiurbiwuwcfowqnpmwki.supabase.co", he = `${Tn}/functions/v1`, Le = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
-async function ne(e, t) {
+const Tn = "https://xiurbiwuwcfowqnpmwki.supabase.co", fe = `${Tn}/functions/v1`, Le = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
+async function se(e, t) {
   const n = [...new Set(e.filter((s) => Le.test(s)))].slice(0, 50);
   if (n.length === 0) return { hits: {}, listAsOf: null, listed: 0 };
   try {
-    const s = await fetch(`${he}/noshashi-xrpl-watch/sanctions?addresses=${n.join(",")}`, {
+    const s = await fetch(`${fe}/noshashi-xrpl-watch/sanctions?addresses=${n.join(",")}`, {
       signal: t ?? AbortSignal.timeout(8e3)
     });
     if (!s.ok) return null;
-    const a = await s.json(), i = {};
-    for (const o of a.hits ?? []) Le.test(o.address) && (i[o.address] = o);
-    return { hits: i, listAsOf: a.list_as_of ?? null, listed: Number(a.listed ?? 0) };
+    const a = await s.json(), o = {};
+    for (const i of a.hits ?? []) Le.test(i.address) && (o[i.address] = i);
+    return { hits: o, listAsOf: a.list_as_of ?? null, listed: Number(a.listed ?? 0) };
   } catch {
     return null;
   }
@@ -478,18 +478,18 @@ function _n(e, t) {
 function pe(e, t) {
   const n = _n(e.address, t);
   if (!n) return e;
-  const s = [n, ...e.findings], a = t?.hits[e.address], i = a ? "avoid" : e.verdict;
+  const s = [n, ...e.findings], a = t?.hits[e.address], o = a ? "avoid" : e.verdict;
   return {
     ...e,
     findings: n.severity === "ok" ? [...e.findings, n] : s,
-    verdict: i,
-    headline: a ? ee.avoid.label : e.headline,
+    verdict: o,
+    headline: a ? te.avoid.label : e.headline,
     sanction: a,
     sanctionsChecked: t !== null,
     sanctionsAsOf: t?.listAsOf ?? null
   };
 }
-const ee = {
+const te = {
   clear: {
     label: "NOTHING RECORDED AGAINST IT",
     blurb: "The ledger publishes nothing that would stop you. That is not the same as a recommendation."
@@ -511,7 +511,7 @@ async function An(e) {
   const t = e.trim(), n = {
     address: t,
     verdict: "unknown",
-    headline: ee.unknown.label,
+    headline: te.unknown.label,
     findings: [],
     exists: !1,
     funded: !1,
@@ -538,7 +538,7 @@ async function An(e) {
       ],
       headline: "NOT A VALID ADDRESS"
     };
-  const [s, a] = await Promise.all([pn(t).catch(() => null), ne([t])]);
+  const [s, a] = await Promise.all([pn(t).catch(() => null), se([t])]);
   if (!s)
     return a?.hits[t] ? pe(n, a) : n;
   if (s.unfunded)
@@ -548,7 +548,7 @@ async function An(e) {
       funded: !1,
       domain: s.domain,
       verdict: "caution",
-      headline: ee.caution.label,
+      headline: te.caution.label,
       findings: [
         {
           id: "unfunded",
@@ -559,7 +559,7 @@ async function An(e) {
         }
       ]
     }, a);
-  const [i, o, r] = await Promise.all([
+  const [o, i, r] = await Promise.all([
     gn(t).catch(() => []),
     Sn(t).catch(() => []),
     mn(t, xn).catch(() => [])
@@ -569,8 +569,8 @@ async function An(e) {
     Nn({
       address: t,
       account: s,
-      credentials: i,
-      lines: o,
+      credentials: o,
+      lines: i,
       transactions: r,
       obligations: c,
       posture: h
@@ -579,7 +579,7 @@ async function An(e) {
   );
 }
 function Nn(e) {
-  const { address: t, account: n, credentials: s, lines: a, transactions: i, obligations: o, posture: r } = e, c = Object.keys(o?.obligations ?? {}), d = c.length > 0, l = [];
+  const { address: t, account: n, credentials: s, lines: a, transactions: o, obligations: i, posture: r } = e, c = Object.keys(i?.obligations ?? {}), d = c.length > 0, l = [];
   if (n.domain ? l.push({
     id: "domain",
     severity: "info",
@@ -631,7 +631,7 @@ function Nn(e) {
     id: "supply",
     severity: "info",
     title: `Issues ${c.length} currenc${c.length === 1 ? "y" : "ies"}`,
-    detail: `Outstanding: ${c.slice(0, 6).map((m) => `${m} ${Math.round(o?.obligations[m] ?? 0).toLocaleString()}`).join(" · ")}`
+    detail: `Outstanding: ${c.slice(0, 6).map((m) => `${m} ${Math.round(i?.obligations[m] ?? 0).toLocaleString()}`).join(" · ")}`
   }));
   const h = a.filter((m) => m.frozenByIssuer || m.deepFrozenByIssuer);
   h.length > 0 && l.push({
@@ -641,9 +641,9 @@ function Nn(e) {
     detail: "This account has used freeze against people it deals with. That may be entirely legitimate — a sanctions response, for instance — but it demonstrates both the willingness and the ability to do it."
   });
   const p = new Set(
-    i.map((m) => m.counterparty).filter(Boolean)
+    o.map((m) => m.counterparty).filter(Boolean)
   );
-  i.length === 0 ? l.push({
+  o.length === 0 ? l.push({
     id: "no-history",
     severity: "warn",
     title: "No recent transaction history",
@@ -651,32 +651,32 @@ function Nn(e) {
   }) : l.push({
     id: "history",
     severity: "info",
-    title: `${i.length} recent transactions across ${p.size} counterparties`,
+    title: `${o.length} recent transactions across ${p.size} counterparties`,
     detail: p.size <= 2 ? "Almost all activity is with the same one or two addresses, which is unusual for a business." : "Activity is spread across a range of counterparties."
   });
   const f = l.reduce((m, y) => {
-    const v = { critical: 3, warn: 2, info: 1, ok: 0 };
-    return v[y.severity] > v[m] ? y.severity : m;
+    const w = { critical: 3, warn: 2, info: 1, ok: 0 };
+    return w[y.severity] > w[m] ? y.severity : m;
   }, "ok"), u = f === "critical" ? "avoid" : f === "warn" ? "caution" : "clear";
   return {
     address: t,
     verdict: u,
-    headline: ee[u].label,
+    headline: te[u].label,
     findings: l.sort((m, y) => {
-      const v = { critical: 0, warn: 1, info: 2, ok: 3 };
-      return v[m.severity] - v[y.severity];
+      const w = { critical: 0, warn: 1, info: 2, ok: 3 };
+      return w[m.severity] - w[y.severity];
     }),
     exists: !0,
     funded: !0,
     balanceXrp: Number(n.balanceXrp),
     domain: n.domain,
-    activityCount: i.length,
+    activityCount: o.length,
     isIssuer: d,
     issuedCurrencies: c,
     posture: r,
     credentials: s,
     sanctionsChecked: !1,
-    ledgerIndex: o?.ledgerIndex ?? 0,
+    ledgerIndex: i?.ledgerIndex ?? 0,
     checkedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
@@ -686,7 +686,7 @@ function Xe(e) {
 }
 const En = 1048576;
 function Fn(e, t) {
-  const n = e.map((a) => a.weight).sort((a, i) => i - a);
+  const n = e.map((a) => a.weight).sort((a, o) => o - a);
   let s = 0;
   for (let a = 0; a < n.length; a += 1)
     if (s += n[a], s >= t) return a + 1;
@@ -704,15 +704,15 @@ async function At(e) {
     // owned objects, the list further on), so its 26-member signer list
     // read as absent. Found live on 2026-10-11; mirrored in
     // api/_lib/authority.js.
-    S("account_info", { account: e, ledger_index: "validated", signer_lists: !0 }),
-    S("server_info").catch(() => ({})),
-    S("account_objects", {
+    T("account_info", { account: e, ledger_index: "validated", signer_lists: !0 }),
+    T("server_info").catch(() => ({})),
+    T("account_objects", {
       account: e,
       type: "escrow",
       ledger_index: "validated",
       limit: 200
     }).catch(() => ({}))
-  ]), a = t.account_data ?? {}, i = Number(a.Flags ?? 0), o = n.info?.validated_ledger ?? {}, { list: r, unreadable: c } = Rn(t), d = { __unreadable: c }, l = (r?.SignerEntries ?? []).map((g) => ({
+  ]), a = t.account_data ?? {}, o = Number(a.Flags ?? 0), i = n.info?.validated_ledger ?? {}, { list: r, unreadable: c } = Rn(t), d = { __unreadable: c }, l = (r?.SignerEntries ?? []).map((g) => ({
     account: String(g.SignerEntry?.Account ?? ""),
     weight: Number(g.SignerEntry?.SignerWeight ?? 0)
   })).filter((g) => g.account), h = Number(r?.SignerQuorum ?? 0), p = l.reduce((g, k) => g + k.weight, 0), u = (s.account_objects ?? []).filter((g) => typeof g.Amount == "string").map((g) => ({
@@ -720,10 +720,10 @@ async function At(e) {
     finishAfter: g.FinishAfter !== void 0 ? Xe(Number(g.FinishAfter)).toISOString() : void 0,
     cancelAfter: g.CancelAfter !== void 0 ? Xe(Number(g.CancelAfter)).toISOString() : void 0,
     destination: g.Destination ? String(g.Destination) : void 0
-  })), m = Number(a.OwnerCount ?? 0), y = Number(o.reserve_base_xrp ?? 1), v = Number(o.reserve_inc_xrp ?? 0.2);
+  })), m = Number(a.OwnerCount ?? 0), y = Number(i.reserve_base_xrp ?? 1), w = Number(i.reserve_inc_xrp ?? 0.2);
   return {
     address: e,
-    masterKeyEnabled: (i & En) === 0,
+    masterKeyEnabled: (o & En) === 0,
     regularKey: a.RegularKey ? String(a.RegularKey) : void 0,
     signers: {
       present: l.length > 0,
@@ -736,8 +736,8 @@ async function At(e) {
     },
     ownerCount: m,
     reserveBaseXrp: y,
-    reserveIncrementXrp: v,
-    reserveLockedXrp: y + m * v,
+    reserveIncrementXrp: w,
+    reserveLockedXrp: y + m * w,
     balanceXrp: Number(a.Balance ?? 0) / 1e6,
     escrows: u,
     escrowedXrp: u.reduce((g, k) => g + k.amountXrp, 0),
@@ -767,14 +767,14 @@ function On(e) {
     detail: "The master key is disabled and no signer list is present. Unless a regular key is set, nothing can sign for this account and the balance is unreachable.",
     action: "Verify a regular key exists before relying on this account."
   }), e.signers.present) {
-    const { quorum: a, totalWeight: i, minimumSigners: o, signers: r, unilateralSigners: c } = e.signers;
-    o === 1 / 0 ? t.push({
+    const { quorum: a, totalWeight: o, minimumSigners: i, signers: r, unilateralSigners: c } = e.signers;
+    i === 1 / 0 ? t.push({
       id: "quorum-unreachable",
       severity: "critical",
       title: "Quorum can never be met",
-      detail: `Quorum is ${a} but the signers' weights total only ${i}. No combination of the configured signers can authorise a transaction.`,
+      detail: `Quorum is ${a} but the signers' weights total only ${o}. No combination of the configured signers can authorise a transaction.`,
       action: "Lower the quorum or add weight before this account needs to move."
-    }) : o === 1 ? t.push({
+    }) : i === 1 ? t.push({
       id: "effective-single",
       severity: "critical",
       title: `${r.length} signers, but one can act alone`,
@@ -783,8 +783,8 @@ function On(e) {
     }) : t.push({
       id: "quorum-ok",
       severity: "ok",
-      title: `Requires at least ${o} of ${r.length} signers`,
-      detail: `Quorum ${a} against a total weight of ${i}. Taking the heaviest signers first, ${o} must agree before anything moves.`
+      title: `Requires at least ${i} of ${r.length} signers`,
+      detail: `Quorum ${a} against a total weight of ${o}. Taking the heaviest signers first, ${i} must agree before anything moves.`
     });
   }
   const n = e.balanceXrp - e.reserveLockedXrp - e.escrowedXrp;
@@ -794,7 +794,7 @@ function On(e) {
     title: `${e.reserveLockedXrp.toLocaleString(void 0, { maximumFractionDigits: 1 })} XRP locked by reserve`,
     detail: `${e.reserveBaseXrp} XRP base plus ${e.ownerCount.toLocaleString()} owned objects at ${e.reserveIncrementXrp} XRP each. This is not spendable while those objects exist — every trust line, offer and escrow adds to it.`
   }), e.escrows.length > 0) {
-    const a = e.escrows.filter((i) => i.finishAfter).sort((i, o) => i.finishAfter < o.finishAfter ? -1 : 1)[0];
+    const a = e.escrows.filter((o) => o.finishAfter).sort((o, i) => o.finishAfter < i.finishAfter ? -1 : 1)[0];
     t.push({
       id: "escrow",
       severity: "info",
@@ -821,7 +821,7 @@ function On(e) {
     detail: "Nothing in the pages read. That is an absence of evidence rather than evidence of absence — it means none were returned, not that none can exist."
   });
   const s = { critical: 0, warn: 1, info: 2, ok: 3 };
-  return t.sort((a, i) => s[a.severity] - s[i.severity]);
+  return t.sort((a, o) => s[a.severity] - s[o.severity]);
 }
 const Nt = 946684800, Dn = 32570, He = 10;
 function Cn(e, t) {
@@ -829,11 +829,11 @@ function Cn(e, t) {
   for (const s of e) {
     const a = s.tx_json ?? s.tx ?? s;
     if (a.Account !== t) continue;
-    const i = Number(s.ledger_index ?? a.ledger_index ?? 0), o = Number(a.date), r = Number.isFinite(o) ? new Date((o + Nt) * 1e3) : void 0;
+    const o = Number(s.ledger_index ?? a.ledger_index ?? 0), i = Number(a.date), r = Number.isFinite(i) ? new Date((i + Nt) * 1e3) : void 0;
     if (a.TransactionType === "SetRegularKey") {
       const c = !!a.RegularKey;
       n.push({
-        ledgerIndex: i,
+        ledgerIndex: o,
         at: r,
         kind: c ? "regular-key-set" : "regular-key-removed",
         label: c ? "A regular key was assigned — a second key able to sign" : "The regular key was removed"
@@ -841,18 +841,18 @@ function Cn(e, t) {
     } else if (a.TransactionType === "SignerListSet") {
       const c = Number(a.SignerQuorum ?? 0) === 0;
       n.push({
-        ledgerIndex: i,
+        ledgerIndex: o,
         at: r,
         kind: c ? "signer-list-removed" : "signer-list-set",
         label: c ? "The signer list was deleted — multi-party approval ended" : "A signer list was configured or replaced"
       });
     } else a.TransactionType === "AccountSet" && (Number(a.SetFlag) === 4 ? n.push({
-      ledgerIndex: i,
+      ledgerIndex: o,
       at: r,
       kind: "master-key-disabled",
       label: "The master key was disabled"
     }) : Number(a.ClearFlag) === 4 && n.push({
-      ledgerIndex: i,
+      ledgerIndex: o,
       at: r,
       kind: "master-key-enabled",
       label: "The master key was re-enabled"
@@ -866,26 +866,26 @@ function Pn(e, t) {
 async function Ln(e) {
   let t;
   try {
-    t = await S("account_info", { account: e, ledger_index: "validated" });
-  } catch (w) {
-    throw w instanceof R && w.code === "actNotFound" ? new Error(
+    t = await T("account_info", { account: e, ledger_index: "validated" });
+  } catch (S) {
+    throw S instanceof O && S.code === "actNotFound" ? new Error(
       "That address is not funded, so no account exists for it yet. An XRPL address only becomes an account once someone sends it enough XRP to meet the reserve — until then it has no history to read."
-    ) : w instanceof R && w.code === "actMalformed" ? new Error("That is not a well-formed XRPL address.") : w;
+    ) : S instanceof O && S.code === "actMalformed" ? new Error("That is not a well-formed XRPL address.") : S;
   }
   const n = t.account_data ?? {}, s = Number(n.Sequence ?? 0);
   let a;
   try {
-    const w = await S("server_info", {}), $ = String(w.info?.complete_ledgers ?? ""), T = Number($.split("-")[0]);
-    Number.isFinite(T) && (a = T);
+    const S = await T("server_info", {}), b = String(S.info?.complete_ledgers ?? ""), v = Number(b.split("-")[0]);
+    Number.isFinite(v) && (a = v);
   } catch {
   }
-  let i;
-  const o = [];
+  let o;
+  const i = [];
   let r = !1, c;
-  for (let w = 0; w < He; w += 1) {
-    let $;
+  for (let S = 0; S < He; S += 1) {
+    let b;
     try {
-      $ = await S("account_tx", {
+      b = await T("account_tx", {
         account: e,
         ledger_index_min: -1,
         ledger_index_max: -1,
@@ -895,14 +895,14 @@ async function Ln(e) {
         ...c ? { marker: c } : {}
       });
     } catch {
-      w > 0 && (r = !0);
+      S > 0 && (r = !0);
       break;
     }
-    const T = $.transactions ?? [];
-    if (i || (i = T[0]), o.push(...T), c = $.marker, !c) break;
-    w === He - 1 && (r = !0);
+    const v = b.transactions ?? [];
+    if (o || (o = v[0]), i.push(...v), c = b.marker, !c) break;
+    S === He - 1 && (r = !0);
   }
-  const d = i?.tx_json ?? i?.tx ?? {}, l = Number(i?.ledger_index ?? d.ledger_index ?? 0) || void 0, h = Number(d.date), p = Number.isFinite(h) ? new Date((h + Nt) * 1e3) : void 0, f = d.TransactionType ? String(d.TransactionType) : void 0, u = f === "Payment" && d.Destination === e && d.Account !== e, m = u ? String(d.Account) : void 0, y = d.Amount ?? d.DeliverMax, v = u && typeof y == "string" ? Number(y) / 1e6 : void 0, g = l === void 0 ? void 0 : Pn(s, l), k = l !== void 0 && a !== void 0 && a > Dn && l <= a, b = p ? Math.floor((Date.now() - p.getTime()) / 864e5) : void 0;
+  const d = o?.tx_json ?? o?.tx ?? {}, l = Number(o?.ledger_index ?? d.ledger_index ?? 0) || void 0, h = Number(d.date), p = Number.isFinite(h) ? new Date((h + Nt) * 1e3) : void 0, f = d.TransactionType ? String(d.TransactionType) : void 0, u = f === "Payment" && d.Destination === e && d.Account !== e, m = u ? String(d.Account) : void 0, y = d.Amount ?? d.DeliverMax, w = u && typeof y == "string" ? Number(y) / 1e6 : void 0, g = l === void 0 ? void 0 : Pn(s, l), k = l !== void 0 && a !== void 0 && a > Dn && l <= a, $ = p ? Math.floor((Date.now() - p.getTime()) / 864e5) : void 0;
   return {
     address: e,
     balanceXrp: Number(n.Balance ?? 0) / 1e6,
@@ -911,14 +911,14 @@ async function Ln(e) {
     originLedger: l,
     originDate: p,
     fundedBy: m,
-    fundingAmountXrp: v,
+    fundingAmountXrp: w,
     originType: f,
     approxSentCount: g,
     historyIncomplete: k,
     nodeHistoryFrom: a,
-    ageDays: b,
+    ageDays: $,
     lastActivityLedger: Number(n.PreviousTxnLgrSeq ?? 0) || void 0,
-    controlEvents: Cn(o, e),
+    controlEvents: Cn(i, e),
     controlHistoryPartial: r,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -976,13 +976,13 @@ function qn(e) {
       detail: e.controlHistoryPartial ? "Nothing in the history read, but the walk did not reach the present — this is what was seen, not a guarantee that nothing happened." : "Across the account's readable history, no regular key was assigned, no signer list was configured or removed, and the master key was never disabled or re-enabled. Whoever controlled it at the start controls it now."
     });
   else {
-    const s = e.controlEvents[e.controlEvents.length - 1], a = s.at ? Math.floor((Date.now() - s.at.getTime()) / 864e5) : void 0, i = a !== void 0 && a <= 30 && e.ageDays !== void 0 && e.ageDays > 365;
+    const s = e.controlEvents[e.controlEvents.length - 1], a = s.at ? Math.floor((Date.now() - s.at.getTime()) / 864e5) : void 0, o = a !== void 0 && a <= 30 && e.ageDays !== void 0 && e.ageDays > 365;
     t.push({
       id: "control-changed",
-      severity: i ? "warn" : "info",
+      severity: o ? "warn" : "info",
       title: `Signing authority changed ${e.controlEvents.length} time${e.controlEvents.length === 1 ? "" : "s"}`,
-      detail: `Most recently: ${s.label.toLowerCase()}${s.at ? ` on ${s.at.toISOString().slice(0, 10)}` : ""}, at ledger ${s.ledgerIndex.toLocaleString()}.` + (i ? ` This account is ${(e.ageDays / 365).toFixed(1)} years old and its control moved ${a} day${a === 1 ? "" : "s"} ago. A long-established account whose signing authority changes suddenly is the shape a compromised key takes — and equally the shape of an ordinary key rotation.` : " Changing keys is routine hygiene; what matters is whether the operator expected it."),
-      action: i ? "Confirm with the operator, through a channel that does not depend on this account, that they made this change." : void 0
+      detail: `Most recently: ${s.label.toLowerCase()}${s.at ? ` on ${s.at.toISOString().slice(0, 10)}` : ""}, at ledger ${s.ledgerIndex.toLocaleString()}.` + (o ? ` This account is ${(e.ageDays / 365).toFixed(1)} years old and its control moved ${a} day${a === 1 ? "" : "s"} ago. A long-established account whose signing authority changes suddenly is the shape a compromised key takes — and equally the shape of an ordinary key rotation.` : " Changing keys is routine hygiene; what matters is whether the operator expected it."),
+      action: o ? "Confirm with the operator, through a channel that does not depend on this account, that they made this change." : void 0
     }), e.controlEvents.filter(
       (r) => r.kind === "signer-list-removed" || r.kind === "master-key-enabled"
     ).length > 0 && t.push({
@@ -1001,17 +1001,17 @@ function qn(e) {
   const n = { critical: 0, warn: 1, info: 2, ok: 3 };
   return t.sort((s, a) => n[s.severity] - n[a.severity]);
 }
-const Un = 946684800, Mn = 0.5, zn = 0.25, ae = (e) => typeof e == "string" ? Number(e) / 1e6 : e && typeof e == "object" ? Number(e.value ?? 0) : 0;
+const Un = 946684800, Mn = 0.5, zn = 0.25, ie = (e) => typeof e == "string" ? Number(e) / 1e6 : e && typeof e == "object" ? Number(e.value ?? 0) : 0;
 function qe(e, t, n) {
   const s = [];
-  for (const o of e) {
-    const r = ae(o.TakerGets), c = ae(o.TakerPays);
+  for (const i of e) {
+    const r = ie(i.TakerGets), c = ie(i.TakerPays);
     if (r <= 0 || c <= 0) continue;
-    const d = o.taker_gets_funded !== void 0 ? ae(o.taker_gets_funded) : r, l = o.taker_pays_funded !== void 0 ? ae(o.taker_pays_funded) : c, h = n ? r / c : c / r;
+    const d = i.taker_gets_funded !== void 0 ? ie(i.taker_gets_funded) : r, l = i.taker_pays_funded !== void 0 ? ie(i.taker_pays_funded) : c, h = n ? r / c : c / r;
     if (!Number.isFinite(h) || h <= 0) continue;
-    const p = n ? c : r, f = n ? l : d, u = Number.isFinite(f) ? Math.max(0, Math.min(f, p)) : 0, m = o.Expiration !== void 0 && Number(o.Expiration) < t;
+    const p = n ? c : r, f = n ? l : d, u = Number.isFinite(f) ? Math.max(0, Math.min(f, p)) : 0, m = i.Expiration !== void 0 && Number(i.Expiration) < t;
     s.push({
-      account: String(o.Account ?? ""),
+      account: String(i.Account ?? ""),
       listed: p,
       fundable: m ? 0 : u,
       price: h,
@@ -1019,35 +1019,35 @@ function qe(e, t, n) {
       expired: m
     });
   }
-  s.sort((o, r) => n ? r.price - o.price : o.price - r.price);
-  const a = s.reduce((o, r) => o + r.listed, 0), i = s.reduce((o, r) => o + r.fundable, 0);
+  s.sort((i, r) => n ? r.price - i.price : i.price - r.price);
+  const a = s.reduce((i, r) => i + r.listed, 0), o = s.reduce((i, r) => i + r.fundable, 0);
   return {
     offers: s,
     listedDepth: a,
-    fundableDepth: i,
-    fundedRatio: a > 0 ? i / a : 1,
-    deadOffers: s.filter((o) => o.dead).length,
-    bestPrice: s.find((o) => !o.dead)?.price
+    fundableDepth: o,
+    fundedRatio: a > 0 ? o / a : 1,
+    deadOffers: s.filter((i) => i.dead).length,
+    bestPrice: s.find((i) => !i.dead)?.price
   };
 }
 async function jn(e, t, n = 100) {
-  const s = { currency: e, issuer: t }, [a, i, o] = await Promise.all([
+  const s = { currency: e, issuer: t }, [a, o, i] = await Promise.all([
     // Bids: someone paying XRP to receive the issued asset.
-    S("book_offers", {
+    T("book_offers", {
       taker_gets: { currency: "XRP" },
       taker_pays: s,
       ledger_index: "validated",
       limit: n
     }),
     // Asks: someone paying the issued asset to receive XRP.
-    S("book_offers", {
+    T("book_offers", {
       taker_gets: s,
       taker_pays: { currency: "XRP" },
       ledger_index: "validated",
       limit: n
     }),
-    S("ledger", { ledger_index: "validated" })
-  ]), r = Number(o.ledger?.close_time ?? 0), c = qe(a.offers ?? [], r, !0), d = qe(i.offers ?? [], r, !1), l = /* @__PURE__ */ new Map();
+    T("ledger", { ledger_index: "validated" })
+  ]), r = Number(i.ledger?.close_time ?? 0), c = qe(a.offers ?? [], r, !0), d = qe(o.offers ?? [], r, !1), l = /* @__PURE__ */ new Map();
   for (const f of [...c.offers, ...d.offers])
     l.set(f.account, (l.get(f.account) ?? 0) + f.listed);
   const h = c.listedDepth + d.listedDepth, p = [...l.entries()].sort((f, u) => u[1] - f[1]);
@@ -1060,7 +1060,7 @@ async function jn(e, t, n = 100) {
     makers: l.size,
     topMakerShare: h > 0 && p[0] ? p[0][1] / h : 0,
     topMaker: p[0]?.[0],
-    ledgerIndex: Number(o.ledger_index ?? o.ledger?.ledger_index ?? 0),
+    ledgerIndex: Number(i.ledger_index ?? i.ledger?.ledger_index ?? 0),
     ledgerCloseTime: new Date((r + Un) * 1e3),
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -1108,22 +1108,22 @@ function Bn(e) {
     title: `${a.length} offer${a.length === 1 ? "" : "s"} already past expiry`,
     detail: "These carry an expiration the current ledger has passed. They still occupy the book because nothing has tried to cross them, and they are excluded from the fundable figures above."
   });
-  const i = e.bids.bestPrice, o = e.asks.bestPrice;
-  if (i !== void 0 && o !== void 0)
-    if (i >= o)
+  const o = e.bids.bestPrice, i = e.asks.bestPrice;
+  if (o !== void 0 && i !== void 0)
+    if (o >= i)
       t.push({
         id: "crossed",
         severity: "warn",
         title: "The fundable touch is crossed",
-        detail: `Best fundable bid ${i.toFixed(6)} is at or above best fundable ask ${o.toFixed(6)}. On a live book this resolves in moments, so it usually means the read caught a moment mid-cross rather than a standing arbitrage.`
+        detail: `Best fundable bid ${o.toFixed(6)} is at or above best fundable ask ${i.toFixed(6)}. On a live book this resolves in moments, so it usually means the read caught a moment mid-cross rather than a standing arbitrage.`
       });
     else {
-      const c = o - i;
+      const c = i - o;
       t.push({
         id: "spread",
         severity: "info",
-        title: `Fundable spread ${(c / o * 100).toFixed(2)}%`,
-        detail: `Between ${i.toFixed(6)} and ${o.toFixed(6)}, measured on offers that can actually fill. A spread taken from the advertised touch would be narrower and would not be tradeable.`
+        title: `Fundable spread ${(c / i * 100).toFixed(2)}%`,
+        detail: `Between ${o.toFixed(6)} and ${i.toFixed(6)}, measured on offers that can actually fill. A spread taken from the advertised touch would be narrower and would not be tradeable.`
       });
     }
   const r = { critical: 0, warn: 1, info: 2, ok: 3 };
@@ -1145,7 +1145,7 @@ function Ue(e) {
     } : void 0;
   }
 }
-function ie(e) {
+function oe(e) {
   if (e.kind === "xrp")
     return `${e.value.toLocaleString(void 0, { maximumFractionDigits: 6 })} XRP`;
   let t = e.currency;
@@ -1161,23 +1161,23 @@ function Gn(e, t) {
 async function Kn(e) {
   let t;
   try {
-    t = await S("tx", { transaction: e.trim() });
+    t = await T("tx", { transaction: e.trim() });
   } catch (n) {
-    throw n instanceof R && n.code === "txnNotFound" ? new Error(
+    throw n instanceof O && n.code === "txnNotFound" ? new Error(
       "No transaction with that hash is in this node's history. It may never have existed, or the node may not retain ledgers that far back."
     ) : n;
   }
   return Yn(t, e);
 }
 function Yn(e, t = "") {
-  const n = e.tx_json ?? e, s = e.meta ?? e.metaData ?? {}, a = String(n.TransactionType ?? "unknown"), i = String(s.TransactionResult ?? "unknown"), o = Number(n.Flags ?? 0), r = a === "Payment" ? Ue(n.DeliverMax ?? n.Amount) : void 0, c = s.delivered_amount ?? s.DeliveredAmount, d = c === "unavailable", l = d ? void 0 : Ue(c);
+  const n = e.tx_json ?? e, s = e.meta ?? e.metaData ?? {}, a = String(n.TransactionType ?? "unknown"), o = String(s.TransactionResult ?? "unknown"), i = Number(n.Flags ?? 0), r = a === "Payment" ? Ue(n.DeliverMax ?? n.Amount) : void 0, c = s.delivered_amount ?? s.DeliveredAmount, d = c === "unavailable", l = d ? void 0 : Ue(c);
   let h;
   return r && l && Gn(r, l) && r.value > 0 && (h = l.value / r.value), {
     hash: String(n.hash ?? e.hash ?? t),
     validated: e.validated === !0,
     transactionType: a,
-    result: i,
-    succeeded: i.startsWith("tes"),
+    result: o,
+    succeeded: o.startsWith("tes"),
     account: String(n.Account ?? ""),
     destination: n.Destination ? String(n.Destination) : void 0,
     ledgerIndex: Number(e.ledger_index ?? n.ledger_index ?? 0) || void 0,
@@ -1185,7 +1185,7 @@ function Yn(e, t = "") {
     requested: r,
     delivered: l,
     deliveredUnavailable: d,
-    partialFlagSet: (o & Wn) !== 0,
+    partialFlagSet: (i & Wn) !== 0,
     deliveredFraction: h,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -1228,19 +1228,19 @@ function Vn(e) {
       id: "partial-shortfall",
       severity: "critical",
       title: `Only ${(s * 100).toFixed(4)}% of the requested amount arrived`,
-      detail: `This payment is flagged tfPartialPayment and returned ${e.result}. It asked to deliver ${e.requested ? ie(e.requested) : "—"} and actually delivered ${e.delivered ? ie(e.delivered) : "—"}. Any system that credits the requested figure over-credits by roughly ${a && Number.isFinite(a) ? `${a.toFixed(0)}x` : "an unbounded factor"}.`,
+      detail: `This payment is flagged tfPartialPayment and returned ${e.result}. It asked to deliver ${e.requested ? oe(e.requested) : "—"} and actually delivered ${e.delivered ? oe(e.delivered) : "—"}. Any system that credits the requested figure over-credits by roughly ${a && Number.isFinite(a) ? `${a.toFixed(0)}x` : "an unbounded factor"}.`,
       action: "Credit delivered_amount. The success code and the requested amount are both true and both irrelevant to what you received."
     }) : t.push({
       id: "partial-full",
       severity: "warn",
       title: "Partial payment permitted, but it delivered in full",
-      detail: `The sender set tfPartialPayment, which allows the ledger to deliver less than requested. This time it delivered ${e.delivered ? ie(e.delivered) : "—"}, the full requested amount. The flag is a property of the sender's instruction, not of this outcome.`,
+      detail: `The sender set tfPartialPayment, which allows the ledger to deliver less than requested. This time it delivered ${e.delivered ? oe(e.delivered) : "—"}, the full requested amount. The flag is a property of the sender's instruction, not of this outcome.`,
       action: "The same sender can send less next time under the same flag. Read delivered_amount every time."
     });
   } else e.delivered && t.push({
     id: "settled",
     severity: "ok",
-    title: `Settled in full — ${ie(e.delivered)}`,
+    title: `Settled in full — ${oe(e.delivered)}`,
     detail: `The payment is validated, returned ${e.result}, and is not flagged for partial delivery. The requested and delivered amounts agree.`
   });
   e.destination && e.destination === e.account && t.push({
@@ -1275,17 +1275,17 @@ async function Qn(e) {
   let n, s;
   try {
     [n, s] = await Promise.all([
-      S("amm_info", {
+      T("amm_info", {
         ..."ammAccount" in e ? { amm_account: e.ammAccount } : { asset: e.asset, asset2: e.asset2 },
         ledger_index: "validated"
       }),
-      S("ledger", { ledger_index: "validated" })
+      T("ledger", { ledger_index: "validated" })
     ]);
   } catch (p) {
-    throw p instanceof R && (p.code === "actNotFound" || p.code === "actMalformed") ? new Error(t) : p;
+    throw p instanceof O && (p.code === "actNotFound" || p.code === "actMalformed") ? new Error(t) : p;
   }
   if (!n.amm) throw new Error(t);
-  const a = n.amm, i = Number(s.ledger?.close_time ?? 0), o = new Date((i + It) * 1e3), r = a.vote_slots ?? [], c = r.reduce((p, f) => p + Number(f.vote_weight ?? 0), 0), d = r.map((p) => ({
+  const a = n.amm, o = Number(s.ledger?.close_time ?? 0), i = new Date((o + It) * 1e3), r = a.vote_slots ?? [], c = r.reduce((p, f) => p + Number(f.vote_weight ?? 0), 0), d = r.map((p) => ({
     account: String(p.account ?? ""),
     votedFeePct: Number(p.trading_fee ?? 0) / ge,
     weightOfSupply: Number(p.vote_weight ?? 0) / ze,
@@ -1299,7 +1299,7 @@ async function Qn(e) {
       holder: String(h.account),
       discountedFeePct: Number(h.discounted_fee ?? 0) / ge,
       expiresAt: p,
-      expired: p.getTime() < o.getTime(),
+      expired: p.getTime() < i.getTime(),
       pricePaid: Number(h.price?.value ?? 0),
       authAccounts: (h.auth_accounts ?? []).map((f) => String(f.account ?? "")).filter(Boolean)
     });
@@ -1315,14 +1315,14 @@ async function Qn(e) {
     // Preserved as undefined for XRP: absent means inapplicable, not false.
     assetFrozen: typeof a.asset_frozen == "boolean" ? a.asset_frozen : void 0,
     asset2Frozen: typeof a.asset2_frozen == "boolean" ? a.asset2_frozen : void 0,
-    ledgerCloseTime: o,
+    ledgerCloseTime: i,
     ledgerIndex: Number(s.ledger_index ?? s.ledger?.ledger_index ?? 0),
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
 const Zn = 0.1, es = 0.5;
 function ts(e) {
-  const t = [], n = (i) => `${(i * 100).toFixed(2)}%`, s = e.votes[0];
+  const t = [], n = (o) => `${(o * 100).toFixed(2)}%`, s = e.votes[0];
   if (e.votes.length === 0 ? t.push({
     id: "no-votes",
     severity: "warn",
@@ -1347,22 +1347,22 @@ function ts(e) {
     detail: `Vote weight is a share of LP token supply, and only ${n(e.participation)} of that supply has voted. The remaining ${n(1 - e.participation)} of providers are accepting a fee chosen by a fraction of a percent of the pool.`,
     action: "A small LP position can carry disproportionate governance weight here."
   }), e.auction) {
-    const i = e.auction;
-    if (i.expired)
+    const o = e.auction;
+    if (o.expired)
       t.push({
         id: "auction-expired",
         severity: "info",
         title: "The auction slot is expired and unclaimed",
-        detail: `The last holder was ${i.holder}, whose window closed ${i.expiresAt.toISOString().slice(0, 10)} — ${Math.floor((e.ledgerCloseTime.getTime() - i.expiresAt.getTime()) / 864e5).toLocaleString()} days before the ledger this was read from. Nobody currently holds a discounted fee, and the slot is available.`,
-        action: `Claiming it would trade at ${i.discountedFeePct.toFixed(3)}% against everyone else's ${e.tradingFeePct.toFixed(3)}%.`
+        detail: `The last holder was ${o.holder}, whose window closed ${o.expiresAt.toISOString().slice(0, 10)} — ${Math.floor((e.ledgerCloseTime.getTime() - o.expiresAt.getTime()) / 864e5).toLocaleString()} days before the ledger this was read from. Nobody currently holds a discounted fee, and the slot is available.`,
+        action: `Claiming it would trade at ${o.discountedFeePct.toFixed(3)}% against everyone else's ${e.tradingFeePct.toFixed(3)}%.`
       });
     else {
-      const o = i.discountedFeePct > 0 ? e.tradingFeePct / i.discountedFeePct : 1 / 0;
+      const i = o.discountedFeePct > 0 ? e.tradingFeePct / o.discountedFeePct : 1 / 0;
       t.push({
         id: "auction-active",
         severity: "warn",
-        title: `${i.holder} is trading this pool at a discount right now`,
-        detail: `The auction slot holder pays ${i.discountedFeePct.toFixed(3)}% while every other participant pays ${e.tradingFeePct.toFixed(3)}%${Number.isFinite(o) ? ` — ${o.toFixed(0)}x cheaper` : " — the holder trades free"}. The window closes ${i.expiresAt.toISOString().replace("T", " ").slice(0, 16)} UTC.${i.authAccounts.length > 0 ? ` ${i.authAccounts.length} further account${i.authAccounts.length === 1 ? " has" : "s have"} been nominated to share the discount.` : ""}`,
+        title: `${o.holder} is trading this pool at a discount right now`,
+        detail: `The auction slot holder pays ${o.discountedFeePct.toFixed(3)}% while every other participant pays ${e.tradingFeePct.toFixed(3)}%${Number.isFinite(i) ? ` — ${i.toFixed(0)}x cheaper` : " — the holder trades free"}. The window closes ${o.expiresAt.toISOString().replace("T", " ").slice(0, 16)} UTC.${o.authAccounts.length > 0 ? ` ${o.authAccounts.length} further account${o.authAccounts.length === 1 ? " has" : "s have"} been nominated to share the discount.` : ""}`,
         action: "Arbitrage against this pool is asymmetric until that window closes."
       });
     }
@@ -1373,19 +1373,19 @@ function ts(e) {
       title: "No auction slot is held",
       detail: `Every participant pays the same ${e.tradingFeePct.toFixed(3)}% fee.`
     });
-  for (const [i, o] of [
+  for (const [o, i] of [
     ["First asset", e.assetFrozen],
     ["Second asset", e.asset2Frozen]
   ])
-    o === !0 && t.push({
-      id: `frozen-${i}`,
+    i === !0 && t.push({
+      id: `frozen-${o}`,
       severity: "critical",
-      title: `${i} in this pair is frozen by its issuer`,
+      title: `${o} in this pair is frozen by its issuer`,
       detail: "A frozen asset cannot leave the pool. Liquidity in this AMM is not withdrawable while the freeze stands, regardless of what the pool balance shows.",
       action: "Do not treat this pool's depth as available liquidity."
     });
   const a = { critical: 0, warn: 1, info: 2, ok: 3 };
-  return t.sort((i, o) => a[i.severity] - a[o.severity]);
+  return t.sort((o, i) => a[o.severity] - a[i.severity]);
 }
 const Be = 250, ns = 200, ss = 262144, as = 4194304, is = 2097152;
 function os(e) {
@@ -1394,105 +1394,111 @@ function os(e) {
 }
 async function Et(e, t) {
   let n;
-  const s = await S("account_info", { account: e, ledger_index: "validated" }), a = s.ledger_index;
+  const s = await T("account_info", { account: e, ledger_index: "validated" }), a = s.ledger_index;
   if (s.validated !== !0 || !Number.isSafeInteger(a) || a <= 0 || s.account_data?.Account !== e || !Number.isInteger(s.account_data?.Flags))
     throw new Error("Issuer account evidence is malformed or not validated.");
-  const i = (b) => {
-    if (b.validated !== !0 || b.ledger_index !== a) throw new Error("Issuer evidence was not returned at the pinned validated ledger.");
-  }, o = await S("gateway_balances", { account: e, ledger_index: a }).then((b) => {
-    if (i(b), b.obligations !== void 0 && (!b.obligations || typeof b.obligations != "object" || Array.isArray(b.obligations)))
+  const o = (b) => typeof b == "string" && /^[a-f0-9]{64}$/i.test(b) ? b.toUpperCase() : null;
+  let i = o(s.ledger_hash);
+  if (s.ledger_hash !== void 0 && !i) throw new Error("Invalid issuer ledger hash.");
+  const r = (b) => {
+    const v = o(b.ledger_hash);
+    if (b.validated !== !0 || b.account !== e || b.ledger_current_index !== void 0 || b.ledger_index !== a || b.ledger_hash !== void 0 && (!v || i && v !== i))
+      throw new Error("Issuer evidence was not bound to the requested issuer and pinned validated ledger.");
+    v && (i = v);
+  }, c = await T("gateway_balances", { account: e, ledger_index: a }).then((b) => {
+    if (r(b), b.obligations !== void 0 && (!b.obligations || typeof b.obligations != "object" || Array.isArray(b.obligations)))
       throw new Error("Malformed issuer obligations.");
-    for (const w of Object.values(b.obligations ?? {}))
-      if (typeof w != "string" || !w.trim() || !Number.isFinite(Number(w)) || Number(w) < 0)
+    for (const v of Object.values(b.obligations ?? {}))
+      if (typeof v != "string" || !v.trim() || !Number.isFinite(Number(v)) || Number(v) < 0)
         throw new Error("Malformed issuer obligation amount.");
     return b;
-  }).catch((b) => (n = b instanceof Error ? b.message : "gateway_balances failed", {})), r = s.account_data ?? {}, c = Number(r.Flags ?? 0), d = /* @__PURE__ */ Object.create(null);
-  for (const [b, w] of Object.entries(
-    o.obligations ?? {}
+  }).catch((b) => (n = b instanceof Error ? b.message : "gateway_balances failed", {})), d = s.account_data ?? {}, l = Number(d.Flags ?? 0), h = /* @__PURE__ */ Object.create(null);
+  for (const [b, v] of Object.entries(
+    c.obligations ?? {}
   )) {
-    const $ = Number(w);
-    Number.isFinite($) && $ > 0 && (d[b] = $);
+    const _ = Number(v);
+    Number.isFinite(_) && _ > 0 && (h[b] = _);
   }
-  const l = [];
-  let h, p = 0, f = !1, u;
-  const m = /* @__PURE__ */ new Set(), y = /* @__PURE__ */ new Set();
-  let v = 0;
-  for (; p < Be; ) {
+  const p = [];
+  let f, u = 0, m = !1, y;
+  const w = /* @__PURE__ */ new Set(), g = /* @__PURE__ */ new Set();
+  let k = 0;
+  for (; u < Be; ) {
     let b;
     try {
-      if (b = await S("account_lines", {
+      if (b = await T("account_lines", {
         account: e,
         ledger_index: a,
         limit: ns,
-        ...h ? { marker: h } : {}
-      }), i(b), !Array.isArray(b.lines)) throw new Error("Malformed holder page.");
-      const w = /* @__PURE__ */ new Set();
-      for (const T of b.lines) {
-        if (typeof T?.account != "string" || !T.account || typeof T.currency != "string" || !T.currency || typeof T.balance != "string" || !T.balance.trim() || !Number.isFinite(Number(T.balance)))
+        ...f ? { marker: f } : {}
+      }), r(b), !Array.isArray(b.lines)) throw new Error("Malformed holder page.");
+      const v = /* @__PURE__ */ new Set();
+      for (const N of b.lines) {
+        if (typeof N?.account != "string" || !N.account || typeof N.currency != "string" || !N.currency || typeof N.balance != "string" || !N.balance.trim() || !Number.isFinite(Number(N.balance)))
           throw new Error("Malformed holder line.");
-        const _ = JSON.stringify([T.account, T.currency]);
-        if (m.has(_) || w.has(_)) throw new Error("Duplicate holder line.");
-        w.add(_);
+        const D = JSON.stringify([N.account, N.currency]);
+        if (w.has(D) || v.has(D)) throw new Error("Duplicate holder line.");
+        v.add(D);
       }
-      const $ = b.marker === void 0 ? void 0 : JSON.stringify(b.marker);
-      if ($ && y.has($)) throw new Error("Repeated holder-page marker.");
-      $ && y.add($);
-      for (const T of w) m.add(T);
-    } catch (w) {
-      if (p === 0) throw w;
-      u = w instanceof Error ? w.message : "the walk was interrupted", f = !0;
+      const _ = b.marker === void 0 ? void 0 : JSON.stringify(b.marker);
+      if (_ && g.has(_)) throw new Error("Repeated holder-page marker.");
+      _ && g.add(_);
+      for (const N of v) w.add(N);
+    } catch (v) {
+      if (u === 0) throw v;
+      y = v instanceof Error ? v.message : "the walk was interrupted", m = !0;
       break;
     }
-    for (const w of b.lines)
-      v += 1, !(Number(w.balance) > 0) && l.push({
-        account: String(w.account ?? ""),
-        currency: String(w.currency ?? ""),
+    for (const v of b.lines)
+      k += 1, !(Number(v.balance) > 0) && p.push({
+        account: String(v.account ?? ""),
+        currency: String(v.currency ?? ""),
         // From the issuer's side a holder's balance is reported negative.
-        held: Math.max(0, -Number(w.balance)),
-        limit: Number(w.limit_peer ?? w.limit ?? 0),
+        held: Math.max(0, -Number(v.balance)),
+        limit: Number(v.limit_peer ?? v.limit ?? 0),
         // Present-and-true, never absent-means-false.
-        frozenByIssuer: w.freeze === !0,
-        authorized: w.authorized === !0
+        frozenByIssuer: v.freeze === !0,
+        authorized: v.authorized === !0
       });
-    if (h = b.marker, p += 1, !h) break;
-    p >= Be && (f = !0);
+    if (f = b.marker, u += 1, !f) break;
+    u >= Be && (m = !0);
   }
-  const k = (n ? [...new Set(l.map((b) => b.currency))] : Object.keys(d)).map((b) => {
-    const w = l.filter((I) => I.currency === b), $ = w.filter((I) => I.held > 0).sort((I, D) => D.held - I.held), T = $.map((I) => I.held), _ = T.reduce((I, D) => I + D, 0), X = d[b] ?? 0;
+  const S = (n ? [...new Set(p.map((b) => b.currency))] : Object.keys(h)).map((b) => {
+    const v = p.filter((E) => E.currency === b), _ = v.filter((E) => E.held > 0).sort((E, q) => q.held - E.held), N = _.map((E) => E.held), D = N.reduce((E, q) => E + q, 0), H = h[b] ?? 0;
     return {
       currency: b,
-      outstanding: X,
-      observedHeld: _,
-      holders: w.length,
-      activeHolders: $.length,
-      hhi: os(T),
-      topHolderPct: _ > 0 ? (T[0] ?? 0) / _ : 0,
-      topFivePct: _ > 0 ? T.slice(0, 5).reduce((I, D) => I + D, 0) / _ : 0,
-      frozenSeen: w.filter((I) => I.frozenByIssuer).length,
-      authorizedSeen: w.filter((I) => I.authorized).length,
-      coverage: X > 0 ? _ / X : 0,
-      top: $.slice(0, 10)
+      outstanding: H,
+      observedHeld: D,
+      holders: v.length,
+      activeHolders: _.length,
+      hhi: os(N),
+      topHolderPct: D > 0 ? (N[0] ?? 0) / D : 0,
+      topFivePct: D > 0 ? N.slice(0, 5).reduce((E, q) => E + q, 0) / D : 0,
+      frozenSeen: v.filter((E) => E.frozenByIssuer).length,
+      authorizedSeen: v.filter((E) => E.authorized).length,
+      coverage: H > 0 ? D / H : 0,
+      top: _.slice(0, 10)
     };
-  }).sort((b, w) => w.outstanding - b.outstanding || w.observedHeld - b.observedHeld);
+  }).sort((b, v) => v.outstanding - b.outstanding || v.observedHeld - b.observedHeld);
   return {
     issuer: e,
-    domain: r.Domain ? (() => {
+    domain: d.Domain ? (() => {
       try {
         return decodeURIComponent(
-          String(r.Domain).replace(/(..)/g, "%$1")
+          String(d.Domain).replace(/(..)/g, "%$1")
         );
       } catch {
         return;
       }
     })() : void 0,
-    currencies: k,
-    linesWalked: v,
-    truncated: f,
-    walkError: u,
+    currencies: S,
+    linesWalked: k,
+    truncated: m,
+    walkError: y,
     obligationsError: n,
-    requiresAuth: (c & ss) !== 0,
-    canFreeze: (c & is) === 0,
-    globalFreeze: (c & as) !== 0,
+    requiresAuth: (l & ss) !== 0,
+    canFreeze: (l & is) === 0,
+    globalFreeze: (l & as) !== 0,
     ledgerIndex: a,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -1548,12 +1554,12 @@ function cs(e) {
       detail: `The holder lines read account for ${(s.coverage * 100).toFixed(1)}% of the ${s.outstanding.toLocaleString(void 0, { maximumFractionDigits: 0 })} outstanding. Shares computed over that fraction are inflated by the small denominator and deflated by whichever large holders went unseen, so no concentration figure — high or low — can be reported for this issuance.`,
       action: "Run this against a node that can complete the holder walk before drawing any conclusion about concentration."
     });
-    const i = s.holders - s.activeHolders;
-    i > 0 && t.push({
+    const o = s.holders - s.activeHolders;
+    o > 0 && t.push({
       id: `dormant-${s.currency}`,
       severity: "info",
-      title: `${s.currency}: ${i.toLocaleString()} trust lines carry no balance`,
-      detail: `Of ${s.holders.toLocaleString()} lines opened against this issuance, ${i.toLocaleString()} sit at zero. Each still costs its holder reserve, and a large dormant count usually means an onboarding funnel that people started and abandoned.`
+      title: `${s.currency}: ${o.toLocaleString()} trust lines carry no balance`,
+      detail: `Of ${s.holders.toLocaleString()} lines opened against this issuance, ${o.toLocaleString()} sit at zero. Each still costs its holder reserve, and a large dormant count usually means an onboarding funnel that people started and abandoned.`
     }), s.frozenSeen > 0 && t.push({
       id: `frozen-${s.currency}`,
       severity: "info",
@@ -1606,33 +1612,33 @@ function us(e) {
   return t && /^[\x20-\x7E]+$/.test(t) ? t : e;
 }
 function We(e) {
-  return e.kind === "xrp" ? `${e.value.toLocaleString(void 0, { maximumFractionDigits: 6 })} XRP` : `${e.value.toLocaleString(void 0, { maximumFractionDigits: 6 })} ${j(e.currency)}`;
+  return e.kind === "xrp" ? `${e.value.toLocaleString(void 0, { maximumFractionDigits: 6 })} XRP` : `${e.value.toLocaleString(void 0, { maximumFractionDigits: 6 })} ${W(e.currency)}`;
 }
 async function hs(e) {
   let t;
   try {
-    t = await S("account_objects", {
+    t = await T("account_objects", {
       account: e,
       ledger_index: "validated",
       type: "check",
       limit: 200
     });
-  } catch (i) {
-    throw i instanceof R && i.code === "actNotFound" ? new Error(
+  } catch (o) {
+    throw o instanceof O && o.code === "actNotFound" ? new Error(
       "That address is not funded, so it has no account and nothing can be addressed to it yet."
-    ) : i;
+    ) : o;
   }
-  const n = t.account_objects ?? [], s = n.filter((i) => i.Destination === e), a = /* @__PURE__ */ new Map();
-  for (const i of s) {
-    const o = i.SendMax;
-    if (typeof o != "object" || !o?.issuer) continue;
-    const r = `${o.issuer}|${o.currency}`;
+  const n = t.account_objects ?? [], s = n.filter((o) => o.Destination === e), a = /* @__PURE__ */ new Map();
+  for (const o of s) {
+    const i = o.SendMax;
+    if (typeof i != "object" || !i?.issuer) continue;
+    const r = `${i.issuer}|${i.currency}`;
     if (!a.has(r))
       try {
         const [c, d] = await Promise.all([
-          S("gateway_balances", { account: o.issuer, ledger_index: "validated" }),
-          S("account_info", { account: o.issuer, ledger_index: "validated" })
-        ]), l = Number((c.obligations ?? {})[o.currency] ?? 0), h = d.account_data?.Domain;
+          T("gateway_balances", { account: i.issuer, ledger_index: "validated" }),
+          T("account_info", { account: i.issuer, ledger_index: "validated" })
+        ]), l = Number((c.obligations ?? {})[i.currency] ?? 0), h = d.account_data?.Domain;
         a.set(r, {
           obligations: Number.isFinite(l) ? l : 0,
           domain: h ? us(String(h)) : void 0
@@ -1643,19 +1649,19 @@ async function hs(e) {
   return fs(e, n, a, Number(t.ledger_index ?? 0));
 }
 function fs(e, t, n, s) {
-  const a = t.filter((o) => o.Destination === e), i = a.map((o) => {
-    const r = o.SendMax, c = typeof r == "object" && r !== null, d = c ? {
+  const a = t.filter((i) => i.Destination === e), o = a.map((i) => {
+    const r = i.SendMax, c = typeof r == "object" && r !== null, d = c ? {
       kind: "iou",
       currency: String(r.currency ?? ""),
       issuer: String(r.issuer ?? ""),
       value: Number(r.value ?? 0)
-    } : { kind: "xrp", value: Number(r ?? 0) / 1e6 }, l = c ? `${r.issuer}|${r.currency}` : "", h = n.get(l), p = c ? j(String(r.currency ?? "")) : "XRP";
+    } : { kind: "xrp", value: Number(r ?? 0) / 1e6 }, l = c ? `${r.issuer}|${r.currency}` : "", h = n.get(l), p = c ? W(String(r.currency ?? "")) : "XRP";
     return {
-      index: String(o.index ?? ""),
-      from: String(o.Account ?? ""),
+      index: String(i.index ?? ""),
+      from: String(i.Account ?? ""),
       amount: d,
-      destinationTag: o.DestinationTag !== void 0 ? Number(o.DestinationTag) : void 0,
-      expiration: o.Expiration !== void 0 ? new Date((Number(o.Expiration) + ls) * 1e3) : void 0,
+      destinationTag: i.DestinationTag !== void 0 ? Number(i.DestinationTag) : void 0,
+      expiration: i.Expiration !== void 0 ? new Date((Number(i.Expiration) + ls) * 1e3) : void 0,
       issuerObligations: h?.obligations,
       issuerOwesNothing: h !== void 0 && h.obligations === 0,
       borrowedTicker: c && ds.has(p.toUpperCase()),
@@ -1664,7 +1670,7 @@ function fs(e, t, n, s) {
   });
   return {
     address: e,
-    inbound: i,
+    inbound: o,
     outboundCount: t.length - a.length,
     ledgerIndex: s,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -1681,7 +1687,7 @@ function ps(e) {
     }), t;
   const n = e.inbound.filter((r) => r.borrowedTicker && r.issuerOwesNothing);
   for (const r of n) {
-    const c = r.amount.kind === "iou" ? j(r.amount.currency) : "XRP";
+    const c = r.amount.kind === "iou" ? W(r.amount.currency) : "XRP";
     t.push({
       id: `impersonation-${r.index.slice(0, 12)}`,
       severity: "critical",
@@ -1692,7 +1698,7 @@ function ps(e) {
   }
   const s = e.inbound.filter((r) => r.borrowedTicker && !r.issuerOwesNothing);
   for (const r of s) {
-    const c = r.amount.kind === "iou" ? j(r.amount.currency) : "XRP";
+    const c = r.amount.kind === "iou" ? W(r.amount.currency) : "XRP";
     t.push({
       id: `ticker-${r.index.slice(0, 12)}`,
       severity: "warn",
@@ -1710,13 +1716,13 @@ function ps(e) {
     title: `${a.length} claim${a.length === 1 ? "'s issuer" : "s' issuers"} could not be checked`,
     detail: "The ledger did not answer for those issuing accounts, so whether they have issued anything is unknown — which is not the same as their being fine."
   });
-  const i = e.inbound.filter(
+  const o = e.inbound.filter(
     (r) => !r.borrowedTicker && (r.issuerObligations !== void 0 || r.amount.kind === "xrp")
   );
-  i.length > 0 && t.push({
+  o.length > 0 && t.push({
     id: "pending",
     severity: "info",
-    title: `${i.length} other claim${i.length === 1 ? "" : "s"} pending`,
+    title: `${o.length} other claim${o.length === 1 ? "" : "s"} pending`,
     detail: "Checks addressed to this account that do not borrow a well-known ticker. A check is an offer to pay, not a payment: nothing moves until it is cashed, and the sender can cancel it first."
   }), t.push({
     id: "reserve",
@@ -1724,8 +1730,8 @@ function ps(e) {
     title: "None of this costs the recipient anything",
     detail: "A Check object counts against the reserve of whoever created it, not of whoever receives it. Ignoring an unwanted claim is free, and there is nothing to clean up."
   });
-  const o = { critical: 0, warn: 1, info: 2, ok: 3 };
-  return t.sort((r, c) => o[r.severity] - o[c.severity]);
+  const i = { critical: 0, warn: 1, info: 2, ok: 3 };
+  return t.sort((r, c) => i[r.severity] - i[c.severity]);
 }
 const gs = 1, ms = 2, ys = 8, ws = 16, bs = 5, Ge = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz";
 function vs(e) {
@@ -1787,21 +1793,21 @@ function Ts(e) {
 async function _s(e) {
   const t = await $s(e);
   let n = !1;
-  const s = async (o) => {
+  const s = async (i) => {
     try {
-      const r = await S(o, { nft_id: t.tokenId, ledger_index: "validated" });
+      const r = await T(i, { nft_id: t.tokenId, ledger_index: "validated" });
       return Ts(r.offers);
     } catch (r) {
       return r?.code !== "objectNotFound" && (n = !0), [];
     }
-  }, [a, i] = await Promise.all([
+  }, [a, o] = await Promise.all([
     s("nft_sell_offers"),
     s("nft_buy_offers")
   ]);
   return {
     rights: t,
     sellOffers: a,
-    buyOffers: i,
+    buyOffers: o,
     offersUnreadable: n,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
@@ -1849,7 +1855,7 @@ function xs(e) {
       detail: "The ledger did not answer for this token's offers, so whether any exist is unknown — which is not the same as none existing."
     });
   else {
-    const a = [...e.sellOffers, ...e.buyOffers].filter((i) => i.destination);
+    const a = [...e.sellOffers, ...e.buyOffers].filter((o) => o.destination);
     a.length > 0 && t.push({
       id: "directed-offers",
       severity: "info",
@@ -1863,7 +1869,7 @@ function xs(e) {
     });
   }
   const s = { critical: 0, warn: 1, info: 2, ok: 3 };
-  return t.sort((a, i) => s[a.severity] - s[i.severity]);
+  return t.sort((a, o) => s[a.severity] - s[o.severity]);
 }
 const Ye = [
   "wss://xrplcluster.com",
@@ -1875,7 +1881,7 @@ function Is(e) {
   return new Promise((t) => {
     const n = Date.now();
     let s = !1, a;
-    const i = (r) => {
+    const o = (r) => {
       if (!s) {
         s = !0;
         try {
@@ -1888,26 +1894,26 @@ function Is(e) {
     try {
       a = new WebSocket(e);
     } catch (r) {
-      i({
+      o({
         url: e,
         reachable: !1,
         error: r instanceof Error ? r.message : "could not open socket"
       });
       return;
     }
-    const o = window.setTimeout(
-      () => i({ url: e, reachable: !1, error: "no response within 12s" }),
+    const i = window.setTimeout(
+      () => o({ url: e, reachable: !1, error: "no response within 12s" }),
       Ft
     );
     a.onerror = () => {
-      window.clearTimeout(o), i({ url: e, reachable: !1, error: "connection refused or blocked" });
+      window.clearTimeout(i), o({ url: e, reachable: !1, error: "connection refused or blocked" });
     }, a.onopen = () => {
       a.send(JSON.stringify({ id: 1, command: "server_info" }));
     }, a.onmessage = (r) => {
-      window.clearTimeout(o);
+      window.clearTimeout(i);
       try {
         const c = JSON.parse(String(r.data))?.result?.info ?? {}, d = c.validated_ledger ?? {}, l = String(c.complete_ledgers ?? "").split("-")[0];
-        i({
+        o({
           url: e,
           reachable: !0,
           roundTripMs: Date.now() - n,
@@ -1921,7 +1927,7 @@ function Is(e) {
           amendmentBlocked: typeof c.amendment_blocked == "boolean" ? c.amendment_blocked : void 0
         });
       } catch {
-        i({ url: e, reachable: !1, error: "unreadable response" });
+        o({ url: e, reachable: !1, error: "unreadable response" });
       }
     };
   });
@@ -1929,14 +1935,14 @@ function Is(e) {
 function Es(e) {
   return new Promise((t) => {
     let n = !1, s;
-    const a = (o) => {
+    const a = (i) => {
       if (!n) {
         n = !0;
         try {
           s?.close();
         } catch {
         }
-        t(o);
+        t(i);
       }
     };
     try {
@@ -1945,13 +1951,13 @@ function Es(e) {
       a(void 0);
       return;
     }
-    const i = window.setTimeout(() => a(void 0), Ft);
+    const o = window.setTimeout(() => a(void 0), Ft);
     s.onerror = () => {
-      window.clearTimeout(i), a(void 0);
-    }, s.onopen = () => s.send(JSON.stringify({ id: 1, command: "fee" })), s.onmessage = (o) => {
-      window.clearTimeout(i);
+      window.clearTimeout(o), a(void 0);
+    }, s.onopen = () => s.send(JSON.stringify({ id: 1, command: "fee" })), s.onmessage = (i) => {
+      window.clearTimeout(o);
       try {
-        const r = JSON.parse(String(o.data))?.result ?? {}, c = r.levels ?? {}, d = Number(c.reference_level) || 256;
+        const r = JSON.parse(String(i.data))?.result ?? {}, c = r.levels ?? {}, d = Number(c.reference_level) || 256;
         a({
           source: e,
           pressure: (Number(c.open_ledger_level) || d) / d,
@@ -1981,13 +1987,13 @@ async function Fs() {
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
-let W = null;
+let K = null;
 function Rs(e = 6e4) {
   const t = Date.now();
-  if (W && t - W.at < e) return W.report;
+  if (K && t - K.at < e) return K.report;
   const n = Fs();
-  return W = { at: t, report: n }, n.catch(() => {
-    W?.report === n && (W = null);
+  return K = { at: t, report: n }, n.catch(() => {
+    K?.report === n && (K = null);
   }), n;
 }
 function Os(e) {
@@ -2034,14 +2040,14 @@ function Os(e) {
     detail: `${a.map((c) => c.url).join(", ")} cannot validate: an amendment has activated that this software does not implement. Anything read from it is stale by definition.`,
     action: "Do not rely on that endpoint until its operator upgrades."
   });
-  const i = e.nodes.filter(
+  const o = e.nodes.filter(
     (c) => c.reachable && typeof c.historyFrom == "number" && c.historyFrom > 32570
   );
-  if (i.length > 0 && t.push({
+  if (o.length > 0 && t.push({
     id: "partial-history",
     severity: "info",
-    title: `${i.length} node${i.length === 1 ? " keeps" : "s keep"} only recent history`,
-    detail: i.map((c) => `${c.url} retains from ledger ${c.historyFrom?.toLocaleString()}`).join(". ") + ". Queries against older ledgers will fail there even though the node is healthy."
+    title: `${o.length} node${o.length === 1 ? " keeps" : "s keep"} only recent history`,
+    detail: o.map((c) => `${c.url} retains from ledger ${c.historyFrom?.toLocaleString()}`).join(". ") + ". Queries against older ledgers will fail there even though the node is healthy."
   }), e.fee) {
     const c = e.fee, d = c.maxQueueSize > 0 ? c.queueSize / c.maxQueueSize : 0;
     c.pressure > 1 ? t.push({
@@ -2057,12 +2063,12 @@ function Os(e) {
       detail: `The open ledger is charging the reference fee — ${c.openLedgerFeeDrops.toLocaleString()} drops — with ${c.queueSize.toLocaleString()} transactions queued of ${c.maxQueueSize.toLocaleString()} capacity (${(d * 100).toFixed(1)}% full). Expected ledger size is ${c.expectedLedgerSize.toLocaleString()} transactions.`
     });
   }
-  const o = e.nodes.filter((c) => c.reachable && c.version === void 0);
-  o.length > 0 && t.push({
+  const i = e.nodes.filter((c) => c.reachable && c.version === void 0);
+  i.length > 0 && t.push({
     id: "undisclosed",
     severity: "info",
-    title: `${o.length} node${o.length === 1 ? " does" : "s do"} not disclose their software version`,
-    detail: `${o.map((c) => c.url).join(", ")} answered normally but omit build version, server state and peer count. That is an operator's choice about what to publish — it is not a fault, and it is not something this tool can infer.`
+    title: `${i.length} node${i.length === 1 ? " does" : "s do"} not disclose their software version`,
+    detail: `${i.map((c) => c.url).join(", ")} answered normally but omit build version, server state and peer count. That is an operator's choice about what to publish — it is not a fault, and it is not something this tool can infer.`
   });
   const r = { critical: 0, warn: 1, info: 2, ok: 3 };
   return t.sort((c, d) => r[c.severity] - r[d.severity]);
@@ -2137,12 +2143,12 @@ function Ae(e, t = 0) {
   }
 }
 function me(e, t, n, s, a = /* @__PURE__ */ new Date()) {
-  const i = Object.values(n ?? {}).filter((o) => typeof o == "string" || typeof o == "number").map(String).join(" · ");
+  const o = Object.values(n ?? {}).filter((i) => typeof i == "string" || typeof i == "number").map(String).join(" · ");
   return {
     tool: e,
     screen: t,
     ...Ve[e] ? { scene: Ve[e] } : {},
-    ...i ? { subject: i } : {},
+    ...o ? { subject: o } : {},
     ...Ae(s) !== void 0 ? { ledgerIndex: Ae(s) } : {},
     readAt: a.toISOString()
   };
@@ -2157,12 +2163,12 @@ const Je = 0.95, Us = /* @__PURE__ */ new Set([
   "rrrrrrrrrrrrrrrrrrrn5RM1rHd"
   // rippled's NaN sentinel
 ]);
-function oe(e) {
+function re(e) {
   return !!e && !Us.has(e);
 }
 const Qe = 2500, Ze = 3;
 async function Ms(e, t = {}) {
-  const n = [], [s, a, i] = await Promise.all([
+  const n = [], [s, a, o] = await Promise.all([
     At(e).catch((r) => (n.push(`control: ${r instanceof Error ? r.message : String(r)}`), null)),
     xt(e).catch((r) => (n.push(`posture: ${r instanceof Error ? r.message : String(r)}`), null)),
     // The supply walk is the expensive read, so it is opt-in. When it is
@@ -2171,14 +2177,14 @@ async function Ms(e, t = {}) {
       (r) => r.obligationsError ? (n.push(`issuance: outstanding supply unreadable (${r.obligationsError})`), null) : !r.truncated && !r.walkError && r.currencies.every((c) => xe(r, c)) ? r : (n.push("issuance: holder evidence incomplete or inconsistent at the pinned ledger"), null),
       (r) => (n.push(`issuance: ${r instanceof Error ? r.message : String(r)}`), null)
     ) : Promise.resolve(null)
-  ]), o = a?.unreadable ? null : a;
+  ]), i = a?.unreadable ? null : a;
   return a?.unreadable && n.push(`posture: ${a.unreadable}`), {
     issuer: e,
     control: s,
-    posture: o,
-    issuance: i,
+    posture: i,
+    issuance: o,
     unreadable: n,
-    ledgerIndex: s?.ledgerIndex ?? i?.ledgerIndex ?? 0,
+    ledgerIndex: s?.ledgerIndex ?? o?.ledgerIndex ?? 0,
     readAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
@@ -2195,7 +2201,7 @@ function zs(e) {
       passed: !1,
       detail: [...e.unreadable, s?.unreadable ? `posture: ${s.unreadable}` : ""].filter(Boolean).join("; ") || "The issuer account could not be read from validated state, so no authority claim can be made about it."
     }), t;
-  const a = !n.masterKeyEnabled && !oe(n.regularKey) && !n.signers.present && !n.signers.unreadable;
+  const a = !n.masterKeyEnabled && !re(n.regularKey) && !n.signers.present && !n.signers.unreadable;
   t.push({
     id: "FREEZE_SURRENDERED",
     label: "Freeze permanently surrendered",
@@ -2215,15 +2221,15 @@ function zs(e) {
     passed: !s.requireAuth,
     detail: s.requireAuth ? "lsfRequireAuth is set. The issuer authorises each holder individually, so who may hold this asset is the issuer's decision." : "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
   });
-  const i = !!n.signers.unreadable, o = !n.masterKeyEnabled && !!n.regularKey && !oe(n.regularKey), r = n.signers.present ? n.signers.minimumSigners <= 1 : oe(n.regularKey) || n.masterKeyEnabled;
+  const o = !!n.signers.unreadable, i = !n.masterKeyEnabled && !!n.regularKey && !re(n.regularKey), r = n.signers.present ? n.signers.minimumSigners <= 1 : re(n.regularKey) || n.masterKeyEnabled;
   t.push({
     id: "NO_UNILATERAL_SIGNER",
     label: "No single key controls the issuer",
     severity: "block",
     // A signer list that could not be read cannot be ruled out, and an
     // unverifiable absence must not read as an absence.
-    passed: !r && !i,
-    detail: i ? `The signer list could not be read (${n.signers.unreadable}), so it cannot be established whether a committee controls this account or one key does. This is an unknown, not a pass.` : n.signers.present ? n.signers.minimumSigners <= 1 ? `A signer list is present, but ${n.signers.unilateralSigners.length || 1} signer reaches the quorum of ${n.signers.quorum} alone. This is a single-key account wearing a committee's clothes.` : `${n.signers.minimumSigners} signers must agree to reach the quorum of ${n.signers.quorum}, derived from summed weights rather than a headcount.` : o ? `The master key is disabled and the regular key is set to ${n.regularKey}, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.` : oe(n.regularKey) ? `No signer list. The master key is ${n.masterKeyEnabled ? "enabled" : "disabled"} and a regular key is set, so ${n.regularKey} signs for this issuer on its own.` : n.masterKeyEnabled ? "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer." : "The master key is disabled, no regular key is set and no signer list is present, so the account cannot currently be signed for at all."
+    passed: !r && !o,
+    detail: o ? `The signer list could not be read (${n.signers.unreadable}), so it cannot be established whether a committee controls this account or one key does. This is an unknown, not a pass.` : n.signers.present ? n.signers.minimumSigners <= 1 ? `A signer list is present, but ${n.signers.unilateralSigners.length || 1} signer reaches the quorum of ${n.signers.quorum} alone. This is a single-key account wearing a committee's clothes.` : `${n.signers.minimumSigners} signers must agree to reach the quorum of ${n.signers.quorum}, derived from summed weights rather than a headcount.` : i ? `The master key is disabled and the regular key is set to ${n.regularKey}, an address whose private key does not exist. The account is blackholed: it can never sign another transaction, so no party can act on this issuance.` : re(n.regularKey) ? `No signer list. The master key is ${n.masterKeyEnabled ? "enabled" : "disabled"} and a regular key is set, so ${n.regularKey} signs for this issuer on its own.` : n.masterKeyEnabled ? "No signer list and no usable regular key, and the master key is enabled. One key signs for this issuer." : "The master key is disabled, no regular key is set and no signer list is present, so the account cannot currently be signed for at all."
   }), s.transferRateBps > 0 && t.push({
     id: "NO_TRANSFER_FEE",
     label: "No issuer transfer fee",
@@ -2255,17 +2261,17 @@ function zs(e) {
   else if (c.coverage < Je)
     t.push({
       id: "SUPPLY_CONCENTRATION",
-      label: `${j(c.currency)} supply concentration`,
+      label: `${W(c.currency)} supply concentration`,
       severity: "warn",
       passed: !1,
       state: "INSUFFICIENT_DATA",
-      detail: `The holder lines read account for ${(c.coverage * 100).toFixed(1)}% of the outstanding ${j(c.currency)}. Below ${Je * 100}% coverage no concentration figure is reported, high or low, because shares over that fraction describe the holders seen rather than the issuance.`
+      detail: `The holder lines read account for ${(c.coverage * 100).toFixed(1)}% of the outstanding ${W(c.currency)}. Below ${Je * 100}% coverage no concentration figure is reported, high or low, because shares over that fraction describe the holders seen rather than the issuance.`
     });
   else {
     const l = c.hhi >= Qe, h = e.issuance.source === "indexer" ? ` Holder balances are from ${e.issuance.sourceName}, not read from the ledger directly; their total was reconciled against the ledger's own obligations to within ${Math.abs(c.coverage - 1) * 100 < 0.01 ? "0.01" : (Math.abs(c.coverage - 1) * 100).toFixed(2)}%, which compares aggregate totals only and does not establish that each holder is present or attributed correctly.` : " Holder balances were read from validated ledger state.";
     t.push({
       id: "SUPPLY_CONCENTRATION",
-      label: `${j(c.currency)} supply not concentrated`,
+      label: `${W(c.currency)} supply not concentrated`,
       severity: "warn",
       passed: !l,
       detail: (l ? `HHI ${Math.round(c.hhi)} over ${c.holders} holders at ${(c.coverage * 100).toFixed(1)}% coverage. The largest holder carries ${(c.topHolderPct * 100).toFixed(1)}% and the top five carry ${(c.topFivePct * 100).toFixed(1)}%.` : `HHI ${Math.round(c.hhi)} over ${c.holders} holders at ${(c.coverage * 100).toFixed(1)}% coverage, below the ${Qe} threshold.`) + h
@@ -2282,7 +2288,7 @@ async function Bs(e, t = {}) {
   return Ws(n);
 }
 async function Ws(e) {
-  const t = zs(e), n = js(t, { unreadable: e.unreadable }), s = Rt(e.issuance)?.currency, a = e.readAt, i = await Hs({
+  const t = zs(e), n = js(t, { unreadable: e.unreadable }), s = Rt(e.issuance)?.currency, a = e.readAt, o = await Hs({
     kind: "authority",
     subject: e.issuer,
     // The ledger index is inside the digest because a certificate is a
@@ -2312,9 +2318,9 @@ async function Ws(e) {
     verdict: n,
     issuer: e.issuer,
     currency: s,
-    currencyLabel: s ? j(s) : void 0,
+    currencyLabel: s ? W(s) : void 0,
     checks: t,
-    digest: i,
+    digest: o,
     ledgerIndex: e.ledgerIndex,
     evaluatedAt: a,
     source: e.issuance?.source ?? "none",
@@ -2856,28 +2862,28 @@ const Qs = new Set(
   pricing: "price",
   prices: "price"
 };
-function U(e) {
+function z(e) {
   return (e.toLowerCase().match(/[a-z0-9][a-z0-9_-]*/g) ?? []).filter((t) => !Qs.has(t) && t.length > 1).map((t) => Zs[t] ?? (t.length > 4 ? t.replace(/(ies|es|s|ing|ed)$/, (n) => n === "ies" ? "y" : "") : t));
 }
 function ea(e) {
   const t = [], n = [];
-  for (const o of e) {
-    const r = U(o.title), c = U(o.text), d = /* @__PURE__ */ new Map();
+  for (const i of e) {
+    const r = z(i.title), c = z(i.text), d = /* @__PURE__ */ new Map();
     for (const l of r) d.set(l, (d.get(l) ?? 0) + 2);
     for (const l of c) d.set(l, (d.get(l) ?? 0) + 1);
     t.push(d), n.push(` ${r.join(" ")} ${c.join(" ")} `);
   }
-  const s = t.map((o) => [...o.values()].reduce((r, c) => r + c, 0)), a = /* @__PURE__ */ new Map();
-  for (const o of t) for (const r of o.keys()) a.set(r, (a.get(r) ?? 0) + 1);
-  const i = s.reduce((o, r) => o + r, 0) / Math.max(1, s.length);
-  return { passages: e, docs: t, sequences: n, lengths: s, df: a, avg: i };
+  const s = t.map((i) => [...i.values()].reduce((r, c) => r + c, 0)), a = /* @__PURE__ */ new Map();
+  for (const i of t) for (const r of i.keys()) a.set(r, (a.get(r) ?? 0) + 1);
+  const o = s.reduce((i, r) => i + r, 0) / Math.max(1, s.length);
+  return { passages: e, docs: t, sequences: n, lengths: s, df: a, avg: o };
 }
 function ta(e, t, n = 5) {
-  const s = U(t), a = [...new Set(s)], i = s.slice(1).map((p, f) => ` ${s[f]} ${p} `);
+  const s = z(t), a = [...new Set(s)], o = s.slice(1).map((p, f) => ` ${s[f]} ${p} `);
   if (a.length === 0) return [];
-  const o = e.passages.length, r = 1.4, c = 0.55, d = (p) => {
+  const i = e.passages.length, r = 1.4, c = 0.55, d = (p) => {
     const f = e.df.get(p) ?? 0;
-    return Math.log(1 + (o - f + 0.5) / (f + 0.5));
+    return Math.log(1 + (i - f + 0.5) / (f + 0.5));
   }, l = [];
   e.docs.forEach((p, f) => {
     let u = 0;
@@ -2885,25 +2891,25 @@ function ta(e, t, n = 5) {
       const y = p.get(m);
       y && (u += d(m) * y * (r + 1) / (y + r * (1 - c + c * e.lengths[f] / e.avg)));
     }
-    for (const m of i)
+    for (const m of o)
       if (e.sequences[f].includes(m)) {
-        const [y, v] = m.trim().split(" ");
-        u += 0.6 * (d(y) + d(v));
+        const [y, w] = m.trim().split(" ");
+        u += 0.6 * (d(y) + d(w));
       }
     u > 0 && l.push({ ...e.passages[f], score: u * (e.passages[f].weight ?? 1) });
   }), l.sort((p, f) => f.score - p.score);
   const h = /* @__PURE__ */ new Set();
   return l.filter((p) => !h.has(p.title) && h.add(p.title)).slice(0, n);
 }
-let Q = null, Dt = [];
+let Z = null, Dt = [];
 function na(e) {
-  Dt = e, Q = null;
+  Dt = e, Z = null;
 }
 function Ct() {
-  return Q ?? (Q = import("./pages-DLuY_0-P.js").then(({ default: e }) => ea([...Js(), ...Dt, ...e]))), Q;
+  return Z ?? (Z = import("./pages-DLuY_0-P.js").then(({ default: e }) => ea([...Js(), ...Dt, ...e]))), Z;
 }
 function sa() {
-  if (Q) return;
+  if (Z) return;
   const e = () => {
     Ct();
   };
@@ -2912,7 +2918,7 @@ function sa() {
 async function Pt(e, t = 5) {
   return ta(await Ct(), e, t);
 }
-function L(e) {
+function X(e) {
   if (!/^[0-9A-F]{40}$/i.test(e)) return e;
   const t = (e.match(/../g) ?? []).map((n) => String.fromCharCode(parseInt(n, 16))).join("").replace(/\0+$/, "").trim();
   return t && /^[\x20-\x7E]+$/.test(t) ? t : e;
@@ -2932,7 +2938,7 @@ function ca(e, t) {
   if (!t) return { account: e, fundedBy: null, activatedLedger: null };
   const { tx: n, meta: s, ledgerIndex: a } = aa(t);
   return (s.AffectedNodes ?? []).some(
-    (o) => o.CreatedNode?.LedgerEntryType === "AccountRoot" && o.CreatedNode?.NewFields?.Account === e
+    (i) => i.CreatedNode?.LedgerEntryType === "AccountRoot" && i.CreatedNode?.NewFields?.Account === e
   ) ? { account: e, fundedBy: String(n.Account ?? "") || null, activatedLedger: a > 0 ? a : null } : { account: e, fundedBy: null, activatedLedger: null };
 }
 function da(e) {
@@ -2943,13 +2949,13 @@ const la = (e) => `confirmed in ${e.reports} report${e.reports === 1 ? "" : "s"}
 function ua(e) {
   const t = [], n = e.destinationInfo?.account_data ?? null, s = Number(n?.Flags ?? 0), a = e.destination;
   n ? ((s & 131072) !== 0 && e.destinationTag === null && t.push({ id: "will_fail_tag", severity: "critical", title: "The payment will fail: the destination requires a tag", detail: `${a} refuses payments without a destination tag (tecDST_TAG_NEEDED). Ask the customer for the tag their exchange gave them.` }), (s & 16777216) !== 0 && t.push({ id: "deposit_auth", severity: "warn", title: "The destination only accepts preauthorised senders", detail: "Unless it has preauthorised the sending account, the payment will fail (tecNO_PERMISSION)." })) : e.amountXrp !== null && e.amountXrp < e.reserveBaseXrp ? t.push({ id: "will_fail_reserve", severity: "critical", title: "The payment will fail: the destination does not exist", detail: `${a} is not a funded account, and ${e.amountXrp} XRP is below the ${e.reserveBaseXrp} XRP needed to create it (tecNO_DST_INSUF_XRP).` }) : t.push({ id: "new_destination_account", severity: "warn", title: "The payment would create a brand-new account", detail: `${a} does not exist yet. Withdrawals to never-used addresses are common in account takeovers; confirm with the customer.` });
-  const i = e.ownAddresses ?? [], o = e.previousDestinations ?? [], r = Oe(a, [...o, ...i]);
+  const o = e.ownAddresses ?? [], i = e.previousDestinations ?? [], r = Oe(a, [...i, ...o]);
   r ? t.push({
     id: "address_poisoning",
     severity: "critical",
     title: `Lookalike destination: it imitates ${r.slice(0, 6)}…${r.slice(-4)}`,
-    detail: `${a} starts and ends like ${r}, ${i.includes(r) ? "one of your own addresses" : "an address this customer has withdrawn to before"}, but is a different account. This is how address poisoning steals withdrawals. Hold it and confirm with the customer.`
-  }) : o.length && !o.includes(a) && t.push({ id: "first_withdrawal_here", severity: "info", title: "First withdrawal to this destination", detail: "The customer has not withdrawn here before." });
+    detail: `${a} starts and ends like ${r}, ${o.includes(r) ? "one of your own addresses" : "an address this customer has withdrawn to before"}, but is a different account. This is how address poisoning steals withdrawals. Hold it and confirm with the customer.`
+  }) : i.length && !i.includes(a) && t.push({ id: "first_withdrawal_here", severity: "info", title: "First withdrawal to this destination", detail: "The customer has not withdrawn here before." });
   const c = e.chain[0];
   if (n && c?.activatedLedger !== null && c?.activatedLedger !== void 0 && e.currentLedger - c.activatedLedger < ra) {
     const p = Math.max(1, Math.round((e.currentLedger - c.activatedLedger) * 4 / 3600));
@@ -2964,15 +2970,15 @@ function ua(e) {
   return e.chain.forEach((p, f) => {
     const u = l[p.account];
     u && t.push({ id: `reported_hop_${f}`, severity: f === 0 ? "critical" : "warn", title: f === 0 ? `The destination is in the scam registry (${u.categories.join(", ")})` : `The destination was funded ${f} hop${f === 1 ? "" : "s"} back by a reported account`, detail: `${p.account}: ${la(u)}` });
-  }), i.includes(a) && t.push({ id: "own_address", severity: "info", title: "The destination is one of your own addresses", detail: "An internal transfer." }), { verdict: t.some((p) => p.severity === "critical") ? "hold" : t.some((p) => p.severity === "warn") ? "review" : "clear", findings: t };
+  }), o.includes(a) && t.push({ id: "own_address", severity: "info", title: "The destination is one of your own addresses", detail: "An internal transfer." }), { verdict: t.some((p) => p.severity === "critical") ? "hold" : t.some((p) => p.severity === "warn") ? "review" : "clear", findings: t };
 }
-const ha = 946684800, J = {
+const ha = 946684800, Q = {
   disableMaster: 1048576,
   depositAuth: 16777216,
   disallowIncomingNFTokenOffer: 67108864,
   disallowIncomingCheck: 134217728,
   disallowIncomingPayChan: 268435456
-}, z = {
+}, B = {
   disableMaster: 4,
   disallowIncomingNFTokenOffer: 12,
   disallowIncomingCheck: 13,
@@ -2998,44 +3004,44 @@ function pa(e) {
   return /^([0-9A-Fa-f]{2})+$/.test(e) ? new TextDecoder().decode(new Uint8Array((e.match(/../g) ?? []).map((t) => parseInt(t, 16)))) : e;
 }
 function ga(e, t) {
-  const n = e.map((a) => a.weight).sort((a, i) => i - a);
+  const n = e.map((a) => a.weight).sort((a, o) => o - a);
   let s = 0;
   for (let a = 0; a < n.length; a++)
     if (s += n[a], s >= t) return a + 1;
   return 1 / 0;
 }
 function tt(e, t, n, s) {
-  const a = t?.account_data ?? null, o = (t?.signer_lists ?? a?.signer_lists ?? [])[0], r = (o?.SignerEntries ?? []).map((y) => ({ account: String(y.SignerEntry?.Account ?? ""), weight: Number(y.SignerEntry?.SignerWeight ?? 0) })).filter((y) => y.account), c = Number(o?.SignerQuorum ?? 0), d = Number(a?.Flags ?? 0), l = [], h = /* @__PURE__ */ new Set(), p = [];
+  const a = t?.account_data ?? null, i = (t?.signer_lists ?? a?.signer_lists ?? [])[0], r = (i?.SignerEntries ?? []).map((y) => ({ account: String(y.SignerEntry?.Account ?? ""), weight: Number(y.SignerEntry?.SignerWeight ?? 0) })).filter((y) => y.account), c = Number(i?.SignerQuorum ?? 0), d = Number(a?.Flags ?? 0), l = [], h = /* @__PURE__ */ new Set(), p = [];
   let f = 0;
   for (const y of n) {
-    const v = y.tx_json ?? y.tx ?? y;
+    const w = y.tx_json ?? y.tx ?? y;
     if ((y.meta ?? {}).TransactionResult !== "tesSUCCESS") continue;
-    const k = Number(y.ledger_index ?? v.ledger_index ?? 0), b = String(v.hash ?? y.hash ?? ""), w = fa(v.date ?? y.date), $ = v.Account === e;
-    switch (v.TransactionType) {
+    const k = Number(y.ledger_index ?? w.ledger_index ?? 0), $ = String(w.hash ?? y.hash ?? ""), S = fa(w.date ?? y.date), b = w.Account === e;
+    switch (w.TransactionType) {
       case "SetRegularKey":
-        $ && l.push(
-          v.RegularKey ? { kind: "regular_key_set", ledger: k, at: w, hash: b, detail: `Regular key set to ${v.RegularKey}: that key can now sign alone.` } : { kind: "regular_key_removed", ledger: k, at: w, hash: b, detail: "Regular key removed." }
+        b && l.push(
+          w.RegularKey ? { kind: "regular_key_set", ledger: k, at: S, hash: $, detail: `Regular key set to ${w.RegularKey}: that key can now sign alone.` } : { kind: "regular_key_removed", ledger: k, at: S, hash: $, detail: "Regular key removed." }
         );
         break;
       case "SignerListSet":
-        if ($) {
-          const T = Number(v.SignerQuorum ?? 0), _ = (v.SignerEntries ?? []).length;
+        if (b) {
+          const v = Number(w.SignerQuorum ?? 0), _ = (w.SignerEntries ?? []).length;
           l.push(
-            T > 0 ? { kind: "signer_list_set", ledger: k, at: w, hash: b, detail: `Signer list set: quorum ${T} across ${_} signer${_ === 1 ? "" : "s"}.` } : { kind: "signer_list_removed", ledger: k, at: w, hash: b, detail: "Signer list removed." }
+            v > 0 ? { kind: "signer_list_set", ledger: k, at: S, hash: $, detail: `Signer list set: quorum ${v} across ${_} signer${_ === 1 ? "" : "s"}.` } : { kind: "signer_list_removed", ledger: k, at: S, hash: $, detail: "Signer list removed." }
           );
         }
         break;
       case "AccountSet":
-        $ && (v.SetFlag === z.disableMaster ? l.push({ kind: "master_disabled", ledger: k, at: w, hash: b, detail: "Master key disabled." }) : v.ClearFlag === z.disableMaster ? l.push({ kind: "master_enabled", ledger: k, at: w, hash: b, detail: "Master key re-enabled." }) : typeof v.SetFlag == "number" ? l.push({ kind: "flag_set", ledger: k, at: w, hash: b, detail: `Set: ${et[v.SetFlag] ?? `flag ${v.SetFlag}`}.` }) : typeof v.ClearFlag == "number" && l.push({ kind: "flag_cleared", ledger: k, at: w, hash: b, detail: `Cleared: ${et[v.ClearFlag] ?? `flag ${v.ClearFlag}`}.` }));
+        b && (w.SetFlag === B.disableMaster ? l.push({ kind: "master_disabled", ledger: k, at: S, hash: $, detail: "Master key disabled." }) : w.ClearFlag === B.disableMaster ? l.push({ kind: "master_enabled", ledger: k, at: S, hash: $, detail: "Master key re-enabled." }) : typeof w.SetFlag == "number" ? l.push({ kind: "flag_set", ledger: k, at: S, hash: $, detail: `Set: ${et[w.SetFlag] ?? `flag ${w.SetFlag}`}.` }) : typeof w.ClearFlag == "number" && l.push({ kind: "flag_cleared", ledger: k, at: S, hash: $, detail: `Cleared: ${et[w.ClearFlag] ?? `flag ${w.ClearFlag}`}.` }));
         break;
       case "AccountDelete":
-        $ && l.push({ kind: "account_deleted", ledger: k, at: w, hash: b, detail: `Account deleted; its XRP went to ${v.Destination}.` });
+        b && l.push({ kind: "account_deleted", ledger: k, at: S, hash: $, detail: `Account deleted; its XRP went to ${w.Destination}.` });
         break;
       case "Payment":
-        if ($ && typeof v.Destination == "string" && h.add(v.Destination), v.Destination === e && typeof v.Account == "string") {
-          p.push({ from: v.Account, hash: b, ledger: k });
-          const T = typeof v.Amount == "string" ? Number(v.Amount) : NaN;
-          Number.isFinite(T) && T < 1e4 && (f += 1);
+        if (b && typeof w.Destination == "string" && h.add(w.Destination), w.Destination === e && typeof w.Account == "string") {
+          p.push({ from: w.Account, hash: $, ledger: k });
+          const v = typeof w.Amount == "string" ? Number(w.Amount) : NaN;
+          Number.isFinite(v) && v < 1e4 && (f += 1);
         }
         break;
     }
@@ -3043,15 +3049,15 @@ function tt(e, t, n, s) {
   const u = [], m = /* @__PURE__ */ new Set();
   for (const y of p) {
     if (h.has(y.from) || m.has(y.from)) continue;
-    const v = Oe(y.from, h);
-    v && (m.add(y.from), u.push({ sender: y.from, imitates: v, hash: y.hash, ledger: y.ledger }));
+    const w = Oe(y.from, h);
+    w && (m.add(y.from), u.push({ sender: y.from, imitates: w, hash: y.hash, ledger: y.ledger }));
   }
   return {
     address: e,
     exists: !!a,
     balanceXrp: a ? Number(a.Balance ?? 0) / 1e6 : 0,
     flags: d,
-    masterEnabled: (d & J.disableMaster) === 0,
+    masterEnabled: (d & Q.disableMaster) === 0,
     regularKey: a?.RegularKey ? String(a.RegularKey) : null,
     signerList: r.length ? { quorum: c, signers: r, minimumSigners: ga(r, c) } : null,
     domain: typeof a?.Domain == "string" && a.Domain ? pa(a.Domain) : null,
@@ -3064,12 +3070,12 @@ function tt(e, t, n, s) {
   };
 }
 async function nt(e, t = 200) {
-  const n = await S("account_info", { account: e, ledger_index: "validated", signer_lists: !0 }).catch((i) => {
-    if (/actNotFound|not found/i.test(i instanceof Error ? i.message : String(i))) return null;
-    throw i;
+  const n = await T("account_info", { account: e, ledger_index: "validated", signer_lists: !0 }).catch((o) => {
+    if (/actNotFound|not found/i.test(o instanceof Error ? o.message : String(o))) return null;
+    throw o;
   });
   if (!n) return tt(e, null, [], !0);
-  const s = await S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: t }).catch(() => ({ transactions: [] })), a = s.transactions ?? [];
+  const s = await T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: t }).catch(() => ({ transactions: [] })), a = s.transactions ?? [];
   return tt(e, n, a, !s.marker);
 }
 const st = { critical: 0, warn: 1, info: 2, ok: 3 }, ma = 864e5;
@@ -3083,8 +3089,8 @@ function ya(e, t = Date.now()) {
       findings: [{ id: "not-found", severity: "info", title: "No account at this address", detail: "The validated ledger has no AccountRoot here. If you expected funds, check the address; if it was deleted, its XRP went to the account named in its AccountDelete." }],
       plan: []
     };
-  const i = e.signerList;
-  e.masterEnabled && !e.regularKey && !i && n.push({
+  const o = e.signerList;
+  e.masterEnabled && !e.regularKey && !o && n.push({
     id: "single-key",
     severity: "warn",
     title: "One secret key controls everything",
@@ -3096,24 +3102,24 @@ function ya(e, t = Date.now()) {
     title: "Two separate keys can each move everything",
     detail: `Both the master key and the regular key ${e.regularKey} sign alone. Either one leaking loses the account, so the account is only as safe as the less protected of the two.`,
     action: "If the master seed is not kept offline, disable it once you have confirmed the regular key signs."
-  }), !e.masterEnabled && e.regularKey && !i && n.push({
+  }), !e.masterEnabled && e.regularKey && !o && n.push({
     id: "regular-only",
     severity: "info",
     title: "A single regular key controls the account",
     detail: `The master key is disabled and the regular key ${e.regularKey} signs alone. That is a sound setup when that key lives in a hardware wallet or HSM, and a single point of failure when it does not.`
-  }), i && (e.masterEnabled && n.push({
+  }), o && (e.masterEnabled && n.push({
     id: "bypassable-multisig",
     severity: "critical",
     title: "The signer list can be bypassed",
-    detail: `Quorum ${i.quorum} is configured, but the master key still signs alone, so one stolen seed skips every approval.`,
+    detail: `Quorum ${o.quorum} is configured, but the master key still signs alone, so one stolen seed skips every approval.`,
     action: "Disable the master key once the signers have been confirmed to sign."
-  }), i.minimumSigners === 1 / 0 ? n.push({ id: "quorum-unreachable", severity: "critical", title: "The signers can never reach quorum", detail: `Quorum ${i.quorum} is more than the signers' combined weight. Unless another key exists, nothing can be moved.` }) : i.minimumSigners === 1 ? n.push({ id: "one-signer-enough", severity: "critical", title: "One signer can act alone", detail: `A single signer carries quorum ${i.quorum} by weight, so the list gives no second approval.`, action: "Rebalance weights so no single signer reaches quorum." }) : n.push({ id: "multisig", severity: "ok", title: `At least ${i.minimumSigners} of ${i.signers.length} signers must agree`, detail: `Quorum ${i.quorum}. A thief needs ${i.minimumSigners} separate secrets, usually on separate people's devices.` })), !e.masterEnabled && !e.regularKey && !i && n.push({ id: "blackholed", severity: "info", title: "Nothing can sign for this account", detail: "Master key disabled, no regular key, no signer list: the account is blackholed. Nothing can be stolen from it, and nothing can be moved out of it again." });
-  const o = e.events.filter((u) => u.at && t - Date.parse(u.at) < 30 * ma && u.kind !== "flag_set" && u.kind !== "flag_cleared");
-  o.length && n.push({
+  }), o.minimumSigners === 1 / 0 ? n.push({ id: "quorum-unreachable", severity: "critical", title: "The signers can never reach quorum", detail: `Quorum ${o.quorum} is more than the signers' combined weight. Unless another key exists, nothing can be moved.` }) : o.minimumSigners === 1 ? n.push({ id: "one-signer-enough", severity: "critical", title: "One signer can act alone", detail: `A single signer carries quorum ${o.quorum} by weight, so the list gives no second approval.`, action: "Rebalance weights so no single signer reaches quorum." }) : n.push({ id: "multisig", severity: "ok", title: `At least ${o.minimumSigners} of ${o.signers.length} signers must agree`, detail: `Quorum ${o.quorum}. A thief needs ${o.minimumSigners} separate secrets, usually on separate people's devices.` })), !e.masterEnabled && !e.regularKey && !o && n.push({ id: "blackholed", severity: "info", title: "Nothing can sign for this account", detail: "Master key disabled, no regular key, no signer list: the account is blackholed. Nothing can be stolen from it, and nothing can be moved out of it again." });
+  const i = e.events.filter((u) => u.at && t - Date.parse(u.at) < 30 * ma && u.kind !== "flag_set" && u.kind !== "flag_cleared");
+  i.length && n.push({
     id: "recent-key-change",
     severity: "warn",
-    title: `Signing keys changed ${o.length === 1 ? "once" : `${o.length} times`} in the last 30 days`,
-    detail: `${o.map((u) => `${u.at.slice(0, 10)}: ${u.detail}`).join(" ")} Taking over an account usually starts with a new regular key or signer list, so every change should be one you made.`,
+    title: `Signing keys changed ${i.length === 1 ? "once" : `${i.length} times`} in the last 30 days`,
+    detail: `${i.map((u) => `${u.at.slice(0, 10)}: ${u.detail}`).join(" ")} Taking over an account usually starts with a new regular key or signer list, so every change should be one you made.`,
     action: "If you did not make these changes, treat the account as compromised: open Incident Response now."
   }), e.poisoning.length && n.push({
     id: "poisoning",
@@ -3123,9 +3129,9 @@ function ya(e, t = Date.now()) {
     action: "Never copy a destination from transaction history. Keep an address book, and check a pasted address against it before signing."
   }), e.dustReceived >= 3 && n.push({ id: "dust", severity: "info", title: `${e.dustReceived} dust payments received`, detail: "Payments under 0.01 XRP are how links to fake wallets and airdrops reach an account's history. Do not open links that arrive on the ledger." });
   const c = [
-    [J.disallowIncomingNFTokenOffer, z.disallowIncomingNFTokenOffer, "NFT offers", "Unsolicited NFT offers are a common phishing carrier: their names and images point at fake claim sites."],
-    [J.disallowIncomingCheck, z.disallowIncomingCheck, "checks", "A check someone else created shows up as something to cash; scammers use them as lures."],
-    [J.disallowIncomingPayChan, z.disallowIncomingPayChan, "payment channels", "Unsolicited payment channels clutter the account and are rarely legitimate for a personal wallet."]
+    [Q.disallowIncomingNFTokenOffer, B.disallowIncomingNFTokenOffer, "NFT offers", "Unsolicited NFT offers are a common phishing carrier: their names and images point at fake claim sites."],
+    [Q.disallowIncomingCheck, B.disallowIncomingCheck, "checks", "A check someone else created shows up as something to cash; scammers use them as lures."],
+    [Q.disallowIncomingPayChan, B.disallowIncomingPayChan, "payment channels", "Unsolicited payment channels clutter the account and are rarely legitimate for a personal wallet."]
   ].filter(([u]) => !a(u));
   if (c.length) {
     n.push({
@@ -3138,7 +3144,7 @@ function ya(e, t = Date.now()) {
       s.push({ id: `refuse-${u}`, title: `Refuse incoming ${m}`, why: y, tx: { TransactionType: "AccountSet", Account: e.address, SetFlag: u } });
   } else
     n.push({ id: "doors-closed", severity: "ok", title: "Unsolicited NFT offers, checks and payment channels are refused", detail: "The account has closed the channels phishing usually arrives through." });
-  a(J.depositAuth) && n.push({ id: "deposit-auth", severity: "ok", title: "Only preauthorised senders can pay this account", detail: "Deposit authorisation is on: nothing arrives unless the account approved the sender, which also blocks dust and poisoning." }), e.masterEnabled && !i && (s.unshift({
+  a(Q.depositAuth) && n.push({ id: "deposit-auth", severity: "ok", title: "Only preauthorised senders can pay this account", detail: "Deposit authorisation is on: nothing arrives unless the account approved the sender, which also blocks dust and poisoning." }), e.masterEnabled && !o && (s.unshift({
     id: "regular-key",
     title: "Sign day to day with a regular key",
     why: "A regular key on a hardware wallet does the signing; the master seed goes offline (paper or steel, never a photo or cloud). If the regular key is ever exposed, the master key replaces it in one transaction.",
@@ -3154,24 +3160,24 @@ function ya(e, t = Date.now()) {
       SignerEntries: [1, 2, 3].map((u) => ({ SignerEntry: { Account: `<signer ${u} address>`, SignerWeight: 1 } }))
     },
     caution: "Test that the signers can sign a small transaction before relying on the list."
-  })), i && e.masterEnabled && s.unshift({
+  })), o && e.masterEnabled && s.unshift({
     id: "disable-master",
     title: "Disable the master key",
     why: "So the signer list actually binds: until then one stolen master seed skips the quorum.",
-    tx: { TransactionType: "AccountSet", Account: e.address, SetFlag: z.disableMaster },
+    tx: { TransactionType: "AccountSet", Account: e.address, SetFlag: B.disableMaster },
     caution: "Sign it only after a multisigned test transaction has succeeded. If the signers cannot reach quorum, disabling the master key locks the account permanently."
   }), n.sort((u, m) => st[u.severity] - st[m.severity]);
-  const d = n.filter((u) => u.severity === "critical").length, l = n.filter((u) => u.severity === "warn").length, h = Math.max(0, Math.min(100, 100 - d * 30 - l * 12 - c.length * 3 - (i && i.minimumSigners >= 2 && !e.masterEnabled ? -5 : 0))), p = h >= 90 ? "A" : h >= 75 ? "B" : h >= 60 ? "C" : h >= 40 ? "D" : "F", f = d > 0 ? "Serious weaknesses: fix the critical findings before holding meaningful value here." : l > 0 ? "Workable, with changes worth making." : "Well protected by what the ledger can show.";
+  const d = n.filter((u) => u.severity === "critical").length, l = n.filter((u) => u.severity === "warn").length, h = Math.max(0, Math.min(100, 100 - d * 30 - l * 12 - c.length * 3 - (o && o.minimumSigners >= 2 && !e.masterEnabled ? -5 : 0))), p = h >= 90 ? "A" : h >= 75 ? "B" : h >= 60 ? "C" : h >= 40 ? "D" : "F", f = d > 0 ? "Serious weaknesses: fix the critical findings before holding meaningful value here." : l > 0 ? "Workable, with changes worth making." : "Well protected by what the ledger can show.";
   return { score: h, grade: p, summary: f, findings: n, plan: s };
 }
 const wa = 946684800, at = 131072, ba = {
-  accountTx: (e, t, n, s) => S("account_tx", { account: e, ledger_index_min: t, ledger_index_max: -1, forward: !0, limit: n, ...s ? { marker: s } : {} }),
-  accountInfo: (e) => S("account_info", { account: e, ledger_index: "validated" }).catch((t) => {
+  accountTx: (e, t, n, s) => T("account_tx", { account: e, ledger_index_min: t, ledger_index_max: -1, forward: !0, limit: n, ...s ? { marker: s } : {} }),
+  accountInfo: (e) => T("account_info", { account: e, ledger_index: "validated" }).catch((t) => {
     if (/actNotFound|not found/i.test(t instanceof Error ? t.message : String(t))) return null;
     throw t;
   }),
-  sanctions: async (e) => (await ne(e))?.hits ?? null
-}, ue = {
+  sanctions: async (e) => (await se(e))?.hits ?? null
+}, he = {
   standard: { depth: 2, perAccount: 400 },
   deep: { depth: 5, perAccount: 1e3 }
 }, va = (e) => typeof e == "number" ? new Date((e + wa) * 1e3).toISOString() : null;
@@ -3179,7 +3185,7 @@ function it(e) {
   if (typeof e == "string" && /^\d+$/.test(e)) return { currency: "XRP", issuer: null, value: Number(e) / 1e6 };
   if (e && typeof e == "object") {
     const t = e, n = Number(t.value);
-    if (typeof t.currency == "string" && Number.isFinite(n)) return { currency: L(t.currency), issuer: t.issuer ?? null, value: n };
+    if (typeof t.currency == "string" && Number.isFinite(n)) return { currency: X(t.currency), issuer: t.issuer ?? null, value: n };
   }
   return null;
 }
@@ -3192,59 +3198,59 @@ function ka(e, t) {
     at: va(n.date ?? t.date),
     hash: String(n.hash ?? t.hash ?? ""),
     destinationTag: typeof n.DestinationTag == "number" ? n.DestinationTag : null
-  }, i = it(s.delivered_amount ?? s.DeliveredAmount);
-  if (n.TransactionType === "Payment" && typeof n.Destination == "string" && n.Destination !== e && i)
-    return { ...a, to: n.Destination, kind: "payment", amount: i };
-  if (n.TransactionType === "AccountDelete" && typeof n.Destination == "string" && i)
-    return { ...a, to: n.Destination, kind: "account_delete", amount: i };
+  }, o = it(s.delivered_amount ?? s.DeliveredAmount);
+  if (n.TransactionType === "Payment" && typeof n.Destination == "string" && n.Destination !== e && o)
+    return { ...a, to: n.Destination, kind: "payment", amount: o };
+  if (n.TransactionType === "AccountDelete" && typeof n.Destination == "string" && o)
+    return { ...a, to: n.Destination, kind: "account_delete", amount: o };
   if (n.TransactionType === "EscrowCreate" && typeof n.Destination == "string") {
-    const o = it(n.Amount);
-    if (o) return { ...a, to: n.Destination, kind: "escrow", amount: o };
+    const i = it(n.Amount);
+    if (i) return { ...a, to: n.Destination, kind: "escrow", amount: i };
   }
   return null;
 }
 async function Sa(e, t) {
-  const n = t.reader ?? ba, s = t.depth ?? ue.standard.depth, a = t.perAccount ?? ue.standard.perAccount, i = t.minXrp ?? 1, o = /* @__PURE__ */ new Map(), r = [], c = { count: 0, xrp: 0 }, d = [{ address: e, from: t.sinceLedger, depth: 0 }];
-  for (o.set(e, { address: e, depth: 0, status: "source", receivedXrp: 0, balanceXrp: null, domain: null, sanction: null, read: 0, truncated: !1 }); d.length; ) {
-    const { address: u, from: m, depth: y } = d.shift(), v = o.get(u), g = await n.accountInfo(u).catch(() => {
+  const n = t.reader ?? ba, s = t.depth ?? he.standard.depth, a = t.perAccount ?? he.standard.perAccount, o = t.minXrp ?? 1, i = /* @__PURE__ */ new Map(), r = [], c = { count: 0, xrp: 0 }, d = [{ address: e, from: t.sinceLedger, depth: 0 }];
+  for (i.set(e, { address: e, depth: 0, status: "source", receivedXrp: 0, balanceXrp: null, domain: null, sanction: null, read: 0, truncated: !1 }); d.length; ) {
+    const { address: u, from: m, depth: y } = d.shift(), w = i.get(u), g = await n.accountInfo(u).catch(() => {
     });
-    g === void 0 && (v.status = v.status === "source" ? "source" : "unread");
+    g === void 0 && (w.status = w.status === "source" ? "source" : "unread");
     const k = g?.account_data;
-    if (k ? (v.balanceXrp = Number(k.Balance ?? 0) / 1e6, typeof k.Domain == "string" && k.Domain && (v.domain = new TextDecoder().decode(new Uint8Array((k.Domain.match(/../g) ?? []).map((w) => parseInt(w, 16))))), v.status !== "source" && (v.status = v.tagged || (Number(k.Flags ?? 0) & at) !== 0 ? "custodial" : "holding")) : g === null && v.status !== "source" && (v.status = "deleted"), v.tagged && v.status !== "source" && (v.status = "custodial"), v.status === "custodial") continue;
-    let b;
+    if (k ? (w.balanceXrp = Number(k.Balance ?? 0) / 1e6, typeof k.Domain == "string" && k.Domain && (w.domain = new TextDecoder().decode(new Uint8Array((k.Domain.match(/../g) ?? []).map((S) => parseInt(S, 16))))), w.status !== "source" && (w.status = w.tagged || (Number(k.Flags ?? 0) & at) !== 0 ? "custodial" : "holding")) : g === null && w.status !== "source" && (w.status = "deleted"), w.tagged && w.status !== "source" && (w.status = "custodial"), w.status === "custodial") continue;
+    let $;
     do {
-      const w = await n.accountTx(u, m, Math.min(400, a - v.read), b).catch(() => ({ transactions: [] })), $ = w.transactions ?? [];
-      v.read += $.length;
-      for (const T of $) {
-        const _ = ka(u, T);
+      const S = await n.accountTx(u, m, Math.min(400, a - w.read), $).catch(() => ({ transactions: [] })), b = S.transactions ?? [];
+      w.read += b.length;
+      for (const v of b) {
+        const _ = ka(u, v);
         if (!_) continue;
-        if (_.amount.currency === "XRP" && _.amount.value < i && _.kind === "payment") {
+        if (_.amount.currency === "XRP" && _.amount.value < o && _.kind === "payment") {
           c.count += 1, c.xrp += _.amount.value;
           continue;
         }
         r.push(_);
-        const X = _.amount.currency === "XRP" ? _.amount.value : 0, I = o.get(_.to);
-        if (I) {
-          I.receivedXrp += X, _.destinationTag !== null && I.status !== "source" && (I.tagged = !0, I.status = "custodial");
+        const N = _.amount.currency === "XRP" ? _.amount.value : 0, D = i.get(_.to);
+        if (D) {
+          D.receivedXrp += N, _.destinationTag !== null && D.status !== "source" && (D.tagged = !0, D.status = "custodial");
           continue;
         }
-        const D = _.destinationTag !== null;
-        if (o.set(_.to, { address: _.to, depth: y + 1, status: D ? "custodial" : "holding", receivedXrp: X, balanceXrp: null, domain: null, sanction: null, read: 0, truncated: !1, tagged: D }), !D && y + 1 <= s) {
+        const H = _.destinationTag !== null;
+        if (i.set(_.to, { address: _.to, depth: y + 1, status: H ? "custodial" : "holding", receivedXrp: N, balanceXrp: null, domain: null, sanction: null, read: 0, truncated: !1, tagged: H }), !H && y + 1 <= s) {
           d.push({ address: _.to, from: _.ledger, depth: y + 1 });
           continue;
         }
-        const K = o.get(_.to), fe = await n.accountInfo(_.to).catch(() => {
+        const E = i.get(_.to), q = await n.accountInfo(_.to).catch(() => {
         });
-        if (fe === null) K.status = "deleted";
-        else if (fe?.account_data) {
-          const Y = fe.account_data;
-          K.balanceXrp = Number(Y.Balance ?? 0) / 1e6, typeof Y.Domain == "string" && Y.Domain && (K.domain = new TextDecoder().decode(new Uint8Array((Y.Domain.match(/../g) ?? []).map((Kt) => parseInt(Kt, 16))))), K.status = D || (Number(Y.Flags ?? 0) & at) !== 0 ? "custodial" : "not_followed";
-        } else D || (K.status = "not_followed");
+        if (q === null) E.status = "deleted";
+        else if (q?.account_data) {
+          const V = q.account_data;
+          E.balanceXrp = Number(V.Balance ?? 0) / 1e6, typeof V.Domain == "string" && V.Domain && (E.domain = new TextDecoder().decode(new Uint8Array((V.Domain.match(/../g) ?? []).map((Kt) => parseInt(Kt, 16))))), E.status = H || (Number(V.Flags ?? 0) & at) !== 0 ? "custodial" : "not_followed";
+        } else H || (E.status = "not_followed");
       }
-      b = w.marker, v.read >= a && b && (v.truncated = !0);
-    } while (b && v.read < a);
+      $ = S.marker, w.read >= a && $ && (w.truncated = !0);
+    } while ($ && w.read < a);
   }
-  const l = [...o.values()], h = await n.sanctions(l.map((u) => u.address)).catch(() => null);
+  const l = [...i.values()], h = await n.sanctions(l.map((u) => u.address)).catch(() => null);
   for (const u of l) u.sanction = h?.[u.address] ?? null;
   const p = /* @__PURE__ */ new Map();
   for (const u of l) {
@@ -3252,7 +3258,7 @@ async function Sa(e, t) {
     p.set(m, [...p.get(m) ?? [], u.address]);
   }
   const f = [...p].filter(([, u]) => u.length >= 2).map(([u, m]) => ({ ending: u, accounts: m }));
-  return { root: e, sinceLedger: t.sinceLedger, depthLimit: s, minXrp: i, nodes: l, flows: r, dust: c, vanity: f, sanctionsChecked: h !== null };
+  return { root: e, sinceLedger: t.sinceLedger, depthLimit: s, minXrp: o, nodes: l, flows: r, dust: c, vanity: f, sanctionsChecked: h !== null };
 }
 const ye = (e) => `${e.value.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${e.currency}${e.issuer ? ` (issuer ${e.issuer})` : ""}`;
 function $a(e, t) {
@@ -3274,8 +3280,8 @@ function $a(e, t) {
       evidence: l.map((h) => `${h.at ?? `ledger ${h.ledger}`}: ${ye(h.amount)} to ${h.to}${h.destinationTag !== null ? ` tag ${h.destinationTag}` : ""}, transaction ${h.hash}`)
     });
   }
-  const a = e.flows.filter((d) => d.amount.issuer), i = [...new Set(a.map((d) => d.amount.issuer))];
-  for (const d of i) {
+  const a = e.flows.filter((d) => d.amount.issuer), o = [...new Set(a.map((d) => d.amount.issuer))];
+  for (const d of o) {
     const l = a.filter((h) => h.amount.issuer === d);
     n.push({
       id: `issuer-${d}`,
@@ -3285,11 +3291,11 @@ function $a(e, t) {
       evidence: l.map((h) => `${h.at ?? `ledger ${h.ledger}`}: ${ye(h.amount)} from ${h.from} to ${h.to}, transaction ${h.hash}`)
     });
   }
-  const o = e.nodes.filter((d) => d.status === "holding" && d.depth > 0 && (d.balanceXrp ?? 0) > 0);
-  o.length && n.push({
+  const i = e.nodes.filter((d) => d.status === "holding" && d.depth > 0 && (d.balanceXrp ?? 0) > 0);
+  i.length && n.push({
     id: "still-held",
-    title: `${o.length} account${o.length === 1 ? " still holds" : "s still hold"} XRP from the trail`,
-    detail: `${o.map((d) => `${d.address}: ${d.balanceXrp.toLocaleString("en-US")} XRP`).join("; ")}. Nothing on the ledger can move it without that account's key, but law enforcement can act on an identified owner, and Ledger Watch can alert you the moment it moves (and where to).`,
+    title: `${i.length} account${i.length === 1 ? " still holds" : "s still hold"} XRP from the trail`,
+    detail: `${i.map((d) => `${d.address}: ${d.balanceXrp.toLocaleString("en-US")} XRP`).join("; ")}. Nothing on the ledger can move it without that account's key, but law enforcement can act on an identified owner, and Ledger Watch can alert you the moment it moves (and where to).`,
     outlook: "unlikely"
   });
   const r = e.nodes.filter((d) => d.status === "deleted" && d.depth > 0);
@@ -3326,13 +3332,13 @@ async function Ta(e) {
   return Array.from(new Uint8Array(t)).map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 function _a(e, t, n) {
-  const s = [], a = n.filter((d) => d.from === e).sort((d, l) => d.ledger - l.ledger), i = a[0], o = t.filter((d) => d.kind === "regular_key_set" || d.kind === "signer_list_set" || d.kind === "master_disabled"), r = i ? o.filter((d) => d.ledger <= i.ledger && i.ledger - d.ledger < 1e5) : [];
+  const s = [], a = n.filter((d) => d.from === e).sort((d, l) => d.ledger - l.ledger), o = a[0], i = t.filter((d) => d.kind === "regular_key_set" || d.kind === "signer_list_set" || d.kind === "master_disabled"), r = o ? i.filter((d) => d.ledger <= o.ledger && o.ledger - d.ledger < 1e5) : [];
   r.length ? s.push({
     id: "key-then-drain",
     severity: "critical",
     title: "Signing keys changed, then value left",
-    detail: `${r.map((d) => `${d.at?.slice(0, 16).replace("T", " ") ?? `ledger ${d.ledger}`}: ${d.detail}`).join(" ")} Value started leaving at ${i.at?.slice(0, 16).replace("T", " ") ?? `ledger ${i.ledger}`}. An attacker who adds their own key can keep signing after the owner notices.`
-  }) : i && s.push({
+    detail: `${r.map((d) => `${d.at?.slice(0, 16).replace("T", " ") ?? `ledger ${d.ledger}`}: ${d.detail}`).join(" ")} Value started leaving at ${o.at?.slice(0, 16).replace("T", " ") ?? `ledger ${o.ledger}`}. An attacker who adds their own key can keep signing after the owner notices.`
+  }) : o && s.push({
     id: "seed-used",
     severity: "warn",
     title: "Value left with no change of keys",
@@ -3361,15 +3367,15 @@ async function Ea(e) {
     } catch {
       throw new Error("That is not valid JSON.");
     }
-    const i = a.tx_json ?? a.transaction ?? a.txJson ?? a.tx ?? a;
-    if (typeof i.TransactionType != "string") throw new Error("The JSON has no TransactionType, so it is not an XRPL transaction.");
-    return { tx: i, format: "json" };
+    const o = a.tx_json ?? a.transaction ?? a.txJson ?? a.tx ?? a;
+    if (typeof o.TransactionType != "string") throw new Error("The JSON has no TransactionType, so it is not an XRPL transaction.");
+    return { tx: o, format: "json" };
   }
   const n = t.replace(/^0x/i, "").replace(/\s+/g, "");
   if (!/^([0-9A-Fa-f]{2})+$/.test(n)) throw new Error("Not JSON and not a hex blob.");
   let s;
   try {
-    const { decode: a } = await import("./pages-Qi9358GC.js").then((i) => i.i);
+    const { decode: a } = await import("./pages-Qi9358GC.js").then((o) => o.i);
     s = a(n.toUpperCase());
   } catch (a) {
     throw new Error(`The blob does not decode as an XRPL transaction (${a instanceof Error ? a.message : String(a)}).`);
@@ -3377,11 +3383,11 @@ async function Ea(e) {
   if (typeof s.TransactionType != "string") throw new Error("The blob decoded, but not to a transaction.");
   return { tx: s, format: "blob" };
 }
-function H(e) {
+function U(e) {
   if (typeof e == "string" && /^\d+$/.test(e)) return `${(Number(e) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP`;
   if (e && typeof e == "object") {
     const t = e;
-    return "mpt_issuance_id" in t ? `${t.value} of MPT ${String(t.mpt_issuance_id).slice(0, 12)}…` : `${t.value} ${L(String(t.currency ?? ""))}${t.issuer ? ` (issuer ${t.issuer})` : ""}`;
+    return "mpt_issuance_id" in t ? `${t.value} of MPT ${String(t.mpt_issuance_id).slice(0, 12)}…` : `${t.value} ${X(String(t.currency ?? ""))}${t.issuer ? ` (issuer ${t.issuer})` : ""}`;
   }
   return String(e);
 }
@@ -3393,10 +3399,10 @@ function Fa(e) {
   for (const n of e.Memos ?? []) {
     const s = n.Memo ?? n;
     for (const a of ["MemoData", "MemoType", "MemoFormat"]) {
-      const i = s[a];
-      if (!(typeof i != "string" || !/^([0-9A-Fa-f]{2})+$/.test(i)))
+      const o = s[a];
+      if (!(typeof o != "string" || !/^([0-9A-Fa-f]{2})+$/.test(o)))
         try {
-          t.push(new TextDecoder("utf-8", { fatal: !1 }).decode(new Uint8Array((i.match(/../g) ?? []).map((o) => parseInt(o, 16)))));
+          t.push(new TextDecoder("utf-8", { fatal: !1 }).decode(new Uint8Array((o.match(/../g) ?? []).map((i) => parseInt(i, 16)))));
         } catch {
         }
     }
@@ -3421,45 +3427,45 @@ const rt = {
   16: "allow clawback of its tokens"
 };
 function Ra(e, t, n = {}) {
-  const s = [], a = [], i = String(e.TransactionType), o = typeof e.Account == "string" ? e.Account : "", r = Number(e.Flags ?? 0), c = typeof e.TxnSignature == "string" || Array.isArray(e.Signers), d = (u, m) => {
+  const s = [], a = [], o = String(e.TransactionType), i = typeof e.Account == "string" ? e.Account : "", r = Number(e.Flags ?? 0), c = typeof e.TxnSignature == "string" || Array.isArray(e.Signers), d = (u, m) => {
     if (typeof u != "string" || !u) return;
     const y = n.sanctioned?.[u];
     y && a.push({ id: "sanctioned", severity: "danger", text: `The ${m} ${u} is on the OFAC SDN list (${y.entityName}). Dealing with it is prohibited for US persons and many others.` });
-    const v = n.known ?? [];
-    if (v.length && !v.includes(u)) {
-      const g = Oe(u, v);
+    const w = n.known ?? [];
+    if (w.length && !w.includes(u)) {
+      const g = Oe(u, w);
       g && a.push({ id: "lookalike", severity: "danger", text: `The ${m} ${u} starts and ends like ${g} from your address book but is a different account: address poisoning.` });
     }
   };
-  switch (n.me && o && o !== n.me && a.push({ id: "other-account", severity: "warn", text: `This transaction is for account ${o}, not ${n.me}. Signing it with your key only works if you are a signer or its regular key.` }), i) {
+  switch (n.me && i && i !== n.me && a.push({ id: "other-account", severity: "warn", text: `This transaction is for account ${i}, not ${n.me}. Signing it with your key only works if you are a signer or its regular key.` }), o) {
     case "Payment": {
       const u = (r & xa) !== 0;
-      s.push(`Sends ${H(e.Amount ?? e.DeliverMax)} from ${o} to ${e.Destination}${typeof e.DestinationTag == "number" ? ` with destination tag ${e.DestinationTag}` : ""}.`), e.SendMax && s.push(`It may spend up to ${H(e.SendMax)} to deliver that.`), u && a.push({ id: "partial-payment", severity: "warn", text: "Partial payment flag set: the recipient may receive far less than the Amount shown. Legitimate for some conversions; used to fake large deposits." }), e.Destination === o && s.push("Sender and destination are the same account: a currency conversion through the DEX."), d(e.Destination, "destination");
+      s.push(`Sends ${U(e.Amount ?? e.DeliverMax)} from ${i} to ${e.Destination}${typeof e.DestinationTag == "number" ? ` with destination tag ${e.DestinationTag}` : ""}.`), e.SendMax && s.push(`It may spend up to ${U(e.SendMax)} to deliver that.`), u && a.push({ id: "partial-payment", severity: "warn", text: "Partial payment flag set: the recipient may receive far less than the Amount shown. Legitimate for some conversions; used to fake large deposits." }), e.Destination === i && s.push("Sender and destination are the same account: a currency conversion through the DEX."), d(e.Destination, "destination");
       break;
     }
     case "SetRegularKey":
-      e.RegularKey ? (s.push(`Gives the key of ${e.RegularKey} full power to sign for ${o}.`), a.push({ id: "regular-key", severity: "danger", text: `After this, whoever holds ${e.RegularKey} can move everything in the account, and keeps that power even if you change nothing else. A site asking you to sign this is taking over the account unless ${e.RegularKey} is a key you control.` }), d(e.RegularKey, "new key")) : (s.push("Removes the account's regular key."), a.push({ id: "regular-key-removed", severity: "warn", text: "If the master key is disabled and there is no signer list, removing the regular key leaves nothing that can sign: the account is locked forever." }));
+      e.RegularKey ? (s.push(`Gives the key of ${e.RegularKey} full power to sign for ${i}.`), a.push({ id: "regular-key", severity: "danger", text: `After this, whoever holds ${e.RegularKey} can move everything in the account, and keeps that power even if you change nothing else. A site asking you to sign this is taking over the account unless ${e.RegularKey} is a key you control.` }), d(e.RegularKey, "new key")) : (s.push("Removes the account's regular key."), a.push({ id: "regular-key-removed", severity: "warn", text: "If the master key is disabled and there is no signer list, removing the regular key leaves nothing that can sign: the account is locked forever." }));
       break;
     case "SignerListSet": {
       const u = (e.SignerEntries ?? []).map((m) => m.SignerEntry ?? m);
       if (Number(e.SignerQuorum ?? 0) === 0)
         s.push("Deletes the account's signer list."), a.push({ id: "signers-removed", severity: "warn", text: "Removes the multi-signature requirement. If the master key is disabled and there is no regular key, nothing can sign afterwards." });
       else {
-        s.push(`Lets ${u.length} signer${u.length === 1 ? "" : "s"} sign for ${o} together (quorum ${e.SignerQuorum}): ${u.map((m) => `${m.Account} (weight ${m.SignerWeight})`).join(", ")}.`), a.push({ id: "signer-list", severity: "danger", text: "These accounts will be able to move everything in this account. Sign only if every one of them is yours or someone you have chosen." });
+        s.push(`Lets ${u.length} signer${u.length === 1 ? "" : "s"} sign for ${i} together (quorum ${e.SignerQuorum}): ${u.map((m) => `${m.Account} (weight ${m.SignerWeight})`).join(", ")}.`), a.push({ id: "signer-list", severity: "danger", text: "These accounts will be able to move everything in this account. Sign only if every one of them is yours or someone you have chosen." });
         for (const m of u) d(m.Account, "signer");
       }
       break;
     }
     case "AccountSet": {
-      typeof e.SetFlag == "number" && s.push(`Turns on: ${rt[e.SetFlag] ?? `flag ${e.SetFlag}`}.`), typeof e.ClearFlag == "number" && s.push(`Turns off: ${rt[e.ClearFlag] ?? `flag ${e.ClearFlag}`}.`), e.SetFlag === z.disableMaster && a.push({ id: "disable-master", severity: "warn", text: "Disables the master key. Sound when a regular key or signer list you control is already set and tested; if not, the account can never sign again." }), e.ClearFlag === z.disableMaster && a.push({ id: "enable-master", severity: "warn", text: "Re-enables the master key: whoever has the original seed can sign alone again." }), e.SetFlag === 6 && a.push({ id: "no-freeze", severity: "info", text: "No Freeze is permanent: it cannot be turned off again." }), e.SetFlag === 7 && a.push({ id: "global-freeze", severity: "warn", text: "Global freeze stops every holder of this account's tokens from moving them." }), typeof e.Domain == "string" && s.push(`Sets the account's domain to ${e.Domain ? Oa(e.Domain) : "(none)"}.`), typeof e.TransferRate == "number" && s.push(`Sets a transfer fee of ${((e.TransferRate / 1e9 - 1) * 100).toFixed(3)}% on its tokens.`), s.length || s.push("Changes no flags: an AccountSet like this only bumps the sequence.");
+      typeof e.SetFlag == "number" && s.push(`Turns on: ${rt[e.SetFlag] ?? `flag ${e.SetFlag}`}.`), typeof e.ClearFlag == "number" && s.push(`Turns off: ${rt[e.ClearFlag] ?? `flag ${e.ClearFlag}`}.`), e.SetFlag === B.disableMaster && a.push({ id: "disable-master", severity: "warn", text: "Disables the master key. Sound when a regular key or signer list you control is already set and tested; if not, the account can never sign again." }), e.ClearFlag === B.disableMaster && a.push({ id: "enable-master", severity: "warn", text: "Re-enables the master key: whoever has the original seed can sign alone again." }), e.SetFlag === 6 && a.push({ id: "no-freeze", severity: "info", text: "No Freeze is permanent: it cannot be turned off again." }), e.SetFlag === 7 && a.push({ id: "global-freeze", severity: "warn", text: "Global freeze stops every holder of this account's tokens from moving them." }), typeof e.Domain == "string" && s.push(`Sets the account's domain to ${e.Domain ? Oa(e.Domain) : "(none)"}.`), typeof e.TransferRate == "number" && s.push(`Sets a transfer fee of ${((e.TransferRate / 1e9 - 1) * 100).toFixed(3)}% on its tokens.`), s.length || s.push("Changes no flags: an AccountSet like this only bumps the sequence.");
       break;
     }
     case "AccountDelete":
-      s.push(`DELETES account ${o} and sends all of its remaining XRP to ${e.Destination}${typeof e.DestinationTag == "number" ? ` (tag ${e.DestinationTag})` : ""}.`), a.push({ id: "account-delete", severity: "danger", text: `The account ceases to exist and every drop it holds goes to ${e.Destination}. Thieves ask victims to sign this to empty an account in one step. Sign only to close an account you are finished with, to a destination you own.` }), d(e.Destination, "destination");
+      s.push(`DELETES account ${i} and sends all of its remaining XRP to ${e.Destination}${typeof e.DestinationTag == "number" ? ` (tag ${e.DestinationTag})` : ""}.`), a.push({ id: "account-delete", severity: "danger", text: `The account ceases to exist and every drop it holds goes to ${e.Destination}. Thieves ask victims to sign this to empty an account in one step. Sign only to close an account you are finished with, to a destination you own.` }), d(e.Destination, "destination");
       break;
     case "NFTokenCreateOffer": {
       const u = (r & Aa) !== 0;
-      s.push(`${u ? "Offers to SELL" : "Offers to BUY"} NFT ${String(e.NFTokenID).slice(0, 16)}… for ${ot(e.Amount) ? "NOTHING" : H(e.Amount)}${e.Destination ? `, only to ${e.Destination}` : ", to anyone"}.`), u && ot(e.Amount) && a.push({ id: "nft-free", severity: "danger", text: "A sell offer for zero gives the NFT away. The classic NFT phishing prompt asks for exactly this, disguised as a 'claim' or 'verify'." }), u && e.Destination && d(e.Destination, "buyer"), u && e.Destination && !(n.known ?? []).includes(e.Destination) && a.push({ id: "nft-stranger", severity: "warn", text: `Only ${e.Destination} can accept this sell offer. Make sure that account is who you think it is.` });
+      s.push(`${u ? "Offers to SELL" : "Offers to BUY"} NFT ${String(e.NFTokenID).slice(0, 16)}… for ${ot(e.Amount) ? "NOTHING" : U(e.Amount)}${e.Destination ? `, only to ${e.Destination}` : ", to anyone"}.`), u && ot(e.Amount) && a.push({ id: "nft-free", severity: "danger", text: "A sell offer for zero gives the NFT away. The classic NFT phishing prompt asks for exactly this, disguised as a 'claim' or 'verify'." }), u && e.Destination && d(e.Destination, "buyer"), u && e.Destination && !(n.known ?? []).includes(e.Destination) && a.push({ id: "nft-stranger", severity: "warn", text: `Only ${e.Destination} can accept this sell offer. Make sure that account is who you think it is.` });
       break;
     }
     case "NFTokenAcceptOffer":
@@ -3467,33 +3473,33 @@ function Ra(e, t, n = {}) {
       break;
     case "TrustSet": {
       const u = e.LimitAmount;
-      s.push(`Sets a trust line to hold up to ${u?.value} ${L(String(u?.currency ?? ""))} issued by ${u?.issuer}.`), a.push({ id: "trustline", severity: "info", text: "A trust line only lets you hold a token. Airdropped tokens with a link in their name are a common lure; the token is only worth what its issuer stands behind." });
+      s.push(`Sets a trust line to hold up to ${u?.value} ${X(String(u?.currency ?? ""))} issued by ${u?.issuer}.`), a.push({ id: "trustline", severity: "info", text: "A trust line only lets you hold a token. Airdropped tokens with a link in their name are a common lure; the token is only worth what its issuer stands behind." });
       break;
     }
     case "OfferCreate":
-      s.push(`Places a DEX order: pay ${H(e.TakerGets)} to receive ${H(e.TakerPays)}.`);
+      s.push(`Places a DEX order: pay ${U(e.TakerGets)} to receive ${U(e.TakerPays)}.`);
       break;
     case "OfferCancel":
       s.push(`Cancels DEX order sequence ${e.OfferSequence}.`);
       break;
     case "EscrowCreate":
-      s.push(`Locks ${H(e.Amount)} in escrow for ${e.Destination}.`), d(e.Destination, "destination");
+      s.push(`Locks ${U(e.Amount)} in escrow for ${e.Destination}.`), d(e.Destination, "destination");
       break;
     case "EscrowFinish":
     case "EscrowCancel":
-      s.push(`${i === "EscrowFinish" ? "Releases" : "Cancels"} escrow ${e.OfferSequence} created by ${e.Owner}.`);
+      s.push(`${o === "EscrowFinish" ? "Releases" : "Cancels"} escrow ${e.OfferSequence} created by ${e.Owner}.`);
       break;
     case "CheckCreate":
-      s.push(`Writes a check for up to ${H(e.SendMax)} that ${e.Destination} can cash.`), d(e.Destination, "payee");
+      s.push(`Writes a check for up to ${U(e.SendMax)} that ${e.Destination} can cash.`), d(e.Destination, "payee");
       break;
     case "CheckCash":
-      s.push(`Cashes check ${String(e.CheckID).slice(0, 16)}… for ${H(e.Amount ?? e.DeliverMin)}.`);
+      s.push(`Cashes check ${String(e.CheckID).slice(0, 16)}… for ${U(e.Amount ?? e.DeliverMin)}.`);
       break;
     case "CheckCancel":
       s.push(`Cancels check ${String(e.CheckID).slice(0, 16)}….`);
       break;
     case "PaymentChannelCreate":
-      s.push(`Opens a payment channel funding ${e.Destination} with up to ${H(e.Amount)}.`), d(e.Destination, "destination");
+      s.push(`Opens a payment channel funding ${e.Destination} with up to ${U(e.Amount)}.`), d(e.Destination, "destination");
       break;
     case "PaymentChannelClaim":
       s.push(`Claims from payment channel ${String(e.Channel).slice(0, 16)}…${(r & Na) !== 0 ? " and asks to close it" : ""}.`);
@@ -3505,7 +3511,7 @@ function Ra(e, t, n = {}) {
       s.push(`Reserves ${e.TicketCount} ticket${e.TicketCount === 1 ? "" : "s"}: sequence numbers transactions can use later, in any order.`), a.push({ id: "tickets", severity: "info", text: "Tickets let pre-signed transactions be submitted later, out of order. Know who will hold transactions signed against them." });
       break;
     default:
-      s.push(`A ${i} transaction from ${o}.`), a.push({ id: "unfamiliar", severity: "info", text: `${i} is not one of the transactions this explainer describes in detail. Read the fields below before signing.` });
+      s.push(`A ${o} transaction from ${i}.`), a.push({ id: "unfamiliar", severity: "info", text: `${o} is not one of the transactions this explainer describes in detail. Read the fields below before signing.` });
   }
   const l = Number(e.Fee ?? 0);
   Number.isFinite(l) && l > Ia && a.push({ id: "high-fee", severity: l >= 1e6 ? "danger" : "warn", text: `The fee is ${(l / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP, destroyed whether or not the transaction does anything. A normal fee is 0.00001 XRP.` });
@@ -3523,22 +3529,22 @@ function Da(e) {
   for (const n of e.SignerEntries ?? []) typeof (n.SignerEntry ?? n).Account == "string" && t.add((n.SignerEntry ?? n).Account);
   return [...t];
 }
-const Ca = 946684800, De = { request: (e, t) => S(e, t) }, Pa = (e) => /actNotFound|not found/i.test(e instanceof Error ? e.message : String(e));
+const Ca = 946684800, De = { request: (e, t) => T(e, t) }, Pa = (e) => /actNotFound|not found/i.test(e instanceof Error ? e.message : String(e));
 async function ct(e, t, n, s, a) {
-  const i = [];
-  let o;
+  const o = [];
+  let i;
   for (let r = 0; r < a; r++) {
-    const c = await e.request(t, { ...n, ...o ? { marker: o } : {} });
-    if (i.push(...c[s] ?? []), o = c.marker, !o) return { rows: i, complete: !0 };
+    const c = await e.request(t, { ...n, ...i ? { marker: i } : {} });
+    if (o.push(...c[s] ?? []), i = c.marker, !i) return { rows: o, complete: !0 };
   }
-  return { rows: i, complete: !1 };
+  return { rows: o, complete: !1 };
 }
-async function re(e, t = De, n = 10) {
-  const s = await t.request("ledger", { ledger_index: "validated" }), a = Number(s.ledger?.ledger_index ?? s.ledger_index), i = Number(s.ledger?.close_time ?? 0), r = (await t.request("server_info", {}).catch(() => ({}))).info?.validated_ledger ?? {}, c = Number(r.reserve_base_xrp ?? 1), d = Number(r.reserve_inc_xrp ?? 0.2), l = await t.request("account_info", { account: e, ledger_index: a }).catch((f) => {
+async function ce(e, t = De, n = 10) {
+  const s = await t.request("ledger", { ledger_index: "validated" }), a = Number(s.ledger?.ledger_index ?? s.ledger_index), o = Number(s.ledger?.close_time ?? 0), r = (await t.request("server_info", {}).catch(() => ({}))).info?.validated_ledger ?? {}, c = Number(r.reserve_base_xrp ?? 1), d = Number(r.reserve_inc_xrp ?? 0.2), l = await t.request("account_info", { account: e, ledger_index: a }).catch((f) => {
     if (Pa(f)) return null;
     throw f;
   });
-  if (!l) return { address: e, root: null, objects: [], nfts: [], ledgerIndex: a, closeTime: i, reserveBaseXrp: c, reserveIncXrp: d, complete: !0 };
+  if (!l) return { address: e, root: null, objects: [], nfts: [], ledgerIndex: a, closeTime: o, reserveBaseXrp: c, reserveIncXrp: d, complete: !0 };
   const [h, p] = await Promise.all([
     ct(t, "account_objects", { account: e, ledger_index: a, limit: 400 }, "account_objects", n),
     ct(t, "account_nfts", { account: e, ledger_index: a, limit: 400 }, "account_nfts", n).catch(() => ({ rows: [], complete: !1 }))
@@ -3549,14 +3555,14 @@ async function re(e, t = De, n = 10) {
     objects: h.rows,
     nfts: p.rows,
     ledgerIndex: a,
-    closeTime: i,
+    closeTime: o,
     reserveBaseXrp: c,
     reserveIncXrp: d,
     complete: h.complete && p.complete
   };
 }
-const O = (e) => typeof e == "number" && e > 0 ? new Date((e + Ca) * 1e3).toISOString() : null, F = (e) => typeof e == "string" && /^\d+$/.test(e) ? Number(e) / 1e6 : null;
-function te(e, t) {
+const C = (e) => typeof e == "number" && e > 0 ? new Date((e + Ca) * 1e3).toISOString() : null, R = (e) => typeof e == "string" && /^\d+$/.test(e) ? Number(e) / 1e6 : null;
+function ne(e, t) {
   const n = e.LowLimit?.issuer === t, s = Number(e.Balance?.value ?? 0);
   return {
     currency: String(e.Balance?.currency ?? e.LowLimit?.currency ?? ""),
@@ -3570,15 +3576,15 @@ function te(e, t) {
   };
 }
 const dt = 131072, La = 131072, Xa = 8388608, Ha = 1, Ne = (e) => `${e.toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP`;
-function C(e) {
-  const t = F(e);
+function P(e) {
+  const t = R(e);
   if (t !== null) return Ne(t);
   const n = e;
-  return `${n?.value} ${L(String(n?.currency ?? ""))}`;
+  return `${n?.value} ${X(String(n?.currency ?? ""))}`;
 }
 function Lt(e, t = {}) {
-  const n = e.address, s = e.closeTime, a = e.reserveIncXrp, i = [], o = e.root, r = O(s);
-  if (!o)
+  const n = e.address, s = e.closeTime, a = e.reserveIncXrp, o = [], i = e.root, r = C(s);
+  if (!i)
     return {
       address: n,
       exists: !1,
@@ -3598,76 +3604,76 @@ function Lt(e, t = {}) {
     const k = String(g.index ?? "");
     switch (g.LedgerEntryType) {
       case "Escrow": {
-        const b = F(g.Amount) ?? 0, w = typeof g.FinishAfter == "number" ? g.FinishAfter : null, $ = typeof g.CancelAfter == "number" ? g.CancelAfter : null, T = $ !== null && $ <= s, X = t[k] ?? (typeof g.Sequence == "number" ? g.Sequence : null) ?? "<sequence of the EscrowCreate>";
-        g.Destination === n && !T ? g.Condition ? i.push({ id: `escrow-${k}`, kind: "escrow_conditional", title: `${C(g.Amount)} in escrow for you, locked by a condition`, detail: `Escrow from ${g.Account}. It needs the fulfillment (the secret matching its crypto-condition), which only whoever set it up has.`, xrp: 0, reserveXrp: 0, when: "info", tx: null }) : w === null || w <= s ? i.push({
+        const $ = R(g.Amount) ?? 0, S = typeof g.FinishAfter == "number" ? g.FinishAfter : null, b = typeof g.CancelAfter == "number" ? g.CancelAfter : null, v = b !== null && b <= s, N = t[k] ?? (typeof g.Sequence == "number" ? g.Sequence : null) ?? "<sequence of the EscrowCreate>";
+        g.Destination === n && !v ? g.Condition ? o.push({ id: `escrow-${k}`, kind: "escrow_conditional", title: `${P(g.Amount)} in escrow for you, locked by a condition`, detail: `Escrow from ${g.Account}. It needs the fulfillment (the secret matching its crypto-condition), which only whoever set it up has.`, xrp: 0, reserveXrp: 0, when: "info", tx: null }) : S === null || S <= s ? o.push({
           id: `escrow-${k}`,
           kind: "escrow_finish",
-          title: `Finish an escrow: ${C(g.Amount)} is waiting for you`,
-          detail: `Escrow from ${g.Account}${w ? `, matured ${O(w)?.slice(0, 10)}` : ""}${$ ? `, cancellable by its owner from ${O($)?.slice(0, 10)}` : ""}. Nothing moves until someone submits EscrowFinish; ${$ ? "finish it before then." : "it waits forever."}`,
-          xrp: b,
+          title: `Finish an escrow: ${P(g.Amount)} is waiting for you`,
+          detail: `Escrow from ${g.Account}${S ? `, matured ${C(S)?.slice(0, 10)}` : ""}${b ? `, cancellable by its owner from ${C(b)?.slice(0, 10)}` : ""}. Nothing moves until someone submits EscrowFinish; ${b ? "finish it before then." : "it waits forever."}`,
+          xrp: $,
           reserveXrp: 0,
           when: "now",
-          tx: { TransactionType: "EscrowFinish", Account: n, Owner: g.Account, OfferSequence: X }
-        }) : i.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `${C(g.Amount)} in escrow for you, maturing ${O(w)?.slice(0, 10)}`, detail: `Escrow from ${g.Account}. From ${O(w)} anyone can finish it; this scan will list the transaction then.`, xrp: b, reserveXrp: 0, when: "later", availableAt: O(w), tx: null }) : g.Account === n ? T ? i.push({
+          tx: { TransactionType: "EscrowFinish", Account: n, Owner: g.Account, OfferSequence: N }
+        }) : o.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `${P(g.Amount)} in escrow for you, maturing ${C(S)?.slice(0, 10)}`, detail: `Escrow from ${g.Account}. From ${C(S)} anyone can finish it; this scan will list the transaction then.`, xrp: $, reserveXrp: 0, when: "later", availableAt: C(S), tx: null }) : g.Account === n ? v ? o.push({
           id: `escrow-${k}`,
           kind: "escrow_cancel",
-          title: `Cancel an expired escrow: ${C(g.Amount)} comes back`,
-          detail: `You escrowed it for ${g.Destination}${g.Destination === n ? " (yourself)" : ""}; it expired ${O($)?.slice(0, 10)} without being finished. Cancelling returns it and the ${a} XRP reserve it holds.`,
-          xrp: b,
+          title: `Cancel an expired escrow: ${P(g.Amount)} comes back`,
+          detail: `You escrowed it for ${g.Destination}${g.Destination === n ? " (yourself)" : ""}; it expired ${C(b)?.slice(0, 10)} without being finished. Cancelling returns it and the ${a} XRP reserve it holds.`,
+          xrp: $,
           reserveXrp: a,
           when: "now",
-          tx: { TransactionType: "EscrowCancel", Account: n, Owner: n, OfferSequence: X }
-        }) : $ !== null && g.Destination !== n && i.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `${C(g.Amount)} escrowed to ${g.Destination}, returnable ${O($)?.slice(0, 10)} if unfinished`, detail: "If the recipient has not finished it by then, you can cancel it back.", xrp: 0, reserveXrp: 0, when: "later", availableAt: O($), tx: null }) : g.Destination === n && T && i.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `An escrow for you from ${g.Account} expired unfinished`, detail: `${C(g.Amount)} can now only go back to its owner.`, xrp: 0, reserveXrp: 0, when: "info", tx: null });
+          tx: { TransactionType: "EscrowCancel", Account: n, Owner: n, OfferSequence: N }
+        }) : b !== null && g.Destination !== n && o.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `${P(g.Amount)} escrowed to ${g.Destination}, returnable ${C(b)?.slice(0, 10)} if unfinished`, detail: "If the recipient has not finished it by then, you can cancel it back.", xrp: 0, reserveXrp: 0, when: "later", availableAt: C(b), tx: null }) : g.Destination === n && v && o.push({ id: `escrow-${k}`, kind: "escrow_waiting", title: `An escrow for you from ${g.Account} expired unfinished`, detail: `${P(g.Amount)} can now only go back to its owner.`, xrp: 0, reserveXrp: 0, when: "info", tx: null });
         break;
       }
       case "Check": {
-        const b = typeof g.Expiration == "number" && g.Expiration <= s;
-        if (g.Destination === n && !b) {
-          const w = F(g.SendMax) ?? 0;
-          i.push({
+        const $ = typeof g.Expiration == "number" && g.Expiration <= s;
+        if (g.Destination === n && !$) {
+          const S = R(g.SendMax) ?? 0;
+          o.push({
             id: `check-${k}`,
             kind: "check_cash",
-            title: `Cash a check for up to ${C(g.SendMax)}`,
-            detail: `Written to you by ${g.Account}${g.Expiration ? `, valid until ${O(g.Expiration)?.slice(0, 10)}` : ""}. It pays only what the writer still has when you cash it.`,
-            xrp: w,
+            title: `Cash a check for up to ${P(g.SendMax)}`,
+            detail: `Written to you by ${g.Account}${g.Expiration ? `, valid until ${C(g.Expiration)?.slice(0, 10)}` : ""}. It pays only what the writer still has when you cash it.`,
+            xrp: S,
             reserveXrp: 0,
             when: "now",
             tx: { TransactionType: "CheckCash", Account: n, CheckID: k, Amount: g.SendMax },
             caution: "Checks are also sent as lures. Cashing one moves value to you and cannot hurt you; never visit a link that came with it."
           });
-        } else g.Account === n ? i.push({
+        } else g.Account === n ? o.push({
           id: `check-${k}`,
           kind: "check_cancel",
-          title: `Cancel a check you wrote to ${g.Destination}${b ? " (expired)" : ""}`,
-          detail: `${b ? "It can no longer be cashed." : `While it exists, ${g.Destination} can pull up to ${C(g.SendMax)} from you.`} Cancelling frees its ${a} XRP reserve.`,
+          title: `Cancel a check you wrote to ${g.Destination}${$ ? " (expired)" : ""}`,
+          detail: `${$ ? "It can no longer be cashed." : `While it exists, ${g.Destination} can pull up to ${P(g.SendMax)} from you.`} Cancelling frees its ${a} XRP reserve.`,
           xrp: 0,
           reserveXrp: a,
-          when: b ? "now" : "optional",
+          when: $ ? "now" : "optional",
           tx: { TransactionType: "CheckCancel", Account: n, CheckID: k }
-        }) : g.Destination === n && b && i.push({ id: `check-${k}`, kind: "check_cancel", title: `Clear an expired check from ${g.Account}`, detail: "It can no longer be cashed. Cancelling removes it (the reserve is the writer's).", xrp: 0, reserveXrp: 0, when: "optional", tx: { TransactionType: "CheckCancel", Account: n, CheckID: k } });
+        }) : g.Destination === n && $ && o.push({ id: `check-${k}`, kind: "check_cancel", title: `Clear an expired check from ${g.Account}`, detail: "It can no longer be cashed. Cancelling removes it (the reserve is the writer's).", xrp: 0, reserveXrp: 0, when: "optional", tx: { TransactionType: "CheckCancel", Account: n, CheckID: k } });
         break;
       }
       case "PayChannel": {
         if (g.Account !== n) break;
-        const b = (F(g.Amount) ?? 0) - (F(g.Balance) ?? 0), w = [g.Expiration, g.CancelAfter].filter(($) => typeof $ == "number").sort(($, T) => $ - T)[0];
-        w !== void 0 && w <= s ? i.push({
+        const $ = (R(g.Amount) ?? 0) - (R(g.Balance) ?? 0), S = [g.Expiration, g.CancelAfter].filter((b) => typeof b == "number").sort((b, v) => b - v)[0];
+        S !== void 0 && S <= s ? o.push({
           id: `channel-${k}`,
           kind: "channel_close",
-          title: `Close an expired payment channel: ${Ne(b)} comes back`,
-          detail: `Channel to ${g.Destination}, expired ${O(w)?.slice(0, 10)}. Closing returns what was never claimed and its ${a} XRP reserve.`,
-          xrp: b,
+          title: `Close an expired payment channel: ${Ne($)} comes back`,
+          detail: `Channel to ${g.Destination}, expired ${C(S)?.slice(0, 10)}. Closing returns what was never claimed and its ${a} XRP reserve.`,
+          xrp: $,
           reserveXrp: a,
           when: "now",
           tx: { TransactionType: "PaymentChannelClaim", Account: n, Channel: k, Flags: dt }
-        }) : i.push({
+        }) : o.push({
           id: `channel-${k}`,
           kind: "channel_request_close",
-          title: `Payment channel to ${g.Destination} holds ${Ne(b)} unclaimed`,
-          detail: `Asking to close starts a ${Number(g.SettleDelay ?? 0).toLocaleString("en-US")}-second settle delay so ${g.Destination} can redeem claims you already signed; after that the rest (and the ${a} XRP reserve) comes back with a second close.${w ? ` It expires on its own ${O(w)?.slice(0, 10)}.` : ""}`,
+          title: `Payment channel to ${g.Destination} holds ${Ne($)} unclaimed`,
+          detail: `Asking to close starts a ${Number(g.SettleDelay ?? 0).toLocaleString("en-US")}-second settle delay so ${g.Destination} can redeem claims you already signed; after that the rest (and the ${a} XRP reserve) comes back with a second close.${S ? ` It expires on its own ${C(S)?.slice(0, 10)}.` : ""}`,
           xrp: 0,
           reserveXrp: 0,
           when: "optional",
-          availableAt: w ? O(w) : null,
+          availableAt: S ? C(S) : null,
           tx: { TransactionType: "PaymentChannelClaim", Account: n, Channel: k, Flags: dt },
           caution: "Only if the channel is finished with: the recipient loses the ability to redeem further claims."
         });
@@ -3675,42 +3681,42 @@ function Lt(e, t = {}) {
       }
       case "Offer": {
         if (g.Account !== n) break;
-        const b = typeof g.Expiration == "number" && g.Expiration <= s;
-        i.push({
+        const $ = typeof g.Expiration == "number" && g.Expiration <= s;
+        o.push({
           id: `offer-${k}`,
           kind: "offer_cancel",
-          title: `${b ? "Remove an expired" : "Cancel an open"} DEX order: pay ${C(g.TakerGets)} for ${C(g.TakerPays)}`,
-          detail: `${b ? "It can no longer fill but still holds" : "While it is open anyone can fill it at that price. It holds"} ${a} XRP of reserve.`,
+          title: `${$ ? "Remove an expired" : "Cancel an open"} DEX order: pay ${P(g.TakerGets)} for ${P(g.TakerPays)}`,
+          detail: `${$ ? "It can no longer fill but still holds" : "While it is open anyone can fill it at that price. It holds"} ${a} XRP of reserve.`,
           xrp: 0,
           reserveXrp: a,
-          when: b ? "now" : "optional",
+          when: $ ? "now" : "optional",
           tx: { TransactionType: "OfferCancel", Account: n, OfferSequence: g.Sequence }
         });
         break;
       }
       case "NFTokenOffer": {
         if (g.Owner !== n) break;
-        const b = typeof g.Expiration == "number" && g.Expiration <= s, w = (Number(g.Flags ?? 0) & Ha) !== 0;
-        i.push({
+        const $ = typeof g.Expiration == "number" && g.Expiration <= s, S = (Number(g.Flags ?? 0) & Ha) !== 0;
+        o.push({
           id: `nftoffer-${k}`,
           kind: "nft_offer_cancel",
-          title: `${b ? "Remove an expired" : "Cancel an open"} NFT ${w ? "sell" : "buy"} offer (${C(g.Amount)})`,
-          detail: `NFT ${String(g.NFTokenID).slice(0, 16)}…${g.Destination ? `, only for ${g.Destination}` : ""}. It holds ${a} XRP of reserve${w && !b ? ", and while it is open the NFT can be taken at that price" : ""}.`,
+          title: `${$ ? "Remove an expired" : "Cancel an open"} NFT ${S ? "sell" : "buy"} offer (${P(g.Amount)})`,
+          detail: `NFT ${String(g.NFTokenID).slice(0, 16)}…${g.Destination ? `, only for ${g.Destination}` : ""}. It holds ${a} XRP of reserve${S && !$ ? ", and while it is open the NFT can be taken at that price" : ""}.`,
           xrp: 0,
           reserveXrp: a,
-          when: b ? "now" : "optional",
+          when: $ ? "now" : "optional",
           tx: { TransactionType: "NFTokenCancelOffer", Account: n, NFTokenOffers: [k] }
         });
         break;
       }
       case "RippleState": {
-        const b = te(g, n);
-        if (!b.reserved || b.balance !== 0) break;
-        const w = (Number(o.Flags ?? 0) & Xa) !== 0;
-        i.push({
+        const $ = ne(g, n);
+        if (!$.reserved || $.balance !== 0) break;
+        const S = (Number(i.Flags ?? 0) & Xa) !== 0;
+        o.push({
           id: `line-${k}`,
           kind: "trustline_remove",
-          title: `Remove an empty trust line: ${L(b.currency)} from ${b.counterparty}`,
+          title: `Remove an empty trust line: ${X($.currency)} from ${$.counterparty}`,
           detail: `Zero balance, and it holds ${a} XRP of reserve. Setting the limit to zero deletes it once every setting on your side is back to default.`,
           xrp: 0,
           reserveXrp: a,
@@ -3718,8 +3724,8 @@ function Lt(e, t = {}) {
           tx: {
             TransactionType: "TrustSet",
             Account: n,
-            LimitAmount: { currency: b.currency, issuer: b.counterparty, value: "0" },
-            ...w ? {} : { Flags: La }
+            LimitAmount: { currency: $.currency, issuer: $.counterparty, value: "0" },
+            ...S ? {} : { Flags: La }
           },
           caution: "If the line has a freeze or authorisation on your side, it stays until those are cleared too."
         });
@@ -3727,22 +3733,22 @@ function Lt(e, t = {}) {
       }
       case "DepositPreauth": {
         if (g.Account !== n || typeof g.Authorize != "string") break;
-        i.push({ id: `preauth-${k}`, kind: "preauth_remove", title: `Withdraw ${g.Authorize}'s preauthorisation`, detail: `It lets ${g.Authorize} pay you while deposit authorisation is on, and holds ${a} XRP of reserve.`, xrp: 0, reserveXrp: a, when: "optional", tx: { TransactionType: "DepositPreauth", Account: n, Unauthorize: g.Authorize } });
+        o.push({ id: `preauth-${k}`, kind: "preauth_remove", title: `Withdraw ${g.Authorize}'s preauthorisation`, detail: `It lets ${g.Authorize} pay you while deposit authorisation is on, and holds ${a} XRP of reserve.`, xrp: 0, reserveXrp: a, when: "optional", tx: { TransactionType: "DepositPreauth", Account: n, Unauthorize: g.Authorize } });
         break;
       }
       case "Ticket": {
-        i.push({ id: `ticket-${k}`, kind: "ticket_use", title: `Use up unused ticket ${g.TicketSequence}`, detail: `Each unused ticket holds ${a} XRP of reserve. A no-op AccountSet that spends the ticket releases it.`, xrp: 0, reserveXrp: a, when: "optional", tx: { TransactionType: "AccountSet", Account: n, Sequence: 0, TicketSequence: g.TicketSequence }, caution: "Skip it if you have transactions pre-signed against this ticket." });
+        o.push({ id: `ticket-${k}`, kind: "ticket_use", title: `Use up unused ticket ${g.TicketSequence}`, detail: `Each unused ticket holds ${a} XRP of reserve. A no-op AccountSet that spends the ticket releases it.`, xrp: 0, reserveXrp: a, when: "optional", tx: { TransactionType: "AccountSet", Account: n, Sequence: 0, TicketSequence: g.TicketSequence }, caution: "Skip it if you have transactions pre-signed against this ticket." });
         break;
       }
     }
   }
-  const c = Number(o.Balance ?? 0) / 1e6, d = e.reserveBaseXrp + a * Number(o.OwnerCount ?? 0), l = { now: 0, optional: 1, later: 2, info: 3 };
-  i.sort((g, k) => l[g.when] - l[k.when] || k.xrp + k.reserveXrp - (g.xrp + g.reserveXrp));
-  const h = (g, k) => Math.round(g.reduce((b, w) => b + k(w), 0) * 1e6) / 1e6, p = i.filter((g) => g.when === "now"), f = [], u = (g) => e.objects.filter((k) => k.LedgerEntryType === g).length;
+  const c = Number(i.Balance ?? 0) / 1e6, d = e.reserveBaseXrp + a * Number(i.OwnerCount ?? 0), l = { now: 0, optional: 1, later: 2, info: 3 };
+  o.sort((g, k) => l[g.when] - l[k.when] || k.xrp + k.reserveXrp - (g.xrp + g.reserveXrp));
+  const h = (g, k) => Math.round(g.reduce(($, S) => $ + k(S), 0) * 1e6) / 1e6, p = o.filter((g) => g.when === "now"), f = [], u = (g) => e.objects.filter((k) => k.LedgerEntryType === g).length;
   u("Escrow") && f.push(`${u("Escrow")} escrow${u("Escrow") === 1 ? "" : "s"}`), u("PayChannel") && f.push(`${u("PayChannel")} payment channel${u("PayChannel") === 1 ? "" : "s"}`), u("Check") && f.push(`${u("Check")} check${u("Check") === 1 ? "" : "s"}`);
-  const m = e.objects.filter((g) => g.LedgerEntryType === "RippleState" && te(g, n).balance !== 0).length;
-  m && f.push(`${m} trust line${m === 1 ? "" : "s"} with a balance`), (e.nfts.length || u("NFTokenPage")) && f.push(`${e.nfts.length || "some"} NFTs`), (u("AMM") || o.AMMID) && f.push("an AMM"), Number(o.Sequence ?? 0) + 256 > e.ledgerIndex && f.push("its sequence is too recent (wait 256 ledgers, about 15 minutes)");
-  const y = a, v = Math.max(0, Math.round((c - y) * 1e6) / 1e6);
+  const m = e.objects.filter((g) => g.LedgerEntryType === "RippleState" && ne(g, n).balance !== 0).length;
+  m && f.push(`${m} trust line${m === 1 ? "" : "s"} with a balance`), (e.nfts.length || u("NFTokenPage")) && f.push(`${e.nfts.length || "some"} NFTs`), (u("AMM") || i.AMMID) && f.push("an AMM"), Number(i.Sequence ?? 0) + 256 > e.ledgerIndex && f.push("its sequence is too recent (wait 256 ledgers, about 15 minutes)");
+  const y = a, w = Math.max(0, Math.round((c - y) * 1e6) / 1e6);
   return {
     address: n,
     exists: !0,
@@ -3751,13 +3757,13 @@ function Lt(e, t = {}) {
     balanceXrp: c,
     lockedXrp: Math.round(d * 1e6) / 1e6,
     spendableXrp: Math.max(0, Math.round((c - d) * 1e6) / 1e6),
-    items: i,
+    items: o,
     recoverableNowXrp: h(p, (g) => g.xrp + g.reserveXrp),
-    optionalReserveXrp: h(i.filter((g) => g.when === "optional"), (g) => g.reserveXrp),
-    laterXrp: h(i.filter((g) => g.when === "later"), (g) => g.xrp),
+    optionalReserveXrp: h(o.filter((g) => g.when === "optional"), (g) => g.reserveXrp),
+    laterXrp: h(o.filter((g) => g.when === "later"), (g) => g.xrp),
     deletion: {
       possible: f.length === 0,
-      returnsXrp: v,
+      returnsXrp: w,
       blockers: f,
       tx: f.length === 0 ? { TransactionType: "AccountDelete", Account: n, Destination: "<an account you own>", Fee: String(Math.round(y * 1e6)) } : null
     },
@@ -3768,46 +3774,46 @@ async function qa(e, t = De) {
   const n = {};
   for (const s of e.objects) {
     if (s.LedgerEntryType !== "Escrow" || typeof s.PreviousTxnID != "string") continue;
-    const a = await t.request("tx", { transaction: s.PreviousTxnID, binary: !1 }).catch(() => null), i = a?.tx_json ?? a;
-    if (i?.TransactionType !== "EscrowCreate") continue;
-    const o = Number(i.TicketSequence ?? i.Sequence ?? 0);
-    o > 0 && (n[String(s.index)] = o);
+    const a = await t.request("tx", { transaction: s.PreviousTxnID, binary: !1 }).catch(() => null), o = a?.tx_json ?? a;
+    if (o?.TransactionType !== "EscrowCreate") continue;
+    const i = Number(o.TicketSequence ?? o.Sequence ?? 0);
+    i > 0 && (n[String(s.index)] = i);
   }
   return n;
 }
 const Ua = 1, Ma = 8388608, za = 8, ja = 10;
-function V(e) {
-  const t = F(e);
+function J(e) {
+  const t = R(e);
   if (t !== null) return `${t.toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP`;
   const n = e;
-  return `${n?.value} ${L(String(n?.currency ?? ""))}`;
+  return `${n?.value} ${X(String(n?.currency ?? ""))}`;
 }
 function Ba(e, t = []) {
-  const n = e.address, s = e.closeTime, a = [], i = e.root;
-  if (!i) return { address: n, exists: !1, ledgerIndex: e.ledgerIndex, exposures: [], atRiskXrp: 0, complete: !0 };
-  const o = (l) => typeof l == "string" && t.includes(l);
+  const n = e.address, s = e.closeTime, a = [], o = e.root;
+  if (!o) return { address: n, exists: !1, ledgerIndex: e.ledgerIndex, exposures: [], atRiskXrp: 0, complete: !0 };
+  const i = (l) => typeof l == "string" && t.includes(l);
   for (const l of e.objects) {
     const h = String(l.index ?? ""), p = typeof l.Expiration == "number" && l.Expiration <= s;
     switch (l.LedgerEntryType) {
       case "Check":
         l.Account === n && !p && a.push({
           id: `check-${h}`,
-          risk: o(l.Destination) ? "low" : "high",
+          risk: i(l.Destination) ? "low" : "high",
           kind: "check",
-          title: `${l.Destination} can pull up to ${V(l.SendMax)} from you`,
-          detail: `A check you wrote${l.Expiration ? `, valid until ${O(l.Expiration)?.slice(0, 10)}` : " with no expiry"}. It is cashable for as long as it exists.`,
-          atRiskXrp: F(l.SendMax) ?? 0,
+          title: `${l.Destination} can pull up to ${J(l.SendMax)} from you`,
+          detail: `A check you wrote${l.Expiration ? `, valid until ${C(l.Expiration)?.slice(0, 10)}` : " with no expiry"}. It is cashable for as long as it exists.`,
+          atRiskXrp: R(l.SendMax) ?? 0,
           revoke: { TransactionType: "CheckCancel", Account: n, CheckID: h }
         });
         break;
       case "NFTokenOffer": {
         if (l.Owner !== n || p || (Number(l.Flags ?? 0) & Ua) === 0) break;
-        const f = (F(l.Amount) ?? Number(l.Amount?.value ?? 1)) === 0;
+        const f = (R(l.Amount) ?? Number(l.Amount?.value ?? 1)) === 0;
         a.push({
           id: `nft-${h}`,
-          risk: f ? "high" : o(l.Destination) ? "low" : "medium",
+          risk: f ? "high" : i(l.Destination) ? "low" : "medium",
           kind: "nft_sell_offer",
-          title: `${l.Destination ? l.Destination : "Anyone"} can take NFT ${String(l.NFTokenID).slice(0, 12)}… for ${f ? "NOTHING" : V(l.Amount)}`,
+          title: `${l.Destination ? l.Destination : "Anyone"} can take NFT ${String(l.NFTokenID).slice(0, 12)}… for ${f ? "NOTHING" : J(l.Amount)}`,
           detail: f ? "A zero-price sell offer gives the NFT away to whoever accepts it. Phishing sites ask for exactly this signature, disguised as a claim or a verification. If you did not mean to give it away, cancel it now." : "An open sell offer: it fills the moment someone accepts it at that price.",
           atRiskXrp: 0,
           revoke: { TransactionType: "NFTokenCancelOffer", Account: n, NFTokenOffers: [h] }
@@ -3816,10 +3822,10 @@ function Ba(e, t = []) {
       }
       case "PayChannel": {
         if (l.Account !== n) break;
-        const f = (F(l.Amount) ?? 0) - (F(l.Balance) ?? 0);
+        const f = (R(l.Amount) ?? 0) - (R(l.Balance) ?? 0);
         a.push({
           id: `channel-${h}`,
-          risk: o(l.Destination) ? "low" : "medium",
+          risk: i(l.Destination) ? "low" : "medium",
           kind: "payment_channel",
           title: `${l.Destination} can redeem claims on ${f.toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP`,
           detail: "A payment channel you fund. Every claim you have signed for it can be redeemed until it closes. Signing claims on a site you do not trust hands that XRP over.",
@@ -3835,9 +3841,9 @@ function Ba(e, t = []) {
           id: `offer-${h}`,
           risk: "low",
           kind: "dex_offer",
-          title: `Open order: pay ${V(l.TakerGets)} for ${V(l.TakerPays)}`,
+          title: `Open order: pay ${J(l.TakerGets)} for ${J(l.TakerPays)}`,
           detail: "Anyone can fill it at that price, now or months from now. Old orders left open are filled when the market moves through them.",
-          atRiskXrp: F(l.TakerGets) ?? 0,
+          atRiskXrp: R(l.TakerGets) ?? 0,
           revoke: { TransactionType: "OfferCancel", Account: n, OfferSequence: l.Sequence }
         });
         break;
@@ -3851,9 +3857,9 @@ function Ba(e, t = []) {
           id: `escrow-${h}`,
           risk: "low",
           kind: "escrow",
-          title: `${V(l.Amount)} escrowed to ${l.Destination}`,
-          detail: typeof l.CancelAfter == "number" ? `Returnable to you if not finished by ${O(l.CancelAfter)?.slice(0, 10)}.` : "It has no cancel time: once it matures it can only go to the destination.",
-          atRiskXrp: F(l.Amount) ?? 0,
+          title: `${J(l.Amount)} escrowed to ${l.Destination}`,
+          detail: typeof l.CancelAfter == "number" ? `Returnable to you if not finished by ${C(l.CancelAfter)?.slice(0, 10)}.` : "It has no cancel time: once it matures it can only go to the destination.",
+          atRiskXrp: R(l.Amount) ?? 0,
           revoke: null
         });
         break;
@@ -3862,7 +3868,7 @@ function Ba(e, t = []) {
         for (const u of f)
           a.push({
             id: `signer-${u.Account}`,
-            risk: o(u.Account) ? "low" : "medium",
+            risk: i(u.Account) ? "low" : "medium",
             kind: "signer",
             title: `${u.Account} is a signer (weight ${u.SignerWeight} of quorum ${l.SignerQuorum})`,
             detail: "Signers together can move everything. Each should be a key you or a trusted colleague control.",
@@ -3874,18 +3880,18 @@ function Ba(e, t = []) {
       }
     }
   }
-  typeof i.RegularKey == "string" && a.push({
+  typeof o.RegularKey == "string" && a.push({
     id: "regular-key",
-    risk: o(i.RegularKey) ? "low" : "medium",
+    risk: i(o.RegularKey) ? "low" : "medium",
     kind: "regular_key",
-    title: `${i.RegularKey} can sign for this account on its own`,
+    title: `${o.RegularKey} can sign for this account on its own`,
     detail: "The regular key has full power. If you do not recognise it, someone else can empty the account: open Incident Response.",
-    atRiskXrp: Number(i.Balance ?? 0) / 1e6,
+    atRiskXrp: Number(o.Balance ?? 0) / 1e6,
     revoke: { TransactionType: "SetRegularKey", Account: n },
     caution: "Removing the regular key when the master key is disabled and no signer list exists locks the account forever."
-  }), typeof i.NFTokenMinter == "string" && a.push({ id: "nft-minter", risk: o(i.NFTokenMinter) ? "low" : "medium", kind: "nft_minter", title: `${i.NFTokenMinter} can mint NFTs in your name`, detail: "An authorised minter issues NFTs that name this account as issuer: fakes of your collection look genuine.", atRiskXrp: 0, revoke: { TransactionType: "AccountSet", Account: n, ClearFlag: ja } });
-  const r = e.objects.some((l) => l.LedgerEntryType === "RippleState" && te(l, n).balance < 0);
-  (Number(i.Flags ?? 0) & Ma) !== 0 && !r && a.push({
+  }), typeof o.NFTokenMinter == "string" && a.push({ id: "nft-minter", risk: i(o.NFTokenMinter) ? "low" : "medium", kind: "nft_minter", title: `${o.NFTokenMinter} can mint NFTs in your name`, detail: "An authorised minter issues NFTs that name this account as issuer: fakes of your collection look genuine.", atRiskXrp: 0, revoke: { TransactionType: "AccountSet", Account: n, ClearFlag: ja } });
+  const r = e.objects.some((l) => l.LedgerEntryType === "RippleState" && ne(l, n).balance < 0);
+  (Number(o.Flags ?? 0) & Ma) !== 0 && !r && a.push({
     id: "default-ripple",
     risk: "low",
     kind: "default_ripple",
@@ -3906,13 +3912,13 @@ function Ga(e) {
   if (!e.root) return { address: t, exists: !1, ledgerIndex: e.ledgerIndex, xrpBalance: 0, items: n, valuedXrp: 0, priced: !1, complete: !0 };
   for (const s of e.objects)
     if (s.LedgerEntryType === "RippleState") {
-      const a = te(s, t);
+      const a = ne(s, t);
       if (a.balance <= 0) continue;
-      const i = Wa(a.currency);
+      const o = Wa(a.currency);
       n.push({
         id: `line-${s.index}`,
-        kind: i ? "lp_token" : "token",
-        label: i ? `AMM pool share (${a.counterparty.slice(0, 8)}…)` : L(a.currency),
+        kind: o ? "lp_token" : "token",
+        label: o ? `AMM pool share (${a.counterparty.slice(0, 8)}…)` : X(a.currency),
         amount: a.balance,
         currency: a.currency,
         issuer: a.counterparty,
@@ -3921,16 +3927,16 @@ function Ga(e) {
         ...Number(s.Flags ?? 0) & 4194304 || Number(s.Flags ?? 0) & 8388608 ? { note: "A freeze is set on this trust line: a frozen balance cannot be sold until it is lifted." } : {}
       });
     } else if (s.LedgerEntryType === "Offer" && s.Account === t) {
-      const a = s.TakerGets, i = F(a);
+      const a = s.TakerGets, o = R(a);
       n.push({
         id: `offer-${s.index}`,
         kind: "open_order",
-        label: `Open order selling ${i !== null ? `${i} XRP` : `${a?.value} ${L(String(a?.currency))}`}`,
-        amount: i ?? Number(a?.value ?? 0),
-        currency: i !== null ? "XRP" : String(a?.currency),
-        issuer: i !== null ? null : String(a?.issuer),
-        valueXrp: i,
-        priceSource: i !== null ? "xrp" : null,
+        label: `Open order selling ${o !== null ? `${o} XRP` : `${a?.value} ${X(String(a?.currency))}`}`,
+        amount: o ?? Number(a?.value ?? 0),
+        currency: o !== null ? "XRP" : String(a?.currency),
+        issuer: o !== null ? null : String(a?.issuer),
+        valueXrp: o,
+        priceSource: o !== null ? "xrp" : null,
         note: "Committed to the order until it fills or you cancel it (the balance is still yours meanwhile)."
       });
     }
@@ -3950,45 +3956,45 @@ function Ga(e) {
 async function Ka(e, t = De, n = 60) {
   const s = [];
   let a = 0;
-  for (const o of e.items) {
-    if (o.valueXrp !== null || a >= n) {
-      s.push(o);
+  for (const i of e.items) {
+    if (i.valueXrp !== null || a >= n) {
+      s.push(i);
       continue;
     }
     a += 1;
     try {
-      if (o.kind === "lp_token" && o.issuer) {
-        const r = (await t.request("amm_info", { amm_account: o.issuer, ledger_index: "validated" })).amm, c = Number(r?.lp_token?.value ?? 0), d = F(r?.amount) ?? F(r?.amount2);
+      if (i.kind === "lp_token" && i.issuer) {
+        const r = (await t.request("amm_info", { amm_account: i.issuer, ledger_index: "validated" })).amm, c = Number(r?.lp_token?.value ?? 0), d = R(r?.amount) ?? R(r?.amount2);
         if (r && c > 0 && d !== null) {
-          s.push({ ...o, valueXrp: we(o.amount / c * d * 2), priceSource: "pool_share", note: `${(o.amount / c * 100).toPrecision(3)}% of the pool.` });
+          s.push({ ...i, valueXrp: we(i.amount / c * d * 2), priceSource: "pool_share", note: `${(i.amount / c * 100).toPrecision(3)}% of the pool.` });
           continue;
         }
-        s.push({ ...o, note: r ? "The pool has no XRP side; priced in its two tokens only." : "The pool no longer exists." });
+        s.push({ ...i, note: r ? "The pool has no XRP side; priced in its two tokens only." : "The pool no longer exists." });
         continue;
       }
-      if (o.kind === "token" && o.issuer) {
-        const r = { currency: o.currency, issuer: o.issuer }, [c, d] = await Promise.all([
+      if (i.kind === "token" && i.issuer) {
+        const r = { currency: i.currency, issuer: i.issuer }, [c, d] = await Promise.all([
           t.request("book_offers", { taker_gets: { currency: "XRP" }, taker_pays: r, limit: 5, ledger_index: "validated" }).catch(() => ({ offers: [] })),
           t.request("amm_info", { asset: { currency: "XRP" }, asset2: r, ledger_index: "validated" }).catch(() => null)
-        ]), l = (c.offers ?? [])[0], h = l ? (F(l.taker_gets_funded ?? l.TakerGets) ?? 0) / Number((l.taker_pays_funded ?? l.TakerPays)?.value ?? 1 / 0) : 0, p = d?.amm, f = p ? (F(p.amount) ?? 0) / Number(p.amount2?.value ?? 1 / 0) : 0, u = Math.max(Number.isFinite(h) ? h : 0, Number.isFinite(f) ? f : 0);
+        ]), l = (c.offers ?? [])[0], h = l ? (R(l.taker_gets_funded ?? l.TakerGets) ?? 0) / Number((l.taker_pays_funded ?? l.TakerPays)?.value ?? 1 / 0) : 0, p = d?.amm, f = p ? (R(p.amount) ?? 0) / Number(p.amount2?.value ?? 1 / 0) : 0, u = Math.max(Number.isFinite(h) ? h : 0, Number.isFinite(f) ? f : 0);
         s.push(
-          u > 0 ? { ...o, valueXrp: we(o.amount * u), priceSource: u === h ? "order_book" : "amm", note: [o.note, `${u.toPrecision(4)} XRP each at the ${u === h ? "best bid" : "AMM spot price"}.`].filter(Boolean).join(" ") } : { ...o, valueXrp: 0, priceSource: null, note: [o.note, "Nobody is bidding XRP for it on the DEX or an AMM pool."].filter(Boolean).join(" ") }
+          u > 0 ? { ...i, valueXrp: we(i.amount * u), priceSource: u === h ? "order_book" : "amm", note: [i.note, `${u.toPrecision(4)} XRP each at the ${u === h ? "best bid" : "AMM spot price"}.`].filter(Boolean).join(" ") } : { ...i, valueXrp: 0, priceSource: null, note: [i.note, "Nobody is bidding XRP for it on the DEX or an AMM pool."].filter(Boolean).join(" ") }
         );
         continue;
       }
-      if (o.kind === "nft") {
-        const r = await t.request("nft_buy_offers", { nft_id: o.currency, ledger_index: "validated", limit: 50 }).catch(() => ({ offers: [] })), c = Math.max(0, ...(r.offers ?? []).map((d) => F(d.amount) ?? 0));
-        s.push(c > 0 ? { ...o, valueXrp: c, priceSource: "order_book", note: `Highest standing buy offer: ${c} XRP.` } : { ...o, valueXrp: 0, note: "No XRP buy offers stand for it." });
+      if (i.kind === "nft") {
+        const r = await t.request("nft_buy_offers", { nft_id: i.currency, ledger_index: "validated", limit: 50 }).catch(() => ({ offers: [] })), c = Math.max(0, ...(r.offers ?? []).map((d) => R(d.amount) ?? 0));
+        s.push(c > 0 ? { ...i, valueXrp: c, priceSource: "order_book", note: `Highest standing buy offer: ${c} XRP.` } : { ...i, valueXrp: 0, note: "No XRP buy offers stand for it." });
         continue;
       }
-      s.push(o);
+      s.push(i);
     } catch {
-      s.push({ ...o, note: [o.note, "Could not be priced just now."].filter(Boolean).join(" ") });
+      s.push({ ...i, note: [i.note, "Could not be priced just now."].filter(Boolean).join(" ") });
     }
   }
-  s.sort((o, r) => (r.valueXrp ?? -1) - (o.valueXrp ?? -1));
-  const i = we(s.reduce((o, r) => o + (r.kind === "open_order" ? 0 : r.valueXrp ?? 0), 0));
-  return { ...e, items: s, valuedXrp: i, priced: !0 };
+  s.sort((i, r) => (r.valueXrp ?? -1) - (i.valueXrp ?? -1));
+  const o = we(s.reduce((i, r) => i + (r.kind === "open_order" ? 0 : r.valueXrp ?? 0), 0));
+  return { ...e, items: s, valuedXrp: o, priced: !0 };
 }
 const we = (e) => Math.round(e * 1e6) / 1e6, Ya = {
   tecDST_TAG_NEEDED: "The destination requires a destination tag and none was given, so the ledger refused the payment.",
@@ -4009,7 +4015,7 @@ function lt(e) {
   if (e == null) return null;
   if (typeof e == "string" && /^\d+$/.test(e)) return `${(Number(e) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP`;
   const t = e;
-  return `${t.value} ${L(String(t.currency ?? ""))}${t.issuer ? ` (issuer ${t.issuer})` : ""}`;
+  return `${t.value} ${X(String(t.currency ?? ""))}${t.issuer ? ` (issuer ${t.issuer})` : ""}`;
 }
 const Ja = (e) => typeof e == "number" ? new Date((e + 946684800) * 1e3).toISOString() : null;
 function Qa(e) {
@@ -4020,25 +4026,25 @@ function Xt(e, t) {
   return n.length < 5 ? null : n.filter((s) => typeof s.DestinationTag == "number").length / n.length;
 }
 async function Za(e, t, n = {}) {
-  const s = t.tx, a = s?.tx_json ?? s, i = s?.meta ?? {}, o = t.destination?.account_data ?? null, r = {
-    result: i.TransactionResult ?? null,
+  const s = t.tx, a = s?.tx_json ?? s, o = s?.meta ?? {}, i = t.destination?.account_data ?? null, r = {
+    result: o.TransactionResult ?? null,
     ledger: typeof s?.ledger_index == "number" ? s.ledger_index : null,
     at: Ja(a?.date ?? s?.date) ?? (typeof s?.close_time_iso == "string" ? s.close_time_iso : null),
     from: a?.Account ?? null,
     to: a?.Destination ?? null,
     destinationTag: typeof a?.DestinationTag == "number" ? a.DestinationTag : null,
     requested: lt(a?.DeliverMax ?? a?.Amount),
-    delivered: lt(i.delivered_amount ?? i.DeliveredAmount),
+    delivered: lt(o.delivered_amount ?? o.DeliveredAmount),
     feeXrp: a?.Fee ? Number(a.Fee) / 1e6 : null,
-    destinationDomain: Qa(o?.Domain),
-    destinationRequiresTag: o ? (Number(o.Flags ?? 0) & Va) !== 0 : null,
-    destinationExists: t.destination === null ? !1 : o ? !0 : null
+    destinationDomain: Qa(i?.Domain),
+    destinationRequiresTag: i ? (Number(i.Flags ?? 0) & Va) !== 0 : null,
+    destinationExists: t.destination === null ? !1 : i ? !0 : null
   };
   if (!s || !a)
     return { hash: e, outcome: "not_found", headline: "No validated transaction has this hash", explanation: "The public ledger does not know it. Check the hash (it is 64 characters, from your wallet's history). If your wallet shows it as pending, it was never validated and nothing left your account.", steps: ["Copy the hash again from your wallet's transaction details.", "If it never validated, your balance was not changed: check it."], facts: r };
   if (a.TransactionType !== "Payment")
     return { hash: e, outcome: "not_payment", headline: `This is a ${a.TransactionType}, not a payment`, explanation: "This helper explains deposits. Open the transaction in Settlement Forensics for any other type.", steps: [], facts: r };
-  const c = String(i.TransactionResult ?? "");
+  const c = String(o.TransactionResult ?? "");
   if (c !== "tesSUCCESS") {
     const f = Ya[c] ?? `The payment failed with ${c}.`;
     return {
@@ -4050,7 +4056,7 @@ async function Za(e, t, n = {}) {
       facts: r
     };
   }
-  const d = i.delivered_amount ?? i.DeliveredAmount, l = a.DeliverMax ?? a.Amount;
+  const d = o.delivered_amount ?? o.DeliveredAmount, l = a.DeliverMax ?? a.Amount;
   if (typeof d == "object" && typeof l == "object" && Number(d.value) < Number(l.value))
     return { hash: e, outcome: "partial_delivery", headline: `Only ${r.delivered} arrived, not ${r.requested}`, explanation: "This was a partial payment: the Amount field is a ceiling, not what arrived. A recipient must credit delivered_amount, which is what reached them.", steps: ["Compare with what the recipient credited.", "If they credited the Amount field, they were misled by the partial-payment flag."], facts: r };
   if (typeof d == "string" && typeof l == "string" && Number(d) < Number(l))
@@ -4111,30 +4117,30 @@ async function ei(e, t, n) {
 async function ti(e, t) {
   const n = e.trim().toUpperCase();
   if (!/^[0-9A-F]{64}$/.test(n)) throw new Error("A transaction hash is 64 hexadecimal characters.");
-  const s = await S("tx", { transaction: n, binary: !1 }).catch((r) => {
+  const s = await T("tx", { transaction: n, binary: !1 }).catch((r) => {
     if (/txnNotFound|not found/i.test(r instanceof Error ? r.message : String(r))) return null;
     throw r;
-  }), a = (s?.tx_json ?? s)?.Destination, i = typeof a == "string" ? await S("account_info", { account: a, ledger_index: "validated" }).catch((r) => /actNotFound|not found/i.test(r instanceof Error ? r.message : String(r)) ? null : void 0) : void 0, o = typeof a == "string" && i ? await S("account_tx", { account: a, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 100 }).catch(() => null) : null;
+  }), a = (s?.tx_json ?? s)?.Destination, o = typeof a == "string" ? await T("account_info", { account: a, ledger_index: "validated" }).catch((r) => /actNotFound|not found/i.test(r instanceof Error ? r.message : String(r)) ? null : void 0) : void 0, i = typeof a == "string" && o ? await T("account_tx", { account: a, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 100 }).catch(() => null) : null;
   return Za(n, {
     tx: s && s.validated !== !1 ? s : null,
-    destination: i === void 0 ? {} : i,
+    destination: o === void 0 ? {} : o,
     expectedTag: t,
-    taggedShare: o && typeof a == "string" ? Xt(a, o.transactions ?? []) : null
+    taggedShare: i && typeof a == "string" ? Xt(a, i.transactions ?? []) : null
   });
 }
 async function Ie(e) {
-  const t = "address" in e ? `address=${encodeURIComponent(e.address)}` : `domain=${encodeURIComponent(e.domain)}`, n = await fetch(`${he}/noshashi-xrpl-watch/domain-verify?${t}`, { signal: AbortSignal.timeout(2e4) }), s = await n.json().catch(() => ({}));
+  const t = "address" in e ? `address=${encodeURIComponent(e.address)}` : `domain=${encodeURIComponent(e.domain)}`, n = await fetch(`${fe}/noshashi-xrpl-watch/domain-verify?${t}`, { signal: AbortSignal.timeout(2e4) }), s = await n.json().catch(() => ({}));
   if (!n.ok || !s.check) throw new Error(s.message ?? `The domain check failed (HTTP ${n.status}).`);
   return { check: s.check, accounts: s.accounts };
 }
 const ni = {
-  accountTx: (e, t, n) => S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: t, limit: n }),
-  accountInfo: (e) => S("account_info", { account: e, ledger_index: "validated" }).catch((t) => {
+  accountTx: (e, t, n) => T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: t, limit: n }),
+  accountInfo: (e) => T("account_info", { account: e, ledger_index: "validated" }).catch((t) => {
     if (/actNotFound|not found/i.test(t instanceof Error ? t.message : String(t))) return null;
     throw t;
   }),
-  sanctions: async (e) => (await ne(e))?.hits ?? null
-}, Z = {
+  sanctions: async (e) => (await se(e))?.hits ?? null
+}, ee = {
   standard: { depth: 2, maxAccounts: 40, perAccount: 200 },
   deep: { depth: 4, maxAccounts: 200, perAccount: 400 }
 }, si = 131072, ai = 60;
@@ -4150,55 +4156,55 @@ function ii(e) {
   for (const n of e.Memos ?? []) {
     const s = (n.Memo ?? n).MemoData;
     if (typeof s != "string" || !/^([0-9A-Fa-f]{2})+$/.test(s)) continue;
-    const i = new TextDecoder("utf-8", { fatal: !1 }).decode(new Uint8Array((s.match(/../g) ?? []).map((o) => parseInt(o, 16)))).replace(/\s+/g, " ").trim().toLowerCase();
-    i.length >= 8 && /[a-z]/.test(i) && t.push(i.slice(0, 200));
+    const o = new TextDecoder("utf-8", { fatal: !1 }).decode(new Uint8Array((s.match(/../g) ?? []).map((i) => parseInt(i, 16)))).replace(/\s+/g, " ").trim().toLowerCase();
+    o.length >= 8 && /[a-z]/.test(o) && t.push(o.slice(0, 200));
   }
   return t;
 }
 function oi(e, t) {
   const n = [], s = /* @__PURE__ */ new Set();
   let a = 0;
-  for (const i of t) {
-    const o = i.tx_json ?? i.tx ?? i, r = i.meta ?? {};
+  for (const o of t) {
+    const i = o.tx_json ?? o.tx ?? o, r = o.meta ?? {};
     if (r.TransactionResult !== "tesSUCCESS") continue;
-    const c = String(o.hash ?? i.hash ?? ""), d = Number(i.ledger_index ?? o.ledger_index ?? 0);
-    if (o.Account === e) for (const l of ii(o)) s.add(l);
-    o.TransactionType === "Payment" && typeof o.Destination == "string" && (o.Destination === e && o.Account !== e && ut(r, e) ? n.push({ from: o.Account, to: e, kind: "funded", hash: c, ledger: d, xrp: be(r) }) : o.Account === e && ut(r, o.Destination) && (a += 1, n.push({ from: e, to: o.Destination, kind: "funded", hash: c, ledger: d, xrp: be(r) }))), o.TransactionType === "AccountDelete" && typeof o.Destination == "string" && (o.Account === e || o.Destination === e) && n.push({ from: o.Account, to: o.Destination, kind: "swept", hash: c, ledger: d, xrp: be(r) });
+    const c = String(i.hash ?? o.hash ?? ""), d = Number(o.ledger_index ?? i.ledger_index ?? 0);
+    if (i.Account === e) for (const l of ii(i)) s.add(l);
+    i.TransactionType === "Payment" && typeof i.Destination == "string" && (i.Destination === e && i.Account !== e && ut(r, e) ? n.push({ from: i.Account, to: e, kind: "funded", hash: c, ledger: d, xrp: be(r) }) : i.Account === e && ut(r, i.Destination) && (a += 1, n.push({ from: e, to: i.Destination, kind: "funded", hash: c, ledger: d, xrp: be(r) }))), i.TransactionType === "AccountDelete" && typeof i.Destination == "string" && (i.Account === e || i.Destination === e) && n.push({ from: i.Account, to: i.Destination, kind: "swept", hash: c, ledger: d, xrp: be(r) });
   }
   return { links: n, memos: [...s], funded: a };
 }
 async function ri(e, t = {}) {
-  const n = t.reader ?? ni, s = t.depth ?? Z.standard.depth, a = t.maxAccounts ?? Z.standard.maxAccounts, i = t.perAccount ?? Z.standard.perAccount, o = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), c = [{ address: e, depth: 0 }];
-  o.set(e, { address: e, depth: 0, exists: !0, balanceXrp: null, stop: null, sanction: null, memos: [] });
+  const n = t.reader ?? ni, s = t.depth ?? ee.standard.depth, a = t.maxAccounts ?? ee.standard.maxAccounts, o = t.perAccount ?? ee.standard.perAccount, i = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), c = [{ address: e, depth: 0 }];
+  i.set(e, { address: e, depth: 0, exists: !0, balanceXrp: null, stop: null, sanction: null, memos: [] });
   let d = !1;
   for (; c.length; ) {
-    const { address: u, depth: m } = c.shift(), y = o.get(u), v = await n.accountInfo(u).catch(() => {
-    }), g = v?.account_data;
-    if (y.exists = v !== null, g && (y.balanceXrp = Number(g.Balance ?? 0) / 1e6, u !== e && (Number(g.Flags ?? 0) & si) !== 0)) {
+    const { address: u, depth: m } = c.shift(), y = i.get(u), w = await n.accountInfo(u).catch(() => {
+    }), g = w?.account_data;
+    if (y.exists = w !== null, g && (y.balanceXrp = Number(g.Balance ?? 0) / 1e6, u !== e && (Number(g.Flags ?? 0) & si) !== 0)) {
       y.stop = "service";
       continue;
     }
-    const [k, b] = await Promise.all([
+    const [k, $] = await Promise.all([
       n.accountTx(u, !0, 20).catch(() => ({ transactions: [] })),
-      n.accountTx(u, !1, i).catch(() => ({ transactions: [] }))
-    ]), w = [...k.transactions ?? [], ...b.transactions ?? []], $ = oi(u, w);
-    if (y.memos = $.memos, $.funded > ai && u !== e) {
+      n.accountTx(u, !1, o).catch(() => ({ transactions: [] }))
+    ]), S = [...k.transactions ?? [], ...$.transactions ?? []], b = oi(u, S);
+    if (y.memos = b.memos, b.funded > ai && u !== e) {
       y.stop = "hub";
       continue;
     }
-    for (const T of $.links) {
-      r.set(`${T.hash}:${T.from}:${T.to}`, T);
-      const _ = T.from === u ? T.to : T.from;
-      if (!o.has(_)) {
-        if (o.size >= a) {
+    for (const v of b.links) {
+      r.set(`${v.hash}:${v.from}:${v.to}`, v);
+      const _ = v.from === u ? v.to : v.from;
+      if (!i.has(_)) {
+        if (i.size >= a) {
           d = !0;
           continue;
         }
-        o.set(_, { address: _, depth: m + 1, exists: !0, balanceXrp: null, stop: null, sanction: null, memos: [] }), m + 1 <= s && c.push({ address: _, depth: m + 1 });
+        i.set(_, { address: _, depth: m + 1, exists: !0, balanceXrp: null, stop: null, sanction: null, memos: [] }), m + 1 <= s && c.push({ address: _, depth: m + 1 });
       }
     }
   }
-  const l = [...o.values()], h = await n.sanctions(l.map((u) => u.address)).catch(() => null);
+  const l = [...i.values()], h = await n.sanctions(l.map((u) => u.address)).catch(() => null);
   for (const u of l) u.sanction = h?.[u.address] ?? null;
   const p = /* @__PURE__ */ new Map();
   for (const u of l) p.set(u.address.slice(-4).toLowerCase(), [...p.get(u.address.slice(-4).toLowerCase()) ?? [], u.address]);
@@ -4221,16 +4227,16 @@ function di(e) {
     return { tx: n, meta: t.meta ?? {}, ledger: Number(t.ledger_index ?? n.ledger_index ?? 0), hash: String(n.hash ?? t.hash ?? "") };
   }).filter((t) => t.meta.TransactionResult === "tesSUCCESS").sort((t, n) => t.ledger - n.ledger);
 }
-const ce = (e) => {
+const de = (e) => {
   const t = e.meta.delivered_amount ?? e.meta.DeliveredAmount;
   return typeof t == "string" && /^\d+$/.test(t) ? Number(t) : 0;
 };
 function li(e, t, n = 100) {
-  const s = di(t), a = [], i = s.filter((r) => r.tx.Account === e);
-  for (const r of i.filter((c) => c.tx.TransactionType === "SetRegularKey" || c.tx.TransactionType === "SignerListSet" || c.tx.TransactionType === "AccountSet" && c.tx.SetFlag === 4)) {
-    const c = i.filter((d) => d.ledger >= r.ledger && d.ledger - r.ledger <= ve && d.hash !== r.hash && (d.tx.TransactionType === "AccountDelete" || d.tx.TransactionType === "Payment" && d.tx.Destination !== e && ce(d) >= n * 1e6));
+  const s = di(t), a = [], o = s.filter((r) => r.tx.Account === e);
+  for (const r of o.filter((c) => c.tx.TransactionType === "SetRegularKey" || c.tx.TransactionType === "SignerListSet" || c.tx.TransactionType === "AccountSet" && c.tx.SetFlag === 4)) {
+    const c = o.filter((d) => d.ledger >= r.ledger && d.ledger - r.ledger <= ve && d.hash !== r.hash && (d.tx.TransactionType === "AccountDelete" || d.tx.TransactionType === "Payment" && d.tx.Destination !== e && de(d) >= n * 1e6));
     if (c.length) {
-      const d = c.reduce((l, h) => l + ce(h), 0) / 1e6;
+      const d = c.reduce((l, h) => l + de(h), 0) / 1e6;
       a.push({
         id: "key_then_drain",
         severity: "critical",
@@ -4243,24 +4249,24 @@ function li(e, t, n = 100) {
       break;
     }
   }
-  const o = i.find((r) => r.tx.TransactionType === "AccountDelete");
-  if (o) {
-    const r = i.filter((d) => d.tx.TransactionType === "Payment" && d.ledger <= o.ledger && ce(d) > 0 && ce(d) < ci), c = new Set(r.map((d) => d.tx.Destination));
+  const i = o.find((r) => r.tx.TransactionType === "AccountDelete");
+  if (i) {
+    const r = o.filter((d) => d.tx.TransactionType === "Payment" && d.ledger <= i.ledger && de(d) > 0 && de(d) < ci), c = new Set(r.map((d) => d.tx.Destination));
     r.length >= 20 && c.size >= 10 && a.push({
       id: "spray_then_sweep",
       severity: "critical",
-      title: `${r.length} dust payments to ${c.size} accounts, then the account deleted itself into ${o.tx.Destination}`,
+      title: `${r.length} dust payments to ${c.size} accounts, then the account deleted itself into ${i.tx.Destination}`,
       detail: "The pattern of a phishing relay: spray links or lookalike addresses into many histories, then pass the balance on and disappear.",
-      evidence: [r[0].hash, r[r.length - 1].hash, o.hash],
+      evidence: [r[0].hash, r[r.length - 1].hash, i.hash],
       fromLedger: r[0].ledger,
-      toLedger: o.ledger
+      toLedger: i.ledger
     });
   }
-  for (const r of i.filter((c) => c.tx.TransactionType === "NFTokenCreateOffer" && (Number(c.tx.Flags ?? 0) & 1) !== 0 && String(c.tx.Amount ?? "") === "0")) {
+  for (const r of o.filter((c) => c.tx.TransactionType === "NFTokenCreateOffer" && (Number(c.tx.Flags ?? 0) & 1) !== 0 && String(c.tx.Amount ?? "") === "0")) {
     const c = s.find((d) => d.tx.TransactionType === "NFTokenAcceptOffer" && d.tx.Account !== e && d.ledger >= r.ledger && d.ledger - r.ledger <= ve);
     c && a.push({ id: "nft_giveaway", severity: "critical", title: `An NFT was offered for nothing, and ${c.tx.Account} took it`, detail: `NFT ${String(r.tx.NFTokenID).slice(0, 16)}…: the zero-price offer in ledger ${r.ledger} was accepted in ledger ${c.ledger}.`, evidence: [r.hash, c.hash], fromLedger: r.ledger, toLedger: c.ledger });
   }
-  for (const r of i.filter((c) => c.tx.TransactionType === "CheckCreate")) {
+  for (const r of o.filter((c) => c.tx.TransactionType === "CheckCreate")) {
     const c = s.find((d) => d.tx.TransactionType === "CheckCash" && d.tx.Account === r.tx.Destination && d.ledger >= r.ledger && d.ledger - r.ledger <= ve);
     c && a.push({ id: "check_then_cash", severity: "warn", title: `A check to ${r.tx.Destination} was cashed ${c.ledger - r.ledger} ledgers after it was written`, detail: "Checks let the payee pull value later; a phishing site can ask for one signature and cash it at once.", evidence: [r.hash, c.hash], fromLedger: r.ledger, toLedger: c.ledger });
   }
@@ -4270,8 +4276,8 @@ async function ui(e, t = 2) {
   const n = [];
   let s;
   for (let a = 0; a < t; a++) {
-    const i = await S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 200, ...s ? { marker: s } : {} });
-    if (n.push(...i.transactions ?? []), s = i.marker, !s) break;
+    const o = await T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 200, ...s ? { marker: s } : {} });
+    if (n.push(...o.transactions ?? []), s = o.marker, !s) break;
   }
   return { patterns: li(e, n), transactions: n.length };
 }
@@ -4280,33 +4286,33 @@ function fi(e, t) {
   const n = e.address;
   if (!e.root) throw new Error("There is no account at this address to protect.");
   if (t.cold === n) throw new Error("The cold account must be a different account.");
-  const s = String(t.feeDrops ?? 5e3), a = [], i = e.objects.filter((u) => u.LedgerEntryType === "NFTokenOffer" && u.Owner === n && (Number(u.Flags ?? 0) & hi) !== 0);
-  for (let u = 0; u < i.length; u += 200) {
-    const m = i.slice(u, u + 200);
+  const s = String(t.feeDrops ?? 5e3), a = [], o = e.objects.filter((u) => u.LedgerEntryType === "NFTokenOffer" && u.Owner === n && (Number(u.Flags ?? 0) & hi) !== 0);
+  for (let u = 0; u < o.length; u += 200) {
+    const m = o.slice(u, u + 200);
     a.push({ id: `nft-offers-${u}`, title: `Cancel ${m.length} NFT sell offer${m.length === 1 ? "" : "s"}`, why: "Anyone holding one of these can take the NFT at its price, including a thief's own zero-price offer.", tx: { TransactionType: "NFTokenCancelOffer", Account: n, NFTokenOffers: m.map((y) => String(y.index)) } });
   }
   for (const u of e.objects.filter((m) => m.LedgerEntryType === "Check" && m.Account === n))
     a.push({ id: `check-${u.index}`, title: `Cancel the check to ${u.Destination}`, why: "Its payee can pull from the account until it is cancelled.", tx: { TransactionType: "CheckCancel", Account: n, CheckID: String(u.index) } });
-  const o = Lt(e), r = o.deletion.blockers.filter((u) => !/sequence is too recent/.test(u)), c = Math.max(0, Number(e.root.OwnerCount ?? 0) - e.objects.length - e.nfts.length);
+  const i = Lt(e), r = i.deletion.blockers.filter((u) => !/sequence is too recent/.test(u)), c = Math.max(0, Number(e.root.OwnerCount ?? 0) - e.objects.length - e.nfts.length);
   (!e.complete || c > 0) && r.push(`${c || "some"} object${c === 1 ? "" : "s"} the read did not reach (NFT pages, for example)`);
   const d = r.length === 0;
   if (d)
     a.push({
       id: "sweep-delete",
       title: `Delete the account into ${t.cold}`,
-      why: `AccountDelete sends every drop the account holds (${o.balanceXrp.toLocaleString("en-US")} XRP today, less its fee) to the cold account in one transaction, however the balance changes before it is submitted.`,
+      why: `AccountDelete sends every drop the account holds (${i.balanceXrp.toLocaleString("en-US")} XRP today, less its fee) to the cold account in one transaction, however the balance changes before it is submitted.`,
       tx: { TransactionType: "AccountDelete", Account: n, Destination: t.cold, Fee: String(Math.max(Number(s), Math.round(e.reserveIncXrp * 1e6))) },
       caution: "The account must be at least 256 ledgers past its last sequence when this is submitted. It is gone afterwards; anything sent to it later needs the reserve anew."
     });
   else {
-    const u = e.objects.filter((y) => y.LedgerEntryType === "RippleState").map((y) => te(y, n)).filter((y) => y.balance > 0);
+    const u = e.objects.filter((y) => y.LedgerEntryType === "RippleState").map((y) => ne(y, n)).filter((y) => y.balance > 0);
     for (const y of u)
       a.push({
         id: `token-${y.currency}-${y.counterparty}`,
-        title: `Send the ${y.balance.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${L(y.currency)} to ${t.cold}`,
+        title: `Send the ${y.balance.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${X(y.currency)} to ${t.cold}`,
         why: "Tokens are taken as easily as XRP.",
         tx: { TransactionType: "Payment", Account: n, Destination: t.cold, Amount: { currency: y.currency, issuer: y.counterparty, value: String(y.balance) } },
-        caution: `The cold account needs a trust line to ${y.counterparty} for ${L(y.currency)}, set before the emergency.`
+        caution: `The cold account needs a trust line to ${y.counterparty} for ${X(y.currency)}, set before the emergency.`
       });
     a.push({
       id: "sweep-xrp",
@@ -4327,7 +4333,7 @@ function fi(e, t) {
   for (const u of l) u.tx.Fee || (u.tx.Fee = s);
   const p = l.find((u) => u.id === "sweep-xrp");
   if (p) {
-    const u = l.reduce((v, g) => v + Number(g.tx.Fee), 0) + (h ? Number(s) : 0), m = h ? l.length - p.order + 1 : 0, y = Math.max(0, Math.floor(o.spendableXrp * 1e6 - u - m * Math.round(e.reserveIncXrp * 1e6)));
+    const u = l.reduce((w, g) => w + Number(g.tx.Fee), 0) + (h ? Number(s) : 0), m = h ? l.length - p.order + 1 : 0, y = Math.max(0, Math.floor(i.spendableXrp * 1e6 - u - m * Math.round(e.reserveIncXrp * 1e6)));
     p.tx.Amount = String(y), p.title = `Send the spendable ${(y / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} XRP to ${t.cold}`;
   }
   const f = [
@@ -4339,69 +4345,69 @@ function fi(e, t) {
 }
 const Ht = (e) => typeof e == "string" && /^([0-9A-Fa-f]{2})+$/.test(e) ? new TextDecoder().decode(new Uint8Array((e.match(/../g) ?? []).map((t) => parseInt(t, 16)))) : null;
 function ht(e, t, n, s, a = 0) {
-  const i = t?.account_data ?? null;
-  if (!i) return { address: e, kind: "not_found", name: null, confidence: "none", evidence: ["No account exists at this address."], advice: "Nothing is held here now. If value passed through, follow where it went in Incident Response." };
-  const o = [], r = (Number(i.Flags ?? 0) & 131072) !== 0, c = Xt(e, n);
-  r && o.push("It requires a destination tag on every incoming payment."), c !== null && o.push(`${Math.round(c * 100)}% of the incoming payments read carried a destination tag.`), a > 0 && o.push("It has issued tokens other accounts hold.");
-  const d = Ht(i.Domain);
-  d && o.push(`Its Domain field names ${d}.`), s && o.push(s.detail);
+  const o = t?.account_data ?? null;
+  if (!o) return { address: e, kind: "not_found", name: null, confidence: "none", evidence: ["No account exists at this address."], advice: "Nothing is held here now. If value passed through, follow where it went in Incident Response." };
+  const i = [], r = (Number(o.Flags ?? 0) & 131072) !== 0, c = Xt(e, n);
+  r && i.push("It requires a destination tag on every incoming payment."), c !== null && i.push(`${Math.round(c * 100)}% of the incoming payments read carried a destination tag.`), a > 0 && i.push("It has issued tokens other accounts hold.");
+  const d = Ht(o.Domain);
+  d && i.push(`Its Domain field names ${d}.`), s && i.push(s.detail);
   const l = r || (c ?? 0) >= 0.5, h = l ? "custodial_service" : a > 0 ? "issuer" : "personal_or_unknown";
   return s?.status === "verified" ? {
     address: e,
     kind: h,
     name: s.domain,
     confidence: "verified",
-    evidence: o,
+    evidence: i,
     advice: h === "custodial_service" ? `Contact ${s.domain} through the support pages on its own website, with the transaction hashes and destination tags, and ask it to freeze the deposit. A police report number makes it act faster.` : `${s.domain} vouches for this account.`
   } : d ? {
     address: e,
     kind: h,
     name: d,
     confidence: "claimed",
-    evidence: o,
+    evidence: i,
     advice: `The account claims ${d}, but the site does not confirm it. Contact ${d} through its own website, never through a link found on the ledger, and say the claim is unverified.`
-  } : l ? { address: e, kind: h, name: null, confidence: "behaviour", evidence: o, advice: "A service pooling customers' funds, which does not name itself. Law enforcement can ask the major exchanges to identify it; include the tags and hashes." } : { address: e, kind: h, name: null, confidence: "none", evidence: o.length ? o : ["Nothing on the ledger identifies who controls it."], advice: "Nothing identifies the owner. Only the key holder can move what it holds." };
+  } : l ? { address: e, kind: h, name: null, confidence: "behaviour", evidence: i, advice: "A service pooling customers' funds, which does not name itself. Law enforcement can ask the major exchanges to identify it; include the tags and hashes." } : { address: e, kind: h, name: null, confidence: "none", evidence: i.length ? i : ["Nothing on the ledger identifies who controls it."], advice: "Nothing identifies the owner. Only the key holder can move what it holds." };
 }
 async function pi(e) {
-  const t = await S("account_info", { account: e, ledger_index: "validated" }).catch((o) => {
-    if (/actNotFound|not found/i.test(o instanceof Error ? o.message : String(o))) return null;
-    throw o;
+  const t = await T("account_info", { account: e, ledger_index: "validated" }).catch((i) => {
+    if (/actNotFound|not found/i.test(i instanceof Error ? i.message : String(i))) return null;
+    throw i;
   });
   if (!t) return ht(e, null, [], null);
   const [n, s, a] = await Promise.all([
-    S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 100 }).catch(() => ({ transactions: [] })),
-    Ht(t.account_data?.Domain) ? Ie({ address: e }).then((o) => o.check).catch(() => null) : Promise.resolve(null),
-    S("gateway_balances", { account: e, ledger_index: "validated" }).catch(() => null)
-  ]), i = Object.values(a?.obligations ?? {}).reduce((o, r) => o + (Number(r) || 0), 0);
-  return ht(e, t, n.transactions ?? [], s, i);
+    T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 100 }).catch(() => ({ transactions: [] })),
+    Ht(t.account_data?.Domain) ? Ie({ address: e }).then((i) => i.check).catch(() => null) : Promise.resolve(null),
+    T("gateway_balances", { account: e, ledger_index: "validated" }).catch(() => null)
+  ]), o = Object.values(a?.obligations ?? {}).reduce((i, r) => i + (Number(r) || 0), 0);
+  return ht(e, t, n.transactions ?? [], s, o);
 }
 function gi(e) {
   const t = e.tx_json ?? e.tx ?? e, n = e.meta ?? {};
   if (n.TransactionResult !== "tesSUCCESS") return [];
   const s = [];
   for (const a of n.AffectedNodes ?? []) {
-    const i = a.ModifiedNode ?? a.DeletedNode;
-    if (!i || i.LedgerEntryType !== "Offer") continue;
-    const o = i.PreviousFields;
-    if (!o || !("TakerGets" in o || "TakerPays" in o)) continue;
-    const r = String(i.FinalFields?.Account ?? "");
+    const o = a.ModifiedNode ?? a.DeletedNode;
+    if (!o || o.LedgerEntryType !== "Offer") continue;
+    const i = o.PreviousFields;
+    if (!i || !("TakerGets" in i || "TakerPays" in i)) continue;
+    const r = String(o.FinalFields?.Account ?? "");
     r && r !== t.Account && s.push({ hash: String(t.hash ?? ""), ledger: Number(e.ledger_index ?? t.ledger_index ?? 0), taker: String(t.Account), maker: r });
   }
   return s;
 }
 function ft(e, t, n = {}) {
-  const s = /* @__PURE__ */ new Map(), a = (f) => (s.has(f) || s.set(f, { account: f, placed: 0, replaced: 0, cancelled: 0, filledAsMaker: 0, tookAsTaker: 0 }), s.get(f)), i = [];
-  let o = 1 / 0, r = 0;
+  const s = /* @__PURE__ */ new Map(), a = (f) => (s.has(f) || s.set(f, { account: f, placed: 0, replaced: 0, cancelled: 0, filledAsMaker: 0, tookAsTaker: 0 }), s.get(f)), o = [];
+  let i = 1 / 0, r = 0;
   for (const f of t) {
     const u = f.tx_json ?? f.tx ?? f, m = Number(f.ledger_index ?? u.ledger_index ?? 0);
-    if (o = Math.min(o, m), r = Math.max(r, m), (f.meta ?? {}).TransactionResult !== "tesSUCCESS") continue;
+    if (i = Math.min(i, m), r = Math.max(r, m), (f.meta ?? {}).TransactionResult !== "tesSUCCESS") continue;
     const y = String(u.Account ?? "");
     if (u.TransactionType === "OfferCreate") {
-      const v = a(y);
-      v.placed += 1, typeof u.OfferSequence == "number" && (v.replaced += 1);
+      const w = a(y);
+      w.placed += 1, typeof u.OfferSequence == "number" && (w.replaced += 1);
     } else u.TransactionType === "OfferCancel" && (a(y).cancelled += 1);
-    for (const v of gi(f))
-      i.push(v), a(v.maker).filledAsMaker += 1, a(v.taker).tookAsTaker += 1;
+    for (const w of gi(f))
+      o.push(w), a(w.maker).filledAsMaker += 1, a(w.taker).tookAsTaker += 1;
   }
   const c = [...s.values()].sort((f, u) => u.placed + u.cancelled - (f.placed + f.cancelled)), d = [], l = c.reduce((f, u) => f + u.placed + u.cancelled, 0);
   for (const f of c) {
@@ -4410,7 +4416,7 @@ function ft(e, t, n = {}) {
       id: `quote-churn-${f.account}`,
       severity: "warn",
       title: `${f.account} placed ${f.placed} orders, replaced or cancelled ${u}, and none filled`,
-      detail: `Over ledgers ${o.toLocaleString("en-US")}–${r.toLocaleString("en-US")}. Depth that is constantly re-quoted and never trades makes the book look deeper than it is: check what can actually be filled before relying on the quoted price.`,
+      detail: `Over ledgers ${i.toLocaleString("en-US")}–${r.toLocaleString("en-US")}. Depth that is constantly re-quoted and never trades makes the book look deeper than it is: check what can actually be filled before relying on the quoted price.`,
       accounts: [f.account]
     });
   }
@@ -4422,30 +4428,30 @@ function ft(e, t, n = {}) {
     detail: `${h.account}: ${h.placed + h.cancelled} of ${l} order placements and cancellations in the transactions read.`,
     accounts: [h.account]
   });
-  const p = i.filter((f) => n[f.maker] && n[f.maker] === n[f.taker]);
+  const p = o.filter((f) => n[f.maker] && n[f.maker] === n[f.taker]);
   if (p.length) {
     const f = [...new Set(p.map((u) => `${u.taker} ↔ ${u.maker}`))];
     d.push({ id: "self-cluster-trades", severity: "warn", title: `${p.length} trade${p.length === 1 ? "" : "s"} between accounts funded by the same account`, detail: `${f.slice(0, 5).join("; ")}. Trading between accounts of one owner moves the price and volume without changing who holds what.`, accounts: [...new Set(p.flatMap((u) => [u.maker, u.taker]))] });
   }
-  return d.length || d.push({ id: "nothing", severity: "info", title: "No manipulation indicators in the transactions read", detail: `${t.length} transactions, ${i.length} trade${i.length === 1 ? "" : "s"}.`, accounts: [] }), { issuer: e, transactions: t.length, ledgers: { from: o === 1 / 0 ? 0 : o, to: r }, traders: c, fills: i, findings: d };
+  return d.length || d.push({ id: "nothing", severity: "info", title: "No manipulation indicators in the transactions read", detail: `${t.length} transactions, ${o.length} trade${o.length === 1 ? "" : "s"}.`, accounts: [] }), { issuer: e, transactions: t.length, ledgers: { from: i === 1 / 0 ? 0 : i, to: r }, traders: c, fills: o, findings: d };
 }
 async function mi(e, t = 3) {
   const n = [];
   let s;
   for (let r = 0; r < t; r++) {
-    const c = await S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 200, ...s ? { marker: s } : {} });
+    const c = await T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !1, limit: 200, ...s ? { marker: s } : {} });
     if (n.push(...c.transactions ?? []), s = c.marker, !s) break;
   }
-  const a = ft(e, n), i = [.../* @__PURE__ */ new Set([...a.traders.slice(0, 10).map((r) => r.account), ...a.fills.flatMap((r) => [r.maker, r.taker])])].slice(0, 30), o = {};
-  for (const r of i) {
-    const d = ((await S("account_tx", { account: r, ledger_index_min: -1, ledger_index_max: -1, forward: !0, limit: 1 }).catch(() => null))?.transactions ?? [])[0], l = d?.tx_json ?? d?.tx;
-    l?.TransactionType === "Payment" && l.Destination === r && (o[r] = String(l.Account));
+  const a = ft(e, n), o = [.../* @__PURE__ */ new Set([...a.traders.slice(0, 10).map((r) => r.account), ...a.fills.flatMap((r) => [r.maker, r.taker])])].slice(0, 30), i = {};
+  for (const r of o) {
+    const d = ((await T("account_tx", { account: r, ledger_index_min: -1, ledger_index_max: -1, forward: !0, limit: 1 }).catch(() => null))?.transactions ?? [])[0], l = d?.tx_json ?? d?.tx;
+    l?.TransactionType === "Payment" && l.Destination === r && (i[r] = String(l.Account));
   }
-  return ft(e, n, o);
+  return ft(e, n, i);
 }
 const yi = 3;
 async function wi(e) {
-  return ((await S("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !0, limit: 1 })).transactions ?? [])[0] ?? null;
+  return ((await T("account_tx", { account: e, ledger_index_min: -1, ledger_index_max: -1, forward: !0, limit: 1 })).transactions ?? [])[0] ?? null;
 }
 async function bi(e, t = yi) {
   const n = [];
@@ -4453,13 +4459,13 @@ async function bi(e, t = yi) {
   const a = /* @__PURE__ */ new Set();
   for (; s && n.length < t && !a.has(s); ) {
     a.add(s);
-    let i;
+    let o;
     try {
-      i = ca(s, await wi(s));
+      o = ca(s, await wi(s));
     } catch {
-      i = { account: s, fundedBy: null, activatedLedger: null };
+      o = { account: s, fundedBy: null, activatedLedger: null };
     }
-    n.push(i), s = i.fundedBy;
+    n.push(o), s = o.fundedBy;
   }
   return n;
 }
@@ -4468,11 +4474,11 @@ async function qt(e) {
   const t = [...new Set(e.filter((n) => pt.test(n)))].slice(0, 50);
   if (!t.length) return {};
   try {
-    const n = await fetch(`${he}/noshashi-xrpl-watch/threats?addresses=${t.join(",")}`, { signal: AbortSignal.timeout(8e3) });
+    const n = await fetch(`${fe}/noshashi-xrpl-watch/threats?addresses=${t.join(",")}`, { signal: AbortSignal.timeout(8e3) });
     if (!n.ok) return null;
     const s = await n.json(), a = {};
-    for (const i of s.hits ?? [])
-      pt.test(i.address) && (a[i.address] = { address: i.address, reports: i.reports, categories: i.categories, firstConfirmed: i.first_confirmed, evidenceTx: i.evidence_tx ?? [] });
+    for (const o of s.hits ?? [])
+      pt.test(o.address) && (a[o.address] = { address: o.address, reports: o.reports, categories: o.categories, firstConfirmed: o.first_confirmed, evidenceTx: o.evidence_tx ?? [] });
     return a;
   } catch {
     return null;
@@ -4481,43 +4487,43 @@ async function qt(e) {
 async function vi(e) {
   const t = da(e);
   if (!t) throw new Error("That is not a public domain name or link.");
-  const n = await fetch(`${he}/noshashi-xrpl-watch/phishing?domain=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(1e4) }), s = await n.json().catch(() => ({}));
+  const n = await fetch(`${fe}/noshashi-xrpl-watch/phishing?domain=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(1e4) }), s = await n.json().catch(() => ({}));
   if (!n.ok) throw new Error(s.message ?? `The phishing check failed (HTTP ${n.status}).`);
   return s;
 }
 async function ki(e) {
   const [t, n, s] = await Promise.all([
-    S("ledger", { ledger_index: "validated" }),
-    S("account_info", { account: e.destination, ledger_index: "validated" }).catch((f) => f instanceof R && f.code === "actNotFound" ? null : Promise.reject(f)),
-    S("server_info", {})
-  ]), a = Number(t.ledger_index ?? t.ledger?.ledger_index), i = Number(s.info?.validated_ledger?.reserve_base_xrp);
-  if (!Number.isFinite(i) || i <= 0) throw new Error("The base reserve could not be read.");
-  const o = n ? await bi(e.destination) : [{ account: e.destination, fundedBy: null, activatedLedger: null }], r = o.map((f) => f.account), [c, d] = await Promise.all([ne(r), qt(r)]), l = [...c === null ? ["the OFAC SDN list"] : [], ...d === null ? ["the scam registry"] : []], h = ua({
+    T("ledger", { ledger_index: "validated" }),
+    T("account_info", { account: e.destination, ledger_index: "validated" }).catch((f) => f instanceof O && f.code === "actNotFound" ? null : Promise.reject(f)),
+    T("server_info", {})
+  ]), a = Number(t.ledger_index ?? t.ledger?.ledger_index), o = Number(s.info?.validated_ledger?.reserve_base_xrp);
+  if (!Number.isFinite(o) || o <= 0) throw new Error("The base reserve could not be read.");
+  const i = n ? await bi(e.destination) : [{ account: e.destination, fundedBy: null, activatedLedger: null }], r = i.map((f) => f.account), [c, d] = await Promise.all([se(r), qt(r)]), l = [...c === null ? ["the OFAC SDN list"] : [], ...d === null ? ["the scam registry"] : []], h = ua({
     destination: e.destination,
     destinationTag: e.destinationTag,
     amountXrp: e.amountXrp,
     destinationInfo: n,
-    chain: o,
+    chain: i,
     currentLedger: a,
-    reserveBaseXrp: i,
+    reserveBaseXrp: o,
     sanctions: c?.hits ?? {},
     threats: d ?? {},
     previousDestinations: e.previousDestinations,
     ownAddresses: e.ownAddresses
   }), p = l.length && h.verdict === "clear" ? "review" : h.verdict;
-  return { ...h, verdict: p, chain: o, ledger: a, unchecked: l };
+  return { ...h, verdict: p, chain: i, ledger: a, unchecked: l };
 }
 const Ut = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/, Si = /^[0-9A-Fa-f]{64}$/;
-class G extends Error {
+class Y extends Error {
 }
-function E(e, t = "address") {
+function F(e, t = "address") {
   const n = String(e[t] ?? "").trim();
-  if (!Ut.test(n)) throw new G(`${t} must be a classic XRPL address starting with r.`);
+  if (!Ut.test(n)) throw new Y(`${t} must be a classic XRPL address starting with r.`);
   return n;
 }
 function ke(e, t) {
   const n = String(e[t] ?? "").trim();
-  if (!Si.test(n)) throw new G(`${t} must be 64 hexadecimal characters.`);
+  if (!Si.test(n)) throw new Y(`${t} must be 64 hexadecimal characters.`);
   return n;
 }
 const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required: t, additionalProperties: !1 }), A = (e) => ({ type: "string", description: e }), $i = [
@@ -4529,7 +4535,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     screen: "NOSHASHI pages",
     run: async (e) => {
       const t = String(e.query ?? "").trim();
-      if (!t) throw new G("query is empty.");
+      if (!t) throw new Y("query is empty.");
       const n = await Pt(t, 6);
       return n.length === 0 ? "Nothing in NOSHASHI's pages matches that. Say so rather than guess." : n.map((s) => ({ title: s.title, source: s.source, text: s.text }));
     }
@@ -4557,9 +4563,9 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: null,
     screen: "Check an Address",
     run: async (e, t) => {
-      const n = E(e), s = !t.has("portfolios");
+      const n = F(e), s = !t.has("portfolios");
       if (s && !t.spendFreeCheck())
-        throw new G("This month's 10 free address checks are used up. Pro includes unlimited checks.");
+        throw new Y("This month's 10 free address checks are used up. Pro includes unlimited checks.");
       const a = await An(n);
       if (a.verdict === "unknown" && !a.exists && a.findings.length === 0)
         throw s && t.refundFreeCheck?.(), new Error("The ledger could not be reached, so nothing about this address is known yet. Try again in a moment.");
@@ -4572,7 +4578,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ address: A("Classic address whose inbox to read") }),
     feature: null,
     screen: "Inbox",
-    run: (e) => hs(E(e))
+    run: (e) => hs(F(e))
   },
   {
     name: "read_token_rights",
@@ -4588,7 +4594,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ issuer: A("Issuer's classic address") }),
     feature: "authority_certificate",
     screen: "Authority",
-    run: (e) => Bs(E(e, "issuer"), { walkSupply: !1 })
+    run: (e) => Bs(F(e, "issuer"), { walkSupply: !1 })
   },
   {
     name: "read_provenance",
@@ -4596,7 +4602,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ address: A("Counterparty address") }),
     feature: "portfolios",
     screen: "Provenance",
-    run: (e) => Ln(E(e))
+    run: (e) => Ln(F(e))
   },
   {
     name: "read_book",
@@ -4610,8 +4616,8 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     run: (e) => {
       const t = String(e.currency ?? "").trim();
       if (!/^([A-Za-z0-9]{3}|[0-9A-Fa-f]{40})$/.test(t))
-        throw new G("currency must be a 3-character code or 40 hexadecimal characters.");
-      return jn(t, E(e, "issuer"));
+        throw new Y("currency must be a 3-character code or 40 hexadecimal characters.");
+      return jn(t, F(e, "issuer"));
     }
   },
   {
@@ -4628,7 +4634,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ address: A("Treasury or issuer address") }),
     feature: "portfolios",
     screen: "Control Surface",
-    run: (e) => At(E(e))
+    run: (e) => At(F(e))
   },
   {
     name: "read_pool",
@@ -4636,7 +4642,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ amm_account: A("The AMM pool's own account address") }),
     feature: "portfolios",
     screen: "Pool Governance",
-    run: (e) => Qn({ ammAccount: E(e, "amm_account") })
+    run: (e) => Qn({ ammAccount: F(e, "amm_account") })
   },
   {
     name: "read_issuance",
@@ -4644,7 +4650,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ issuer: A("Issuer's classic address") }),
     feature: "issuance_surveillance",
     screen: "Issuance",
-    run: (e) => Et(E(e, "issuer"))
+    run: (e) => Et(F(e, "issuer"))
   },
   {
     name: "security_check",
@@ -4653,7 +4659,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: null,
     screen: "Security Center",
     run: async (e) => {
-      const t = await nt(E(e));
+      const t = await nt(F(e));
       return { posture: { ...t, events: t.events.slice(0, 10) }, assessment: ya(t) };
     }
   },
@@ -4670,7 +4676,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: "incident_response",
     screen: "Security Center › Incident Response",
     run: async (e, t) => {
-      const n = E(e), s = await nt(n, 400), a = Number(e.from_ledger), i = [...s.events].reverse().find((d) => d.kind === "regular_key_set" || d.kind === "signer_list_set"), o = Number.isInteger(a) && a > 0 ? a : i?.ledger ?? Math.max(1, s.ledgerIndex - 21600 * 30), r = t.has("forensic_trace") ? ue.deep : ue.standard, c = await Sa(n, { sinceLedger: o, depth: r.depth, perAccount: r.perAccount });
+      const n = F(e), s = await nt(n, 400), a = Number(e.from_ledger), o = [...s.events].reverse().find((d) => d.kind === "regular_key_set" || d.kind === "signer_list_set"), i = Number.isInteger(a) && a > 0 ? a : o?.ledger ?? Math.max(1, s.ledgerIndex - 21600 * 30), r = t.has("forensic_trace") ? he.deep : he.standard, c = await Sa(n, { sinceLedger: i, depth: r.depth, perAccount: r.perAccount });
       return {
         signals: _a(n, s.events, c.flows),
         trace: { ...c, flows: c.flows.slice(0, 40) },
@@ -4685,7 +4691,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: null,
     screen: "Security Center › Pre-sign check",
     run: async (e) => {
-      const { tx: t, format: n } = await Ea(String(e.transaction ?? "")), s = await ne(Da(t));
+      const { tx: t, format: n } = await Ea(String(e.transaction ?? "")), s = await se(Da(t));
       return Ra(t, n, { sanctioned: s?.hits });
     },
     compose: (e) => {
@@ -4705,7 +4711,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: null,
     screen: "Security Center › Recover funds",
     run: async (e) => {
-      const t = await re(E(e));
+      const t = await ce(F(e));
       return Lt(t, await qa(t));
     },
     compose: (e) => {
@@ -4728,7 +4734,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     input_schema: x({ address: A("The account to audit, r…") }),
     feature: null,
     screen: "Security Center › Exposure audit",
-    run: async (e) => Ba(await re(E(e))),
+    run: async (e) => Ba(await ce(F(e))),
     compose: (e) => {
       const t = e;
       return t.exists ? t.exposures.length ? [
@@ -4746,7 +4752,7 @@ const x = (e, t = Object.keys(e)) => ({ type: "object", properties: e, required:
     feature: null,
     screen: "Security Center › Recover funds",
     run: async (e, t) => {
-      const n = Ga(await re(E(e)));
+      const n = Ga(await ce(F(e)));
       return t.has("asset_recovery") ? Ka(n) : n;
     },
     compose: (e) => {
@@ -4795,7 +4801,7 @@ ${t.letter.text}` : ""
       const t = String(e.address ?? "").trim();
       if (Ut.test(t)) return Ie({ address: t });
       const n = String(e.domain ?? "").trim();
-      if (!n) throw new G("Give an address or a domain.");
+      if (!n) throw new Y("Give an address or a domain.");
       return Ie({ domain: n });
     },
     compose: (e) => {
@@ -4813,7 +4819,7 @@ ${t.letter.text}` : ""
     input_schema: x({ address: A("A known scam account, r…") }),
     feature: "asset_recovery",
     screen: "Security Center › Scam clusters",
-    run: (e, t) => ri(E(e), t.has("forensic_trace") ? Z.deep : Z.standard),
+    run: (e, t) => ri(F(e), t.has("forensic_trace") ? ee.deep : ee.standard),
     compose: (e) => {
       const t = e;
       return [
@@ -4833,7 +4839,7 @@ ${t.letter.text}` : ""
     input_schema: x({ address: A("The account, r…") }),
     feature: null,
     screen: "Security Center › Emergency kit",
-    run: (e) => ui(E(e)),
+    run: (e) => ui(F(e)),
     compose: (e) => {
       const t = e;
       return t.patterns.length ? [
@@ -4849,7 +4855,7 @@ ${t.letter.text}` : ""
     input_schema: x({ address: A("The compromised account, r…"), cold: A("A cold account the owner controls, r…") }),
     feature: null,
     screen: "Security Center › Emergency kit",
-    run: async (e) => fi(await re(E(e)), { cold: E(e, "cold") }),
+    run: async (e) => fi(await ce(F(e)), { cold: F(e, "cold") }),
     compose: (e) => {
       const t = e;
       return [
@@ -4867,7 +4873,7 @@ ${t.letter.text}` : ""
     input_schema: x({ address: A("The address, r…") }),
     feature: null,
     screen: "Security Center › Who is this?",
-    run: (e) => pi(E(e)),
+    run: (e) => pi(F(e)),
     compose: (e) => {
       const t = e;
       return [`${t.address}: ${t.name ?? "unnamed"} (${t.kind.replace(/_/g, " ")}, ${t.confidence}).`, ...t.evidence.map((n) => `· ${n}`), t.advice].join(`
@@ -4881,7 +4887,7 @@ ${t.letter.text}` : ""
     feature: null,
     screen: "Security Center › Scam registry",
     run: async (e) => {
-      const t = E(e), n = await qt([t]);
+      const t = F(e), n = await qt([t]);
       if (n === null) throw new Error("The scam registry could not be reached.");
       return { address: t, hit: n[t] ?? null };
     },
@@ -4915,7 +4921,7 @@ ${t.letter.text}` : ""
     screen: "Security Center › Withdrawals",
     run: (e) => {
       const t = Number(e.destination_tag), n = Number(e.amount_xrp);
-      return ki({ destination: E(e, "destination"), destinationTag: Number.isInteger(t) ? t : null, amountXrp: Number.isFinite(n) && n > 0 ? n : null, previousDestinations: [], ownAddresses: [] });
+      return ki({ destination: F(e, "destination"), destinationTag: Number.isInteger(t) ? t : null, amountXrp: Number.isFinite(n) && n > 0 ? n : null, previousDestinations: [], ownAddresses: [] });
     },
     compose: (e) => {
       const t = e;
@@ -4933,7 +4939,7 @@ ${t.letter.text}` : ""
     input_schema: x({ issuer: A("The token issuer, r…") }),
     feature: "market_surveillance",
     screen: "Security Center › Surveillance",
-    run: (e) => mi(E(e, "issuer")),
+    run: (e) => mi(F(e, "issuer")),
     compose: (e) => {
       const t = e;
       return [
@@ -4944,11 +4950,11 @@ ${t.letter.text}` : ""
     }
   }
 ];
-function M(e) {
+function j(e) {
   return $i.find((t) => t.name === e);
 }
 async function Se(e, t, n) {
-  const s = M(e);
+  const s = j(e);
   if (!s) return { ok: !1, error: `No tool named ${e}.` };
   if (s.feature && !n.has(s.feature))
     return { ok: !1, gated: !0, error: `${s.screen} needs a Pro plan or higher.` };
@@ -5013,7 +5019,7 @@ const Mt = /\br[1-9A-HJ-NP-Za-km-z]{24,34}\b/g, zt = /\b[0-9A-Fa-f]{64}\b/g, Ti 
   "MICA"
 ]);
 function Ai(e) {
-  const t = (i) => [...new Set(i)], n = t(e.match(zt) ?? []).map((i) => i.toUpperCase()), s = (e.match(Ti) ?? []).filter((i) => !n.some((o) => o.includes(i))), a = (e.match(_i) ?? []).filter((i) => !xi.has(i));
+  const t = (o) => [...new Set(o)], n = t(e.match(zt) ?? []).map((o) => o.toUpperCase()), s = (e.match(Ti) ?? []).filter((o) => !n.some((i) => i.includes(o))), a = (e.match(_i) ?? []).filter((o) => !xi.has(o));
   return {
     addresses: t(e.match(Mt) ?? []),
     hashes: n,
@@ -5191,30 +5197,30 @@ function mt(e, t) {
 function Di(e) {
   const t = [];
   let n = e;
-  const s = [...e.matchAll(Fi)].map((o) => ({ ref: `NSH-${o[1]}`, index: o.index ?? 0, end: (o.index ?? 0) + o[0].length })), a = /\b(reply|respond|write|add|post|answer back|tell (?:them|the customer))(?: to| on| in)?\s+NSH-?\s?(\d{1,9})\b/i.exec(e);
+  const s = [...e.matchAll(Fi)].map((i) => ({ ref: `NSH-${i[1]}`, index: i.index ?? 0, end: (i.index ?? 0) + i[0].length })), a = /\b(reply|respond|write|add|post|answer back|tell (?:them|the customer))(?: to| on| in)?\s+NSH-?\s?(\d{1,9})\b/i.exec(e);
   if (a) {
-    const o = mt(e, (a.index ?? 0) + a[0].length);
-    return o.length >= 10 ? (t.push({ tool: "reply_ticket", input: { ticket: `NSH-${a[2]}`, message: o }, why: "reply to the ticket" }), n = e.slice(0, a.index)) : t.push({ tool: "read_ticket", input: { ticket: `NSH-${a[2]}` }, why: "the ticket to reply to (no message given)" }), { calls: t, rest: n };
+    const i = mt(e, (a.index ?? 0) + a[0].length);
+    return i.length >= 10 ? (t.push({ tool: "reply_ticket", input: { ticket: `NSH-${a[2]}`, message: i }, why: "reply to the ticket" }), n = e.slice(0, a.index)) : t.push({ tool: "read_ticket", input: { ticket: `NSH-${a[2]}` }, why: "the ticket to reply to (no message given)" }), { calls: t, rest: n };
   }
-  const i = Oi.exec(e);
-  if (i) {
+  const o = Oi.exec(e);
+  if (o) {
     if (gt.test(e) || $e.test(e))
       return t.push({ tool: "self_repair", input: { open_ticket: !0 }, why: "repair, then open a ticket with the report" }), { calls: t, rest: "" };
-    const o = mt(e, (i.index ?? 0) + i[0].length).replace(/^(about|for|regarding|because|that)\s+/i, "");
-    if (o.length >= 10) {
-      const r = (o.split(/[.!?](?:\s|$)|\n/)[0] ?? o).trim().slice(0, 100);
-      return t.push({ tool: "open_ticket", input: { subject: r.length >= 4 ? r : o.slice(0, 100), body: o }, why: "open a support ticket" }), { calls: t, rest: e.slice(0, i.index) };
+    const i = mt(e, (o.index ?? 0) + o[0].length).replace(/^(about|for|regarding|because|that)\s+/i, "");
+    if (i.length >= 10) {
+      const r = (i.split(/[.!?](?:\s|$)|\n/)[0] ?? i).trim().slice(0, 100);
+      return t.push({ tool: "open_ticket", input: { subject: r.length >= 4 ? r : i.slice(0, 100), body: i }, why: "open a support ticket" }), { calls: t, rest: e.slice(0, o.index) };
     }
     return { calls: t, rest: "", note: "To open a ticket, say what happened after it, for example: open a ticket: the Ledger Watch tab shows no events since this morning." };
   }
-  for (const { ref: o } of s) {
+  for (const { ref: i } of s) {
     const r = e;
-    /\b(re-?open|not (solved|fixed|resolved))\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: o, status: "open" }, why: "reopen the ticket" }) : /\b(close|resolve|mark (it |this )?(as )?(resolved|solved|done|closed)|it'?s (solved|fixed))\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: o, status: "resolved" }, why: "resolve the ticket" }) : /\bmark (it |this )?(as )?answered\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: o, status: "answered" }, why: "mark the ticket answered" }) : /\b(answer|draft|suggest)\b/i.test(r) ? t.push({ tool: "answer_ticket", input: { ticket: o, send: /\b(send|post|and reply|submit) (it|that|this|the (draft|answer|reply))?\b|\band send\b/i.test(r) }, why: "answer the ticket from NOSHASHI's pages" }) : $e.test(r) || gt.test(r) ? t.push({ tool: "self_repair", input: { post_to_ticket: o }, why: "repair and post the report to the ticket" }) : t.push({ tool: "read_ticket", input: { ticket: o }, why: "read the ticket" });
+    /\b(re-?open|not (solved|fixed|resolved))\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: i, status: "open" }, why: "reopen the ticket" }) : /\b(close|resolve|mark (it |this )?(as )?(resolved|solved|done|closed)|it'?s (solved|fixed))\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: i, status: "resolved" }, why: "resolve the ticket" }) : /\bmark (it |this )?(as )?answered\b/i.test(r) ? t.push({ tool: "set_ticket_status", input: { ticket: i, status: "answered" }, why: "mark the ticket answered" }) : /\b(answer|draft|suggest)\b/i.test(r) ? t.push({ tool: "answer_ticket", input: { ticket: i, send: /\b(send|post|and reply|submit) (it|that|this|the (draft|answer|reply))?\b|\band send\b/i.test(r) }, why: "answer the ticket from NOSHASHI's pages" }) : $e.test(r) || gt.test(r) ? t.push({ tool: "self_repair", input: { post_to_ticket: i }, why: "repair and post the report to the ticket" }) : t.push({ tool: "read_ticket", input: { ticket: i }, why: "read the ticket" });
   }
-  if (s.length) return { calls: t, rest: s.reduceRight((o, r) => o.slice(0, r.index) + o.slice(r.end), e) };
+  if (s.length) return { calls: t, rest: s.reduceRight((i, r) => i.slice(0, r.index) + i.slice(r.end), e) };
   if (Ri.test(e)) {
-    const o = /\bresolved\b|\bclosed\b/i.test(e) && !/unresolved/i.test(e) ? "resolved" : /\ball\b/i.test(e) ? "any" : "active";
-    return t.push({ tool: "list_tickets", input: { status: o }, why: "the support tickets" }), { calls: t, rest: "" };
+    const i = /\bresolved\b|\bclosed\b/i.test(e) && !/unresolved/i.test(e) ? "resolved" : /\ball\b/i.test(e) ? "any" : "active";
+    return t.push({ tool: "list_tickets", input: { status: i }, why: "the support tickets" }), { calls: t, rest: "" };
   }
   return $e.test(e) && t.push({ tool: "self_repair", input: {}, why: "check and repair the app" }), { calls: t, rest: n };
 }
@@ -5233,13 +5239,13 @@ function jt(e, t = {}) {
   e = n.rest;
   const s = [...n.calls], a = (c) => {
     s.some((d) => d.tool === c.tool && JSON.stringify(d.input) === JSON.stringify(c.input)) || s.push(c);
-  }, i = Ci(e);
-  i && (a({ tool: "explain_transaction", input: { transaction: i }, why: "what the transaction does if signed" }), e = e.replace(i, " "));
-  const o = Ai(e);
+  }, o = Ci(e);
+  o && (a({ tool: "explain_transaction", input: { transaction: o }, why: "what the transaction does if signed" }), e = e.replace(o, " "));
+  const i = Ai(e);
   for (const c of Ii)
     if (c.words.test(e)) {
       if (c.tool === "emergency_kit") {
-        o.addresses.length >= 2 && a({ tool: c.tool, input: { address: o.addresses[0], cold: o.addresses[1] }, why: c.label });
+        i.addresses.length >= 2 && a({ tool: c.tool, input: { address: i.addresses[0], cold: i.addresses[1] }, why: c.label });
         continue;
       }
       if (c.needs === "domain") {
@@ -5247,65 +5253,65 @@ function jt(e, t = {}) {
         d[0] && a({ tool: c.tool, input: { domain: d[0] }, why: c.label });
         continue;
       }
-      if (c.tool === "verify_domain" && o.addresses.length === 0) {
+      if (c.tool === "verify_domain" && i.addresses.length === 0) {
         const d = [...e.replace(/xrp-ledger\.toml/gi, " ").matchAll(yt)].map((l) => l[1].toLowerCase()).filter((l) => !/(^|\.)noshashi\.com$/.test(l));
         d[0] && a({ tool: c.tool, input: { domain: d[0] }, why: c.label });
         continue;
       }
       if (c.needs === "address")
-        for (const d of o.addresses) a({ tool: c.tool, input: { [Ni[c.tool] ?? "address"]: d }, why: c.label });
+        for (const d of i.addresses) a({ tool: c.tool, input: { [Ni[c.tool] ?? "address"]: d }, why: c.label });
       else if (c.needs === "hash")
-        for (const d of o.hashes)
+        for (const d of i.hashes)
           a({ tool: c.tool, input: c.tool === "read_token_rights" ? { token_id: d } : { hash: d }, why: c.label });
       else if (c.needs === "book") {
-        const d = o.addresses[0];
-        for (const l of o.currencies) d && a({ tool: c.tool, input: { currency: l, issuer: d }, why: c.label });
+        const d = i.addresses[0];
+        for (const l of i.currencies) d && a({ tool: c.tool, input: { currency: l, issuer: d }, why: c.label });
       } else
         a({ tool: c.tool, input: {}, why: c.label });
     }
   if (s.length === 0 && e.trim()) {
-    for (const c of o.hashes) a({ tool: "read_settlement", input: { hash: c }, why: "a hash on its own" });
-    for (const c of o.addresses) a({ tool: "check_address", input: { address: c }, why: "an address on its own" });
+    for (const c of i.hashes) a({ tool: "read_settlement", input: { hash: c }, why: "a hash on its own" });
+    for (const c of i.addresses) a({ tool: "check_address", input: { address: c }, why: "an address on its own" });
   }
   const r = s.length === 0 && e.trim().length > 0 || n.calls.length === 0 && Ei.test(e.replace(Mt, " ").replace(zt, " "));
-  return { calls: s.slice(0, 6), knowledge: r, entities: o, note: n.note };
+  return { calls: s.slice(0, 6), knowledge: r, entities: i, note: n.note };
 }
-const Pi = Ot.scenes, Li = U("noshashi noshx plan plans need use screen screens help feature which tool tools we our us want get way much many cost price pay"), Xi = /\bwhich\b|\bwhat (screen|tool|plan|should)|how (do|can|does|should) (i|we|noshashi)|\bhelp\b|\bneed\b|\buse\b|where (do|can)|feature/i;
+const Pi = Ot.scenes, Li = z("noshashi noshx plan plans need use screen screens help feature which tool tools we our us want get way much many cost price pay"), Xi = /\bwhich\b|\bwhat (screen|tool|plan|should)|how (do|can|does|should) (i|we|noshashi)|\bhelp\b|\bneed\b|\buse\b|where (do|can)|feature/i;
 function Hi(e, t = 3) {
-  const n = new Set(U(e));
+  const n = new Set(z(e));
   for (const s of Li) n.delete(s);
   return Pi.map((s) => {
-    const a = U(`${s.name} ${s.name} ${s.summary}`), i = a.filter((o) => n.has(o)).length;
-    return { scene: s, score: i / Math.sqrt(a.length + 4) };
+    const a = z(`${s.name} ${s.name} ${s.summary}`), o = a.filter((i) => n.has(i)).length;
+    return { scene: s, score: o / Math.sqrt(a.length + 4) };
   }).filter((s) => s.score > 0.12).sort((s, a) => a.score - s.score).slice(0, t).map((s) => s.scene);
 }
 const wt = { critical: 0, warn: 1, info: 2, ok: 3 }, qi = { critical: "✕", warn: "!", info: "·", ok: "✓" };
-function P(e, t = 6) {
+function L(e, t = 6) {
   const n = [...e].sort((s, a) => wt[s.severity] - wt[a.severity]).slice(0, t);
   return n.length === 0 ? "Nothing notable was recorded." : n.map((s) => `${qi[s.severity]} ${s.title}. ${s.detail}${s.action ? ` What to do: ${s.action}` : ""}`).join(`
 `);
 }
-const q = (e) => e ? ` (validated ledger ${e.toLocaleString("en-US")})` : "", bt = (e) => e.length > 12 ? `${e.slice(0, 6)}…${e.slice(-4)}` : e;
+const M = (e) => e ? ` (validated ledger ${e.toLocaleString("en-US")})` : "", bt = (e) => e.length > 12 ? `${e.slice(0, 6)}…${e.slice(-4)}` : e;
 function vt(e, t) {
   switch (e) {
     case "check_address": {
-      const n = t, s = ee[n.verdict];
+      const n = t, s = te[n.verdict];
       return [
-        `Address check for ${n.address}${q(n.ledgerIndex)}: ${s.label}.${n.headline === s.label ? "" : ` ${n.headline}`}`,
+        `Address check for ${n.address}${M(n.ledgerIndex)}: ${s.label}.${n.headline === s.label ? "" : ` ${n.headline}`}`,
         n.exists ? `Balance ${n.balanceXrp.toLocaleString("en-US")} XRP${n.domain ? `, claims the domain ${n.domain} (claimed, not verified)` : ""}${n.isIssuer ? `, issues ${n.issuedCurrencies.join(", ") || "tokens"}` : ""}.` : "",
-        P(n.findings),
+        L(n.findings),
         "This reports what the ledger publishes. Nothing recorded against an address is not the same as safe."
       ].filter(Boolean).join(`
 `);
     }
     case "certify_authority": {
       const n = t, s = n.checks.map((a) => {
-        const i = Cs(a);
-        return `${i === "PASS" ? "✓" : i === "FAIL" ? "✕" : "!"} ${a.label} (${a.severity === "block" ? "blocking" : "warning"}): ${i}. ${a.detail}`;
+        const o = Cs(a);
+        return `${o === "PASS" ? "✓" : o === "FAIL" ? "✕" : "!"} ${a.label} (${a.severity === "block" ? "blocking" : "warning"}): ${o}. ${a.detail}`;
       }).join(`
 `);
       return [
-        `Authority certificate for issuer ${n.issuer}${n.currencyLabel ? ` (${n.currencyLabel})` : ""}${q(n.ledgerIndex)}: ${n.verdict.toUpperCase()}.`,
+        `Authority certificate for issuer ${n.issuer}${n.currencyLabel ? ` (${n.currencyLabel})` : ""}${M(n.ledgerIndex)}: ${n.verdict.toUpperCase()}.`,
         s,
         `Digest ${n.digest.slice(0, 16)}…, so anyone can re-check this reading.`
       ].join(`
@@ -5314,49 +5320,49 @@ function vt(e, t) {
     case "read_control_surface": {
       const n = t;
       return [
-        `Who controls ${n.address}${q(n.ledgerIndex)}: master key ${n.masterKeyEnabled ? "enabled" : "disabled"}${n.regularKey ? `, regular key ${bt(n.regularKey)}` : ""}${n.signers.present ? `, signer list quorum ${n.signers.quorum} with the fewest signers that reach it being ${n.signers.minimumSigners}` : ", no signer list"}. Balance ${n.balanceXrp.toLocaleString("en-US")} XRP, ${n.reserveLockedXrp.toLocaleString("en-US")} XRP locked in reserve${n.escrowedXrp ? `, ${n.escrowedXrp.toLocaleString("en-US")} XRP in escrow` : ""}.`,
-        P(On(n))
+        `Who controls ${n.address}${M(n.ledgerIndex)}: master key ${n.masterKeyEnabled ? "enabled" : "disabled"}${n.regularKey ? `, regular key ${bt(n.regularKey)}` : ""}${n.signers.present ? `, signer list quorum ${n.signers.quorum} with the fewest signers that reach it being ${n.signers.minimumSigners}` : ", no signer list"}. Balance ${n.balanceXrp.toLocaleString("en-US")} XRP, ${n.reserveLockedXrp.toLocaleString("en-US")} XRP locked in reserve${n.escrowedXrp ? `, ${n.escrowedXrp.toLocaleString("en-US")} XRP in escrow` : ""}.`,
+        L(On(n))
       ].join(`
 `);
     }
     case "read_provenance": {
       const n = t;
-      return [`Provenance of ${n.address}${n.ageDays !== void 0 ? `, about ${Math.round(n.ageDays).toLocaleString("en-US")} days old` : ""}${n.fundedBy ? `, first funded by ${n.fundedBy}` : ""}:`, P(qn(n))].join(`
+      return [`Provenance of ${n.address}${n.ageDays !== void 0 ? `, about ${Math.round(n.ageDays).toLocaleString("en-US")} days old` : ""}${n.fundedBy ? `, first funded by ${n.fundedBy}` : ""}:`, L(qn(n))].join(`
 `);
     }
     case "read_book": {
       const n = t;
-      return [`Order book${q(n.ledgerIndex)}:`, P(Bn(n))].join(`
+      return [`Order book${M(n.ledgerIndex)}:`, L(Bn(n))].join(`
 `);
     }
     case "read_settlement": {
       const n = t;
       return [
-        `Transaction ${bt(n.hash)}${q(n.ledgerIndex)}: ${n.transactionType}, result ${n.result}${n.validated ? "" : " (not yet validated, so nothing here is final)"}.`,
-        P(Vn(n))
+        `Transaction ${bt(n.hash)}${M(n.ledgerIndex)}: ${n.transactionType}, result ${n.result}${n.validated ? "" : " (not yet validated, so nothing here is final)"}.`,
+        L(Vn(n))
       ].join(`
 `);
     }
     case "read_pool": {
       const n = t;
-      return [`AMM pool${q(n.ledgerIndex)}:`, P(ts(n))].join(`
+      return [`AMM pool${M(n.ledgerIndex)}:`, L(ts(n))].join(`
 `);
     }
     case "read_issuance": {
       const n = t;
-      return [`Issuance${q(n.ledgerIndex)}:`, P(cs(n))].join(`
+      return [`Issuance${M(n.ledgerIndex)}:`, L(cs(n))].join(`
 `);
     }
     case "read_claims": {
       const n = t;
-      return [`Tokens sent to the account${q(n.ledgerIndex)}:`, P(ps(n))].join(`
+      return [`Tokens sent to the account${M(n.ledgerIndex)}:`, L(ps(n))].join(`
 `);
     }
     case "read_token_rights":
-      return ["NFT rights:", P(xs(t))].join(`
+      return ["NFT rights:", L(xs(t))].join(`
 `);
     case "ledger_sync":
-      return ["What the public servers report:", P(Os(t))].join(`
+      return ["What the public servers report:", L(Os(t))].join(`
 `);
     case "ledger_status": {
       const n = t;
@@ -5367,9 +5373,9 @@ function vt(e, t) {
       if (!n.exists) return `Security check for ${n.address}: there is no account at this address (never funded, or deleted).`;
       const a = s.plan.length ? `
 Hardening plan (unsigned; review and sign each in your own wallet, NOSHASHI never signs):
-${s.plan.map((i) => `→ ${i.title}: ${JSON.stringify(i.tx)}${i.caution ? ` Before signing: ${i.caution}` : ""}`).join(`
+${s.plan.map((o) => `→ ${o.title}: ${JSON.stringify(o.tx)}${o.caution ? ` Before signing: ${o.caution}` : ""}`).join(`
 `)}` : "";
-      return [`Security check for ${n.address}${q(n.ledgerIndex)}: grade ${s.grade}, ${s.score}/100. ${s.summary}`, P(s.findings), a].filter(Boolean).join(`
+      return [`Security check for ${n.address}${M(n.ledgerIndex)}: grade ${s.grade}, ${s.score}/100. ${s.summary}`, L(s.findings), a].filter(Boolean).join(`
 `);
     }
     case "investigate_hack": {
@@ -5389,7 +5395,7 @@ ${n.options.map((a) => `[${a.outlook.replace("_", " ").toUpperCase()}] ${a.title
 `);
     }
     default:
-      return M(e)?.compose?.(t) ?? "";
+      return j(e)?.compose?.(t) ?? "";
   }
 }
 function Ui(e) {
@@ -5398,28 +5404,28 @@ function Ui(e) {
 }
 function Mi(e, t) {
   if (t.length === 0) return "";
-  const n = new Set(U(e)), s = t[0], a = /^(Help ›|Support ›|Learn NOSHASHI › Knowledge check|Pricing ›)/, i = t.slice(0, 2).find((p) => a.test(p.title) && p.score >= s.score * 0.85);
-  if (i) {
-    let p = i.text.replace(/^Q: .*\nA: /, "");
-    return /^(Help|Support) ›/.test(i.title) && (p = p.split(`
+  const n = new Set(z(e)), s = t[0], a = /^(Help ›|Support ›|Learn NOSHASHI › Knowledge check|Pricing ›)/, o = t.slice(0, 2).find((p) => a.test(p.title) && p.score >= s.score * 0.85);
+  if (o) {
+    let p = o.text.replace(/^Q: .*\nA: /, "");
+    return /^(Help|Support) ›/.test(o.title) && (p = p.split(`
 `).slice(1).join(`
 `) || p), `${p}
 
-Source: ${i.title} · ${i.source}`;
+Source: ${o.title} · ${o.source}`;
   }
   if (s.title.startsWith("Learn NOSHASHI › Word list")) {
     const p = s.text.split(`
-`).find((f) => U(f.split(":")[0]).some((u) => n.has(u)));
+`).find((f) => z(f.split(":")[0]).some((u) => n.has(u)));
     if (p) return `${p}
 
 Source: NOSHASHI word list · ${s.source}`;
   }
-  const o = t.slice(0, 3).flatMap(
+  const i = t.slice(0, 3).flatMap(
     (p, f) => Ui(p.text).map((u, m) => {
-      const y = U(u), v = y.filter((g) => n.has(g)).length;
-      return { hit: p, sentence: u, position: m, score: v / Math.sqrt(y.length + 1) + (f === 0 ? 0.3 : 0) - m * 0.01 };
+      const y = z(u), w = y.filter((g) => n.has(g)).length;
+      return { hit: p, sentence: u, position: m, score: w / Math.sqrt(y.length + 1) + (f === 0 ? 0.3 : 0) - m * 0.01 };
     })
-  ), r = /* @__PURE__ */ new Set(), c = o.filter((p) => p.score > 0).sort((p, f) => f.score - p.score).filter((p) => {
+  ), r = /* @__PURE__ */ new Set(), c = i.filter((p) => p.score > 0).sort((p, f) => f.score - p.score).filter((p) => {
     const f = p.sentence.toLowerCase().replace(/\s+/g, " ");
     return !r.has(f) && r.add(f);
   }).slice(0, 4);
@@ -5438,45 +5444,45 @@ Source: ${s.title} · ${s.source}`;
 Source${h.length > 1 ? "s" : ""}: ${h.join("; ")}`;
 }
 async function zi(e, t, n) {
-  const s = jt(e, { tickets: !!M("list_tickets") }), a = [], i = (h) => {
+  const s = jt(e, { tickets: !!j("list_tickets") }), a = [], o = (h) => {
     a.push(h), n?.(h);
-  }, o = await Promise.all(
+  }, i = await Promise.all(
     s.calls.map(async (h) => {
       const p = await Se(h.tool, h.input, t), f = s.calls.some((u) => u.tool === "check_address" && u.input.address === h.input.issuer);
       if (p.ok === !1 && p.gated && h.tool === "certify_authority" && typeof h.input.issuer == "string" && !f) {
         const u = await Se("check_address", { address: h.input.issuer }, t);
         if (u.ok)
-          return i({ kind: "tool", name: "check_address", input: { address: h.input.issuer }, ok: !0, summary: "read", citation: me("check_address", M("check_address")?.screen ?? "check_address", { address: h.input.issuer }, u.value) }), { call: { ...h, tool: "check_address", input: { ...h.input, address: h.input.issuer } }, result: u, gatedFrom: h };
+          return o({ kind: "tool", name: "check_address", input: { address: h.input.issuer }, ok: !0, summary: "read", citation: me("check_address", j("check_address")?.screen ?? "check_address", { address: h.input.issuer }, u.value) }), { call: { ...h, tool: "check_address", input: { ...h.input, address: h.input.issuer } }, result: u, gatedFrom: h };
       }
       if (!p.ok && h.tool === "read_settlement" && !p.gated) {
         const u = await Se("read_token_rights", { token_id: h.input.hash }, t);
         if (u.ok)
-          return i({ kind: "tool", name: "read_token_rights", input: { token_id: h.input.hash }, ok: !0, summary: "read", citation: me("read_token_rights", M("read_token_rights")?.screen ?? "read_token_rights", { token_id: h.input.hash }, u.value) }), { call: { ...h, tool: "read_token_rights" }, result: u };
+          return o({ kind: "tool", name: "read_token_rights", input: { token_id: h.input.hash }, ok: !0, summary: "read", citation: me("read_token_rights", j("read_token_rights")?.screen ?? "read_token_rights", { token_id: h.input.hash }, u.value) }), { call: { ...h, tool: "read_token_rights" }, result: u };
       }
-      return i({
+      return o({
         kind: "tool",
         name: h.tool,
         input: h.input,
         ok: p.ok,
         summary: p.ok ? "read" : p.error,
-        ...p.ok ? { citation: me(h.tool, M(h.tool)?.screen ?? h.tool, h.input, p.value) } : {}
+        ...p.ok ? { citation: me(h.tool, j(h.tool)?.screen ?? h.tool, h.input, p.value) } : {}
       }), { call: h, result: p };
     })
   ), r = [];
-  for (const h of o) {
-    const { call: p, result: f } = h, u = M(p.tool)?.screen ?? p.tool;
+  for (const h of i) {
+    const { call: p, result: f } = h, u = j(p.tool)?.screen ?? p.tool;
     f.ok && "gatedFrom" in h ? r.push(
       `${vt(p.tool, f.value)}
 
 That is the free address check. The six issuer checks with a GO/HOLD/NO-GO certificate need Pro in the app, and are free on the website without an account: https://www.noshashi.app/certificate/`
     ) : f.ok ? r.push(vt(p.tool, f.value)) : f.gated ? r.push(
       p.tool === "certify_authority" ? `${u}: ${f.error} The same six issuer checks are free on the website, without an account: https://www.noshashi.app/certificate/ (paste ${String(p.input.issuer ?? "the issuer address")}).` : `${u}: ${f.error} It is available after upgrading in Pricing.`
-    ) : M(p.tool)?.compose ? r.push(`${u}: ${f.error}`) : r.push(`${u}: could not be read. ${f.error}`);
+    ) : j(p.tool)?.compose ? r.push(`${u}: ${f.error}`) : r.push(`${u}: could not be read. ${f.error}`);
   }
   let c = "";
   if (s.knowledge) {
     const h = await Pt(e, 5).catch(() => []);
-    if (i({ kind: "tool", name: "search_noshashi", input: { query: e.slice(0, 60) }, ok: h.length > 0, summary: h.length ? `${h.length} passages` : "nothing matched" }), c = Mi(e, h), Xi.test(e)) {
+    if (o({ kind: "tool", name: "search_noshashi", input: { query: e.slice(0, 60) }, ok: h.length > 0, summary: h.length ? `${h.length} passages` : "nothing matched" }), c = Mi(e, h), Xi.test(e)) {
       const p = Hi(e);
       p.length > 0 && (c += `${c ? `
 
@@ -5494,7 +5500,7 @@ ${p.map((f) => `→ ${f.name} (${f.plan}): ${f.summary}`).join(`
 `);
   return l || (l = "I could not find that in NOSHASHI's pages, and the question names nothing I can read from the ledger. Name an address (r…), an issuer and currency, or a 64-character transaction hash, or ask about a NOSHASHI screen, plan or feature."), { text: l, steps: a, plan: s, facts: d };
 }
-const B = {
+const G = {
   support: "support@noshashi.app",
   institutions: "institutions@noshashi.app",
   security: "security@noshashi.app",
@@ -5661,7 +5667,7 @@ const B = {
     id: "contact",
     keywords: ["contact", "email", "human", "sales", "talk", "reach", "help", "support", "someone"],
     q: "How do I reach a person?",
-    a: `The contact form reaches the team directly. For specific routes: ${B.support} for product support, ${B.institutions} for institutional enquiries, ${B.security} for vulnerability reports and ${B.privacy} for data questions.`,
+    a: `The contact form reaches the team directly. For specific routes: ${G.support} for product support, ${G.institutions} for institutional enquiries, ${G.security} for vulnerability reports and ${G.privacy} for data questions.`,
     links: [{ label: "Contact form", href: "/contact/" }]
   }
 ], ji = new Set(
@@ -5673,11 +5679,11 @@ function Te(e) {
 function Bi(e) {
   const t = Te(e);
   return t.length ? Ce.map((n) => {
-    const s = new Set(n.keywords), a = new Set(Te(n.q)), i = new Set(Te(n.a));
-    let o = 0;
+    const s = new Set(n.keywords), a = new Set(Te(n.q)), o = new Set(Te(n.a));
+    let i = 0;
     for (const r of t)
-      s.has(r) ? o += 3 : a.has(r) ? o += 2 : i.has(r) ? o += 0.5 : [...s].some((c) => c.startsWith(r) || r.startsWith(c)) && (o += 1.5);
-    return { entry: n, score: o };
+      s.has(r) ? i += 3 : a.has(r) ? i += 2 : o.has(r) ? i += 0.5 : [...s].some((c) => c.startsWith(r) || r.startsWith(c)) && (i += 1.5);
+    return { entry: n, score: i };
   }).filter((n) => n.score > 0).sort((n, s) => s.score - n.score) : [];
 }
 const kt = 3;
@@ -5687,7 +5693,7 @@ function Wi(e) {
     return {
       grounded: !1,
       text: "I can answer questions about pricing, downloads and verification, what the paid tiers add, privacy and security posture, billing, and the XRPL data the product reads. I don't have a confident answer to that one — rather than guess, send it to the team and you'll get a real answer.",
-      links: [{ label: "Contact the team", href: B.form }],
+      links: [{ label: "Contact the team", href: G.form }],
       matched: t.slice(0, 3).map((a) => a.entry.id)
     };
   const s = t.slice(1, 3).filter((a) => a.score > kt * 0.8).map((a) => a.entry.q);
@@ -5702,10 +5708,10 @@ function Wi(e) {
 const St = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz", Gi = /\bs[1-9A-HJ-NP-Za-km-z]{24,34}\b/g;
 function Ki(e) {
   const t = [0];
-  for (const i of e) {
-    const o = St.indexOf(i);
-    if (o < 0) return null;
-    let r = o;
+  for (const o of e) {
+    const i = St.indexOf(o);
+    if (i < 0) return null;
+    let r = i;
     for (let c = t.length - 1; c >= 0; c -= 1)
       r += t[c] * 58, t[c] = r & 255, r >>= 8;
     for (; r > 0; )
@@ -5720,7 +5726,7 @@ function Ki(e) {
 }
 async function Yi(e) {
   const t = e.slice(0, e.length - 4), n = await crypto.subtle.digest("SHA-256", t), s = new Uint8Array(await crypto.subtle.digest("SHA-256", n));
-  return e.slice(e.length - 4).every((i, o) => i === s[o]);
+  return e.slice(e.length - 4).every((o, i) => o === s[i]);
 }
 async function Vi(e) {
   const t = Ki(e);
@@ -5779,20 +5785,20 @@ ${e.a}`,
     weight: 1.25
   }))
 );
-const _e = { label: "Contact the team", href: B.form };
+const _e = { label: "Contact the team", href: G.form };
 function to(e) {
   const t = /\n\nSources?: ([^\n]+)/.exec(e);
   if (!t) return { body: e, links: [] };
   const n = [];
   let s;
   for (const a of t[1].split("; ")) {
-    const i = a.lastIndexOf(" · "), o = i >= 0 ? a.slice(0, i) : a, r = i >= 0 ? a.slice(i + 3) : "";
-    o.startsWith(Re) && (s = o.slice(Re.length));
+    const o = a.lastIndexOf(" · "), i = o >= 0 ? a.slice(0, o) : a, r = o >= 0 ? a.slice(o + 3) : "";
+    i.startsWith(Re) && (s = i.slice(Re.length));
     const c = /^https:\/\/www\.noshashi\.app(\/[^\s]*)?$/.exec(r);
     if (!c) continue;
     const d = c[1] ?? "/";
     if (n.some((h) => h.href.split("#")[0] === d.split("#")[0])) continue;
-    const l = (o.split(" › ").pop() ?? o).replace(/^NOSHASHI — /, "").trim();
+    const l = (i.split(" › ").pop() ?? i).replace(/^NOSHASHI — /, "").trim();
     n.push({ label: l.length > 38 ? `${l.slice(0, 36)}…` : l, href: d });
   }
   return { body: e.replace(t[0], ""), links: n.slice(0, 3), support: s };
@@ -5804,30 +5810,30 @@ async function ao(e, t) {
   if (await Ji(n))
     return { text: new Qi().message, steps: [], links: [], related: [], source: "refused" };
   const s = jt(n).calls.length > 0, a = [];
-  let i = !1;
+  let o = !1;
   try {
-    const o = await zi(n, eo, (f) => {
+    const i = await zi(n, eo, (f) => {
       if (f.kind !== "tool") return;
       if (f.name === "search_noshashi") {
-        i = f.ok;
+        o = f.ok;
         return;
       }
       const u = { reader: no[f.name] ?? f.name, ok: f.ok, summary: f.summary };
       a.push(u), t?.(u);
     });
-    if (!o.facts && !i)
+    if (!i.facts && !o)
       return { text: Wi(n).text, steps: a, links: [_e], related: [], source: "none" };
-    const { body: r, links: c, support: d } = to(o.text), l = d ? Ce.find((f) => f.q === d) : void 0, h = r.includes("https://www.noshashi.app/certificate/") ? [{ label: "Free issuer certificate", href: "/certificate/" }] : [], p = [...l?.links ?? [], ...h, ...c];
+    const { body: r, links: c, support: d } = to(i.text), l = d ? Ce.find((f) => f.q === d) : void 0, h = r.includes("https://www.noshashi.app/certificate/") ? [{ label: "Free issuer certificate", href: "/certificate/" }] : [], p = [...l?.links ?? [], ...h, ...c];
     return {
       text: r,
       steps: a,
-      links: p.some((f) => f.href === B.form) ? p.slice(0, 4) : [...p.slice(0, 3), _e],
+      links: p.some((f) => f.href === G.form) ? p.slice(0, 4) : [...p.slice(0, 3), _e],
       related: [],
-      source: o.facts ? "ledger" : l ? "support" : "pages"
+      source: i.facts ? "ledger" : l ? "support" : "pages"
     };
-  } catch (o) {
+  } catch (i) {
     return {
-      text: `NOSHX could not finish that: ${o instanceof Error ? o.message : "an unexpected error"}. Try again, or contact the team.`,
+      text: `NOSHX could not finish that: ${i instanceof Error ? i.message : "an unexpected error"}. Try again, or contact the team.`,
       steps: a,
       links: [_e],
       related: [],

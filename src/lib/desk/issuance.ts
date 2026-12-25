@@ -155,8 +155,17 @@ export async function readIssuance(
       info.account_data?.Account !== issuer || !Number.isInteger(info.account_data?.Flags)) {
     throw new Error("Issuer account evidence is malformed or not validated.");
   }
+  const evidenceHash = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value) ? value.toUpperCase() : null;
+  let knownHash = evidenceHash(info.ledger_hash);
+  if (info.ledger_hash !== undefined && !knownHash) throw new Error("Invalid issuer ledger hash.");
   const pinned = (reply: Record<string, any>) => {
-    if (reply.validated !== true || reply.ledger_index !== validatedIndex) throw new Error("Issuer evidence was not returned at the pinned validated ledger.");
+    const hash = evidenceHash(reply.ledger_hash);
+    if (reply.validated !== true || reply.account !== issuer || reply.ledger_current_index !== undefined ||
+        reply.ledger_index !== validatedIndex ||
+        (reply.ledger_hash !== undefined && (!hash || (knownHash && hash !== knownHash)))) {
+      throw new Error("Issuer evidence was not bound to the requested issuer and pinned validated ledger.");
+    }
+    if (hash) knownHash = hash;
   };
   const balances = await rpc("gateway_balances", { account: issuer, ledger_index: validatedIndex }).then((reply) => {
     pinned(reply);

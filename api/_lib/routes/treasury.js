@@ -15,7 +15,8 @@
  * who does not trust this code can recompute each one.
  */
 
-import { rippleRpc, ADDRESS_RE } from "../authority.js";
+import { rippleRpc } from "../authority.js";
+import { isValidClassicAddress } from "../classic-address.js";
 import { requireOffers, assembleBook, DISCLOSURES as BOOK_DISCLOSURES } from "../book.js";
 import {
   REFERENCE_BOOKS,
@@ -30,6 +31,7 @@ import {
   ammOf,
   selectPeriodLedger,
   requirePinnedEvidence,
+  requireWalletEvidence,
   treasuryDigest,
 } from "../treasury.js";
 import { queryOf, isUtcDate } from "../query.js";
@@ -57,7 +59,7 @@ export default async function handler(req, res) {
   const wallets = [...new Set(String(queryOf(req).wallets ?? "").split(/[\s,]+/).filter(Boolean))];
   if (wallets.length === 0) return res.status(400).json({ error: "Pass ?wallets= one or more XRPL classic addresses, comma-separated." });
   if (wallets.length > MAX_WALLETS) return res.status(400).json({ error: `At most ${MAX_WALLETS} wallets per report.` });
-  const bad = wallets.find((w) => !ADDRESS_RE.test(w));
+  const bad = wallets.find(w => !isValidClassicAddress(w));
   if (bad) return res.status(400).json({ error: `${bad.slice(0, 40)} is not an XRPL classic address. They begin with r.` });
 
   const at = String(queryOf(req).at ?? "").trim();
@@ -94,6 +96,15 @@ export default async function handler(req, res) {
     ]);
 
     for (const reply of [fees, ...infos, ...books.flat(), ...amms]) requirePinnedEvidence(reply, anchor);
+    // Reject absent or malformed wallet/reserve evidence before raw delivery or
+    // caching. A partial set cannot support a complete treasury statement.
+    if (infos.some(info => info === null)) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(404).json({ error: "One or more requested wallets are absent from the selected ledger; no partial total reported." });
+    }
+    for (let i = 0; i < wallets.length; i++) requireWalletEvidence(wallets[i], infos[i]);
+    const reserves = reservesOf(fees);
+    if (!reserves) throw new Error("Missing or malformed ledger reserve settings");
     // Validate both sides before returning even a raw or cached report.
     for (const [bid, ask] of books) { requireOffers(bid.offers); requireOffers(ask.offers); }
 
@@ -116,7 +127,6 @@ export default async function handler(req, res) {
       });
     }
 
-    const reserves = reservesOf(fees);
     const walletRows = wallets.map((w, i) => walletOf(w, infos[i], reserves));
     const total = sumXrp(walletRows.map((w) => w.balance_xrp));
     const totalNumber = Number(total ?? 0);

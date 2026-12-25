@@ -175,5 +175,11 @@ describe("the digest", () => {
     const moved = report();
     moved.ledger.index += 1;
     expect(await treasuryDigest(moved)).not.toBe(a);
+    const adjusted = report();
+    adjusted.wallets[0].available_xrp = "0";
+    expect(await treasuryDigest(adjusted)).not.toBe(a);
+    const signer = report();
+    signer.wallets[0].control.regular_key = "changed";
+    expect(await treasuryDigest(signer)).not.toBe(a);
   });
 });
