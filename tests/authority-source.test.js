@@ -104,3 +104,23 @@ describe("public issuer authority source snapshot", () => {
     expect(certificate.checks).toMatchObject([{ id: "AUTHORITY_READABLE", passed: false }]);
   });
 });
+
+it("requests bounded 200-row fallback pages and counts returned rows, not requested capacity", async () => {
+  const requests = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url, opts = {}) => {
+    if (!opts.body) throw Error("indexer unavailable, use bounded ledger walk");
+    const req = JSON.parse(opts.body);
+    if (req.method === "account_info") return reply(snapshot());
+    if (req.method === "gateway_balances") return reply({ status:"success", validated:true, ledger_index:108049990, obligations:{USD:"100"} });
+    if (req.method === "account_lines") {
+      requests.push(req.params[0]);
+      return reply({ status:"success", validated:true, ledger_index:108049990, lines: [{ currency:"USD", balance:"-50" }], ...(requests.length===1?{marker:"next"}:{}) });
+    }
+    throw Error("unexpected request");
+  }));
+  const surface = await readAuthoritySurface(ISSUER, { walkSupply:true });
+  expect(requests.map(r=>r.limit)).toEqual([200,200]);
+  expect(requests[1].marker).toBe("next");
+  expect(surface.issuance.linesWalked).toBe(2);
+  expect(surface.issuance.currencies[0].coverage).toBe(1);
+});

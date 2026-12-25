@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)</title>
-<meta name="description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta name="description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <link rel="canonical" href="https://www.noshashi.app/evidence-report/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NOSHASHI">
 <meta property="og:url" content="https://www.noshashi.app/evidence-report/">
 <meta property="og:title" content="Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)">
-<meta property="og:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta property="og:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from $250)">
-<meta name="twitter:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.">
+<meta name="twitter:description" content="Report for companies holding XRP or issuing on the XRP Ledger, from $250: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
@@ -41,24 +41,25 @@
 .er-tier strong{display:block;font:600 26px/1.15 "Space Grotesk",sans-serif;margin:4px 0 8px}
 .er-tier p{margin:0;font-size:13px;line-height:1.55}
 </style>
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
 </head>
-<body>
+<body data-fintech-refinement data-fintech-page="">
 <header>
   <div class="shell nav">
     <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
     <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link" href="/products/">Products</a>
-      <a class="nav-link" href="/research/">Research</a>
       <a class="nav-link" href="/console/">Console</a>
-      <a class="nav-link optional" href="/developers/">Developers</a>
-      <a class="nav-link optional" href="/#public"><span data-i18n="nav.tools">Free tools</span></a>
+      <a class="nav-link" href="/marketplace/">APIs</a>
       <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
-      <a class="nav-link optional wide" href="/about/">Company</a>
+      <a class="nav-link" href="/developers/">Developers</a>
+      <a class="nav-link" href="/docs/">Documentation</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/contact/">Support</a>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
         <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
       </button>
       <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
-      <a class="btn" href="/app/"><span data-i18n="nav.workspace">Open workspace</span></a>
+      <a class="btn" href="/console/"><span data-i18n="nav.console">Open Console</span></a>
     </nav>
   </div>
 </header>
@@ -91,7 +92,7 @@
 
   <h2 style="margin-top:32px">How it is delivered</h2>
   <ul class="er-list">
-    <li>Emailed to the address you pay with, usually within minutes of payment: the report (open it in a browser, print to PDF) and the raw evidence file.</li>
+    <li>Emailed to your agreed delivery address: the report (open it in a browser, print to PDF) and the raw evidence file. We confirm timing before you pay.</li>
     <li>Quarterly and Audit support reports arrive by email the day after each period end, read at the last ledger of that day.</li>
     <li>An invoice from Stripe with your billing address and tax ID.</li>
     <li>If a reading cannot be taken, the report is not sent with a gap: it is retried, and if it still cannot be read you hear from us and are refunded for that report.</li>
@@ -107,7 +108,25 @@
      The report is for teams who want it assembled, delivered on schedule and verifiable for the file.
      <a href="/evidence-report/build/?issuers=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&wallets=rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De&books=USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&org=Sample%20(public%20accounts)">See a live sample</a> built from public accounts.</p>
 
-  <h2 style="margin-top:32px" id="order">Order</h2>
+  <div class="panel" id="payout-exception">
+    <p class="num">PAYOUT EXCEPTION · XRPL · WRITTEN REVIEW</p>
+    <h2>One XRPL payout doesn’t match your records?</h2>
+    <p>For $1,250, get a written review of one missing, duplicate or mismatched payout. We compare the payment instructions, validated ledger delivery and the accounting evidence you can safely share.</p>
+    <p><strong>What you receive:</strong> A report that shows what matched, what didn’t and which records your team still needs to check. A ledger match alone does not prove a customer was credited.</p>
+    <details>
+      <summary>See an example finding (fictional)</summary>
+      <p>Approved: 100 RLUSD. Delivered on XRPL: 100 RLUSD once. Accounting records supplied: two credits of 100 RLUSD. Finding: possible duplicate credit. Next step: confirm with Finance whether both entries posted or one was reversed.</p>
+    </details>
+    <p class="er-note">Start with a public transaction hash or redacted reference. Describe what records are available; do not attach exports or include credentials, recovery phrases or customer details.</p>
+    <p class="er-note">The button prepares an email draft for you to review and send. Nothing is sent automatically. We confirm the scope and timing in writing, then send an invoice if the case fits. No meeting, payment or upload on this page.</p>
+    <div class="er-actions">
+      <a class="btn" href="mailto:support@noshashi.app?subject=XRPL%20Payout%20Exception%20Review%20%E2%80%94%20written%20scope&amp;body=I%E2%80%99d%20like%20a%20written%20scope%20for%20the%20%241%2C250%20XRPL%20Payout%20Exception%20Review.%0D%0A%0D%0AOrganization%3A%0D%0AException%20type%20(missing%2C%20duplicate%2C%20or%20amount%20mismatch)%3A%0D%0APublic%20XRPL%20transaction%20hash%20or%20redacted%20reference%20(if%20available)%3A%0D%0AAvailable%20evidence%20(approval%2C%20ledger%20transaction%2C%20or%20accounting%20entry%3B%20describe%20only)%3A%0D%0A%0D%0APlease%20confirm%20evidence%20requirements%20and%20delivery%20timing%20before%20invoicing.%0D%0A%0D%0ADo%20not%20include%20keys%2C%20seed%20phrases%2C%20customer%20information%2C%20or%20raw%20exports.">Request a written scope</a>
+      <a class="btn btn-quiet" href="/continuity/rlusd-case/">Explore the fictional RLUSD walkthrough</a>
+    </div>
+  </div>
+
+  <h2 style="margin-top:32px" id="order">Request an invoice</h2>
+  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
@@ -135,23 +154,22 @@
       <textarea id="er-books" name="books" spellcheck="false" placeholder="CURRENCY.issuer, for example USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"></textarea></div>
     <div class="form-field" style="max-width:220px"><label for="er-at">Period end for the first report (optional, UTC)</label>
       <input id="er-at" name="period_end" type="date"></div>
-    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The report goes to the email you enter at checkout.</p>
+    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
-      <button class="btn" type="submit" id="er-pay">Pay $2,500 by card</button>
+      <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
     <p class="form-status" id="er-status" role="status" aria-live="polite"></p>
   </form>
-  <p class="er-note" style="margin-top:14px">Paying by bank transfer, against a purchase order, or after a vendor form? Email
-     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> and an invoice will be
-     sent instead. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
+  <p class="er-note" style="margin-top:14px">If email does not open, write to
+     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> with your tier and public ledger addresses. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
      Buying is subject to the <a href="/legal/report-terms/">Terms of Sale</a>.</p>
 </section>
 </main>
 <footer>
   <div class="shell foot">
     <nav class="foot-map" aria-label="Site map">
-      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/marketplace/">API Marketplace</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/stablecoins/">Stablecoin Desk API · RLUSD</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
       <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
       <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
       <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
@@ -168,6 +186,6 @@
 <script src="/assets/support.js" defer></script>
 <script src="/assets/garden-field.js" defer></script>
 <script src="/assets/inline/399cd11cd933868f64af.js"></script>
-<script src="/assets/inline/bc9391604670fc5b0507.js"></script>
+<script src="/assets/inline/26513e6c3c27a6396191.js"></script>
 </body>
 </html>

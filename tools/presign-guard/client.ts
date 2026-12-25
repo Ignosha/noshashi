@@ -18,7 +18,7 @@ type Advice = { action: "ADVISORY"; assessedAction: "APPROVE" | "REJECT" | "RETR
 type Delivery = { asset: SettlementInput["expectation"]["asset"]; value: string };
 export type Settlement = {
   schema: string; rule_version: string; transaction_hash: string; expectation: SettlementInput["expectation"];
-  ledger_index: number | null; validated: boolean; findings: string[]; delivered: Delivery | null;
+  ledger_index: number | null; network_id: number | null; validated: boolean; findings: string[]; delivered: Delivery | null;
   observed: { transaction_type: string; transaction_result: string; ledger_index: number;
     source: string | null; destination: string | null; destination_tag: number | null;
     partial_payment_flag: boolean; delivered: Delivery | null; ledger_close_time: string | null } | null;

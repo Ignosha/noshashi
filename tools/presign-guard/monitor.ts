@@ -57,15 +57,7 @@ const directRpc: typeof rpc = (server, method, params, signal) => rpc(server, me
 export function ledgerObserver(servers: string[], networkId: number) {
   return async (payment: Payment, signal: AbortSignal): Promise<Observation> => {
     if ("network" in payment || (payment.expectedSigningHash && networkId !== 0)) return unresolved("WATCH_NETWORK_MISMATCH");
-    // Bound reconciliation performs its own two-source mainnet check.
-    if (!payment.expectedSigningHash) try {
-      const networkSignal = AbortSignal.any([signal, AbortSignal.timeout(2000)]);
-      const infos = await Promise.all(servers.map(server => directRpc(server, "server_info", {}, networkSignal)));
-      if (infos.some(result => result.info?.network_id !== networkId)) return unresolved("XRPL_NETWORK_UNCONFIRMED");
-    } catch {
-      return unresolved("XRPL_NETWORK_UNAVAILABLE");
-    }
-    const report = await reconcilePayment(payment, servers, signal, directRpc);
+    const report = await reconcilePayment(payment, servers, signal, directRpc, networkId);
     const status = report.status === "MATCHED" || report.status === "EXCEPTION" ? report.status : "UNRESOLVED";
     const rawObserved: Record<string, unknown> = report.observed ?? {};
     const { ledger_close_time: _displayTime, ...observed } = rawObserved;

@@ -108,3 +108,14 @@ describe("recorded cases after shortening the homepage", () => {
     }
   });
 });
+
+it("links lowercase, uppercase and mixed transaction hashes to transaction evidence", async () => {
+  // @ts-expect-error — plain ESM JavaScript shared with the site build.
+  const { renderMisread } = await import("../../../../api/_lib/misread.js");
+  const base = misreadCases()[0]!;
+  for (const ref of ["ab".repeat(32), "AB".repeat(32), "aB".repeat(32)]) {
+    const html = renderMisread([{ ...base, evidence: { ...base.evidence, ref } }]);
+    expect(html).toContain(`https://livenet.xrpl.org/transactions/${ref}`);
+    expect(html).not.toContain(`/accounts/${ref}`);
+  }
+});

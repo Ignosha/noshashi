@@ -121,7 +121,17 @@ it.each(["XRP", "RLUSD"])("correlates a recorded %s handoff, signed delivery, an
       expected_amount: asset === "XRP" ? "1.200000" : "1.25" });
     const report = await client.reconcile(input);
     const check = (response, credit, trust = context) => inspectSettlement(path, bundle, trust, hash, response, credit);
+    expect(report.network_id).toBe(0);
     expect(check(report)).toMatchObject({ ledger: "MATCHED", providerCredit: "UNKNOWN", authorizationGranted: false });
+    // Even a valid hybrid signature cannot turn a foreign or pre-network-binding
+    // receipt into authenticated mainnet settlement.
+    for (const network_id of [1, null]) {
+      const { hybridEvidence: _oldProof, receiptHash: _oldDigest, ...fields } = report;
+      const body = { ...fields, network_id };
+      const changed = { ...body, receiptHash: sha256(canonical(body)) };
+      expect(check({ ...changed, hybridEvidence: await signHybridEvidence("settlement-reconciliation", changed, guard.signer) }))
+        .toMatchObject({ ledger: "HOLD", providerCredit: "UNKNOWN", authorizationGranted: false });
+    }
     expect(() => check({ ...report, ledger_index: 104 })).toThrow(/HOLD/);
     const unbound = await client.reconcile({ ...input, expected_signing_hash: undefined });
     expect(() => check(unbound)).toThrow(/HOLD/);

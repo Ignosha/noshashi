@@ -178,7 +178,7 @@ export async function buildStablecoins(write) {
 
   <section class="scd-bench" id="plans" aria-labelledby="plans-title">
     <header><p class="scd-kicker">12 / PLANS</p><h2 id="plans-title">Start free.<br><em>Pay when it runs your workflow.</em></h2>
-    <p>Pay by card and your API key appears here as soon as Stripe confirms payment. It works for as long as the subscription is active; cancel any month. Invoice and bank transfer are available too.</p></header>
+    <p>Choose a plan. If card checkout is available, follow the prompts to claim your key after payment. You can also request access by email and confirm scope, payment terms and timing before you pay.</p></header>
     <div class="scd-claim" id="scd-claim" hidden>
       <p class="scd-kicker">YOUR API KEY</p>
       <p id="scd-claim-status" role="status" aria-live="polite"></p>
@@ -192,7 +192,7 @@ export async function buildStablecoins(write) {
       const p = STABLECOIN_PLANS[id];
       const cta = id === "free"
         ? `<a class="scd-link" href="#controls">Start reading →</a>`
-        : `<button type="button" class="scd-button${id === "team" ? "" : " scd-ghost"}" data-scd-checkout="${id}" hidden>Buy ${esc(p.label)} by card</button><a class="scd-link" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${p.label} plan`)}">Or request an invoice</a>`;
+        : `<button type="button" class="scd-button${id === "team" ? "" : " scd-ghost"}" data-scd-checkout="${id}" hidden>Buy ${esc(p.label)} by card</button><a class="scd-link" href="mailto:institutions@noshashi.app?subject=${encodeURIComponent(`Stablecoin Desk API: ${p.label} plan`)}">Request access by email</a>`;
       return `<article class="scd-plan${id === "team" ? " scd-plan-lead" : ""}"><p class="scd-kicker">${esc(p.label.toUpperCase())}</p><p class="scd-price">${p.monthly_usd ? `${usd(p.monthly_usd)}<span>/month</span>` : "Free"}</p><p>${who}</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>${cta}</article>`;
     }).join("")}</div>
   </section>

@@ -109,7 +109,7 @@ export function inspectSettlement(path: string, bundle: Bundle, context: Context
   }
   const observed = report.observed;
   const expected = request.expectation;
-  const matched = report.status === "MATCHED" && report.validated === true && report.corroborated === true &&
+  const matched = report.status === "MATCHED" && report.network_id === 0 && report.validated === true && report.corroborated === true &&
     typeof report.ledger_hash === "string" && HASH.test(report.ledger_hash) &&
     report.ledger_index !== null && Number.isSafeInteger(report.ledger_index) && report.ledger_index > context.ledgerIndex &&
     report.ledger_index <= Number(bundle.intent.value.payment.LastLedgerSequence) &&

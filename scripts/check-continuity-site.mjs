@@ -14,9 +14,34 @@ const download = "/downloads/noshashi-continuity-browser.zip";
 for (const page of [template, html]) {
   assert.match(page, /class="rh-title lx-hero"/);
   assert.match(page, /class="lx-headline rf-headline"/);
-  // Reconciliation is the primary action without changing the Ledger Desk hero.
-  assert.match(page, /<h1 class="lx-headline rf-headline">Reconcile XRP Ledger<br><em>payments\.<\/em><\/h1>/);
+  // Keep deposit reconciliation as the primary action under the broader assurance mission.
+  assert.match(page, /<h1 class="lx-headline rf-headline">Verify payments\.<br><em>Keep the evidence\.<\/em><\/h1>/);
   assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
+  assert.match(page, /href="\/replay-check\/">Explore payment recovery/);
+  // The register is the homepage's one product list; the separate payment-assurance cards repeated it.
+  assert.doesNotMatch(page, /id="payment-assurance"/);
+  assert.match(page, /class="fi-note[^"]*">[\s\S]*?href="\/stellar\/"/);
+  assert.match(page, /id="feature-introduction" aria-labelledby="fi-title"/);
+  const register = page.slice(page.indexOf('id="feature-introduction"'), page.indexOf('id="buyer-paths"'));
+  assert.equal((register.match(/class="fi-entry"/g) ?? []).length, 9);
+  for (const label of ["Ledger Desk", "Continuity", "Protect", "Replay Check", "Quantum Shield", "APIs &amp; evidence", "NOSHX AI", "Academy", "Research"]) {
+    assert.ok(register.includes('<span class="fi-name">' + label + '</span>'));
+  }
+  // Products are grouped by payment stage, and the page says which rail is live.
+  const stages = [...register.matchAll(/<h3 id="fi-stage-\d">([^<]+)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(stages, ["Before it moves", "After it settles", "At month-end", "Learn the method"]);
+  assert.match(register, /Live checks read the XRP Ledger\. ACH runs on fictional cases today/);
+  // Technical depth is folded, not removed, and the live check stays in view.
+  assert.equal((page.match(/<details class="fi-more"/g) ?? []).length, 2);
+  assert.match(page, /<\/details>\s*<section class="lx-investigation" id="lx-investigate"/);
+  // Ledger readings must never read as customer stories.
+  assert.match(page, /id="cases"[\s\S]*?on the dates shown, not customer stories/);
+  // One playback on entry, no replay control; one short access label per row.
+  assert.doesNotMatch(register, /data-fi-replay|Replay animation/);
+  const statuses = [...register.matchAll(/<span class="fi-status mono">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(statuses, ["Free", "Evaluation", "Demo", "Demo", "Free tier", "Evaluation", "Free", "Free", "Free"]);
+  assert.match(page, /src="\/assets\/feature-register\.js"/);
+  assert.match(page, /href="\/assets\/feature-register\.css"/);
   assert.ok(page.indexOf('id="continuity-walkthrough"') < page.indexOf('id="four-questions"'));
   // Keep the separate Continuity demo, download and guide.
   assert.match(page, /data-featured-workflow="continuity"[^>]*>[\s\S]{0,120}NOSHASHI: <em>Continuity<\/em>/);

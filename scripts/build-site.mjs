@@ -61,6 +61,9 @@ import { buildAcademy, ACADEMY_PAGES } from "./build-academy.mjs";
 import { externalizeSite } from "./inline-scripts.mjs";
 import { buildTools, TOOL_PAGES } from "./build-tools.mjs";
 import { buildReport, REPORT_PAGES } from "./build-report.mjs";
+import { buildGuides, GUIDE_PAGES } from "./build-guides.mjs";
+import { buildReplayCheck, REPLAY_CHECK_PAGES } from "./build-replay-check.mjs";
+import { buildTopTokens, TOP_TOKENS_PAGES } from "./build-top-tokens.mjs";
 import { buildBrief, BRIEF_PAGES } from "./build-brief.mjs";
 import { buildTokens, TOKEN_INDEX_PAGES, loadTokens } from "./build-tokens.mjs";
 import { buildPartners, PARTNER_PAGES } from "./build-partners.mjs";
@@ -1469,16 +1472,58 @@ async function buildAuthConfirmed() {
 const EVALUATION_STATUS = `<section class="evaluation-status" aria-label="Availability and evaluation limits">
   <div class="panel"><p class="eyebrow">BETA · CURRENT AVAILABILITY</p><p>Public issuer, payment and funded-depth tools are available without an account. Paid desktop and API capabilities are beta; Institutional, Enterprise and Strategic Infrastructure require an agreed contract and scope.</p>
   <p>SSO, uptime SLAs with service credits and dedicated environments are planned, not offered today. No completed independent security assessment or security certification is claimed. The repository documents unsigned beta installers. OS code-signing and notarization of a given release require separate verification; updater signatures are separate.</p>
-  <p><a href="/institutional-demo/">Try the working demo</a> · <a href="/design-partners/#apply">Request a scoped pilot</a> · <a href="/trust/">Read the trust limits</a></p></div>
+  <p><a href="/institutional-demo/">Try the working demo</a> · <a href="/design-partners/#apply">Request a scoped pilot</a> · <a href="/enterprise/#written-scope">Get terms by email</a> · <a href="/trust/">Read the trust limits</a></p></div>
 </section>`;
 
 
 const PRODUCT_PAGES = [
-  ["enterprise", "enterprise", "NOSHASHI ENTERPRISE", "XRPL compliance for regulated teams.", "Screen deposits and withdrawals, check token risk and keep an audit trail, in one place.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Institutional, plus:</h2><ul class="proof-list"><li>Deposit and withdrawal screening before you credit or sign</li><li>Market surveillance</li><li>A public page reporting declared protection-fund evidence and its limits</li><li>Investigation cases and audit exports</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>A call, then a scoped plan.</h2><p>The Enterprise platform plan starts at $120,000 a year under a scoped contract. A proposed <a href="/pricing/#private-vpc">private deployment</a> is a separate offer, not this platform plan.</p><ul class="proof-list"><li>Every decision gets a receipt</li><li>Read-only: no keys, no custody</li></ul></div></div></section><section><div class="panel"><h2>Evaluate one workflow.</h2><p><a class="btn" href="/design-partners/#apply">Request an enterprise pilot</a> <a class="btn ghost" href="/trust/">Security &amp; trust</a></p></div></section>`],
+  ["enterprise", "enterprise", "NOSHASHI ENTERPRISE", "XRPL compliance for regulated teams.", "Screen deposits and withdrawals, check token risk and keep an audit trail, in one place.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Institutional, plus:</h2><ul class="proof-list"><li>Deposit and withdrawal screening before you credit or sign</li><li>Market surveillance</li><li>A public page reporting declared protection-fund evidence and its limits</li><li>Investigation cases and audit exports</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>Start with a written scope.</h2><p>The Enterprise platform plan starts at $120,000 a year under a scoped contract. A proposed <a href="/pricing/#private-vpc">private deployment</a> is a separate offer, not this platform plan.</p><ul class="proof-list"><li>Every decision gets a receipt</li><li>Read-only: no keys, no custody</li></ul></div></div></section><aside id="pq-assurance" aria-labelledby="pq-title"><div class="panel">
+<p class="eyebrow">POST-QUANTUM MIGRATION ASSURANCE</p>
+<h2 id="pq-title">Can an old signing key still approve a payment after migration?</h2>
+<p>For custody and treasury teams planning a change to XRPL or Stellar signing, we propose testing one payment workflow and its recovery path in an isolated environment.</p>
+<p><strong>Proposed engagement fee of US$500,000</strong> for one institution, subject to technical review and a signed scope. This is a separate engagement from our platform subscription.</p>
+<ul class="proof-list"><li>Map signing authority, fallback paths and recovery dependencies with your team.</li><li>Rehearse hybrid signatures and key rotation with test keys. Record which invalid approvals are rejected.</li><li>Deliver a reproducible evidence pack, remediation priorities and one retest against agreed acceptance criteria.</li></ul>
+<p>Available today are offline software tests and read-only public ledger checks. Device compatibility requires a separate test with your equipment. Independent certification, live key changes and network upgrades are excluded.</p>
+<p><a class="btn" href="mailto:institutions@noshashi.app?subject=Post-quantum%20assurance%20scope&amp;body=Organization%3A%20%0ANetwork%3A%20%0AWorkflow%3A%20%0ATarget%20date%3A%20">Request a written scope</a></p>
+<p>Include your organization, network and workflow. Never email keys, seed phrases or customer records.</p>
+</div></aside><section id="written-scope" aria-labelledby="scope-title">
+<div class="panel">
+<p class="eyebrow">PROCUREMENT / EMAIL</p>
+<h2 id="scope-title">Build a written request</h2>
+<p>Choose a workflow and review the scope with your team. No meeting required to request terms. No order or charge is created here.</p>
+<div class="grid g2">
+<div>
+<label for="scope-product">Workflow</label>
+<select id="scope-product" style="display:block;width:100%;padding:12px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px">
+<option value="protect">Protect API evaluation</option>
+<option value="desk">Institutional platform</option>
+<option value="enterprise">Enterprise platform</option>
+<option value="embed">Embedded / white label</option>
+</select>
+<p id="scope-price" aria-live="polite">Protect API · Evaluation terms on request</p>
+<p id="scope-limit">Isolated tests only. No live signing, custody, payment reversal or customer funds.</p>
+<p>Need a smaller starting point? <a href="/evidence-report/">Order a ledger report from $250</a> or <a href="/marketplace/#stablecoin-plans">compare API plans</a>.</p>
+</div>
+<div>
+<label for="scope-text">Request preview</label>
+<textarea id="scope-text" readonly rows="10" style="width:100%;box-sizing:border-box;display:block;font:inherit;padding:12px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px">Please send Protect API evaluation terms by email.</textarea>
+<p><a class="btn" id="scope-email" href="mailto:institutions@noshashi.app?subject=Protect%20evaluation">Open email draft</a> <button type="button" class="btn ghost" id="scope-save" hidden>Save request</button></p>
+<p>Send to institutions@noshashi.app from your email app. Leave out keys, transaction details and customer information.</p>
+</div></div></div>
+<div class="panel">
+<p class="eyebrow">PROTECT API / EVALUATION ONLY</p>
+<h2>Did the approved payment arrive?</h2>
+<p>Use these synthetic cases to plan an isolated test of <code>POST /v1/protect/reconcile</code>. These are expected outcomes. This page makes no API calls. Trial credentials alone cannot run reconciliation. Request a separately authorized analyst environment.</p>
+<p>Example approval · 500 XRP to the agreed destination with tag 42.</p>
+<details open><summary>500 XRP delivered · tag 42</summary><p>With matching validated evidence from both sources and all other checks satisfied, expect a ledger match. Customer account credit remains unknown without separate provider evidence.</p></details>
+<details><summary>499 XRP delivered or tag 43</summary><p>Expect an exception. Keep the item in review and compare the delivered amount and tag with the original approval.</p></details>
+<details><summary>Ledger sources disagree</summary><p>Withhold confirmation. Retry after the sources agree and retain the original evidence for review.</p></details>
+<p><a href="/misread/">See recorded ledger examples</a> · <a href="/trust/">Review security limits</a> · <a href="/status/">Service status</a></p>
+</div></section><script src="/assets/written-scope.js" defer></script><section><div class="panel"><h2>Evaluate one workflow.</h2><p><a class="btn" href="/design-partners/#apply">Request an enterprise pilot</a> <a class="btn ghost" href="/trust/">Security &amp; trust</a></p></div></section>`],
   ["strategic-infrastructure", "strategic", "NOSHASHI STRATEGIC INFRASTRUCTURE", "Build on NOSHASHI's XRPL data.", "Plug our ledger readings, alerts and evidence into your own systems.", `<section class="institutional-proof"><div class="grid g2"><div class="panel"><p class="eyebrow">WHAT YOU GET</p><h2>Everything in Enterprise, plus:</h2><ul class="proof-list"><li>High-volume API and event feeds</li><li>HMAC-authenticated webhooks and bulk exports</li><li>Custom data formats and retention</li><li>Account takeover alerts</li></ul></div><div class="panel"><p class="eyebrow">HOW IT STARTS</p><h2>An architecture review.</h2><p>We map what you need, then propose a contract. From $250,000 a year.</p><ul class="proof-list"><li>Evidence travels with every result</li><li>Scope written down before you commit</li></ul></div></div></section><section><div class="panel"><h2>Talk to us.</h2><p><a class="btn" href="mailto:partnerships@noshashi.app">Build with NOSHASHI</a></p></div></section>`],
   // The verbs are the edge function's own list (reference.json), not a
   // roadmap: an endpoint named here is one that answers today.
-  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a> <a class="btn ghost" href="/beta/">Try beta workflows</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
+  ["developers", "developers", "DEVELOPER PORTAL", "Programmable institutional intelligence.", "Call the same validated-ledger readings and rule evaluation the app runs, from your own systems.", `<div class="panel"><p class="eyebrow">SIGNED-IN WORKFLOW</p><h2>Payment Review developer portal</h2><p>Review an XRPL payment list in the browser, through an API or from the CLI. Every completed check includes its full findings and evidence. Free evaluation capacity; existing paid plans add processing volume.</p><p><a class="btn" href="/developers/portal/">Open the developer portal</a> <a class="btn ghost" href="/beta/">Try beta workflows</a></p></div><div class="panel"><p class="eyebrow">START HERE · FREE, NO KEY</p><h2>Asset Risk API</h2><p>One issued asset in one call: what its issuer can do to holders, what its XRP order book can actually absorb, what a sale or purchase of a given size would fill at, what was not checked, and a SHA-256 receipt over the report. Read from validated ledgers. Not a rating.</p><pre><code>curl "https://www.noshashi.app/api/v1/asset-risk?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B&amp;currency=USD&amp;size=1000"</code></pre><p><a href="/guides/#api">Run the payment API quickstart</a> for no-key destination and receipt examples.</p><p>No account needed. Up to 30 uncached requests a minute per caller; answers are cached for a minute. Schema <code>noshashi.asset-risk.v1</code>, documented in the <a href="/docs/api/">API reference</a>. Need more volume, history or monitoring? <a href="mailto:institutions@noshashi.app">institutions@noshashi.app</a>.</p></div><div class="panel"><p class="eyebrow">REFERENCE · API KEY</p><h2>Compliance API verbs</h2><p>One edge function serves every verb: <code>https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-verify/&lt;verb&gt;</code>, with an <code>nsh_live_</code> key from the desktop app.</p><ul>${DOCS_REF.verbs.map((v) => `<li><code>${esc(v.path)}</code> — ${esc(v.description)}</li>`).join("")}</ul><p>Request and response shapes, authentication, scopes and rate limits: <a href="/docs/api/">API reference</a>. Signed event delivery: <a href="/docs/webhooks/">Webhooks</a>. Everything else: <a href="/docs/">documentation</a>.</p></div>`],
 ];
 
 async function buildPricingEnhancement() {
@@ -1981,6 +2026,9 @@ async function buildSitemap(docs = [], tokenPages = [], intelligencePages = []) 
     ["/withdrawal-rehearsal/", "monthly", "0.7"],
     ...tokenPages,
     ...REPORT_PAGES,
+    ...GUIDE_PAGES,
+    ...REPLAY_CHECK_PAGES,
+    ...TOP_TOKENS_PAGES,
     ...BRIEF_PAGES,
     ["/protection/", "weekly", "0.8"],
     ["/releases/1-0-14/", "monthly", "0.7"],
@@ -2085,6 +2133,9 @@ async function main() {
   await buildPartners(write);
   await buildProducts(write);
   await buildReport(write);
+  await buildGuides(write);
+  await buildReplayCheck(write);
+  await buildTopTokens(write);
   await buildBrief(write);
   await buildProtection();
   await buildRelease1014();

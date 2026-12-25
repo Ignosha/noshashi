@@ -12,11 +12,12 @@ export function parseReconciliation(body: Record<string, unknown>) {
   if (expected && !expectation.source) throw new Error("Bound settlement requires an expected sender");
   return { hash: body.transaction_hash.toUpperCase(), expectation, ...(expected ? { expectedSigningHash: expected.toUpperCase() } : {}) };
 }
-export async function reconcilePayment(input: ReturnType<typeof parseReconciliation>, servers: string[], signal: AbortSignal, read = rpc) {
+export async function reconcilePayment(input: ReturnType<typeof parseReconciliation>, servers: string[], signal: AbortSignal, read = rpc, networkId = 0) {
   const origins = [...new Map(servers.map(s => [new URL(s).hostname.replace(/\.$/, ""), s])).values()].slice(0, 2);
   const expected = input.expectedSigningHash;
+  let verifiedNetworkId: number | null = null;
   const finish = (report: ReturnType<typeof unresolvedSettlement>, ledgerHash: string | null, observedSigningHash: string | null = null) => {
-    const evidence = { schema:"noshashi.protect.reconcile/1", ...report, ledger_hash: ledgerHash,
+    const evidence = { schema:"noshashi.protect.reconcile/1", ...report, network_id: verifiedNetworkId, ledger_hash: ledgerHash,
       corroborated: ledgerHash !== null, authorizationGranted:false,
       ...(expected ? { payment_binding: { network: "xrpl-mainnet", expected_signing_hash: expected,
         observed_signing_hash: observedSigningHash, result: !observedSigningHash ? "UNAVAILABLE" :
@@ -26,11 +27,19 @@ export async function reconcilePayment(input: ReturnType<typeof parseReconciliat
   };
   const unknown = (reason: string) => finish(unresolvedSettlement(input.expectation,input.hash,reason),null);
   if (origins.length !== 2) return unknown("TWO_ENDPOINTS_REQUIRED");
+  if (!Number.isSafeInteger(networkId) || networkId < 0 || networkId > 0xffffffff || (expected && networkId !== 0)) {
+    return unknown("XRPL_NETWORK_UNCONFIRMED");
+  }
+  // Always verify the same two hosts that will supply transaction evidence.
+  // The Guard defaults to mainnet; only the operator-owned monitor may select
+  // another network. An HTTP request cannot override it.
   try {
-    if (expected) {
-      const info = await Promise.all(origins.map(server => read(server, "server_info", {}, signal)));
-      if (info.some(r => r.info?.network_id !== 0)) return unknown("XRPL_NETWORK_UNCONFIRMED");
-    }
+    const networkSignal = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+    const info = await Promise.all(origins.map(server => read(server, "server_info", {}, networkSignal)));
+    if (info.some(r => r.info?.network_id !== networkId)) return unknown("XRPL_NETWORK_UNCONFIRMED");
+    verifiedNetworkId = networkId;
+  } catch { return unknown("XRPL_NETWORK_UNAVAILABLE"); }
+  try {
     const observations = await Promise.all(origins.map(async server => {
       const result = await recoverRead("tx",[server],(endpoint,attempt)=>read(endpoint,"tx",{transaction:input.hash,binary:false, ...(expected ? { api_version: 2 } : {})},attempt),
         r=>r.validated===true,{budgetMs:4000,attemptMs:3500,signal});

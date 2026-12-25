@@ -135,7 +135,7 @@
     },
     "/v1/protect/reconcile": {
       "post": {
-        "summary": "Reconcile a validated XRPL payment with a caller-asserted expectation",
+        "summary": "Reconcile a validated XRPL Mainnet payment with a caller-asserted expectation",
         "security": [
           {
             "guardBearer": []
@@ -153,7 +153,7 @@
         },
         "responses": {
           "200": {
-            "description": "Corroborated match, exception or unresolved evidence. Hybrid-required mode attaches hybridEvidence. Bound requests include payment_binding with expected and observed signing hashes and MATCH, MISMATCH or UNAVAILABLE."
+            "description": "Corroborated match, exception or unresolved evidence. network_id is 0 when both sources confirm Mainnet, null when unconfirmed. Hybrid-required mode attaches hybridEvidence. Bound requests include payment_binding with expected and observed signing hashes and MATCH, MISMATCH or UNAVAILABLE."
           },
           "400": {
             "description": "Invalid request"

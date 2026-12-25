@@ -513,7 +513,7 @@ export function serveGuard(config: Config, dependencyHealthy?: () => boolean) {
     },
     now: () => new Date(),
     check: apiAccess ? { token: null } : checkSettings(config), apiAccess, shadowOnly: config.shadowOnly,
-    reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(5000)),
+    reconcile: input => reconcilePayment(input, config.servers?.length ? config.servers : DEFAULT_SERVERS, AbortSignal.timeout(12000)),
   };
   if (!config.cosignerPublicKey !== !config.handlerPrivateKey) throw new Error("Give both cosignerPublicKey and handlerPrivateKey for the Fireblocks routes, or neither.");
   if (!deps.cosignerKey && !deps.check) throw new Error("Nothing to serve: configure the Fireblocks keys, or set check.enabled.");

@@ -306,3 +306,29 @@ plan. Production enforcement remains a no-go pending tested hosted tenant
 access controls, operational monitoring and recovery exercises, deployment
 and managed key custody validation, independent assessment, and explicit
 release approval.
+
+## December 25 branch integration and network binding
+
+Reconciled the evaluation branch with main at `ea04e9e0`, preserving
+both the Protect synthetic sandbox and Replay Check dispatch routes.
+No production merge is authorized by this integration. The private Guard
+now checks the network of both selected XRPL sources for **every**
+settlement request, including requests without an expected signing hash.
+The direct Guard endpoint is Mainnet-only; a separately configured monitor
+can use its operator-selected XRPL network. A missing or conflicting network
+produces UNRESOLVED before transaction evidence is read. The corroborated
+network ID is included in the receipt digest; the wallet verifier requires
+Mainnet network ID 0 for a matched recorded handoff. A valid hybrid signature
+on a wrong-network or unbound-network response is insufficient.
+
+Regression tests reproduced wrong-network MATCHED before the fix. The full
+integrated local suite passed 2,268 tests (4 skipped). Guard TypeScript
+checks passed. Dedicated hybrid tests executed 79 successfully; two
+managed-broker cases could not bind Unix sockets in this execution
+environment (EPERM). The GitHub quantum workflow must run those cases
+without that restriction. The synthetic wallet handoff tests also verified
+that signed foreign-network and missing-network receipts stay on HOLD.
+Live read-only probes may be unresolved when either public endpoint times
+out; that is not evidence that the payment failed. No customer signer,
+customer HTTPS receiver, managed key custody, or independently retained
+checkpoint archive was provisioned. Production remains HOLD.

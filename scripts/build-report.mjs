@@ -103,7 +103,7 @@ async function buildSales(write) {
 
   <h2 style="margin-top:32px">How it is delivered</h2>
   <ul class="er-list">
-    <li>Emailed to the address you pay with, usually within minutes of payment: the report (open it in a browser, print to PDF) and the raw evidence file.</li>
+    <li>Emailed to your agreed delivery address: the report (open it in a browser, print to PDF) and the raw evidence file. We confirm timing before you pay.</li>
     <li>Quarterly and Audit support reports arrive by email the day after each period end, read at the last ledger of that day.</li>
     <li>An invoice from Stripe with your billing address and tax ID.</li>
     <li>If a reading cannot be taken, the report is not sent with a gap: it is retried, and if it still cannot be read you hear from us and are refunded for that report.</li>
@@ -119,7 +119,25 @@ async function buildSales(write) {
      The report is for teams who want it assembled, delivered on schedule and verifiable for the file.
      <a href="${SAMPLE}">See a live sample</a> built from public accounts.</p>
 
-  <h2 style="margin-top:32px" id="order">Order</h2>
+  <div class="panel" id="payout-exception">
+    <p class="num">PAYOUT EXCEPTION · XRPL · WRITTEN REVIEW</p>
+    <h2>One XRPL payout doesn’t match your records?</h2>
+    <p>For $1,250, get a written review of one missing, duplicate or mismatched payout. We compare the payment instructions, validated ledger delivery and the accounting evidence you can safely share.</p>
+    <p><strong>What you receive:</strong> A report that shows what matched, what didn’t and which records your team still needs to check. A ledger match alone does not prove a customer was credited.</p>
+    <details>
+      <summary>See an example finding (fictional)</summary>
+      <p>Approved: 100 RLUSD. Delivered on XRPL: 100 RLUSD once. Accounting records supplied: two credits of 100 RLUSD. Finding: possible duplicate credit. Next step: confirm with Finance whether both entries posted or one was reversed.</p>
+    </details>
+    <p class="er-note">Start with a public transaction hash or redacted reference. Describe what records are available; do not attach exports or include credentials, recovery phrases or customer details.</p>
+    <p class="er-note">The button prepares an email draft for you to review and send. Nothing is sent automatically. We confirm the scope and timing in writing, then send an invoice if the case fits. No meeting, payment or upload on this page.</p>
+    <div class="er-actions">
+      <a class="btn" href="mailto:support@noshashi.app?subject=XRPL%20Payout%20Exception%20Review%20%E2%80%94%20written%20scope&amp;body=I%E2%80%99d%20like%20a%20written%20scope%20for%20the%20%241%2C250%20XRPL%20Payout%20Exception%20Review.%0D%0A%0D%0AOrganization%3A%0D%0AException%20type%20(missing%2C%20duplicate%2C%20or%20amount%20mismatch)%3A%0D%0APublic%20XRPL%20transaction%20hash%20or%20redacted%20reference%20(if%20available)%3A%0D%0AAvailable%20evidence%20(approval%2C%20ledger%20transaction%2C%20or%20accounting%20entry%3B%20describe%20only)%3A%0D%0A%0D%0APlease%20confirm%20evidence%20requirements%20and%20delivery%20timing%20before%20invoicing.%0D%0A%0D%0ADo%20not%20include%20keys%2C%20seed%20phrases%2C%20customer%20information%2C%20or%20raw%20exports.">Request a written scope</a>
+      <a class="btn btn-quiet" href="/continuity/rlusd-case/">Explore the fictional RLUSD walkthrough</a>
+    </div>
+  </div>
+
+  <h2 style="margin-top:32px" id="order">Request an invoice</h2>
+  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
@@ -136,66 +154,56 @@ async function buildSales(write) {
       <textarea id="er-books" name="books" spellcheck="false" placeholder="CURRENCY.issuer, for example USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"></textarea></div>
     <div class="form-field" style="max-width:220px"><label for="er-at">Period end for the first report (optional, UTC)</label>
       <input id="er-at" name="period_end" type="date"></div>
-    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The report goes to the email you enter at checkout.</p>
+    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
-      <button class="btn" type="submit" id="er-pay">Pay ${usd(EVIDENCE_TIERS[DEFAULT_TIER].cents)} by card</button>
+      <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
     <p class="form-status" id="er-status" role="status" aria-live="polite"></p>
   </form>
-  <p class="er-note" style="margin-top:14px">Paying by bank transfer, against a purchase order, or after a vendor form? Email
-     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> and an invoice will be
-     sent instead. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
+  <p class="er-note" style="margin-top:14px">If email does not open, write to
+     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> with your tier and public ledger addresses. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
      Buying is subject to the <a href="/legal/report-terms/">Terms of Sale</a>.</p>
 </section>`;
 
-  const prices = Object.fromEntries(Object.entries(EVIDENCE_TIERS).map(([k, t]) => [k, usd(t.listCents ?? t.cents)]));
-  const limits = Object.fromEntries(Object.entries(EVIDENCE_TIERS).map(([k, t]) => [k, t.limits]));
+  const invoiceTiers = Object.fromEntries(Object.entries(EVIDENCE_TIERS)
+    .filter(([, t]) => !t.hidden && !t.subscriptionOnly)
+    .map(([k, t]) => [k, t.name + " (" + usd(t.listCents ?? t.cents) + ")"]));
   const script = `<script>
-(function(){${COMMON_JS}
-  var form=document.getElementById("er-form"); if(!form)return;
-  var status=document.getElementById("er-status"), pay=document.getElementById("er-pay"), preview=document.getElementById("er-preview");
-  var PRICES=${JSON.stringify(prices)}, LIMITS=${JSON.stringify(limits)};
-  // ?tier=test starts the unlisted $1.00 test purchase (promotion codes allowed); the server decides
-  // whether it is offered and where its report goes.
-  var forced=null; try{if(new URLSearchParams(location.search).get("tier")==="test")forced="test";}catch(e){}
-  function tier(){if(forced)return forced;var t=form.querySelector('input[name="tier"]:checked');return t?t.value:"${DEFAULT_TIER}";}
-  function scope(){
-    return {tier:tier(),organization:form.organization.value.trim(),issuers:items(form.issuers.value),wallets:items(form.wallets.value),
-            books:items(form.books.value),period_end:form.period_end.value};
+(function(){
+  var form=document.getElementById("er-form");
+  var invoice=document.getElementById("er-invoice");
+  var preview=document.getElementById("er-preview");
+  var tiers=${JSON.stringify(invoiceTiers)};
+  function value(name){return form.elements.namedItem(name).value.trim();}
+  function addresses(name){return value(name).split(/[\\s,]+/).filter(Boolean).join(",");}
+  function sync(){
+    var selected=form.querySelector('input[name="tier"]:checked');
+    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+    var params=new URLSearchParams();
+    var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
+    Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
+    preview.href="/evidence-report/build/?"+params.toString();
+    var body=["Hi NOSHASHI,","","Please confirm the scope and delivery timing for this report.","",
+      "Tier: "+tiers[tier],"Organization: "+details.org,"Issuing accounts: "+details.issuers,
+      "Treasury wallets: "+details.wallets,"Order books: "+details.books,"Period end (UTC): "+details.at].join("\\r\\n");
+    invoice.href="mailto:support@noshashi.app?subject="+encodeURIComponent("Ledger Evidence Report invoice request")+"&body="+encodeURIComponent(body);
   }
-  function previewUrl(){
-    var s=scope(), p=new URLSearchParams();
-    if(s.organization)p.set("org",s.organization); if(s.issuers.length)p.set("issuers",s.issuers.join(","));
-    if(s.wallets.length)p.set("wallets",s.wallets.join(",")); if(s.books.length)p.set("books",s.books.join(","));
-    if(s.period_end)p.set("at",s.period_end);
-    return "/evidence-report/build/?"+p.toString();
+  var preset=new URLSearchParams(location.search).get("tier");
+  if(preset&&Object.hasOwn(tiers,preset)){
+    var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
+    if(radio)radio.checked=true;
   }
-  function sync(){pay.textContent="Pay "+PRICES[tier()]+" by card";preview.href=previewUrl();}
-  try{var q=new URLSearchParams(location.search).get("tier");var r=q&&form.querySelector('input[name="tier"][value="'+q.replace(/[^a-z]/g,"")+'"]');if(r)r.checked=true;}catch(e){}
+  form.addEventListener("submit",function(e){e.preventDefault();});
+  form.addEventListener("input",sync);
+  form.addEventListener("change",sync);
   sync();
-  if(forced)say(status,"Test purchase: "+PRICES.test+", one Standard report, sent to the owner's address.","");
-  form.addEventListener("input",sync); form.addEventListener("change",sync);
-  form.addEventListener("submit",function(e){
-    e.preventDefault();
-    var s=scope(), lim=LIMITS[s.tier];
-    if(!s.issuers.length&&!s.wallets.length){say(status,"Name at least one issuing account or one wallet.","bad");return;}
-    if(s.issuers.length>lim.issuers||s.wallets.length>lim.wallets||s.books.length>lim.books){
-      say(status,"This tier covers up to "+lim.issuers+" issuers, "+lim.wallets+" wallets and "+lim.books+" order books.","bad");return;}
-    pay.disabled=true; say(status,"Opening secure checkout…","");
-    fetch("/api/create-checkout-session",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({product:"evidence-report",tier:s.tier,organization:s.organization,issuers:s.issuers.join(","),
-        wallets:s.wallets.join(","),books:s.books.join(","),period_end:s.period_end})})
-      .then(function(r){return r.json().then(function(b){if(!r.ok||!b.url)throw new Error(b.error||"Checkout could not start.");return b;});})
-      .then(function(b){location.href=b.url;})
-      .catch(function(err){pay.disabled=false;say(status,err.message+" You can also email support@noshashi.app.","bad");});
-  });
 })();
 </script>`;
 
   await write("evidence-report/index.html", renderPage({
     title: `Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from ${FROM})`,
-    description: `Report for companies holding XRP or issuing on the XRP Ledger, from ${FROM}: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.`,
+    description: `Report for companies holding XRP or issuing on the XRP Ledger, from ${FROM}: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.`,
     path: "/evidence-report/",
     head: CSS,
     body,
