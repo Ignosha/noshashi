@@ -38,3 +38,37 @@ export function freshSanctionsSnapshot(asOf: string | null, listed: number, now 
   const at = typeof asOf === "string" ? Date.parse(asOf) : NaN;
   return Number.isSafeInteger(listed) && listed > 0 && Number.isFinite(at) && Number.isFinite(now) && at <= now && now - at < 36 * 60 * 60 * 1000;
 }
+
+/** Read a bounded ascending range. Return only fully traversed ledger rows.
+ * The caller may classify/screen/persist after the evidence boundary holds.
+ */
+export async function readValidatedWatchPages({
+  address, from, to, fetchPage, maxPages = 2, hardPageCap = 10,
+}: {
+  address: string; from: number; to: number; fetchPage: (marker: unknown) => Promise<Row>;
+  maxPages?: number; hardPageCap?: number;
+}) {
+  let marker: unknown;
+  let lastLedger = from - 1;
+  const seenMarkers = new Set<string>();
+  const seenTransactions = new Set<string>();
+  const rows: Row[] = [];
+  for (let page = 0; page < maxPages || (lastLedger <= from && page < hardPageCap); page++) {
+    const result = await fetchPage(marker);
+    const parsed = validatedWatchPage(result, address, from, to, lastLedger);
+    lastLedger = parsed.lastLedger;
+    for (const row of parsed.rows) {
+      const hash = String(row.hash ?? row.tx_json?.hash ?? row.tx?.hash).toUpperCase();
+      if (seenTransactions.has(hash)) throw new Error("Duplicate watch transaction during pagination");
+      seenTransactions.add(hash);
+      rows.push(row);
+    }
+    marker = result.marker;
+    if (marker == null) return { rows, processedTo: watchFrontier(from, to, lastLedger, true), complete: true };
+    const markerKey = JSON.stringify(marker);
+    if (seenMarkers.has(markerKey)) throw new Error("Watch pagination marker repeated");
+    seenMarkers.add(markerKey);
+  }
+  const processedTo = watchFrontier(from, to, lastLedger, false);
+  return { rows: rows.filter(row => (row.ledger_index ?? row.tx_json?.ledger_index ?? row.tx?.ledger_index) <= processedTo), processedTo, complete: false };
+}

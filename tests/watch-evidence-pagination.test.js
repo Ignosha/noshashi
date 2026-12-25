@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { validatedWatchPage, watchFrontier, freshSanctionsSnapshot } from "../supabase/functions/_shared/watchEvidence.ts";
+import { describe, it, expect, vi } from "vitest";
+import { validatedWatchPage, watchFrontier, freshSanctionsSnapshot, readValidatedWatchPages } from "../supabase/functions/_shared/watchEvidence.ts";
+
+import { normalizeTx } from "../supabase/functions/_shared/xrplEvents.ts";
 
 const account = "rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz";
 const row = (index) => ({ hash: index.toString(16).padStart(64,"0"), validated:true, ledger_index:index, tx_json:{Account:account,TransactionType:"Payment"},meta:{TransactionResult:"tesSUCCESS"} });
@@ -29,5 +31,46 @@ describe("sanctions evidence freshness is not clearance", () => {
     expect(freshSanctionsSnapshot("2026-12-24T12:00:00Z",10,now)).toBe(true);
     for (const asOf of [null,"nonsense","2026-12-24T00:00:00Z","2026-12-26T00:00:00Z"]) expect(freshSanctionsSnapshot(asOf,10,now)).toBe(false);
     expect(freshSanctionsSnapshot("2026-12-25T11:00:00Z",0,now)).toBe(false);
+  });
+});
+
+describe("watch page orchestration and API version compatibility", () => {
+  it.each([1, 2])("accepts a v%d validated transaction even when page-level validated is omitted", version => {
+    const v2 = row(10);
+    const v1 = { validated:true,tx:{...v2.tx_json,ledger_index:10,hash:v2.hash},meta:v2.meta };
+    const reply = {...page([version===2 ? v2:v1]),validated:undefined};
+    const parsed = check(reply);
+    expect(normalizeTx(parsed.rows[0])).toMatchObject({ledgerIndex:10,tx:{hash:v2.hash,Account:account},meta:{TransactionResult:"tesSUCCESS"}});
+  });
+  it("rejects rows without validation when page-level validated is omitted", () => {
+    expect(() => check({...page([{...row(10),validated:undefined}]),validated:undefined})).toThrow();
+  });
+  const scan = fetchPage => readValidatedWatchPages({address:account,from:10,to:20,fetchPage,maxPages:2,hardPageCap:3});
+  it("an exhausted final page advances to end of the searched range", async () => {
+    const fetchPage = vi.fn().mockResolvedValueOnce({...page([row(12)]),marker:"m"}).mockResolvedValueOnce(page([row(15)]));
+    const result = await scan(fetchPage);
+    expect(fetchPage.mock.calls).toEqual([[undefined],["m"]]);
+    expect(result).toMatchObject({complete:true,processedTo:20});
+    expect(result.rows).toHaveLength(2);
+  });
+  it("partial final ledger is retained for next cursor and never returned to persistence", async () => {
+    const fetchPage = vi.fn().mockResolvedValueOnce({...page([row(12)]),marker:"m"}).mockResolvedValueOnce({...page([row(15)]),marker:"next"});
+    const result = await scan(fetchPage);
+    expect(result).toMatchObject({complete:false,processedTo:14,rows:[row(12)]});
+  });
+  it("a saturated first ledger never advances the cursor or emits a partial result", async () => {
+    const fetchPage = vi.fn().mockImplementation(async marker => {
+      const i = Number(marker??0)+1;
+      return {...page([{...row(10),hash:i.toString(16).padStart(64,"0")}]),marker:String(i)};
+    });
+    await expect(scan(fetchPage)).rejects.toThrow(/cursor retained/);
+    expect(fetchPage).toHaveBeenCalledTimes(3);
+  });
+  it("repeated markers or transactions refuse the entire scan", async () => {
+    const a = {...page([row(12)]),marker:"m"};
+    const repeated = vi.fn().mockResolvedValueOnce(a).mockResolvedValueOnce({...page([row(13)]),marker:"m"});
+    await expect(scan(repeated)).rejects.toThrow(/marker repeated/);
+    const duplicate = vi.fn().mockResolvedValueOnce(a).mockResolvedValueOnce(page([row(12)]));
+    await expect(scan(duplicate)).rejects.toThrow(/Duplicate/);
   });
 });

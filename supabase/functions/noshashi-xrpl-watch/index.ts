@@ -99,7 +99,7 @@ import {
   type XrplEvent,
 } from "../_shared/xrplEvents.ts";
 import { assessProtection, digestOf, heldAccountFrom, type HeldAccount } from "../_shared/protection.ts";
-import { validatedWatchPage, watchFrontier, freshSanctionsSnapshot } from "../_shared/watchEvidence.ts";
+import { readValidatedWatchPages, freshSanctionsSnapshot } from "../_shared/watchEvidence.ts";
 import { applySchema, CONTENT_TYPES, sanitizeFields, serialize, type ExportFormat } from "../_shared/exportSchema.ts";
 
 function createServiceClient(url: string, serviceRoleKey: string) {
@@ -312,14 +312,10 @@ type ReadRequest = {
 async function readEvents(req: ReadRequest): Promise<{ events: Array<XrplEvent & { screening?: unknown }>; processedTo: number; complete: boolean }> {
   const wanted = new Set(req.types);
   const events: Array<XrplEvent & { screening?: unknown }> = [];
-  let marker: unknown = undefined;
-  let lastLedger = req.fromLedger - 1;
-  const seenMarkers = new Set<string>();
-  const seenTransactions = new Set<string>();
-  // Past MAX_PAGES only while still inside the first ledger: stopping there
-  // would leave nothing complete to advance to, and the watch would stall.
-  for (let page = 0; page < MAX_PAGES || (lastLedger <= req.fromLedger && page < HARD_PAGE_CAP); page++) {
-    const result = await xrpl("account_tx", {
+  const read = await readValidatedWatchPages({
+    address: req.address, from: req.fromLedger, to: req.toLedger,
+    maxPages: MAX_PAGES, hardPageCap: HARD_PAGE_CAP,
+    fetchPage: marker => xrpl("account_tx", {
       account: req.address,
       ledger_index_min: req.fromLedger,
       ledger_index_max: req.toLedger,
@@ -327,31 +323,18 @@ async function readEvents(req: ReadRequest): Promise<{ events: Array<XrplEvent &
       limit: PAGE_LIMIT,
       api_version: 2,
       ...(marker != null ? { marker } : {}),
-    });
-    const evidence = validatedWatchPage(result, req.address, req.fromLedger, req.toLedger, lastLedger);
-    lastLedger = evidence.lastLedger;
-    for (const row of evidence.rows) {
-      const hash = String(row.hash ?? row.tx_json?.hash ?? row.tx?.hash).toUpperCase();
-      if (seenTransactions.has(hash)) throw new Error("Duplicate watch transaction during pagination");
-      seenTransactions.add(hash);
-      const { tx, meta, ledgerIndex } = normalizeTx(row);
-      for (const event of classifyTransaction(tx, meta, req.address, ledgerIndex)) {
-        if (!wanted.has(event.type)) continue;
-        events.push(req.screenDeposits && event.type === "payment_in"
-          ? { ...event, screening: await req.reads.screen(event, req.config, req.currentLedger, req.knownAddresses) }
-          : event);
-      }
+    }),
+  });
+  for (const row of read.rows) {
+    const { tx, meta, ledgerIndex } = normalizeTx(row);
+    for (const event of classifyTransaction(tx, meta, req.address, ledgerIndex)) {
+      if (!wanted.has(event.type)) continue;
+      events.push(req.screenDeposits && event.type === "payment_in"
+        ? { ...event, screening: await req.reads.screen(event, req.config, req.currentLedger, req.knownAddresses) }
+        : event);
     }
-    marker = result.marker;
-    if (marker == null) return { events, processedTo: watchFrontier(req.fromLedger, req.toLedger, lastLedger, true), complete: true };
-    const markerKey = JSON.stringify(marker);
-    if (seenMarkers.has(markerKey)) throw new Error("Watch pagination marker repeated");
-    seenMarkers.add(markerKey);
   }
-  // Do not move beyond a ledger unless all its pages were read. Persist
-  // only completed ledgers; a saturated first ledger is an explicit error.
-  const processedTo = watchFrontier(req.fromLedger, req.toLedger, lastLedger, false);
-  return { events: events.filter(event => event.ledgerIndex <= processedTo), processedTo, complete: false };
+  return { events, processedTo: read.processedTo, complete: read.complete };
 }
 
 async function readWatch(supabase: ServiceClient, watch: Watch, validated: number, reads: Reads, known: string[]): Promise<{ recorded: number; error?: string }> {
