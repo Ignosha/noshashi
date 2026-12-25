@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const BITSTAMP = "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
 const calls: string[] = [];
 let gatewayFails = true;
-let pageMode: "normal" | "positive" | "duplicate" | "wrong-ledger" | "overcoverage" = "normal";
+let pageMode: "normal" | "positive" | "duplicate" | "wrong-ledger" | "overcoverage" | "wrong-issuer" | "wrong-hash" = "normal";
 const pageRequests: Record<string, unknown>[] = [];
 
 vi.mock("@/lib/xrpl/client", async (original) => {
@@ -23,16 +23,16 @@ vi.mock("@/lib/xrpl/client", async (original) => {
       }
       if (command === "gateway_balances") {
         if (gatewayFails) throw new actual.XrplError("Timed out: gateway_balances");
-        return { validated: true, ledger_index: 107785930, obligations: { USD: "300" } };
+        return { account: BITSTAMP, validated: true, ledger_index: 107785930, obligations: { USD: "300" } };
       }
       if (command === "account_lines") {
         pageRequests.push(params);
-        if (pageMode === "wrong-ledger" || pageMode === "duplicate") {
-          if (params.marker) return { validated: true, ledger_index: pageMode === "wrong-ledger" ? 107785931 : 107785930, lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
-          return { validated: true, ledger_index: 107785930, marker: "next", lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
+        if (pageMode === "wrong-ledger" || pageMode === "duplicate" || pageMode === "wrong-issuer" || pageMode === "wrong-hash") {
+          if (params.marker) return { account: pageMode === "wrong-issuer" ? "rOther" : BITSTAMP, ledger_hash: (pageMode === "wrong-hash" ? "B" : "A").repeat(64), validated: true, ledger_index: pageMode === "wrong-ledger" ? 107785931 : 107785930, lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
+          return { account: BITSTAMP, ledger_hash: "A".repeat(64), validated: true, ledger_index: 107785930, marker: "next", lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
         }
         return {
-          validated: true, ledger_index: 107785930,
+          account: BITSTAMP, validated: true, ledger_index: 107785930,
           lines: [
             { account: "rA", currency: "USD", balance: "-200", limit_peer: "1000" },
             { account: "rB", currency: "USD", balance: pageMode === "overcoverage" ? "-200" : "-100", limit_peer: "1000" },
@@ -125,7 +125,7 @@ describe("pinned issued-liability distribution", () => {
     expect(pageRequests[0].ledger_index).toBe(107785930);
   });
 
-  it.each(["wrong-ledger", "duplicate", "overcoverage"] as const)("withholds full concentration for %s", async (mode) => {
+  it.each(["wrong-ledger", "duplicate", "overcoverage", "wrong-issuer", "wrong-hash"] as const)("withholds full concentration for %s", async (mode) => {
     gatewayFails = false; pageMode = mode;
     const r = await readIssuance(BITSTAMP);
     expect(issuanceFindings(r).some((f) => f.id === "hhi-unknown-USD")).toBe(true);
