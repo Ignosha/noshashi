@@ -129,6 +129,24 @@ export async function readSupplyLog(asset, rpc = rippleRpcWithSource, { now = ne
   return { ledger, source: current.endpoint, supply_on_xrpl: current.value, periods };
 }
 
+/** Caller-defined, absolute change in issuer obligations (token units).
+ * This is a point-in-time comparison, not a continuous monitoring alert.
+ */
+export function obligationThreshold(log, minimumChange) {
+  const threshold = decimal(minimumChange);
+  if (compareDecimal(threshold, "0") <= 0) throw new Error("Threshold must be positive");
+  return {
+    metric: "reported_issuer_obligation_change",
+    threshold,
+    periods: log.periods.map(p => ({
+      period: p.period,
+      absolute_change: p.change.replace(/^-/, ""),
+      direction: p.direction,
+      threshold_reached: compareDecimal(p.change.replace(/^-/, ""), threshold) >= 0,
+    })),
+  };
+}
+
 /* ── Lookalikes ───────────────────────────────────────────────────── */
 
 const CONFUSABLE = { "0": "O", "1": "I", L: "I", "|": "I", "5": "S", $: "S", "8": "B", "2": "Z" };
