@@ -1,0 +1,21 @@
+name: tmp rebuild
+on: { push: { branches: [claude/mcp-launch] } }
+permissions: { contents: write }
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: |
+          mkdir /tmp/p; curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz -C /tmp/p mcp-publisher
+          /tmp/p/mcp-publisher validate
+      - run: npm install --no-audit --no-fund
+      - run: npm run -s site:noshx && npm run -s site:academy
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site/assets/noshx site/academy/app
+          git diff --cached --quiet || git commit -qm "Rebuild the generated web bundles"
+          git push
