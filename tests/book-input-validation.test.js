@@ -26,8 +26,8 @@ describe("order-book input validation", () => {
     vi.stubGlobal("fetch", vi.fn(async (_url, opts) => {
       const request = JSON.parse(opts.body);
       return new Response(JSON.stringify({ result: request.method === "ledger"
-        ? { status: "success", validated: true, ledger_index: 123 }
-        : { status: "success", ledger_index: 123, validated: true, ...(offers === undefined ? {} : { offers }) }
+        ? { status: "success", validated: true, ledger_index: 32570, ledger_hash: "A".repeat(64), ledger: { close_time: 800000000 } }
+        : { status: "success", ledger_index: 32570, validated: true, ...(offers === undefined ? {} : { offers }) }
       }), { status: 200 });
     }));
     const res = { headers: {}, setHeader(k,v){this.headers[k]=v;}, status(code){statuses.push(code);return this;}, json(body){this.body=body;return this;} };

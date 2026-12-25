@@ -93,7 +93,7 @@ describe("currencies", () => {
       `/api/authority?issuer=${ISSUER}&walk=1`,
       `/api/mpt-authority?issuer=${ISSUER}`,
       `/api/treasury?wallets=${WALLET},${ISSUER}&at=2026-09-30`,
-      `/api/book?currency=524C555344000000000000000000000000000000&issuer=${ISSUER}`,
+      `/api/book?currency=524C555344000000000000000000000000000000&issuer=${ISSUER}&at=2026-09-30`,
     ]);
   });
 });
@@ -133,7 +133,7 @@ describe("findings", () => {
       { kind: "issuer", subject: ISSUER, request: "/api/authority", reply: { ...issuerReply, checks: issuerReply.checks.map((c, i) => ({ ...c, id: ["FREEZE_SURRENDERED", "NOT_GLOBALLY_FROZEN", "SUPPLY_CONCENTRATION"][i] })) } },
       { kind: "book", subject: `USD.${WALLET}`, request: "/api/book", reply: bookReply },
     ]);
-    expect(f[0]).toContain("can still freeze any holder's balance");
+    expect(f[0]).toContain("has retained individual trust-line freeze capability");
     expect(f[0]).toContain("107,960,396");
     expect(f.some((x) => x.toLowerCase().includes("supply"))).toBe(false);
     expect(f[1]).toContain("1.6%");

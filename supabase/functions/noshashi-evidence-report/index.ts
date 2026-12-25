@@ -40,6 +40,7 @@ import {
   requestsFor,
 } from "../_shared/evidenceReport.ts";
 import { type PdfAssets, renderPdf } from "../_shared/evidencePdf.ts";
+import { bookSnapshotError } from "../_shared/bookSnapshot.js";
 
 const MAX_ATTEMPTS = 4;
 /** Each tick stays well inside the function's wall-clock limit. */
@@ -102,6 +103,11 @@ async function gather(scope: { issuers: string[]; wallets: string[]; books: stri
       if (got.error && r.kind === "issuer") {
         request = r.path.replace("&walk=1", "");
         got = await read(request);
+      }
+      if (!got.error && r.kind === "book") {
+        const params = new URL(SITE + request).searchParams;
+        const error = bookSnapshotError(got.reply, params.get("currency") ?? "", params.get("issuer") ?? "", periodEnd);
+        if (error) got = { error };
       }
       return { kind: r.kind, subject: r.subject, request, ...got } as Source;
     }),
