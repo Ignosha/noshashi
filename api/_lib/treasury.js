@@ -232,36 +232,113 @@ export function ammOf(reply) {
  * bisection finishes it. Twenty or so reads for any date in the ledger's
  * history, all against public full-history servers.
  */
-export async function ledgerAtOrBefore(target, latest, closeTimeOf) {
+export async function ledgerAtOrBefore(target, latest, closeTimeOf, earliest = 1) {
   const t = Math.floor(target.getTime() / 1000);
-  const latestTime = await closeTimeOf(latest);
+  if (!Number.isSafeInteger(t) || !Number.isSafeInteger(latest) || !Number.isSafeInteger(earliest) || earliest < 1 || latest < earliest) {
+    throw new Error("Invalid historical ledger search bounds");
+  }
+  const times = new Map();
+  const timeOf = async index => {
+    if (times.has(index)) return times.get(index);
+    const time = await closeTimeOf(index);
+    if (!Number.isSafeInteger(time)) throw new Error("Invalid ledger close timestamp");
+    for (const [peer, peerTime] of times) {
+      if ((peer < index && peerTime >= time) || (peer > index && peerTime <= time)) {
+        throw new Error("Conflicting ledger close timestamps");
+      }
+    }
+    times.set(index, time);
+    return time;
+  };
+  const latestTime = await timeOf(latest);
   if (t >= latestTime) return latest;
 
-  const guess = Math.max(1, Math.min(latest, Math.round(latest - (latestTime - t) / 3.9)));
+  const guess = Math.max(earliest, Math.min(latest, Math.round(latest - (latestTime - t) / 3.9)));
   let lo = guess;
   let hi = guess;
   let step = 2000;
   // Widen until lo closed at or before t and hi closed after it.
-  while (lo > 1 && (await closeTimeOf(lo)) > t) {
+  while (lo > earliest && (await timeOf(lo)) > t) {
     hi = lo;
-    lo = Math.max(1, lo - step);
+    lo = Math.max(earliest, lo - step);
     step *= 2;
   }
+  if ((await timeOf(lo)) > t) throw Object.assign(new Error("Historical ledger unavailable at requested time"), { code: "lgrNotFound" });
   if (lo === hi) {
     step = 2000;
-    while (hi < latest && (await closeTimeOf(hi)) <= t) {
+    while (hi < latest && (await timeOf(hi)) <= t) {
       lo = hi;
       hi = Math.min(latest, hi + step);
       step *= 2;
     }
-    if ((await closeTimeOf(hi)) <= t) return hi;
   }
+  if ((await timeOf(hi)) <= t) throw new Error("Historical ledger search could not establish upper bound");
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
-    if ((await closeTimeOf(mid)) <= t) lo = mid;
+    if ((await timeOf(mid)) <= t) lo = mid;
     else hi = mid;
   }
+  if (hi !== lo + 1 || (await timeOf(lo)) > t || (await timeOf(hi)) <= t) {
+    throw new Error("Historical ledger search could not prove period end");
+  }
   return lo;
+}
+
+// Mainnet lost ledgers 1–32569. Never substitute later data for missing history.
+// https://xrpl.org/docs/concepts/consensus-protocol
+export const EARLIEST_MAINNET_LEDGER = 32570;
+const indexValue = value => typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value)) ? Number(value) : NaN;
+const hashValue = value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value) ? value.toUpperCase() : null;
+
+export function requireLedgerHeader(reply, expectedIndex) {
+  const index = indexValue(reply?.ledger_index ?? reply?.ledger?.ledger_index);
+  const hash = hashValue(reply?.ledger_hash ?? reply?.ledger?.ledger_hash);
+  const closeTime = reply?.ledger?.close_time;
+  if (reply?.validated !== true || !Number.isSafeInteger(index) || index < EARLIEST_MAINNET_LEDGER ||
+      (expectedIndex !== undefined && index !== expectedIndex) || !hash ||
+      (reply.ledger_index !== undefined && indexValue(reply.ledger_index) !== index) ||
+      (reply.ledger?.ledger_index !== undefined && indexValue(reply.ledger.ledger_index) !== index) ||
+      (reply.ledger_hash !== undefined && hashValue(reply.ledger_hash) !== hash) ||
+      (reply.ledger?.ledger_hash !== undefined && hashValue(reply.ledger.ledger_hash) !== hash) ||
+      !Number.isSafeInteger(closeTime) || closeTime < 0 || closeTime > 0xffffffff) {
+    throw new Error("Invalid or unvalidated ledger header");
+  }
+  return { index, hash, closeTime, reply };
+}
+
+/** Check every successful state read before publishing or caching a report. The
+ * ledger hash can be omitted by the protocol; a validated exact index is still
+ * required. When provided, the hash must equal the selected ledger header. */
+export function requirePinnedEvidence(reply, anchor) {
+  if (reply === null) return; // explicit ledger object-not-found handled by caller
+  if (reply?.validated !== true || indexValue(reply.ledger_index) !== anchor.index ||
+      (reply.ledger_hash !== undefined && hashValue(reply.ledger_hash) !== anchor.hash) ||
+      reply.ledger_current_index !== undefined) throw new Error("State evidence is not from the selected validated ledger");
+}
+
+/** Shared historical anchor selection for Treasury and Book Health. */
+export async function selectPeriodLedger(rpc, { at = "", pinned = "" } = {}) {
+  const latest = requireLedgerHeader(await rpc("ledger", { ledger_index: "validated" }));
+  const headers = new Map([[latest.index, latest]]);
+  const headerOf = async validatedIndex => {
+    if (!headers.has(validatedIndex)) headers.set(validatedIndex,
+      requireLedgerHeader(await rpc("ledger", { ledger_index: validatedIndex }), validatedIndex));
+    return headers.get(validatedIndex);
+  };
+  let index = latest.index, periodEnd = null;
+  if (pinned) {
+    index = Number(pinned);
+    if (!Number.isSafeInteger(index) || index < EARLIEST_MAINNET_LEDGER) throw Object.assign(new Error("Historical ledger unavailable"), { code: "lgrNotFound" });
+    if (index > latest.index) throw Object.assign(new Error(`Ledger ${index} is not validated yet. The latest is ${latest.index}.`), { code: "periodNotEnded" });
+  } else if (at) {
+    const target = new Date(`${at}T23:59:59Z`);
+    if (!Number.isFinite(target.getTime()) || target.getTime()/1000 >= latest.closeTime + RIPPLE_EPOCH) {
+      throw Object.assign(new Error("That date has not ended yet on the ledger. Pick a past date, or leave it empty for now."), { code: "periodNotEnded" });
+    }
+    periodEnd = target.toISOString();
+    index = await ledgerAtOrBefore(target, latest.index, async i => (await headerOf(i)).closeTime + RIPPLE_EPOCH, EARLIEST_MAINNET_LEDGER);
+  }
+  return { anchor: await headerOf(index), latest: latest.index, periodEnd };
 }
 
 /**
