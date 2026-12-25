@@ -21,6 +21,7 @@ import { assembleBook, quotedVsFillable, DISCLOSURES } from "../book.js";
 import { assemble, receiptFor } from "../asset-risk.js";
 import { clientKey, take } from "../rate-limit.js";
 import { queryOf } from "../query.js";
+import { requireLedgerHeader, requirePinnedEvidence } from "../treasury.js";
 
 const LEVELS = 100;
 const CURRENCY_RE = /^(?:[A-Za-z0-9?!@#$%^&*<>(){}[\]|]{3}|[0-9A-Fa-f]{40})$/;
@@ -28,13 +29,15 @@ export const LIMIT_PER_MINUTE = 30;
 
 const fail = (res, status, error, message) => res.status(status).json({ error, message });
 
-async function readBook(issued) {
-  const ledger = await rippleRpc("ledger", { ledger_index: "validated" });
-  const validatedIndex = Number(ledger.ledger_index ?? ledger.ledger?.ledger_index);
+export async function readBook(issued, rpc = rippleRpc) {
+  const anchor = requireLedgerHeader(await rpc("ledger", { ledger_index: "validated" }));
+  const validatedIndex = anchor.index;
   const [bids, asks] = await Promise.all([
-    rippleRpc("book_offers", { taker_gets: { currency: "XRP" }, taker_pays: issued, ledger_index: validatedIndex, limit: LEVELS }),
-    rippleRpc("book_offers", { taker_gets: issued, taker_pays: { currency: "XRP" }, ledger_index: validatedIndex, limit: LEVELS }),
+    rpc("book_offers", { taker_gets: { currency: "XRP" }, taker_pays: issued, ledger_index: validatedIndex, limit: LEVELS }),
+    rpc("book_offers", { taker_gets: issued, taker_pays: { currency: "XRP" }, ledger_index: validatedIndex, limit: LEVELS }),
   ]);
+  requirePinnedEvidence(bids, anchor);
+  requirePinnedEvidence(asks, anchor);
   return assembleBook(bids.offers, asks.offers, validatedIndex);
 }
 
@@ -114,7 +117,8 @@ export default async function handler(req, res) {
     },
   };
   const digest = await receiptFor(report);
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+  res.setHeader("Cache-Control", (!certificate || certificate.verdict === "insufficient-data" || (currency && !book))
+    ? "no-store" : "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
   return res.status(200).json({
     ...report,
     receipt: {

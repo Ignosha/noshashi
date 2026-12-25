@@ -13,10 +13,11 @@ const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, stat
 const hex = (t) => Buffer.from(t, "ascii").toString("hex").toUpperCase().padEnd(40, "0");
 
 // A ledger every 4 s: close_time = index * 4.
-const chain = (latest, supplyAt = () => "100") => vi.fn(async (cmd, p) => {
+const chain = (latest, supplyAt = () => "100", mutate = {}) => vi.fn(async (cmd, p) => {
   const index = p.ledger_index === "validated" ? latest : p.ledger_index;
-  if (cmd === "ledger") return { result: { validated: true, ledger_hash: "A".repeat(64), ledger_index: index, ledger: { close_time: index * 4 } } };
-  if (cmd === "gateway_balances") return { endpoint: "n", result: { obligations: { [RL.currency]: supplyAt(index) } } };
+  const hash = index.toString(16).toUpperCase().padStart(64, "0");
+  if (cmd === "ledger") return { result: { validated: true, ledger_hash: hash, ledger_index: index, ledger: { close_time: index * 4 }, ...(mutate.ledger?.(p, index) ?? {}) } };
+  if (cmd === "gateway_balances") return { endpoint: "n", result: { validated: true, ledger_index: index, ledger_hash: hash, account: RL.issuer, obligations: { [RL.currency]: supplyAt(index) }, ...(mutate.balance?.(p, index) ?? {}) } };
   throw new Error(`unexpected ${cmd}`);
 });
 
@@ -49,6 +50,30 @@ describe("supply changes", () => {
     expect(r.periods[0]).toMatchObject({ supply_then: "100", change: "30", direction: "UP" });
     expect(r.periods[0].from_ledger).toBe(1_000_000 - 21_600);
   });
+  it("anchors the periods to the actual latest close, not wall-clock time", async () => {
+    const rpc = chain(1_000_000);
+    const now = new Date((1_000_000 * 4 + 946684800 + 3600) * 1000);
+    const r = await readSupplyLog(RL, rpc, { now });
+    expect(r.periods[0].from_ledger).toBe(1_000_000 - 21_600);
+    expect(r.periods[0]).toMatchObject({ from_ledger_hash: (1_000_000 - 21_600).toString(16).toUpperCase().padStart(64,"0"), source: "n" });
+  });
+  it.each([
+    { validated: false },
+    { ledger_index: 123456 },
+    { ledger_hash: "B".repeat(64) },
+    { account: OTHER },
+    { obligations: {} },
+  ])("rejects unbound or incomplete balance evidence: %j", async (bad) => {
+    const rpc = chain(1_000_000, () => "100", { balance: (_, index) => index < 1_000_000 ? bad : {} });
+    const now = new Date((1_000_000 * 4 + 946684800) * 1000);
+    await expect(readSupplyLog(RL, rpc, { now })).rejects.toThrow();
+  });
+  it("rejects mismatched historical headers rather than assigning changes to the wrong ledger", async () => {
+    const rpc = chain(1_000_000, () => "100", { ledger: (_, index) => index < 1_000_000 ? { ledger_index: index + 1 } : {} });
+    const now = new Date((1_000_000 * 4 + 946684800) * 1000);
+    await expect(readSupplyLog(RL, rpc, { now })).rejects.toThrow();
+  });
+
 });
 
 describe("lookalikes", () => {
