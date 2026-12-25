@@ -300,7 +300,13 @@ export async function findLedgerAt(when, rpc = rippleRpcWithSource, latest) {
     guess = l.close_time <= target ? l.index + Math.max(1, step) : l.index + Math.min(-1, step);
     if (i > 8) guess = Math.floor((lo.index + hi.index) / 2);
   }
-  return lo.index > 32570 ? lo : ledgerAt(rpc, hi.index);
+  if (lo.index === 32570 && !Number.isFinite(lo.close_time)) {
+    const first = await ledgerAt(rpc, lo.index);
+    if (first.close_time <= target && hi.index === first.index + 1) return first;
+    throw Object.assign(new Error("Historical ledger unavailable at requested time"), { code: "lgrNotFound" });
+  }
+  if (hi.index - lo.index > 1) throw new Error("Historical search coverage incomplete");
+  return lo;
 }
 
 export async function readStatement(asset, account, { ledgerIndex, date } = {}, rpc = rippleRpcWithSource) {
@@ -313,9 +319,33 @@ export async function readStatement(asset, account, { ledgerIndex, date } = {}, 
   } else at = latest;
   const validatedIndex = at.index;
   const pinned = { hash: at.hash, index: at.index, closed_at: iso(at.close_time) };
-  const { result: lines, endpoint } = await rpc("account_lines", { account, peer: asset.issuer, ledger_index: validatedIndex }, 8000);
-  const line = (lines?.lines ?? []).find((l) => l.currency === asset.currency) ?? null;
-  const balance = line ? decimal(String(line.balance).replace(/^-/, "")) : "0";
+  // A missing or truncated response is not evidence of a zero balance.
+  // Account_lines is from the named account's perspective; a negative
+  // balance means that account owes the peer, not that it holds tokens.
+  let line = null, endpoint, marker;
+  const seenMarkers = new Set();
+  for (let page = 0; page < 10; page += 1) {
+    const reply = await rpc("account_lines", { account, peer: asset.issuer, ledger_index: validatedIndex, ...(marker ? { marker } : {}) }, 8000);
+    const result = reply?.result;
+    if (result?.validated !== true || Number(result.ledger_index) !== validatedIndex ||
+        result.account !== account || (result.ledger_hash != null && result.ledger_hash !== pinned.hash) || !Array.isArray(result.lines) ||
+        result.lines.some((l) => !l || l.account !== asset.issuer || typeof l.currency !== "string")) {
+      throw new Error("Invalid holder trust-line evidence");
+    }
+    endpoint = reply.endpoint;
+    const matches = result.lines.filter((l) => l.currency === asset.currency);
+    if (matches.length > 1) throw new Error("Conflicting holder trust-line evidence");
+    if (matches.length === 1) { line = matches[0]; break; }
+    if (!result.marker) break;
+    marker = result.marker;
+    const key = JSON.stringify(marker);
+    if (seenMarkers.has(key) || page === 9) throw new Error("Incomplete holder trust-line evidence");
+    seenMarkers.add(key);
+  }
+  if (line && (typeof line.balance !== "string" || typeof line.limit !== "string")) throw new Error("Invalid holder balance evidence");
+  const absolute = line ? decimal(line.balance.replace(/^-/, "")) : "0";
+  const balance = absolute !== "0" && line?.balance.startsWith("-") ? `-${absolute}` : absolute;
+  const direction = balance.startsWith("-") ? "OWES" : balance === "0" ? "ZERO" : "HOLDS";
   const controls = await readControls(asset, rpc, pinned);
   const depth = await readDepth(asset, rpc, pinned);
   const spot = depth.depth.amm?.spot_price_xrp ?? depth.depth.reference_price_xrp;
@@ -323,8 +353,8 @@ export async function readStatement(asset, account, { ledgerIndex, date } = {}, 
     ledger: pinned,
     source: endpoint,
     account,
-    holding: { balance, trust_line_present: Boolean(line), frozen_by_issuer: Boolean(line?.freeze_peer), limit: line ? decimal(String(line.limit)) : null },
-    valuation: spot ? { reference_price_xrp: spot, estimated_value_xrp: Number((Number(balance) * spot).toFixed(6)), basis: depth.depth.reference_source, estimate: true } : null,
+    holding: { balance, direction, trust_line_present: Boolean(line), frozen_by_issuer: Boolean(line?.freeze_peer), limit: line ? decimal(String(line.limit)) : null },
+    valuation: direction !== "OWES" && spot ? { reference_price_xrp: spot, estimated_value_xrp: Number((Number(balance) * spot).toFixed(6)), basis: depth.depth.reference_source, estimate: true } : null,
     issuer_controls_at_ledger: controls.controls,
     exit_depth_at_ledger: depth.depth.ladder,
     supply_on_xrpl_at_ledger: depth.supply_on_xrpl,
@@ -364,7 +394,7 @@ export const WORKFLOW_LIMITATIONS = Object.freeze({
   supply: "Issuer obligations on the XRP Ledger, read exactly at the ledger that closed at each point in time. It shows how much supply changed, not which transactions changed it. Other networks and off-ledger reserves are not included.",
   lookalikes: "Compares tokens with the stablecoins listed by their issuers' published addresses. There is no ledger-wide index of tokens: this checks the token or wallet you name.",
   preflight: "Reads the destination and its trust line at one validated ledger. Settings can change before a payment is sent; path and liquidity for cross-currency payments are not checked.",
-  statement: "Ledger state at the ledger named. The XRP value is an estimate from the AMM price at that ledger, not a fair-value opinion or accounting advice.",
+  statement: "Ledger state at the ledger named. Negative balances are obligations, not holdings; no positive holding valuation is given for them. The XRP value is an estimate from the AMM price at that ledger, not a fair-value opinion or accounting advice.",
   compare: "Issuer settings and XRP-pair depth at one ledger for each listed coin. Reserves, legal terms and other networks are not compared.",
   events: "Authority changes the issuer itself signed, from its earliest and most recent transactions. A gap in coverage is stated, never assumed empty.",
 });

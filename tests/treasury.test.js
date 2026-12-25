@@ -141,6 +141,20 @@ describe("finding the ledger for a period end", () => {
     }
   });
 
+  it("rejects a requested time before the first searchable ledger", async () => {
+    await expect(ledgerAtOrBefore(new Date((await closeTimeOf(1) - 1) * 1000), 5_000_000, closeTimeOf)).rejects.toThrow(/Historical ledger/);
+  });
+  it("rejects an unavailable or malformed timestamp instead of returning a later ledger", async () => {
+    await expect(ledgerAtOrBefore(new Date((await closeTimeOf(10)) * 1000), 5_000_000,
+      async i => i === 5_000_000 ? closeTimeOf(i) : NaN)).rejects.toThrow(/timestamp/);
+  });
+  it("does not search below the configured earliest index", async () => {
+    const earliest = 32570;
+    const read = async i => { expect(i).toBeGreaterThanOrEqual(earliest); return closeTimeOf(i); };
+    expect(await ledgerAtOrBefore(new Date((await closeTimeOf(earliest)) * 1000), 5_000_000, read, earliest)).toBe(earliest);
+    await expect(ledgerAtOrBefore(new Date((await closeTimeOf(earliest)-1) * 1000), 5_000_000, read, earliest)).rejects.toThrow(/Historical ledger/);
+  });
+
   it("returns the latest ledger for a moment after it", async () => {
     expect(await ledgerAtOrBefore(new Date(4e12), 5_000_000, closeTimeOf)).toBe(5_000_000);
   });

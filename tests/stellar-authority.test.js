@@ -167,6 +167,11 @@ describe("each rule in both directions", () => {
     expect(checks[0].passed).toBe(false);
   });
 
+  it("an outage is no finding about the issuer", async () => {
+    const surface = surfaceWith({ surface: { account: null, unreadable: ["account: timeout"] } });
+    expect((await stellarCertificateFrom(surface)).verdict).toBe("insufficient-data");
+  });
+
   it("a failed read is insufficient data, never GO", async () => {
     const surface = await readStellarSurface(CIRCLE, {
       fetchImpl: horizonFrom({ ...fixture, ledger: new Error("timeout") }),

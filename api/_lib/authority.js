@@ -137,8 +137,12 @@ export async function rippleRpc(command, params, timeout = 8000) {
   return (await rippleRpcWithSource(command, params, timeout)).result;
 }
 
-/** Same bounded public read, with the node that actually answered. */
-export async function rippleRpcWithSource(command, params, timeout = 8000) {
+/**
+ * Same bounded public read, with the node that actually answered.
+ * `elsewhere` names refusals that are about this node, not the ledger: a
+ * node without old history answers lgrNotFound, and another may hold it.
+ */
+export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [] } = {}) {
   let lastError = null;
   for (const endpoint of RIPPLE_HTTP) {
     try {
@@ -169,7 +173,7 @@ export async function rippleRpcWithSource(command, params, timeout = 8000) {
       // answers an exhausted quota inside `result` with HTTP 200 — found
       // live on 2026-10-11, when it stopped a delivered-amount export that
       // s1/s2 could have served.
-      if (error instanceof RippledError && !isBusy(error)) throw error;
+      if (error instanceof RippledError && !isBusy(error) && !elsewhere.includes(error.code)) throw error;
       lastError = error instanceof Error ? error : new Error(String(error));
     }
   }
@@ -817,11 +821,13 @@ export function authorityChecks(surface) {
  * so a failed read cannot suppress an established blocking finding;
  * INSUFFICIENT DATA outranks HOLD because with a source missing there
  * is not enough to conclude. `unreadable` means a source threw — not
- * that a supply walk was simply not requested.
+ * that a supply walk was simply not requested. A failed
+ * AUTHORITY_READABLE means nothing was read, so it is no finding either.
  */
 export function verdictFor(checks, options = {}) {
-  if (checks.some((c) => c.severity === "block" && !c.passed)) return "no-go";
-  if ((options.unreadable?.length ?? 0) > 0) return "insufficient-data";
+  const unread = (c) => c.id === "AUTHORITY_READABLE" && !c.passed;
+  if (checks.some((c) => c.severity === "block" && !c.passed && !unread(c))) return "no-go";
+  if (checks.some(unread) || (options.unreadable?.length ?? 0) > 0) return "insufficient-data";
   if (checks.some((c) => !c.passed)) return "hold";
   return "go";
 }

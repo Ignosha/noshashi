@@ -2250,7 +2250,8 @@ function zs(e) {
   return t;
 }
 function js(e, t = {}) {
-  return e.some((n) => n.severity === "block" && !n.passed) ? "no-go" : (t.unreadable?.length ?? 0) > 0 ? "insufficient-data" : e.some((n) => !n.passed) ? "hold" : "go";
+  const n = (s) => s.id === "AUTHORITY_READABLE" && !s.passed;
+  return e.some((s) => s.severity === "block" && !s.passed && !n(s)) ? "no-go" : e.some(n) || (t.unreadable?.length ?? 0) > 0 ? "insufficient-data" : e.some((s) => !s.passed) ? "hold" : "go";
 }
 async function Bs(e, t = {}) {
   const n = await Ms(e, t);
@@ -2875,7 +2876,7 @@ function na(e) {
   Dt = e, Q = null;
 }
 function Ct() {
-  return Q ?? (Q = import("./pages-DbCtjjrr.js").then(({ default: e }) => ea([...Js(), ...Dt, ...e]))), Q;
+  return Q ?? (Q = import("./pages-DLuY_0-P.js").then(({ default: e }) => ea([...Js(), ...Dt, ...e]))), Q;
 }
 function sa() {
   if (Q) return;

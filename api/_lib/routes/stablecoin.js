@@ -24,7 +24,7 @@
  */
 
 import { clientKey, take } from "../rate-limit.js";
-import { queryOf } from "../query.js";
+import { queryOf, isUtcDate } from "../query.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { receiptFor } from "../asset-risk-receipt.js";
 import {
@@ -34,7 +34,7 @@ import {
 import { STABLECOIN_PLANS, BUY, upgradeOffer } from "../stablecoin-keys.js";
 import { resolveStablecoinPlan } from "../stablecoin-subscriptions.js";
 import { readSupplyLog, readTokenCheck, readWalletLookalikes, readPreflight, readStatement, readCompare, WORKFLOW_LIMITATIONS } from "../stablecoin-workflows.js";
-import { readIssuerHistory } from "../issuer-history.js";
+import { readIssuerHistory, tally } from "../issuer-history.js";
 import { snapshot as rlusdSnapshot } from "../rlusd.js";
 
 const HASH = /^[A-Fa-f0-9]{64}$/;
@@ -275,7 +275,8 @@ export async function statement(req, res, deps = {}) {
   if (!isValidClassicAddress(account)) return res.status(400).json({ error: "Pass ?account= the holder's XRPL classic address." });
   const date = q.date ? String(q.date) : undefined;
   const ledgerIndex = q.ledger ? Number(q.ledger) : undefined;
-  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)) || Date.parse(`${date}T00:00:00Z`) > Date.now())) return res.status(400).json({ error: "date must be a past day as YYYY-MM-DD." });
+  if (date && (!isUtcDate(date) || Date.parse(`${date}T23:59:59.999Z`) >= Date.now())) return res.status(400).json({ error: "date must be a past day as YYYY-MM-DD." });
+  if (date && ledgerIndex !== undefined) return res.status(400).json({ error: "Choose date or ledger, not both." });
   if (ledgerIndex !== undefined && (!Number.isSafeInteger(ledgerIndex) || ledgerIndex < 32570)) return res.status(400).json({ error: "ledger must be a validated ledger index." });
   try {
     const r = await readStatement(g.asset, account, { date, ledgerIndex }, deps.rpc);
@@ -302,12 +303,12 @@ export async function events(req, res, deps = {}) {
   const g = await begin(req, res);
   if (!g) return;
   const since = queryOf(req).since ? String(queryOf(req).since) : null;
-  if (since && Number.isNaN(Date.parse(since))) return res.status(400).json({ error: "since must be a date such as 2026-11-01." });
+  if (since && !isUtcDate(since)) return res.status(400).json({ error: "since must be a date such as 2026-11-01." });
   try {
     const h = deps.history ? await deps.history(g.asset.issuer) : await slowCached(`events:${g.asset.id}`, () => readIssuerHistory(g.asset.issuer, { recentPages: 3 }));
     const list = since ? h.events.filter((e) => e.date && Date.parse(e.date) >= Date.parse(since)) : h.events;
     return send(res, {
-      kind: "issuer_events", asset: g.asset, validated_to: h.validated_to, coverage: h.coverage, tally: h.tally, since,
+      kind: "issuer_events", asset: g.asset, validated_to: h.validated_to, coverage: h.coverage, tally: tally(list), since,
       events: list, email_alerts: "https://www.noshashi.app/watch/",
     }, WORKFLOW_LIMITATIONS.events);
   } catch { return unavailable(res); }

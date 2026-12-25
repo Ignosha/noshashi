@@ -40,6 +40,12 @@ nsh.badgeUrl("r…", { style: "card" });
 
 Free calls are rate-limited per caller.
 
+Using an AI assistant that supports MCP? Add `https://www.noshashi.app/mcp`.
+No key is needed.
+
+Not using JavaScript? Seven free endpoints are described in the
+[OpenAPI file](https://www.noshashi.app/openapi.json).
+
 ## Keyed calls (`nsh_live_…`)
 
 ```js

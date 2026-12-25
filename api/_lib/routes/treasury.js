@@ -22,22 +22,21 @@ import {
   MAX_WALLETS,
   TREASURY_RULES_VERSION,
   TREASURY_DISCLOSURES,
-  RIPPLE_EPOCH,
   rippleTimeToIso,
   reservesOf,
   walletOf,
   sumXrp,
   sellXrpInto,
   ammOf,
-  ledgerAtOrBefore,
+  selectPeriodLedger,
+  requirePinnedEvidence,
   treasuryDigest,
 } from "../treasury.js";
-import { queryOf } from "../query.js";
+import { queryOf, isUtcDate } from "../query.js";
 
 const LEVELS = 100;
 /** The FeeSettings singleton's ledger key. Fixed by the protocol. */
 const FEE_SETTINGS = "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A651";
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A reply, or null when the ledger answered that the object does not exist. */
 async function orNull(promise) {
@@ -63,45 +62,17 @@ export default async function handler(req, res) {
 
   const at = String(queryOf(req).at ?? "").trim();
   const pinned = String(queryOf(req).ledger ?? "").trim();
-  if (at && !DATE_RE.test(at)) return res.status(400).json({ error: "Pass ?at= a date as YYYY-MM-DD (UTC)." });
+  if (at && !isUtcDate(at)) return res.status(400).json({ error: "Pass ?at= a date as YYYY-MM-DD (UTC)." });
   if (pinned && !/^\d{1,10}$/.test(pinned)) return res.status(400).json({ error: "Pass ?ledger= a ledger index." });
 
   try {
-    const latestReply = await rippleRpc("ledger", { ledger_index: "validated" });
-    const latest = Number(latestReply.ledger_index ?? latestReply.ledger?.ledger_index);
-
-    // At or below `latest` on every path, so validated: a pinned index above
-    // it is refused and the date search never looks past it.
-    let index = latest;
-    let periodEnd = null;
-    if (pinned) {
-      index = Number(pinned);
-      if (index > latest) return res.status(400).json({ error: `Ledger ${index} is not validated yet. The latest is ${latest}.` });
-    } else if (at) {
-      const target = new Date(`${at}T23:59:59Z`);
-      if (Number.isNaN(target.getTime())) return res.status(400).json({ error: "That date does not exist." });
-      periodEnd = target.toISOString();
-      const times = new Map();
-      // Only ever asked for indexes at or below `latest`, and every ledger
-      // at or below the latest validated one is itself validated.
-      const closeTimeOf = async (validatedIndex) => {
-        if (!times.has(validatedIndex)) {
-          const r = await rippleRpc("ledger", { ledger_index: validatedIndex });
-          times.set(validatedIndex, Number(r.ledger?.close_time) + RIPPLE_EPOCH);
-        }
-        return times.get(validatedIndex);
-      };
-      if (target.getTime() / 1000 >= (await closeTimeOf(latest))) {
-        return res.status(400).json({ error: "That date has not ended yet on the ledger. Pick a past date, or leave it empty for now." });
-      }
-      index = await ledgerAtOrBefore(target, latest, closeTimeOf);
-    }
+    const { anchor, latest, periodEnd } = await selectPeriodLedger(rippleRpc, { at, pinned });
+    const index = anchor.index, header = anchor.reply;
 
     // Everything below is read at the one pinned index, so no figure in the
     // report comes from a different ledger than another.
     const validatedIndex = index;
-    const [header, fees, infos, books, amms] = await Promise.all([
-      rippleRpc("ledger", { ledger_index: validatedIndex }),
+    const [fees, infos, books, amms] = await Promise.all([
       orNull(rippleRpc("ledger_entry", { index: FEE_SETTINGS, ledger_index: validatedIndex })),
       Promise.all(
         wallets.map((account) => orNull(rippleRpc("account_info", { account, ledger_index: validatedIndex, signer_lists: true }))),
@@ -122,6 +93,7 @@ export default async function handler(req, res) {
       ),
     ]);
 
+    for (const reply of [fees, ...infos, ...books.flat(), ...amms]) requirePinnedEvidence(reply, anchor);
     // Validate both sides before returning even a raw or cached report.
     for (const [bid, ask] of books) { requireOffers(bid.offers); requireOffers(ask.offers); }
 
@@ -164,13 +136,13 @@ export default async function handler(req, res) {
       };
     });
 
-    const closeTime = Number(header.ledger?.close_time);
+    const closeTime = anchor.closeTime;
     const report = {
       kind: "treasury",
       rules_version: TREASURY_RULES_VERSION,
       ledger: {
         index,
-        hash: header.ledger?.ledger_hash ?? header.ledger_hash ?? null,
+        hash: anchor.hash,
         close_time: Number.isFinite(closeTime) ? rippleTimeToIso(closeTime) : null,
         latest_validated: latest,
       },
@@ -197,6 +169,8 @@ export default async function handler(req, res) {
     return res.status(200).json(report);
   } catch (error) {
     res.setHeader("Cache-Control", "no-store");
+    if (error?.code === "lgrNotFound") return res.status(404).json({ error: "Requested historical ledger is unavailable; no later ledger was substituted." });
+    if (error?.code === "periodNotEnded") return res.status(400).json({ error: error.message });
     return res.status(502).json({
       error: "Could not read the ledger from a public XRPL node. Try again shortly.",
       detail: error instanceof Error ? error.message : String(error),
