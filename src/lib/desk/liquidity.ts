@@ -50,13 +50,13 @@ export type ExitFill = {
  * offers only. It does not assume anyone steps in, and it does not model
  * the AMM absorbing the remainder, because on a bad day neither happens.
  */
-export function simulateExit(book: OrderBook, size: number): ExitFill {
-  const requested = Math.max(0, size);
+export function simulateExit(book: OrderBook, size: number, minimumPrice = 0): ExitFill {
+  const requested = Number.isFinite(size) ? Math.max(0, size) : 0;
 
   // Fill only into offers within the usable band. A level bid at a
   // thousandth of the market will "fill" any size on paper and reports a
   // fill rate of 100% for a position nobody would buy.
-  const floor = book.mid !== undefined ? book.mid * (1 - 0.1) : 0;
+  const floor = Math.max(minimumPrice, book.mid !== undefined ? book.mid * (1 - 0.1) : 0);
   const bids: BookLevel[] = book.bids.filter((l) => l.price >= floor);
 
   let remaining = requested;
@@ -65,6 +65,7 @@ export function simulateExit(book: OrderBook, size: number): ExitFill {
 
   for (const level of bids) {
     if (remaining <= 0) break;
+    if (!Number.isFinite(level.quantity) || level.quantity <= 0) continue;
     const take = Math.min(remaining, level.quantity);
     // `price` on the bid side is quote-per-issued-unit, so selling `take`
     // units receives `take * price` quote units.
@@ -177,7 +178,7 @@ export function assessExit(
   const spreadBps =
     book?.spreadPct !== undefined ? book.spreadPct * 10_000 : undefined;
 
-  const alreadyFrozen = exposure.posture.globalFreeze;
+  const alreadyFrozen = exposure.posture.globalFreeze || exposure.frozen === true;
   const canBeFrozen = !exposure.posture.noFreeze && !alreadyFrozen;
   const ammFrozen = amm?.asset2Frozen ?? false;
 
@@ -195,7 +196,7 @@ export function assessExit(
     alreadyFrozen,
   };
 
-  if (position < DUST_POSITION) {
+  if (position < DUST_POSITION && !alreadyFrozen && !exposure.posture.unreadable) {
     return {
       ...base,
       verdict: "clear",
@@ -212,9 +213,13 @@ export function assessExit(
       severity: "critical",
       headline: "Frozen — no exit at any price",
       detail:
-        "The issuer has set lsfGlobalFreeze. This balance cannot be sold, sent or redeemed while the flag stands, so the order book below is unreachable. Book depth is shown for context only; it is not available to you.",
+        "The issuer has frozen the asset globally or this trust line. The market exit is blocked; quoted book depth is context only, not available to you.",
       action: "Treat as immobilised, not as a holding. Contact the issuer.",
     };
+  }
+
+  if (exposure.posture.unreadable) {
+    return { ...base, verdict: "constrained", severity: "warn", headline: "Issuer posture unavailable", detail: "Market quotes do not establish a usable exit until issuer controls are read." };
   }
 
   if (!book || book.empty || depth.bid <= 0) {
@@ -292,15 +297,15 @@ export function assessExit(
     ...base,
     verdict: "clear",
     severity: "ok",
-    headline: "Exitable, and the issuer has surrendered freeze",
-    detail: `The bid side holds ${depth.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency} against a position of ${position.toLocaleString(undefined, { maximumFractionDigits: 2 })}, and lsfNoFreeze is set, so the issuer has permanently given up the right to immobilise it.`,
+    headline: "Current exit evidenced; individual freeze rights surrendered",
+    detail: `The bid side holds ${depth.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency} against a position of ${position.toLocaleString(undefined, { maximumFractionDigits: 2 })}, and lsfNoFreeze prevents individual trust-line freeze, but the issuer can still enable irreversible GlobalFreeze.`,
   };
 }
 
 export const EXIT_COPY: Record<ExitVerdict, { label: string; blurb: string }> = {
   clear: {
     label: "CLEAR",
-    blurb: "Liquid enough to exit, and nobody can stop you.",
+    blurb: "Current observed depth is sufficient under the stated assumptions; global freeze and execution changes remain possible.",
   },
   constrained: {
     label: "CONSTRAINED",

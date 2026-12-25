@@ -114,13 +114,36 @@ it("requests bounded 200-row fallback pages and counts returned rows, not reques
     if (req.method === "gateway_balances") return reply({ status:"success", validated:true, ledger_index:108049990, obligations:{USD:"100"} });
     if (req.method === "account_lines") {
       requests.push(req.params[0]);
-      return reply({ status:"success", validated:true, ledger_index:108049990, lines: [{ currency:"USD", balance:"-50" }], ...(requests.length===1?{marker:"next"}:{}) });
+      return reply({ status:"success", validated:true, ledger_index:108049990, lines: [{ account: requests.length === 1 ? "rA" : "rB", currency:"USD", balance:"-50" }], ...(requests.length===1?{marker:"next"}:{}) });
     }
     throw Error("unexpected request");
   }));
   const surface = await readAuthoritySurface(ISSUER, { walkSupply:true });
   expect(requests.map(r=>r.limit)).toEqual([200,200]);
+  expect(requests.map(r=>r.ledger_index)).toEqual([108049990,108049990]);
   expect(requests[1].marker).toBe("next");
   expect(surface.issuance.linesWalked).toBe(2);
   expect(surface.issuance.currencies[0].coverage).toBe(1);
+});
+
+it.each(["duplicate", "wrong-ledger", "overcoverage"])("abstains from a full supply concentration claim on %s", async (mode) => {
+  let calls = 0;
+  vi.stubGlobal("fetch", vi.fn(async (_url, opts = {}) => {
+    if (!opts.body) throw Error("indexer unavailable");
+    const req = JSON.parse(opts.body);
+    if (req.method === "account_info") return reply(snapshot());
+    if (req.method === "gateway_balances") return reply({ status:"success", validated:true, ledger_index:108049990, obligations:{USD:"100"} });
+    if (req.method === "account_lines") {
+      calls += 1;
+      return reply({
+        status:"success", validated:true, ledger_index: mode === "wrong-ledger" && calls === 2 ? 108049991 : 108049990,
+        lines:[{ account: calls === 1 || mode === "duplicate" ? "rA" : "rB", currency:"USD", balance:mode === "overcoverage" ? "-100" : "-50" }],
+        ...(calls === 1 ? {marker:"next"} : {}),
+      });
+    }
+    throw Error("unexpected request");
+  }));
+  const surface = await readAuthoritySurface(ISSUER, { walkSupply:true });
+  expect(surface.issuance).toBeNull();
+  expect((await certificateFrom(surface)).checks.find((c) => c.id === "SUPPLY_CONCENTRATION")?.state).toBe("INSUFFICIENT_DATA");
 });

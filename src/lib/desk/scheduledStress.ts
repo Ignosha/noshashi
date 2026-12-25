@@ -1,7 +1,7 @@
 import { fetchAmmPool, fetchIssuerPosture, fetchOrderBook, fetchTrustLines } from "@/lib/xrpl/client";
 import type { IssuerPosture } from "@/lib/xrpl/types";
 import type { MetricFacts } from "@/lib/alerts/rules";
-import { analyseIssuers } from "./risk";
+import { analyseIssuers, liquidityPositions } from "./risk";
 import { DEFAULT_STRESS_CONFIG, SCENARIOS, stressPortfolio, type PortfolioStress, type ScenarioId, type StressInput } from "./stress";
 
 /**
@@ -108,9 +108,7 @@ export async function runStressFor(address: string, label: string | undefined, s
     for (const issuer of issuers) postures.set(issuer, await fetchIssuerPosture(issuer));
     const exposures = analyseIssuers(lines, postures);
 
-    const positions = exposures.flatMap((exposure) =>
-      exposure.balance > 0 ? exposure.currencies.map((currency) => ({ exposure, currency })) : []
-    ).slice(0, MAX_POSITIONS);
+    const positions = liquidityPositions(exposures).slice(0, MAX_POSITIONS);
 
     let unread = 0;
     const inputs: StressInput[] = [];

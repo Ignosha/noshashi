@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   analyseIssuers,
+  liquidityPositions,
   issuerFindings,
   analyseTravelRule,
   analyseConcentration,
@@ -50,7 +51,7 @@ describe("analyseIssuers — freeze posture", () => {
   it("reports an active global freeze as critical", () => {
     const [e] = analyseIssuers([line()], postures(posture({ globalFreeze: true })));
     expect(e.severity).toBe("critical");
-    expect(e.headline).toMatch(/immobilised now/i);
+    expect(e.headline).toMatch(/market trading is blocked/i);
   });
 
   it("reports a line the issuer has frozen as critical", () => {
@@ -74,10 +75,11 @@ describe("analyseIssuers — freeze posture", () => {
     expect(deep.headline).not.toBe(ordinary.headline);
   });
 
-  it("treats a surrendered freeze right as genuinely safe", () => {
+  it("distinguishes NoFreeze from a guarantee against global freeze", () => {
     const [e] = analyseIssuers([line()], postures(posture({ noFreeze: true })));
-    expect(e.severity).toBe("ok");
-    expect(e.headline).toMatch(/cannot be immobilised/i);
+    expect(e.severity).toBe("info");
+    expect(e.headline).toMatch(/irreversible GlobalFreeze/i);
+    expect(issuerFindings([e]).some((f) => f.id === "clean")).toBe(false);
   });
 
   it("does NOT call an unreadable issuer safe", () => {
@@ -272,5 +274,18 @@ describe("concentrationFindings — thresholds", () => {
   it("flags a counterparty at or above a quarter of volume", () => {
     expect(at(1_000, 25).find((f) => f.id === "dominant")).toBeDefined();
     expect(at(1_000, 24).find((f) => f.id === "dominant")).toBeUndefined();
+  });
+});
+
+describe("per-asset market positions", () => {
+  it("does not duplicate the issuer's aggregate balance across unlike assets", () => {
+    const exposures = analyseIssuers([
+      line({ currency: "USD", balance: 100, deepFrozenByIssuer: true }),
+      line({ currency: "EUR", balance: 30 }),
+    ], postures());
+    const positions = liquidityPositions(exposures);
+    expect(positions.map(({ currency, exposure }) => [currency, exposure.balance, exposure.frozen])).toEqual([
+      ["USD", 100, true], ["EUR", 30, false],
+    ]);
   });
 });

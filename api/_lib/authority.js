@@ -330,44 +330,66 @@ function postureFromInfo(issuer, result) {
  * concentration check then abstains instead of reporting a number about
  * the holders that happened to fit in the pages read.
  */
+function validatedObligations(balances) {
+  if (balances.validated !== true || !Number.isSafeInteger(balances.ledger_index) || balances.ledger_index <= 0) {
+    throw new Error("Supply obligations not from a validated ledger.");
+  }
+  if (balances.obligations !== undefined && (!balances.obligations || typeof balances.obligations !== "object" || Array.isArray(balances.obligations))) {
+    throw new Error("Malformed issuer obligations.");
+  }
+  const outstanding = Object.create(null);
+  for (const [currency, value] of Object.entries(balances.obligations ?? {})) {
+    if (typeof value !== "string" || !value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0) throw new Error("Malformed issuer obligation amount.");
+    if (Number(value) > 0) outstanding[currency] = Number(value);
+  }
+  return outstanding;
+}
+
 async function readIssuanceSupply(
-  issuer,
+  issuer, balances,
   { maxPages = MAX_PAGES, pageLimit = PAGE_SIZE, budgetMs = WALK_BUDGET_MS } = {}
 ) {
   const deadline = Date.now() + budgetMs;
-  const balances = await rippleRpc("gateway_balances", {
-    account: issuer,
-    ledger_index: "validated",
-  });
-
-  const outstanding = {};
-  for (const [currency, value] of Object.entries(balances.obligations ?? {})) {
-    const n = Number(value);
-    if (Number.isFinite(n) && n > 0) outstanding[currency] = n;
-  }
+  const outstanding = validatedObligations(balances);
   if (Object.keys(outstanding).length === 0) {
     return { issuer, currencies: [], linesWalked: 0, truncated: false, ledgerIndex: 0 };
   }
 
-  const held = {};
+  const held = Object.create(null);
   for (const currency of Object.keys(outstanding)) held[currency] = [];
+  const validatedIndex = balances.ledger_index;
+  const seenLines = new Set();
+  const seenMarkers = new Set();
 
   let marker;
   let pages = 0;
   let linesWalked = 0;
   let truncated = false;
   let floorUnreachable = false;
-  let ledgerIndex = 0;
+  let ledgerIndex = validatedIndex;
 
   do {
     let page;
     try {
       page = await rippleRpc("account_lines", {
         account: issuer,
-        ledger_index: "validated",
+        ledger_index: validatedIndex,
         limit: pageLimit,
         ...(marker ? { marker } : {}),
       });
+      if (page.validated !== true || page.ledger_index !== validatedIndex || !Array.isArray(page.lines)) throw new Error("Holder page not from pinned ledger.");
+      const pageKeys = new Set();
+      for (const line of page.lines) {
+        if (typeof line?.account !== "string" || !line.account || typeof line.currency !== "string" || !line.currency ||
+            typeof line.balance !== "string" || !line.balance.trim() || !Number.isFinite(Number(line.balance))) throw new Error("Malformed holder line.");
+        const key = JSON.stringify([line.account, line.currency]);
+        if (seenLines.has(key) || pageKeys.has(key)) throw new Error("Duplicate holder line.");
+        pageKeys.add(key);
+      }
+      const markerKey = page.marker === undefined ? undefined : JSON.stringify(page.marker);
+      if (markerKey && seenMarkers.has(markerKey)) throw new Error("Repeated holder-page marker.");
+      if (markerKey) seenMarkers.add(markerKey);
+      for (const key of pageKeys) seenLines.add(key);
     } catch {
       // Keep the pages already gathered and say the walk is short.
       truncated = true;
@@ -513,11 +535,7 @@ async function readSupply(issuer) {
     account: issuer,
     ledger_index: "validated",
   });
-  const outstanding = {};
-  for (const [currency, value] of Object.entries(balances.obligations ?? {})) {
-    const n = Number(value);
-    if (Number.isFinite(n) && n > 0) outstanding[currency] = n;
-  }
+  const outstanding = validatedObligations(balances);
   if (Object.keys(outstanding).length === 0) {
     return {
       issuer,
@@ -539,7 +557,10 @@ async function readSupply(issuer) {
     // rides along on the walk's result, so a caller can see the fast
     // path was tried and why it was not used.
     const indexerRefused = error?.message ?? String(error);
-    const walked = await readIssuanceSupply(issuer);
+    const walked = await readIssuanceSupply(issuer, balances);
+    if (walked.truncated || walked.currencies.some((currency) => !Number.isFinite(currency.coverage) || Math.abs(currency.coverage - 1) > 1e-6)) {
+      throw new Error("Holder evidence incomplete or inconsistent at the pinned ledger; no full concentration claim.");
+    }
     return { ...walked, indexerRefused };
   }
 }
@@ -626,7 +647,7 @@ export function authorityChecks(surface) {
     severity: "warn",
     passed: posture.noFreeze || cannotSign,
     detail: posture.noFreeze
-      ? "lsfNoFreeze is set. The issuer has irrevocably given up the ability to freeze any line of this issuance."
+      ? "lsfNoFreeze is set. The issuer has irrevocably given up individual trust-line freeze rights, but can still enable irreversible GlobalFreeze."
       : cannotSign
         ? "lsfNoFreeze is not set, but the issuer can never sign another transaction: the master key is disabled, no signer list is present and no usable regular key is set. Freezing a line takes a signed transaction, so the power can never be used."
         : "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder.",
@@ -799,7 +820,7 @@ export function authorityChecks(surface) {
      */
     const provenance =
       surface.issuance.source === "indexer"
-        ? ` Holder balances are from ${surface.issuance.sourceName}, not read from the ledger directly; their total was reconciled against the ledger's own obligations to within ${Math.abs(currency.coverage - 1) * 100 < 0.01 ? "0.01" : (Math.abs(currency.coverage - 1) * 100).toFixed(2)}%, which establishes that none are missing or invented but not that each is attributed correctly.`
+        ? ` Holder balances are from ${surface.issuance.sourceName}, not read from the ledger directly; their total was reconciled against the ledger's own obligations to within ${Math.abs(currency.coverage - 1) * 100 < 0.01 ? "0.01" : (Math.abs(currency.coverage - 1) * 100).toFixed(2)}%, which compares aggregate totals only and does not establish that each holder is present or attributed correctly.`
         : " Holder balances were read from validated ledger state.";
     checks.push({
       id: "SUPPLY_CONCENTRATION",
