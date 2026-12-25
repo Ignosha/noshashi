@@ -1,0 +1,272 @@
+{
+  "captured_at": "2026-12-25T17:29Z",
+  "note": "Responses from www.noshashi.app, read live from mainnet. Long lists and nested objects are trimmed, so the digests on the trimmed reports (stellar, asset-risk) do not recompute from this file.",
+  "responses": {
+    "/api/authority": {
+      "verdict": "hold",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "checks": [
+        {
+          "id": "FREEZE_SURRENDERED",
+          "label": "Freeze permanently surrendered",
+          "severity": "warn",
+          "passed": false,
+          "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+        },
+        {
+          "id": "NOT_GLOBALLY_FROZEN",
+          "label": "Issuance not frozen now",
+          "severity": "block",
+          "passed": true,
+          "detail": "lsfGlobalFreeze is clear. Lines are not under a global freeze at this ledger."
+        },
+        {
+          "id": "OPEN_HOLDING",
+          "label": "Holding does not require issuer permission",
+          "severity": "warn",
+          "passed": true,
+          "detail": "lsfRequireAuth is clear. Any account may open a line without the issuer's permission."
+        },
+        {
+          "id": "NO_UNILATERAL_SIGNER",
+          "label": "No single key controls the issuer",
+          "severity": "block",
+          "passed": true,
+          "detail": "2 signers must agree to reach the quorum of 25, derived from summed weights rather than a headcount."
+        },
+        {
+          "id": "SUPPLY_CONCENTRATION",
+          "label": "Supply concentration",
+          "severity": "warn",
+          "passed": false,
+          "state": "INSUFFICIENT_DATA",
+          "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+        }
+      ],
+      "digest": "7A5CFED9E53FC368E29BD45263EC2805E747E4F61EBDB69EC9A755635C862AD7",
+      "ledgerIndex": 109233120,
+      "evaluatedAt": "2026-12-25T17:29:44.048Z",
+      "source": "none",
+      "rulesVersion": 3,
+      "walk": null,
+      "disclaimer": "Ledger facts about authority retained by this issuer at the stated ledger index. Not a score, and not a determination that any asset is or is not decentralised, a security, or compliant with any statute."
+    },
+    "/api/v1/payment-receipt": {
+      "schema": "noshashi.payment-receipt.v1",
+      "network": "XRPL Mainnet",
+      "transaction_hash": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491",
+      "ledger_index": 106581413,
+      "source": "https://xrplcluster.com",
+      "sender": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+      "destination": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+      "destination_tag": null,
+      "transaction_result": "tesSUCCESS",
+      "status": "DELIVERED",
+      "delivered_amount": {
+        "currency": "LRC",
+        "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+        "value": "3958.6406220523"
+      },
+      "receipt": {
+        "algorithm": "SHA-256",
+        "digest": "76C7D78B36E477784CA2E4EE2F39380CBB1D1DC020ECB9183A8BD7A1A1EB04C5"
+      }
+    },
+    "/api/v1/destination-preflight": {
+      "schema": "noshashi.destination-preflight.v1",
+      "network": "XRPL Mainnet",
+      "destination": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+      "supplied_tag": null,
+      "scope": "Recipient settings for direct XRP payments. Tag ownership, funding, sender authorization and transaction execution are outside this check.",
+      "verdict": "REVIEW",
+      "checks": {
+        "requires_destination_tag": true,
+        "deposit_authorization": false,
+        "prefers_no_xrp": true
+      },
+      "findings": [
+        "DESTINATION_TAG_REQUIRED",
+        "RECIPIENT_PREFERS_NO_XRP"
+      ],
+      "ledger_index": 109233121,
+      "source": "https://xrplcluster.com",
+      "receipt": {
+        "algorithm": "SHA-256",
+        "digest": "EC5AFD7686614CE48F521BBA6AB81DEC71F59797D6796001392AAA39D241FC93"
+      }
+    },
+    "/api/delivered": {
+      "account": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+      "from": "2026-12-25",
+      "to": null,
+      "complete": true,
+      "stopped_because": "reached_from_date",
+      "pages_read": 1,
+      "newest_ledger": 109233124,
+      "oldest_ledger_reached": 109215712,
+      "summary": {
+        "payments": 92,
+        "partial_payments": 43,
+        "delivered_less_than_stated": 43,
+        "delivered_unavailable": 0
+      },
+      "rows": [
+        {
+          "date_utc": "2026-12-25T17:21:20Z",
+          "ledger_index": 109232989,
+          "tx_hash": "5DC522D539C30D25C22B23EBBCF59C3038235796873D58EE6C2B0DA1A7EDA1D4",
+          "direction": "out",
+          "counterparty": "rHzykWRVdAfEHk6c5fQxyYYHF9waQXN5Dz",
+          "destination_tag": "",
+          "currency": "XRP",
+          "currency_code": "XRP",
+          "issuer": "",
+          "amount_stated": "0.1",
+          "amount_delivered": "0.1",
+          "partial_payment": "no",
+          "delivered_less_than_stated": "no",
+          "fee_xrp": "0.005045"
+        },
+        {
+          "date_utc": "2026-12-25T17:21:11Z",
+          "ledger_index": 109232987,
+          "tx_hash": "2CBC084AE4D4D775A96B98EA54B0A92FD6F71CD3F7E51560C4173EEEC3CC7161",
+          "direction": "self",
+          "counterparty": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+          "destination_tag": "",
+          "currency": "ALEXIUS",
+          "currency_code": "414C455849555300000000000000000000000000",
+          "issuer": "rhkhFUEUkB6fWqfYpSEgwQpt1Z31f4EjwQ",
+          "amount_stated": "1000000000",
+          "amount_delivered": "35820633.3290645",
+          "partial_payment": "yes",
+          "delivered_less_than_stated": "yes",
+          "fee_xrp": "0.00001"
+        }
+      ],
+      "note": "amount_delivered is the ledger's delivered_amount, never Amount. 'unavailable' means the ledger did not record it (payments before 2014-01-20). Successful payments only. Not tax advice."
+    },
+    "/api/stellar/authority": {
+      "network": "stellar-pubnet",
+      "verdict": "hold",
+      "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "homeDomain": "circle.com",
+      "asset": {
+        "code": "USDC",
+        "trustLinesAuthorized": 2649906,
+        "trustLinesNotAuthorized": 0,
+        "amountHeld": "324676435.4815892",
+        "amountInLiquidityPools": "954631.5395078"
+      },
+      "assetsIssued": 56,
+      "checks": [
+        {
+          "id": "OPEN_HOLDING",
+          "label": "Holding does not require issuer permission",
+          "severity": "warn",
+          "passed": true,
+          "detail": "AUTH_REQUIRED is clear. Any account may open a trust line and hold the asset without the issuer's approval."
+        },
+        {
+          "id": "NO_UNILATERAL_SIGNER",
+          "label": "No single key controls the issuer",
+          "severity": "block",
+          "passed": true,
+          "detail": "2 of 4 signers must agree to reach the medium threshold (2) needed to issue more or claw back. Changing flags or signers needs 2 (high threshold 2)."
+        }
+      ],
+      "digest": "76A0433D647A4EFD2C0C233DA55FBBF18DBDD775AF22DC4A4CF25D6E85797B38",
+      "ledgerIndex": 66185667,
+      "ledgerClosedAt": "2026-12-25T17:29:38Z",
+      "evaluatedAt": "2026-12-25T17:29:44.565Z",
+      "source": "horizon",
+      "sourceUrl": "https://horizon.stellar.org",
+      "rulesVersion": 1,
+      "disclaimer": "Ledger facts about authority retained by this Stellar issuer at the stated ledger, read from Horizon. Not a score, and not a determination that any asset is or is not decentralised, a security, or compliant with any statute."
+    },
+    "/api/issuer-state": {
+      "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+      "read_at": "2026-12-25T17:29:46.093Z",
+      "method": "account_info (ledger_index: validated, signer_lists: true)",
+      "result": {
+        "account_data": {
+          "Account": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+          "Flags": 10092544,
+          "TransferRate": 1001500000,
+          "signer_lists": []
+        },
+        "ledger_index": 109233121,
+        "validated": true,
+        "status": "success"
+      }
+    },
+    "/api/v1/asset-risk": {
+      "schema": "noshashi.asset-risk.v1",
+      "asset": {
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+        "currency": "USD",
+        "currency_label": "USD"
+      },
+      "evaluated_at": "2026-12-25T17:29:55.006Z",
+      "ledgers": {
+        "issuer_controls": 109233123,
+        "liquidity": 109233123,
+        "gap": 0
+      },
+      "issuer_controls": {
+        "authority_verdict": "no-go",
+        "meaning": "Verdict of the authority rules on the issuer's ledger controls, not a rating of the asset.",
+        "rules_version": 3,
+        "certificate_digest": "EBF9C0D0D046A4D716D3B3A07A5792609D90EB18F462A271287E2633EB303329",
+        "checks": [
+          {
+            "id": "FREEZE_SURRENDERED",
+            "label": "Freeze permanently surrendered",
+            "severity": "warn",
+            "passed": false,
+            "detail": "lsfNoFreeze is not set. The issuer retains the ability to freeze holders' lines, and can exercise it at any time without notice to the holder."
+          },
+          {
+            "id": "NO_UNILATERAL_SIGNER",
+            "label": "No single key controls the issuer",
+            "severity": "block",
+            "passed": false,
+            "detail": "No signer list. The master key is disabled and a regular key is set, so rUUs1jns6tdUQwAABDJyHMUHvdGNvNADvJ signs for this issuer on its own."
+          },
+          {
+            "id": "SUPPLY_CONCENTRATION",
+            "label": "Supply concentration",
+            "severity": "warn",
+            "passed": false,
+            "state": "INSUFFICIENT_DATA",
+            "detail": "Supply was not walked for this certificate, so no concentration finding is made. This is an abstention, not a pass."
+          }
+        ]
+      },
+      "liquidity": {
+        "ledger_index": 109233123,
+        "quoted": {
+          "bid": 3168.017611688,
+          "ask": 241788.43215480336
+        },
+        "fillable": {
+          "bid": 3168.017611688,
+          "ask": 47059.57840502637
+        }
+      },
+      "unknowns": [],
+      "limitations": [
+        "Not a rating. Nothing here says an asset is safe, legitimate or a good investment."
+      ],
+      "evidence": {
+        "issuer_state": "/api/issuer-state?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",
+        "certificate": "/api/authority?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"
+      },
+      "receipt": {
+        "algorithm": "SHA-256",
+        "digest": "540E50C8170AA0902453087688669A6787499AFAFBED685BBA33E8FFE45CB506",
+        "covers": "Canonical JSON (keys sorted at every depth) of every field in this response except `receipt`."
+      }
+    }
+  }
+}
