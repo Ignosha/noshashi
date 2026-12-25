@@ -50,12 +50,9 @@ const COVERAGE_FLOOR = 0.95;
  * abstention is honest, but an endpoint that can only ever abstain is
  * not measuring anything.
  *
- * The page size asked for is NOT the page size returned: public
- * clusters cap `account_lines` at 200 rows however large a `limit` is
- * sent (measured against mainnet on 2026-08-27, and the reason the
- * comment in issuance.ts exists). So the real ceiling is MAX_PAGES x
- * 200, not x PAGE_SIZE, and any arithmetic that uses PAGE_SIZE to
- * predict depth is wrong by half.
+ * Public clusters may cap or shorten account_lines pages. Request 200
+ * rows, based on observed mainnet behavior, and count actual returned
+ * rows and markers rather than estimating coverage from the request size.
  *
  * WALK_BUDGET_MS is the bound that actually fires. The console runs
  * over a WebSocket with a person watching a progress count and no
@@ -69,7 +66,7 @@ const COVERAGE_FLOOR = 0.95;
  * away.
  */
 const MAX_PAGES = 250;
-const PAGE_SIZE = 400;
+const PAGE_SIZE = 200; // Request the observed public-cluster cap; a response may still contain fewer rows.
 const WALK_BUDGET_MS = 25_000;
 /**
  * Addresses whose private key provably does not exist.
@@ -397,13 +394,11 @@ async function readIssuanceSupply(
     /*
      * Give up early when the floor is out of reach.
      *
-     * Measured against RLUSD on mainnet: 400 lines a page, ~750ms a
-     * page, and 13,600 lines covering 8.8% of obligations — so roughly
-     * 155,000 trust lines, and about nine minutes of sequential
-     * requests to clear the 95% floor. No serverless function has nine
-     * minutes, and the console's own 250-page cap tops out near 64% on
-     * that issuer, so the honest answer for an issuance of that size is
-     * an abstention no matter how long anyone waits.
+     * A historical RLUSD mainnet measurement found 13,600 observed lines
+     * covering 8.8% of obligations — so roughly
+     * 155,000 trust lines at that observed ratio. Clearing the 95%
+     * floor exceeded the available serverless budget in that reading;
+     * the estimate is not a claim about a later ledger or issuer.
      *
      * Without this the endpoint spent the entire 25-second budget
      * arriving at the abstention it could have reached in two, burning
