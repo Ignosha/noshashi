@@ -11,7 +11,7 @@
  */
 
 import { rippleRpc, ADDRESS_RE, decodeCurrency } from "../authority.js";
-import { assembleBook, quotedVsFillable, DISCLOSURES } from "../book.js";
+import { assembleBook, quotedVsFillable, DISCLOSURES, requireOffers } from "../book.js";
 import { queryOf } from "../query.js";
 
 const LEVELS = 100;
@@ -42,14 +42,15 @@ export default async function handler(req, res) {
       rippleRpc("book_offers", { taker_gets: issued, taker_pays: { currency: "XRP" }, ledger_index: validatedIndex, limit: LEVELS }),
     ]);
 
+    const bids = requireOffers(bidRes.offers), asks = requireOffers(askRes.offers);
     res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
     res.setHeader("Access-Control-Allow-Origin", "*");
 
     if (queryOf(req).format === "raw") {
-      return res.status(200).json({ currency: issued.currency, issuer, ledger_index: validatedIndex, bids: bidRes.offers ?? [], asks: askRes.offers ?? [] });
+      return res.status(200).json({ currency: issued.currency, issuer, ledger_index: validatedIndex, bids, asks });
     }
 
-    const book = assembleBook(bidRes.offers ?? [], askRes.offers ?? [], validatedIndex);
+    const book = assembleBook(bids, asks, validatedIndex);
     // The raw code is what the ledger holds and stays in `currency`; the
     // display name is for people. A 40-hex code for a long ticker reads as
     // "524C5553…" otherwise.
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
       ledger_index: validatedIndex,
       read_at: new Date().toISOString(),
       levels_requested: LEVELS,
-      offers_read: { bids: (bidRes.offers ?? []).length, asks: (askRes.offers ?? []).length },
+      offers_read: { bids: bids.length, asks: asks.length },
       reference: { bid: book.referenceBid ?? null, ask: book.referenceAsk ?? null, mid: book.mid ?? null, touch_crossed: book.crossed },
       quoted: { bid: q.quotedBid, ask: q.quotedAsk },
       fillable: { bid: q.fillableBid, ask: q.fillableAsk },
@@ -73,6 +74,7 @@ export default async function handler(req, res) {
       disclosures: DISCLOSURES,
     });
   } catch (error) {
+    res.setHeader("Cache-Control", "no-store");
     return res.status(502).json({
       error: "Could not read the order book from a public XRPL node. Try again shortly.",
       detail: error instanceof Error ? error.message : String(error),
