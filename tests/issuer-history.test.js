@@ -41,7 +41,7 @@ describe("SOLO, live", () => {
 
 const ISSUER = "rHashLabsu2H6hXDSunL8AcVDmTyE17Z35";
 const entry = (tx_json, result = "tesSUCCESS", ledger_index = 100) => ({
-  hash: `H${ledger_index}${tx_json.TransactionType}`,
+  hash: ledger_index.toString(16).padStart(64, "0"),
   ledger_index,
   close_time_iso: "2026-01-01T00:00:00Z",
   validated: true,
@@ -54,6 +54,13 @@ describe("each kind of event", () => {
     const e = eventOf(entry({ TransactionType: "TrustSet", Flags: 0x00100000, LimitAmount: { currency: "USD", issuer: "rHolder1111111111111111111111", value: "0" } }), ISSUER);
     expect(e.severity).toBe(SEVERITY.power_used);
     expect(e.summary).toBe("Froze the USD line of rHolder1111111111111111111111");
+    expect(tally([e]).freezes).toBe(1);
+  });
+
+  it("counts deep freeze and concurrent set flags once, not clear or authorize", () => {
+    const line = { currency: "USD", issuer: "rHolder1111111111111111111111", value: "0" };
+    const tx = (Flags) => eventOf(entry({ TransactionType: "TrustSet", Flags, LimitAmount: line }), ISSUER);
+    expect(tally([tx(0x00400000), tx(0x00500000), tx(0x00800000), tx(0x00010000)]).freezes).toBe(2);
   });
 
   it("an unfreeze is recorded but not counted as a freeze", () => {
@@ -81,13 +88,27 @@ describe("each kind of event", () => {
 });
 
 describe("coverage", () => {
-  const page = (txs, marker) => ({ transactions: txs, ...(marker ? { marker } : {}), ledger_index_max: 200 });
+  const page = (txs, marker) => ({ transactions: txs, ...(marker ? { marker } : {}), ledger_index_min: 1, ledger_index_max: 1000000, validated: true });
 
   it("a history read in one page is complete", async () => {
     const rpc = async () => page([entry({ TransactionType: "SetRegularKey", RegularKey: "rK" })]);
     const h = await readIssuerHistory(ISSUER, { rpc });
     expect(h.coverage.complete).toBe(true);
     expect(h.events).toHaveLength(1);
+  });
+
+  it("accepts a genuinely empty validated range", async () => {
+    const h = await readIssuerHistory(ISSUER, { rpc: async () => page([]) });
+    expect(h.coverage.complete).toBe(true);
+    expect(h.coverage.transactions_read).toBe(0);
+  });
+
+  it("does not certify conflicting forward and backward windows", async () => {
+    const rpc = async (_c, params) => params.forward
+      ? page([entry({ TransactionType: "SetRegularKey" }, "tesSUCCESS", 5)], "m")
+      : page([entry({ TransactionType: "Payment" }, "tesSUCCESS", 900)]);
+    const h = await readIssuerHistory(ISSUER, { rpc });
+    expect(h.coverage.complete).toBe(false);
   });
 
   it("a long history whose middle was not read says so", async () => {
@@ -98,9 +119,42 @@ describe("coverage", () => {
     expect(h.coverage.note).toMatch(/not/);
   });
 
-  it("the backward reading meeting the forward one closes the gap", async () => {
+  it("pins the searched ledger range and describes bounded coverage", async () => {
     const shared = entry({ TransactionType: "AccountSet", SetFlag: 6 }, "tesSUCCESS", 5);
-    const rpc = async (_c, params) => (params.forward ? page([shared], "m1") : page([shared], "m2"));
+    const rpc = async (_c, params) => {
+      if (!params.forward) expect(params).toMatchObject({ ledger_index_min: 1, ledger_index_max: 1000000 });
+      return page([shared], "m");
+    };
+    const h = await readIssuerHistory(ISSUER, { rpc });
+    expect(h.coverage).toMatchObject({ complete: true, ledger_index_min: 1, ledger_index_max: 1000000 });
+    expect(h.coverage.note).toMatch(/searched ledger range/i);
+  });
+
+  it("rejects malformed or explicitly unvalidated upstream data", async () => {
+    for (const reply of [
+      { ...page([]), transactions: null },
+      { ...page([]), validated: false },
+      page([{ ...entry({ TransactionType: "SetRegularKey" }), validated: false }]),
+    ]) {
+      await expect(readIssuerHistory(ISSUER, { rpc: async () => reply })).rejects.toThrow();
+    }
+  });
+
+  it("does not certify completeness if a later page searches a narrower range", async () => {
+    const shared = entry({ TransactionType: "AccountSet", SetFlag: 6 }, "tesSUCCESS", 500);
+    const rpc = async (_c, params) => params.forward ? page([shared], "m") : { ...page([shared]), ledger_index_min: 400 };
+    await expect(readIssuerHistory(ISSUER, { rpc })).rejects.toThrow(/range/i);
+  });
+
+  it("does not treat missing transaction hashes as proof of overlap", async () => {
+    const noHash = (index) => ({ ...entry({ TransactionType: "Payment" }, "tesSUCCESS", index), hash: undefined });
+    const rpc = async (_c, params) => params.forward ? page([noHash(5)], "m1") : page([noHash(900)], "m2");
+    await expect(readIssuerHistory(ISSUER, { rpc, recentPages: 1 })).rejects.toThrow(/hash/i);
+  });
+
+  it("the backward reading meeting the forward one closes the gap", async () => {
+    const shared = entry({ TransactionType: "AccountSet", SetFlag: 6 }, "tesSUCCESS", 15);
+    const rpc = async (_c, params) => (params.forward ? page([shared], "m1") : page([{ ...shared, hash: shared.hash.toUpperCase() }], "m2"));
     const h = await readIssuerHistory(ISSUER, { rpc });
     expect(h.coverage.complete).toBe(true);
     expect(h.events).toHaveLength(1);
@@ -121,10 +175,16 @@ describe("GET /api/issuer-history", () => {
   }
 
   it("answers from the ledger and caches", async () => {
-    const res = await call({ issuer: SOLO }, async () => ({ transactions: fixture.transactions, ledger_index_max: fixture.ledger_index_max }));
+    const res = await call({ issuer: SOLO }, async () => ({ transactions: fixture.transactions, ledger_index_min: 32570, ledger_index_max: 100000000, validated: true }));
     expect(res.statusCode).toBe(200);
     expect(res.body.events).toHaveLength(4);
     expect(res.headers["cache-control"]).toContain("s-maxage=900");
+  });
+
+  it("returns 502 without caching invalid ledger evidence", async () => {
+    const res = await call({ issuer: SOLO }, async () => ({ transactions: null, validated: true, ledger_index_min: 32570, ledger_index_max: 100000000 }));
+    expect(res.statusCode).toBe(502);
+    expect(res.headers["cache-control"]).toBe("no-store");
   });
 
   it("refuses a bad address", async () => {
