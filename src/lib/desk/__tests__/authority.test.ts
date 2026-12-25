@@ -76,8 +76,8 @@ const currency = (over: Partial<CurrencySurveillance> = {}): CurrencySurveillanc
   holders: 400,
   activeHolders: 380,
   hhi: 400,
-  topHolderPct: 4,
-  topFivePct: 12,
+  topHolderPct: 0.04,
+  topFivePct: 0.12,
   frozenSeen: 0,
   authorizedSeen: 0,
   coverage: 1,
@@ -381,7 +381,7 @@ describe("a concentration figure says where it came from", () => {
   it("names the indexer, and what reconciliation does and does not prove", () => {
     const s = surface({
       issuance: {
-        ...issuance([currency({ hhi: 702, holders: 67_339, topHolderPct: 14.1 })]),
+        ...issuance([currency({ hhi: 702, holders: 67_339, topHolderPct: 0.141 })]),
         source: "indexer",
         sourceName: "xrpscan.com",
       },
@@ -391,7 +391,7 @@ describe("a concentration figure says where it came from", () => {
     expect(detail).toContain("not read from the ledger directly");
     expect(detail).toContain("reconciled");
     // The limit of the claim is stated, not implied.
-    expect(detail).toContain("not that each is attributed correctly");
+    expect(detail).toContain("does not establish that each holder is present or attributed correctly");
   });
 
   it("says so plainly when the ledger was read directly", () => {
@@ -410,7 +410,7 @@ describe("a concentration figure says where it came from", () => {
   it("labels a concentrated finding too, not just a clean one", () => {
     const s = surface({
       issuance: {
-        ...issuance([currency({ hhi: 7400, topHolderPct: 81.2, topFivePct: 100 })]),
+        ...issuance([currency({ hhi: 7400, topHolderPct: 0.812, topFivePct: 1 })]),
         source: "indexer",
         sourceName: "xrpscan.com",
       },

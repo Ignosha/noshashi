@@ -39,8 +39,12 @@ export type IssuerExposure = {
   issuer: string;
   domain?: string;
   currencies: string[];
-  /** Total balance held across this issuer's currencies. */
+  /** Issuer overview only: unlike currencies must never be valued as one position. */
   balance: number;
+  /** Actual quantities and freeze state per issued asset, for valuation. */
+  assets?: Array<{ currency: string; balance: number; frozen: boolean }>;
+  /** True when a per-asset position is individually frozen. */
+  frozen?: boolean;
   posture: IssuerPosture;
   severity: Severity;
   headline: string;
@@ -52,7 +56,7 @@ export function analyseIssuers(
 ): IssuerExposure[] {
   const byIssuer = new Map<string, TrustLine[]>();
   for (const line of lines) {
-    if (line.balance <= 0) continue; // a zero line carries no exposure
+    if (!Number.isFinite(line.balance) || line.balance <= 0) continue; // a zero line carries no exposure
     const bucket = byIssuer.get(line.issuer) ?? [];
     bucket.push(line);
     byIssuer.set(line.issuer, bucket);
@@ -73,6 +77,13 @@ export function analyseIssuers(
       } satisfies IssuerPosture);
 
     const balance = issuerLines.reduce((sum, line) => sum + line.balance, 0);
+    const assets = new Map<string, { currency: string; balance: number; frozen: boolean }>();
+    for (const line of issuerLines) {
+      const asset = assets.get(line.currency) ?? { currency: line.currency, balance: 0, frozen: false };
+      asset.balance += line.balance;
+      asset.frozen ||= line.frozenByIssuer === true || line.deepFrozenByIssuer === true;
+      assets.set(line.currency, asset);
+    }
     const frozenHere = issuerLines.some((line) => line.frozenByIssuer);
     /*
      * XLS-77 deep freeze is a separate flag and a strictly worse position:
@@ -92,17 +103,17 @@ export function analyseIssuers(
 
     if (posture.globalFreeze) {
       severity = "critical";
-      headline = "Global freeze is ACTIVE — every balance from this issuer is immobilised now.";
+      headline = "Global freeze is ACTIVE — market trading is blocked for every balance from this issuer; direct issuer redemption may remain possible.";
     } else if (deepFrozenHere) {
       severity = "critical";
       headline =
         "This issuer has DEEP-frozen your line. The balance can neither be sent nor added to.";
     } else if (frozenHere) {
       severity = "critical";
-      headline = "This issuer has frozen your line specifically. The balance cannot move.";
+      headline = "This issuer has frozen your line specifically. Market trading is blocked; direct issuer redemption may remain possible.";
     } else if (posture.noFreeze) {
-      severity = "ok";
-      headline = "Issuer has permanently surrendered freeze. This balance cannot be immobilised.";
+      severity = "info";
+      headline = "NoFreeze prevents individual trust-line freezes. The issuer can still enable irreversible GlobalFreeze.";
     } else if (posture.requireAuth) {
       severity = "warn";
       headline = "Issuer requires per-holder authorisation and can still freeze.";
@@ -116,6 +127,7 @@ export function analyseIssuers(
       domain: posture.domain,
       currencies: [...new Set(issuerLines.map((line) => line.currency))],
       balance,
+      assets: [...assets.values()],
       posture,
       severity,
       headline,
@@ -126,6 +138,20 @@ export function analyseIssuers(
   return exposures.sort(
     (a, b) => rank[a.severity] - rank[b.severity] || b.balance - a.balance
   );
+}
+
+/** Scope market arithmetic to the original per-currency amounts. Never
+ * duplicate a mixed-currency issuer total across every market. */
+export function liquidityPositions(exposures: IssuerExposure[]): Array<{ exposure: IssuerExposure; currency: string }> {
+  return exposures.flatMap((exposure) => {
+    const assets = exposure.assets ?? (exposure.currencies.length === 1
+      ? [{ currency: exposure.currencies[0], balance: exposure.balance, frozen: exposure.frozen === true }]
+      : []);
+    return assets.filter((asset) => Number.isFinite(asset.balance) && asset.balance > 0).map((asset) => ({
+      currency: asset.currency,
+      exposure: { ...exposure, currencies: [asset.currency], balance: asset.balance, assets: [asset], frozen: asset.frozen },
+    }));
+  });
 }
 
 export function issuerFindings(exposures: IssuerExposure[]): Finding[] {
@@ -142,19 +168,18 @@ export function issuerFindings(exposures: IssuerExposure[]): Finding[] {
       severity: "critical",
       title: `${frozen.length} position${frozen.length === 1 ? "" : "s"} immobilised`,
       detail:
-        "An issuer has frozen these balances. They cannot be transferred or redeemed until the issuer lifts it, and marking them as liquid would misstate the book.",
+        "An issuer has frozen these balances. Normal market exits are blocked while the flag stands. Direct issuer redemption is separate and may remain possible, depending on the freeze type.",
       action: "Treat as unavailable in liquidity reporting and contact the issuer.",
     });
   }
 
   if (freezable.length > 0) {
-    const total = freezable.reduce((sum, e) => sum + e.balance, 0);
     findings.push({
       id: "freezable",
       severity: "warn",
       title: `${freezable.length} issuer${freezable.length === 1 ? "" : "s"} retain freeze rights`,
-      detail: `${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} units are held with issuers that have not set the No-Freeze flag. Any of it can be immobilised unilaterally, without notice.`,
-      action: "Prefer issuers that have permanently surrendered freeze for treasury positions.",
+      detail: "These issuers retain individual trust-line freeze rights. GlobalFreeze also remains possible, including for issuers that set NoFreeze.",
+      action: "Assess individual and global freeze powers separately; do not aggregate unlike currencies as one value.",
     });
   }
 
@@ -172,10 +197,10 @@ export function issuerFindings(exposures: IssuerExposure[]): Finding[] {
 
   if (findings.length === 0 && exposures.length > 0) {
     findings.push({
-      id: "clean",
-      severity: "ok",
-      title: "No freeze exposure detected",
-      detail: "Every issued position is held with an issuer that cannot immobilise it.",
+      id: "global-freeze-risk",
+      severity: "info",
+      title: "No individual freeze rights observed",
+      detail: "NoFreeze does not prevent an issuer enabling irreversible GlobalFreeze. Existing balances still carry that risk.",
     });
   }
 

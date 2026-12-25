@@ -9,25 +9,34 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const BITSTAMP = "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
 const calls: string[] = [];
 let gatewayFails = true;
+let pageMode: "normal" | "positive" | "duplicate" | "wrong-ledger" | "overcoverage" = "normal";
+const pageRequests: Record<string, unknown>[] = [];
 
 vi.mock("@/lib/xrpl/client", async (original) => {
   const actual = await original<typeof import("@/lib/xrpl/client")>();
   return {
     ...actual,
-    rpc: vi.fn(async (command: string) => {
+    rpc: vi.fn(async (command: string, params: Record<string, unknown>) => {
       calls.push(command);
       if (command === "account_info") {
-        return { account_data: { Account: BITSTAMP, Flags: 0 }, ledger_index: 107785930 };
+        return { account_data: { Account: BITSTAMP, Flags: 0 }, validated: true, ledger_index: 107785930 };
       }
       if (command === "gateway_balances") {
         if (gatewayFails) throw new actual.XrplError("Timed out: gateway_balances");
-        return { obligations: { USD: "300" } };
+        return { validated: true, ledger_index: 107785930, obligations: { USD: "300" } };
       }
       if (command === "account_lines") {
+        pageRequests.push(params);
+        if (pageMode === "wrong-ledger" || pageMode === "duplicate") {
+          if (params.marker) return { validated: true, ledger_index: pageMode === "wrong-ledger" ? 107785931 : 107785930, lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
+          return { validated: true, ledger_index: 107785930, marker: "next", lines: [{ account: "rA", currency: "USD", balance: "-300", limit_peer: "1000" }] };
+        }
         return {
+          validated: true, ledger_index: 107785930,
           lines: [
             { account: "rA", currency: "USD", balance: "-200", limit_peer: "1000" },
-            { account: "rB", currency: "USD", balance: "-100", limit_peer: "1000" },
+            { account: "rB", currency: "USD", balance: pageMode === "overcoverage" ? "-200" : "-100", limit_peer: "1000" },
+            ...(pageMode === "positive" ? [{ account: "rC", currency: "USD", balance: "400", limit_peer: "1000" }] : []),
           ],
         };
       }
@@ -53,6 +62,8 @@ const { timeoutFor } = await import("@/lib/xrpl/link");
 beforeEach(() => {
   calls.length = 0;
   gatewayFails = true;
+  pageMode = "normal";
+  pageRequests.length = 0;
 });
 
 describe("issuer survey when gateway_balances fails", () => {
@@ -100,5 +111,25 @@ describe("timeouts", () => {
   it("gives the trust-line scans longer than ordinary reads", () => {
     expect(timeoutFor("gateway_balances")).toBeGreaterThan(timeoutFor("account_info"));
     expect(timeoutFor("account_lines")).toBeGreaterThan(timeoutFor("account_info"));
+  });
+});
+
+describe("pinned issued-liability distribution", () => {
+  it("excludes positive issuer-side assets from liabilities and holder concentration", async () => {
+    gatewayFails = false; pageMode = "positive";
+    const r = await readIssuance(BITSTAMP);
+    expect(r.linesWalked).toBe(3);
+    expect(r.currencies[0].observedHeld).toBe(300);
+    expect(r.currencies[0].activeHolders).toBe(2);
+    expect(r.currencies[0].topHolderPct).toBeCloseTo(2/3);
+    expect(pageRequests[0].ledger_index).toBe(107785930);
+  });
+
+  it.each(["wrong-ledger", "duplicate", "overcoverage"] as const)("withholds full concentration for %s", async (mode) => {
+    gatewayFails = false; pageMode = mode;
+    const r = await readIssuance(BITSTAMP);
+    expect(issuanceFindings(r).some((f) => f.id === "hhi-unknown-USD")).toBe(true);
+    const surface = await readAuthoritySurface(BITSTAMP, { walkSupply: true, issuance: Promise.resolve(r) });
+    expect(authorityChecks(surface).find((c) => c.id === "SUPPLY_CONCENTRATION")?.state).toBe("INSUFFICIENT_DATA");
   });
 });

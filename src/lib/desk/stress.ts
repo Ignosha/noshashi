@@ -1,6 +1,6 @@
 import type { AmmPool, OrderBook } from "@/lib/xrpl/types";
 import type { IssuerExposure, Severity } from "./risk";
-import { bookDepth, simulateExit } from "./liquidity";
+import { simulateExit } from "./liquidity";
 
 /**
  * Redemption stress testing.
@@ -73,7 +73,7 @@ export type Scenario = {
    */
   poolRetention: number;
   /**
-   * Probability weight applied to balances the issuer could freeze.
+   * Scenario haircut for balances subject to individual trust-line freeze rights, not a global-freeze forecast.
    *
    * NOT a forecast. It is the haircut the operator is willing to defend:
    * "we value freezable paper at 85 cents of its exitable value". Stating
@@ -152,14 +152,36 @@ export const DEFAULT_STRESS_CONFIG: Omit<StressConfig, "scenario"> = {
  * unit sold gets a worse price, which is what makes the marginal-price
  * routing below well behaved.
  */
+function validPool(pool: AmmPool | null): pool is AmmPool & { amountXrp: number; amount2: number } {
+  return !!pool?.exists && !pool.asset2Frozen && !pool.unreadable &&
+    Number.isFinite(pool.amountXrp) && (pool.amountXrp ?? 0) > 0 &&
+    Number.isFinite(pool.amount2) && (pool.amount2 ?? 0) > 0 &&
+    Number.isFinite(pool.tradingFeeBps ?? 0) &&
+    (pool.tradingFeeBps ?? 0) >= 0 && (pool.tradingFeeBps ?? 0) <= 100;
+}
+
 export function ammProceeds(pool: AmmPool, size: number): number {
-  if (!pool.exists || pool.asset2Frozen) return 0;
-  const x = pool.amountXrp ?? 0;
-  const y = pool.amount2 ?? 0;
-  if (x <= 0 || y <= 0 || size <= 0) return 0;
-  const fee = Math.min(0.5, Math.max(0, (pool.tradingFeeBps ?? 0) / 10_000));
-  const effective = size * (1 - fee);
-  return x - (x * y) / (y + effective);
+  if (!validPool(pool) || !Number.isFinite(size) || size <= 0) return 0;
+  const effective = size * (1 - (pool.tradingFeeBps ?? 0) / 10_000);
+  // Stable form of X - X*Y/(Y+x): avoids losing a small but real fill
+  // through subtraction of nearly equal values.
+  return pool.amountXrp * (effective / (pool.amount2 + effective));
+}
+
+/** Max input whose average sale price meets the stated price floor.
+ * XRP / issued unit, not the reciprocal. A marginal limit would be stricter. */
+function poolCapacityAtFloor(pool: AmmPool | null, floor: number): number {
+  if (!validPool(pool)) return 0;
+  if (floor <= 0) return Number.POSITIVE_INFINITY;
+  const feeFactor = 1 - (pool.tradingFeeBps ?? 0) / 10_000;
+  return Math.max(0, pool.amountXrp / floor - pool.amount2 / feeFactor);
+}
+
+function marketReference(book: OrderBook | null, pool: AmmPool | null): number | undefined {
+  if (book && !book.empty && Number.isFinite(book.mid) && (book.mid ?? 0) > 0) return book.mid;
+  // AmmPool.impliedPrice uses issued units per XRP; derive the correctly
+  // oriented XRP-per-issued-unit price directly from the reserves.
+  return validPool(pool) ? pool.amountXrp / pool.amount2 : undefined;
 }
 
 export type RoutedExit = {
@@ -198,38 +220,41 @@ export function routeExit(
   book: OrderBook | null,
   pool: AmmPool | null,
   size: number,
-  retention: { book: number; pool: number } = { book: 1, pool: 1 }
+  retention: { book: number; pool: number } = { book: 1, pool: 1 },
+  minimumPrice = 0
 ): RoutedExit {
-  const requested = Math.max(0, size);
+  const requested = Number.isFinite(size) ? Math.max(0, size) : 0;
   const usablePool =
-    pool?.exists && !pool.asset2Frozen
+    validPool(pool) && Number.isFinite(retention.pool) && retention.pool > 0
       ? {
           ...pool,
-          amountXrp: (pool.amountXrp ?? 0) * retention.pool,
-          amount2: (pool.amount2 ?? 0) * retention.pool,
+          amountXrp: pool.amountXrp * Math.min(1, retention.pool),
+          amount2: pool.amount2 * Math.min(1, retention.pool),
         }
       : null;
 
   // Depth retention is applied by scaling each level's fillable quantity.
   // Scaling the cumulative totals instead would leave the levels and the
   // running total disagreeing, and simulateExit walks the levels.
+  const bookRetention = Number.isFinite(retention.book) ? Math.max(0, Math.min(1, retention.book)) : 0;
   const usableBook: OrderBook | null =
-    book && retention.book < 1
+    book && bookRetention < 1
       ? {
           ...book,
           bids: book.bids.map((level) => ({
             ...level,
-            quantity: level.quantity * retention.book,
-            cumulative: level.cumulative * retention.book,
+            quantity: level.quantity * bookRetention,
+            cumulative: level.cumulative * bookRetention,
           })),
           depthBidBanded:
             book.depthBidBanded !== undefined
-              ? book.depthBidBanded * retention.book
+              ? book.depthBidBanded * bookRetention
               : undefined,
         }
       : book;
 
-  const bookOnly = usableBook ? simulateExit(usableBook, requested) : null;
+  const bookOnly = usableBook ? simulateExit(usableBook, requested, minimumPrice) : null;
+  const poolCapacity = poolCapacityAtFloor(usablePool, minimumPrice);
   const bookOnlyProceedsXrp = bookOnly?.proceedsXrp ?? 0;
 
   if (requested === 0) {
@@ -244,13 +269,13 @@ export function routeExit(
   }
 
   const proceedsFor = (poolShare: number) => {
-    const toPool = requested * poolShare;
+    const toPool = Math.min(requested * poolShare, poolCapacity);
     const toBook = requested - toPool;
-    const bookFill = usableBook ? simulateExit(usableBook, toBook) : null;
+    const bookFill = usableBook ? simulateExit(usableBook, toBook, minimumPrice) : null;
     const poolTake = usablePool ? ammProceeds(usablePool, toPool) : 0;
     return {
       poolShare,
-      toPool,
+      toPool: poolTake > 0 ? toPool : 0,
       // simulateExit reports what the book could actually absorb, which
       // may be less than it was handed.
       toBook: bookFill?.filled ?? 0,
@@ -285,8 +310,8 @@ export function routeExit(
   }
 
   const filled = best.toBook + best.toPool;
-  const vwap = filled > 0 && best.proceeds > 0 ? filled / best.proceeds : undefined;
-  const mid = book?.mid;
+  const vwap = filled > 0 && best.proceeds > 0 ? best.proceeds / filled : undefined;
+  const mid = marketReference(book, pool);
   const slippageBps =
     vwap !== undefined && mid !== undefined && mid > 0
       ? ((mid - vwap) / mid) * 10_000
@@ -353,13 +378,13 @@ export type PortfolioStress = {
   positions: PositionStress[];
   markXrp: number;
   recoverableXrp: number;
-  /** recoverableXrp / markXrp, 0–1. The single number for a committee. */
+  /** Scenario proceeds divided by measured mark; can exceed 1 if a venue quotes above the reference. */
   recoveryRatio: number;
   /** Waterfall from mark to recoverable. Sums to markXrp. */
   waterfall: Array<{ id: string; label: string; xrp: number; kind: "value" | "leak" }>;
   /** Longest position-level exit — the book is not out until this clears. */
   daysToExit: number;
-  /** Share of mark sitting behind an issuer who could freeze it. */
+  /** Share of mark individually freezable or already frozen; future GlobalFreeze is not priced. */
   freezableShare: number;
   headline: string;
   severity: Severity;
@@ -410,7 +435,7 @@ export function stressPortfolio(
     const position = Math.max(0, exposure.balance);
     const share = weights.get(index) ?? 1;
 
-    const alreadyFrozen = exposure.posture.globalFreeze;
+    const alreadyFrozen = exposure.posture.globalFreeze || exposure.frozen === true;
     const canBeFrozen = !exposure.posture.noFreeze && !alreadyFrozen;
 
     // Mark at mid. Where there is no book, an AMM pool's implied price is
@@ -424,22 +449,27 @@ export function stressPortfolio(
     // is precisely the mark this module exists to refuse: it would report
     // a full mark and a total leak, when the honest answer is that there
     // is no price here at all.
-    const bookMid = book && !book.empty ? book.mid : undefined;
-    const mid = bookMid ?? (pool?.exists && !pool.asset2Frozen ? pool.impliedPrice : undefined);
-    const markXrp = mid !== undefined && mid > 0 ? position / mid : 0;
-
-    // Uncontended: the whole venue to itself. Contended: its pro-rata
-    // slice. The difference between the two is what contention costs,
-    // which is how it gets its own line in the waterfall instead of
-    // being blended into slippage.
-    const solo = routeExit(book, pool, position, {
+    const mid = marketReference(book, pool);
+    const markXrp = mid !== undefined ? position * mid : 0;
+    // A missing reference price cannot establish an acceptable execution
+    // price. A stated slippage budget must be enforced, not merely displayed.
+    const budget = Number.isFinite(config.slippageBudgetBps)
+      ? Math.max(0, Math.min(10_000, config.slippageBudgetBps)) / 10_000
+      : 0;
+    const floor = mid === undefined ? 0 : mid * (1 - budget);
+    const hasReference = mid !== undefined;
+    const policyKnown = !exposure.posture.unreadable;
+    const canRoute = hasReference && policyKnown;
+    // Quote hypothetical market depth even for frozen assets to attribute
+    // the lost value, but never report those quotes as an executable route.
+    const solo = routeExit(canRoute ? book : null, canRoute ? pool : null, position, {
       book: scenario.depthRetention,
       pool: scenario.poolRetention,
-    });
-    const contended = routeExit(book, pool, position, {
+    }, floor);
+    const contended = routeExit(canRoute ? book : null, canRoute ? pool : null, position, {
       book: scenario.depthRetention * share,
       pool: scenario.poolRetention * share,
-    });
+    }, floor);
 
     const grossXrp = contended.proceedsXrp;
     const slippageLeakXrp = Math.max(0, markXrp - solo.proceedsXrp);
@@ -459,25 +489,36 @@ export function stressPortfolio(
     // distinct from the part that has a bad one.
     const trappedXrp =
       contended.requested > 0
-        ? markXrp * (contended.unfilled / contended.requested)
+        ? markXrp * (alreadyFrozen ? 1 : contended.unfilled / contended.requested)
         : 0;
 
     // Days at the participation cap. Depth is a stock, not a flow — the
     // book refills, but nothing on-ledger says how fast — so this is
     // stated as tranches of usable depth, which is what a trader would
     // actually work to.
-    const usableDepth =
-      (book ? bookDepth(book).bid * scenario.depthRetention * share : 0) +
-      (pool?.exists && !pool.asset2Frozen
-        ? (pool.amount2 ?? 0) * scenario.poolRetention * share
-        : 0);
-    const dailyCapacity = usableDepth * config.participationCap;
+    // Capacity is a scenario assumption about repeatable tranches, not a
+    // daily liquidity forecast. Count only funded bids meeting the floor.
+    const bookCapacity = book && hasReference
+      ? book.bids.filter((level) => Number.isFinite(level.price) &&
+          level.price >= Math.max(floor, (book.mid ?? 0) * 0.9) &&
+          Number.isFinite(level.quantity) && level.quantity > 0)
+        .reduce((sum, level) => sum + level.quantity, 0) * scenario.depthRetention * share
+      : 0;
+    const poolCapacity = validPool(pool) && hasReference
+      ? Math.min(pool.amount2 * scenario.poolRetention * share,
+          poolCapacityAtFloor({
+            ...pool,
+            amountXrp: pool.amountXrp * scenario.poolRetention * share,
+            amount2: pool.amount2 * scenario.poolRetention * share,
+          }, floor))
+      : 0;
+    const dailyCapacity = (bookCapacity + poolCapacity) * config.participationCap;
     const daysToExit =
       position <= 0
         ? 0
-        : dailyCapacity > 0
-          ? Math.ceil(position / dailyCapacity)
-          : Number.POSITIVE_INFINITY;
+        : alreadyFrozen || !canRoute || dailyCapacity <= 0 || !Number.isFinite(dailyCapacity)
+          ? Number.POSITIVE_INFINITY
+          : Math.ceil(position / dailyCapacity);
 
     const severity: Severity = alreadyFrozen
       ? "critical"
@@ -490,8 +531,12 @@ export function stressPortfolio(
             : "ok";
 
     const note = alreadyFrozen
-      ? "Frozen on-ledger. Recoverable value is zero while lsfGlobalFreeze stands, whatever the book shows."
-      : contended.unfilled > 0
+      ? (exposure.posture.globalFreeze ? "Frozen on-ledger. Market exit is blocked while lsfGlobalFreeze stands." : "Individually frozen trust line. The market exit is blocked while the flag stands.")
+      : !policyKnown
+        ? "Issuer posture unavailable; no executable market exit is established."
+        : !hasReference
+        ? "No reliable reference price; acceptable execution and mark cannot be established."
+        : contended.unfilled > 0
         ? `${((contended.unfilled / contended.requested) * 100).toFixed(1)}% of the position has no bid at an acceptable price under ${scenario.label}.`
         : contended.toPool > contended.toBook
           ? "The AMM pool, not the resting book, is the main exit for this position."
@@ -499,7 +544,7 @@ export function stressPortfolio(
             ? `Sharing this issuer's depth with other lines in the book; only ${(share * 100).toFixed(0)}% of it is attributable here.`
             : canBeFrozen
               ? "Exitable, but the balance is held at the issuer's discretion."
-              : "Exitable, and the issuer has surrendered freeze.";
+              : "Current exit evidenced; NoFreeze prevents individual freeze but not future irreversible GlobalFreeze.";
 
     return {
       issuer: exposure.issuer,
@@ -514,7 +559,7 @@ export function stressPortfolio(
       trappedXrp,
       daysToExit,
       contentionShare: share,
-      route: contended,
+      route: alreadyFrozen ? routeExit(null, null, position) : contended,
       canBeFrozen,
       alreadyFrozen,
       severity,
@@ -536,7 +581,7 @@ export function stressPortfolio(
   // explicit line is honest; silently absorbing it into one of the named
   // leaks is not, because it would make that line wrong.
   const named = slippage + contention + freeze;
-  const residual = Math.max(0, markXrp - recoverableXrp) - named;
+  const residual = markXrp - recoverableXrp - named;
 
   const waterfall: PortfolioStress["waterfall"] = [
     { id: "recoverable", label: "Recoverable", xrp: recoverableXrp, kind: "value" },
@@ -586,9 +631,10 @@ export function stressPortfolio(
       ? unpriced.length > 0
         ? `${unpriced.length} position${unpriced.length === 1 ? "" : "s"} carry no on-ledger price and no exit at all. There is no mark to recover against.`
         : "No marked position to stress."
-      : `${(recoveryRatio * 100).toFixed(1)}% of mark is recoverable under ${scenario.label}` +
+      : `${(recoveryRatio * 100).toFixed(1)}% of measured mark is recoverable under ${scenario.label}` +
+        (unpriced.length ? ` (${unpriced.length} unpriced positions excluded from mark)` : "") +
         (Number.isFinite(daysToExit)
-          ? ` over ${daysToExit} trading day${daysToExit === 1 ? "" : "s"}.`
+          ? ` over an estimated ${daysToExit} scenario tranche${daysToExit === 1 ? "" : "s"}, assuming depth replenishes.`
           : ", and part of the book has no exit at all.");
 
   return {
@@ -618,7 +664,7 @@ export const WATERFALL_COPY: Record<string, string> = {
   contention:
     "Depth counted twice. Two lines on one issuer are one market, so the depth each of them looks liquid against is the same depth. This is the part a per-position view double-counts.",
   freeze:
-    "Somebody else's discretion, priced. A balance behind lsfGlobalFreeze rights can be immobilised in a single transaction; this is the scenario's haircut on holding it anyway.",
+    "Current market freeze and retained individual freeze rights, priced as scenario inputs. Future GlobalFreeze remains possible even with NoFreeze and is not included in this haircut.",
   residual:
     "Reconciliation between the independently measured leaks and the measured total. Shown rather than absorbed, so no named line is quietly inflated to make the arithmetic close.",
 };
@@ -631,13 +677,13 @@ export function stressSummaryLines(report: PortfolioStress): string[] {
       : "—";
   return [
     `Scenario: ${report.scenario.label} (depth retention ${(report.scenario.depthRetention * 100).toFixed(0)}%, pool retention ${(report.scenario.poolRetention * 100).toFixed(0)}%, freeze haircut ${((1 - report.scenario.freezeHaircut) * 100).toFixed(0)}%)`,
-    `Participation cap ${(report.config.participationCap * 100).toFixed(0)}% of usable depth per day`,
+    `Participation cap ${(report.config.participationCap * 100).toFixed(0)}% of usable depth per day; assumes replenishment, not a forecast. Slippage budget ${report.config.slippageBudgetBps} bps.`,
     `Mark: ${xrp(report.markXrp)} XRP`,
     `Recoverable: ${xrp(report.recoverableXrp)} XRP (${(report.recoveryRatio * 100).toFixed(1)}%)`,
     ...report.waterfall
       .filter((row) => row.kind === "leak")
       .map((row) => `  − ${row.label}: ${xrp(row.xrp)} XRP`),
     `Days to exit: ${Number.isFinite(report.daysToExit) ? report.daysToExit : "no exit for part of the book"}`,
-    `Freezable share of mark: ${(report.freezableShare * 100).toFixed(1)}%`,
+    `Individually freezable or already frozen share of mark: ${(report.freezableShare * 100).toFixed(1)}%`,
   ];
 }
