@@ -32,12 +32,11 @@ import {
   ledgerAtOrBefore,
   treasuryDigest,
 } from "../treasury.js";
-import { queryOf } from "../query.js";
+import { queryOf, isUtcDate } from "../query.js";
 
 const LEVELS = 100;
 /** The FeeSettings singleton's ledger key. Fixed by the protocol. */
 const FEE_SETTINGS = "4BC50C9B0D8515D3EAAE1E74B29A95804346C491EE1A95BF25E4AAB854A6A651";
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A reply, or null when the ledger answered that the object does not exist. */
 async function orNull(promise) {
@@ -63,7 +62,7 @@ export default async function handler(req, res) {
 
   const at = String(queryOf(req).at ?? "").trim();
   const pinned = String(queryOf(req).ledger ?? "").trim();
-  if (at && !DATE_RE.test(at)) return res.status(400).json({ error: "Pass ?at= a date as YYYY-MM-DD (UTC)." });
+  if (at && !isUtcDate(at)) return res.status(400).json({ error: "Pass ?at= a date as YYYY-MM-DD (UTC)." });
   if (pinned && !/^\d{1,10}$/.test(pinned)) return res.status(400).json({ error: "Pass ?ledger= a ledger index." });
 
   try {
