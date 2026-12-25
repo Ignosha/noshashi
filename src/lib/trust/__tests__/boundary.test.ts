@@ -126,7 +126,13 @@ describe("VALIDATED STATE", () => {
         // ledger, whatever it starts at (a forward trace from an incident).
         // `validatedIndex` is by convention the index of a ledger just read as
         // "validated", so several accounts are read at the same one.
-        if (!/ledger_index:\s*"validated"|ledger_index:\s*validatedIndex\b|ledger_index_min:\s*-1|ledger_index_max:\s*-1/.test(body)) unpinned.push(`${file}: ${m[1]}`);
+        // Issuer history pins both ends to the range validated by historyPage()
+        // on its first account_tx response. The issuer-history regression test
+        // checks the exact bounds on requests and rejects range drift.
+        const pinnedHistoryRange = file === "api/_lib/issuer-history.js" && m[1] === "account_tx" &&
+          /ledger_index_min:\s*range\.ledger_index_min\b/.test(body) &&
+          /ledger_index_max:\s*range\.ledger_index_max\b/.test(body);
+        if (!pinnedHistoryRange && !/ledger_index:\s*"validated"|ledger_index:\s*validatedIndex\b|ledger_index_min:\s*-1|ledger_index_max:\s*-1/.test(body)) unpinned.push(`${file}: ${m[1]}`);
       }
     }
     expect(unpinned).toEqual([]);
