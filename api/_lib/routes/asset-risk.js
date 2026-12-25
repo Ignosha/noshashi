@@ -35,7 +35,7 @@ async function readBook(issued) {
     rippleRpc("book_offers", { taker_gets: { currency: "XRP" }, taker_pays: issued, ledger_index: validatedIndex, limit: LEVELS }),
     rippleRpc("book_offers", { taker_gets: issued, taker_pays: { currency: "XRP" }, ledger_index: validatedIndex, limit: LEVELS }),
   ]);
-  return assembleBook(bids.offers ?? [], asks.offers ?? [], validatedIndex);
+  return assembleBook(bids.offers, asks.offers, validatedIndex);
 }
 
 export default async function handler(req, res) {

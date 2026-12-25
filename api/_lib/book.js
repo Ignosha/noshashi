@@ -27,9 +27,24 @@ const amount = (value) => {
   return 0;
 };
 
+/** An absent or malformed RPC offer list is not an observed empty book. */
+export function requireOffers(offers) {
+  if (!Array.isArray(offers) || offers.some(offer =>
+    !offer || typeof offer !== "object" || Array.isArray(offer) ||
+    !Object.hasOwn(offer, "TakerGets") || !Object.hasOwn(offer, "TakerPays") ||
+    !Number.isFinite(amount(offer.TakerGets)) || amount(offer.TakerGets) <= 0 ||
+    !Number.isFinite(amount(offer.TakerPays)) || amount(offer.TakerPays) <= 0
+  )) {
+    throw new Error("Invalid order-book offers from the ledger");
+  }
+  return offers;
+}
+
 export function toLevels(offers, invert) {
+  if (!Array.isArray(offers)) return [];
   const levels = new Map();
-  for (const offer of offers ?? []) {
+  for (const offer of offers) {
+    if (!offer || typeof offer !== "object" || Array.isArray(offer)) continue;
     const gets = amount(offer.TakerGets);
     const pays = amount(offer.TakerPays);
     if (gets <= 0 || pays <= 0) continue;
@@ -61,8 +76,8 @@ function uncrossedTouch(bids, asks) {
 
 /** Two book_offers replies as one book: bids pay XRP for the asset, asks the reverse. */
 export function assembleBook(bidOffers, askOffers, ledgerIndex) {
-  const bids = toLevels(bidOffers, true);
-  const asks = toLevels(askOffers, false);
+  const bids = toLevels(requireOffers(bidOffers), true);
+  const asks = toLevels(requireOffers(askOffers), false);
   const { bid, ask } = uncrossedTouch(bids, asks);
   const mid = bid !== undefined && ask !== undefined ? (bid + ask) / 2 : undefined;
   return {

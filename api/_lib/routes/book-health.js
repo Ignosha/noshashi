@@ -89,7 +89,7 @@ export default async function handler(req, res) {
 
     const books = HEALTH_BOOKS.map((b, i) => {
       const [bids, asks, amm] = perBook[i];
-      const book = assembleBook(bids.offers ?? [], asks.offers ?? [], validatedIndex);
+      const book = assembleBook(bids.offers, asks.offers, validatedIndex);
       const q = quotedVsFillable(book);
       return {
         label: b.label,
@@ -125,6 +125,7 @@ export default async function handler(req, res) {
       disclosures: DISCLOSURES,
     });
   } catch (error) {
+    res.setHeader("Cache-Control", "no-store");
     return res.status(502).json({
       error: "Could not read the ledger from a public XRPL node. Try again shortly.",
       detail: error instanceof Error ? error.message : String(error),
