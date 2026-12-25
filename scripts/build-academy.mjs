@@ -110,6 +110,7 @@ export async function buildAcademy(write) {
 <section class="ac-course" aria-labelledby="whole-course">
   <p class="eyebrow">THE WHOLE COURSE / ${COURSE.lessons.length} SHORT LESSONS / ABOUT ${minutes} MINUTES / FREE</p>
   <h2 id="whole-course">One small step at a time.</h2>
+  <p>Open any lesson below, or <a href="/academy/app/?map=1">see your progress on the course map</a>.</p>
   ${levels}
   <section class="ac-level">
     <h3>Final check and certificate</h3>
