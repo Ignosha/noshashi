@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { ASSETS, subtractDecimals } from "../api/_lib/stablecoin.js";
 import {
-  supplyChange, readSupplyLog, foldTicker, classifyToken, preflightOf, findLedgerAt, readWalletLookalikes,
+  supplyChange, readSupplyLog, foldTicker, classifyToken, preflightOf, findLedgerAt, readWalletLookalikes, readStatement,
 } from "../api/_lib/stablecoin-workflows.js";
 import { statement, events, lookalikes, preflight, crosschain } from "../api/_lib/routes/stablecoin.js";
 
@@ -35,6 +35,11 @@ describe("supply changes", () => {
     expect(rpc.mock.calls.length).toBeLessThan(30);
   });
 
+  it("rejects a date earlier than available XRPL history rather than returning a later ledger", async () => {
+    const rpc = chain(1_000_000);
+    const target = new Date((100 * 4 + 946684800) * 1000);
+    await expect(findLedgerAt(target, rpc)).rejects.toMatchObject({ code: "lgrNotFound" });
+  });
   it("reads supply at the ledger for each period, from one pinned latest", async () => {
     const rpc = chain(1_000_000, (i) => (i === 1_000_000 ? "130" : "100"));
     const now = new Date((1_000_000 * 4 + 946684800) * 1000);
@@ -109,6 +114,45 @@ describe("payment preflight", () => {
   });
 });
 
+describe("holder statements", () => {
+  const makeLine = (balance) => ({ account: RL.issuer, currency: RL.currency, balance, limit: "100", freeze_peer: false });
+  const rpcFor = (pages) => vi.fn(async (cmd, p) => {
+    if (cmd === "ledger") return { result: { validated: true, ledger_hash: "A".repeat(64), ledger_index: 100000, ledger: { close_time: 400000 } } };
+    if (cmd === "account_lines") return { endpoint: "n", result: { validated: true, ledger_index: 100000, account: HOLDER, ...pages.shift() } };
+    if (cmd === "account_info") return { result: { account_data: { Account: RL.issuer, Flags: 0 }, signer_lists: [] } };
+    if (cmd === "amm_info") return { result: { amm: { amount: "100000000", amount2: { currency: RL.currency, issuer: RL.issuer, value: "25" }, trading_fee: 0 } } };
+    if (cmd === "book_offers") return { result: { offers: [] } };
+    if (cmd === "gateway_balances") return { result: { obligations: { [RL.currency]: "100" } } };
+    throw new Error(`unexpected ${cmd}`);
+  });
+  it("never values an account-side liability as a positive holding", async () => {
+    const r = await readStatement(RL, HOLDER, {}, rpcFor([{ lines: [makeLine("-25")] }]));
+    expect(r.holding).toMatchObject({ balance: "-25", direction: "OWES", trust_line_present: true });
+    expect(r.valuation).toBeNull();
+  });
+  it("preserves ordinary holdings and follows a marker to the named currency", async () => {
+    const rpc = rpcFor([{ lines: [], marker: "next" }, { lines: [makeLine("25")] }]);
+    const r = await readStatement(RL, HOLDER, {}, rpc);
+    expect(r.holding).toMatchObject({ balance: "25", direction: "HOLDS" });
+    expect(r.valuation.estimated_value_xrp).toBeGreaterThan(0);
+    expect(rpc.mock.calls.filter(([cmd]) => cmd === "account_lines")[1][1].marker).toBe("next");
+  });
+  it.each([
+    [{ lines: undefined }],
+    [{ lines: [], marker: "repeat" }, { lines: [], marker: "repeat" }],
+    [{ lines: [], validated: false }],
+    [{ ledger_index: 99999, lines: [] }],
+    [{ lines: [makeLine("-invalid")] }],
+  ])("rejects incomplete or malformed evidence %j", async (...args) => {
+    // Vitest spreads each row, so restore one or more page objects.
+    await expect(readStatement(RL, HOLDER, {}, rpcFor(args))).rejects.toThrow();
+  });
+  it("permits zero only after a complete validated empty response", async () => {
+    const r = await readStatement(RL, HOLDER, {}, rpcFor([{ lines: [] }]));
+    expect(r.holding).toMatchObject({ balance: "0", direction: "ZERO", trust_line_present: false });
+  });
+});
+
 describe("workflow routes", () => {
   it("statement is a paid route and validates before reading", async () => {
     const a = res();
@@ -128,14 +172,15 @@ describe("workflow routes", () => {
   });
 
   it("filters issuer events by date and points to email alerts", async () => {
-    const history = vi.fn(async () => ({ validated_to: 9, coverage: { complete: false }, tally: {}, events: [
-      { date: "2024-08-08T21:02:12Z", type: "AccountSet", summary: "Turned on: clawback" },
-      { date: "2026-11-02T00:00:00Z", type: "SignerListSet", summary: "Signer list set" },
+    const history = vi.fn(async () => ({ validated_to: 9, coverage: { complete: false }, tally: { freezes: 1, clawbacks: 0, power_changes: 1, key_changes: 1 }, events: [
+      { date: "2024-08-08T21:02:12Z", type: "TrustSet", summary: "Froze a line", severity: "power_used" },
+      { date: "2026-11-02T00:00:00Z", type: "SignerListSet", summary: "Signer list set", severity: "key_change" },
     ] }));
     const a = res();
     await events({ method: "GET", headers: {}, query: { asset: "rlusd", since: "2026-11-01" } }, a, { history });
     expect(a.code).toBe(200);
     expect(a.body.events).toHaveLength(1);
+    expect(a.body.tally).toEqual({ freezes: 0, clawbacks: 0, power_changes: 0, key_changes: 1 });
     expect(a.body.email_alerts).toMatch(/\/watch\/$/);
   });
 
