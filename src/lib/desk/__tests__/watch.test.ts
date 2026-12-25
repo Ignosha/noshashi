@@ -52,6 +52,19 @@ describe("diffPosture — freeze", () => {
     expect(alert.to).toBe("set");
   });
 
+  it("documents that No Freeze permits irreversible Global Freeze", () => {
+    const [alert] = diffPosture(posture({ noFreeze: true }), posture({ noFreeze: true, globalFreeze: true }));
+    expect(alert.severity).toBe("critical");
+    expect(alert.detail).toMatch(/cannot be cleared/i);
+    expect(alert.detail).toMatch(/direct payments to the issuer/i);
+  });
+
+  it("treats disappearance of irreversible global freeze as contradictory evidence", () => {
+    const [alert] = diffPosture(posture({ noFreeze: true, globalFreeze: true }), posture({ noFreeze: true }));
+    expect(alert.severity).toBe("critical");
+    expect(alert.detail).toMatch(/contradicts the baseline/i);
+  });
+
   it("treats a freeze being LIFTED as merely informational", () => {
     // Deliberately asymmetric. Losing access is urgent; regaining it is
     // news. Ranking them alike would train the operator to skim both.
@@ -80,6 +93,7 @@ describe("diffPosture — the irreversible flag that must never reverse", () => 
     const [alert] = diffPosture(posture(), posture({ noFreeze: true }));
     expect(alert.severity).toBe("info");
     expect(alert.detail).toMatch(/cannot be undone/i);
+    expect(alert.detail).toMatch(/still set a global freeze/i);
   });
 });
 
@@ -127,14 +141,17 @@ describe("diffPosture — authorisation, keys and fees", () => {
 
 describe("postureLabel", () => {
   it("puts an active freeze ahead of a surrendered right", () => {
-    // Both flags set is contradictory, but if it is ever read that way the
-    // label must show the worse of the two.
+    // Both flags can legitimately be set: Global Freeze becomes irreversible.
     expect(postureLabel(posture({ globalFreeze: true, noFreeze: true }))).toBe("FROZEN");
+  });
+
+  it("labels unreadable posture as unknown rather than inferring a freeze status", () => {
+    expect(postureLabel(posture({ unreadable: "Not read" }))).toBe("FREEZE STATUS UNKNOWN");
   });
 
   it("labels the ordinary and surrendered cases", () => {
     expect(postureLabel(posture())).toBe("FREEZE AVAILABLE");
-    expect(postureLabel(posture({ noFreeze: true }))).toBe("FREEZE SURRENDERED");
+    expect(postureLabel(posture({ noFreeze: true }))).toBe("INDIVIDUAL FREEZE SURRENDERED");
   });
 });
 

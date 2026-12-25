@@ -44,9 +44,10 @@ export function walkBook(levels, size, mid) {
   const average = filled > 0 ? xrp / filled : undefined;
   return {
     size,
-    filled: round(filled),
-    fully_fillable: remaining <= 1e-9,
-    unfilled: round(Math.max(remaining, 0)),
+    filled: quantity(filled),
+    // A fixed tolerance can make an unfilled small order appear entirely filled.
+    fully_fillable: remaining === 0,
+    unfilled: quantity(Math.max(remaining, 0)),
     xrp: round(xrp),
     average_price: average === undefined ? null : round(average),
     worst_price: worst === undefined ? null : round(worst),
@@ -56,6 +57,8 @@ export function walkBook(levels, size, mid) {
 }
 
 const round = (n, places = 6) => Number(Number(n).toFixed(places));
+// Preserve a positive residual even below the ordinary display precision.
+const quantity = n => round(n) || n;
 
 /** What every report states it did not check. Order is stable: it is digested. */
 export const LIMITATIONS = [
