@@ -26,7 +26,9 @@ async function ask(query) {
   await domainProof({ method: "GET", query, headers: { "x-forwarded-for": `10.0.0.${caller++}` } }, res);
   return res;
 }
-beforeEach(() => rippleRpcWithSource.mockReset().mockImplementation(replay()));
+beforeEach(() => {
+  rippleRpcWithSource.mockReset().mockImplementation(replay());
+});
 
 const entries = () => Object.values(live.rpc).map((r) => r.node).filter(Boolean);
 const changed = live.cases.changed.query;
