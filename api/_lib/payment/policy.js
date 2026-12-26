@@ -44,6 +44,9 @@ export async function decide(intent, snapshot) {
       add("DESTINATION_UNCONFIRMED");
   }
   if (screening === "blocked") add("ADDRESS_FLAGGED", "block");
+  else if (screening === "ofac_match") add("OFAC_ADDRESS_MATCH", "block");
+  else if (screening === "ofac_ambiguous") add("OFAC_NETWORK_REVIEW");
+  else if (screening === "ofac_limited") add("OFAC_LIMITED_COVERAGE");
   else if (screening !== "clear") add("SCREENING_UNAVAILABLE");
   if (!l || !l.fillable || !Number.isFinite(l.slippageBps) || l.slippageBps < 0)
     add("EXIT_DEPTH_UNCONFIRMED");
