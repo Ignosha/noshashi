@@ -111,6 +111,16 @@ components:
           pattern: '^(0|[1-9][0-9]{0,37})(\.[0-9]{1,18})?$'
           not: {pattern: '^0(\.0+)?$'}
           description: Positive decimal in display units. Stellar allows 7 fractional places within signed int64 stroops. XRPL allows 16 significant digits.
+        destination_tag:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+          description: XRPL only. Rejected on other chains. Satisfies a recipient that requires a tag. The value itself is not verified.
+        memo:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Stellar only. Rejected on other chains. Up to 28 UTF-8 bytes, or a 64-digit hex hash. Satisfies a memo-required recipient. The value itself is not verified.
         region: {type: string, pattern: '^[A-Z]{2}$', description: Jurisdiction hint for screening}
         locale: {type: string, pattern: '^[a-z]{2}$', default: en, description: English (en) Spanish (es) or French (fr) with English fallback}
     Verification:

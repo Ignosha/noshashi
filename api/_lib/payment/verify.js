@@ -1,15 +1,10 @@
 import { screen as screenParties } from "./screening.js";
 import { z } from "zod";
-import { isAddress } from "viem";
-import { isAddress as solAddress } from "@solana/addresses";
-import { isValidClassicAddress } from "../classic-address.js";
-import { isStellarAccountId } from "../stellar.js";
-import { XrplAdapter, StellarAdapter } from "./legacy.js";
-import { SolanaAdapter, EvmAdapter, networks } from "./modern.js";
+import { chains, chainNames, createAdapter } from "./adapters.js";
 import { decide } from "./policy.js";
 import { D } from "./common.js";
 export const input = z.strictObject({
-  chain: z.enum(["xrpl", "stellar", "solana", ...Object.keys(networks)]),
+  chain: z.enum(chainNames),
   asset: z.string().min(1).max(128),
   recipient: z.string().min(1).max(64),
   sender: z.string().min(1).max(64).optional(),
@@ -17,6 +12,12 @@ export const input = z.strictObject({
     .string()
     .regex(/^(?:0|[1-9]\d{0,37})(?:\.\d{1,18})?$/)
     .refine((v) => /[1-9]/.test(v)),
+  destination_tag: z.number().int().min(0).max(4294967295).optional(),
+  memo: z
+    .string()
+    .min(1)
+    .refine((v) => Buffer.byteLength(v) <= 28 || /^[a-fA-F0-9]{64}$/.test(v))
+    .optional(),
   region: z
     .string()
     .regex(/^[A-Z]{2}$/)
@@ -32,12 +33,13 @@ export function parse(body) {
   if (!parsed.success) throw new InputError();
   const i = parsed.data;
   const { chain, asset, recipient, sender, amount } = i;
-  const valid =
-    {
-      xrpl: isValidClassicAddress,
-      stellar: isStellarAccountId,
-      solana: solAddress,
-    }[chain] ?? isAddress;
+  const valid = (v) => chains[chain].valid(v);
+  // Refuse routing data the chain cannot carry rather than ignoring it.
+  if (
+    (i.destination_tag !== undefined && chain !== "xrpl") ||
+    (i.memo !== undefined && chain !== "stellar")
+  )
+    throw new InputError();
   const [code, issuer, ...extra] = asset.split(":");
   const ok =
     chain === "xrpl"
@@ -71,11 +73,7 @@ export async function verify(
 ) {
   const i = parse(body);
   const { chain, asset, recipient, amount } = i;
-  const Adapter =
-    { xrpl: XrplAdapter, stellar: StellarAdapter, solana: SolanaAdapter }[
-      chain
-    ] ?? EvmAdapter;
-  const a = new Adapter(i, env, fetcher);
+  const a = createAdapter(i, env, fetcher);
   const context = await optional(() => a.start());
   const [controls, destination, liquidity, screen] = await Promise.all([
     context && optional(() => a.getAssetControls(asset)),
@@ -84,7 +82,7 @@ export async function verify(
     optional(() => screenParties(a, now())),
   ]);
   const age = now() - Date.parse(context?.timestamp_utc);
-  const fresh = age >= -5000 && age <= (chain in networks ? 1800000 : 120000);
+  const fresh = age >= -5000 && age <= chains[chain].maxAge;
   return decide(i, {
     context: context ?? {
       chain,

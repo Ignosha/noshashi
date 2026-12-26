@@ -512,3 +512,129 @@ it("localizes each declared message and routes French requests", async () => {
     r.reasons.find((v) => v.code === "ATA_FROZEN").localized_message,
   ).toContain("gelé");
 });
+it("gives every advertised chain a complete adapter", async () => {
+  const { chainNames, createAdapter } =
+    await import("../api/_lib/payment/adapters.js");
+  const { readFile } = await import("node:fs/promises");
+  const spec = await readFile("docs/openapi.yaml", "utf8");
+  expect(spec).toContain("enum: [" + chainNames.join(", ") + "]");
+  for (const chain of chainNames) {
+    const f = fixture(chain);
+    const a = createAdapter(f.intent, f.env, f.fetcher);
+    expect(a.chainId).toBe(chain);
+    const context = await a.start();
+    expect(context.chain).toBe(chain);
+    expect((await a.getAssetControls(f.intent.asset)).canonical).toBe(true);
+    expect(
+      (await a.verifyDestination(f.intent.recipient, f.intent.asset)).ready,
+    ).toBe(true);
+    expect((await a.getLiquidityDepth(f.intent.asset, "1")).fillable).toBe(
+      true,
+    );
+    expect(Object.keys(a.readings).length).toBeGreaterThan(0);
+  }
+  for (const chain of ["tron", "constructor"])
+    expect(() => createAdapter({ chain }, {}, fetch)).toThrow();
+});
+const codes = (r) => r.reasons.map((v) => v.code);
+// Rewrites one JSON-RPC method's reply and leaves the rest of the fixture alone.
+const override = (f, method, change) => (url, opt) => {
+  const body = opt?.body && JSON.parse(opt.body);
+  return body?.method === method
+    ? { ok: true, json: () => ({ result: change(body.params) }) }
+    : f.fetcher(url, opt);
+};
+it("inspects the logic behind a proxy that predates EIP-1967", async () => {
+  const f = fixture("ethereum");
+  const legacy = keccak256(
+    new TextEncoder().encode("org.zeppelinos.proxy.implementation"),
+  );
+  const at = (used) =>
+    override(f, "eth_getStorageAt", (p) =>
+      "0x" + word(p[1] === used ? 500 : 0));
+  const good = await verify(f.intent, { ...f, fetcher: at(legacy) });
+  expect(good.verdict).toBe("GO");
+  expect(codes(good)).toContain("UPGRADEABLE_CAPABILITY");
+  // No implementation in either slot no longer matches the reviewed manifest.
+  const none = await verify(f.intent, { ...f, fetcher: at(null) });
+  expect(none.verdict).toBe("HOLD");
+  expect(codes(none)).toContain("CODE_REVIEW_REQUIRED");
+});
+it("accepts a destination tag and blocks an absent XRPL account", async () => {
+  const f = fixture("xrpl");
+  const account = (reply) =>
+    override(f, "account_info", ([p]) => ({
+      validated: true,
+      ledger_index: 1,
+      ...(p.account === f.intent.recipient
+        ? reply
+        : { account_data: { Account: p.account, Flags: 0 } }),
+    }));
+  const tagged = account({
+    account_data: { Account: f.intent.recipient, Flags: 0x20000 },
+  });
+  const without = await verify(f.intent, { ...f, fetcher: tagged });
+  expect(without.verdict).toBe("NO-GO");
+  expect(codes(without)).toContain("DESTINATION_TAG_REQUIRED");
+  for (const destination_tag of [0, 4294967295])
+    expect(
+      (await verify({ ...f.intent, destination_tag }, { ...f, fetcher: tagged }))
+        .verdict,
+    ).toBe("GO");
+  const absent = await verify(f.intent, {
+    ...f,
+    fetcher: account({ error: "actNotFound" }),
+  });
+  expect(absent.verdict).toBe("NO-GO");
+  expect(codes(absent)).toContain("ACCOUNT_NOT_FOUND");
+  // An unvalidated reply proves nothing.
+  const unproven = await verify(f.intent, {
+    ...f,
+    fetcher: account({ error: "actNotFound", validated: false }),
+  });
+  expect(unproven.verdict).toBe("HOLD");
+});
+it("accepts a Stellar memo and refuses routing data on other chains", async () => {
+  const f = fixture("stellar");
+  const fetcher = async (url, opt) => {
+    const r = await f.fetcher(url, opt);
+    if (!url.endsWith("/" + f.intent.recipient)) return r;
+    const body = await r.json();
+    return {
+      ok: true,
+      json: () => ({ ...body, data: { "config.memo_required": "MQ==" } }),
+    };
+  };
+  expect(codes(await verify(f.intent, { ...f, fetcher }))).toContain(
+    "MEMO_REQUIRED",
+  );
+  expect(
+    (await verify({ ...f.intent, memo: "12345" }, { ...f, fetcher })).verdict,
+  ).toBe("GO");
+  for (const memo of ["", "é".repeat(15)])
+    expect(() => parse({ ...f.intent, memo })).toThrow();
+  expect(() => parse({ ...f.intent, destination_tag: 1 })).toThrow();
+  const x = fixture("xrpl").intent;
+  expect(() => parse({ ...x, memo: "1" })).toThrow();
+  for (const destination_tag of [-1, 1.5, 4294967296, "1"])
+    expect(() => parse({ ...x, destination_tag })).toThrow();
+});
+it("knows issuer-published USDC but lets the operator withhold approval", async () => {
+  const f = fixture("solana");
+  const run = (registry) =>
+    verify(f.intent, {
+      ...f,
+      env: { ...f.env, TOKEN_REGISTRY: JSON.stringify(registry) },
+    });
+  expect((await run({})).verdict).toBe("GO");
+  expect(codes(await run({ solana: { [mint]: { approved: false } } }))).toContain(
+    "UNVERIFIED_TOKEN",
+  );
+  // On EVM a known address alone never replaces the code review.
+  const e = fixture("base");
+  e.intent.asset = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+  const r = await verify(e.intent, e);
+  expect(codes(r)).not.toContain("UNVERIFIED_TOKEN");
+  expect(codes(r)).toContain("CODE_REVIEW_REQUIRED");
+  expect(r.verdict).toBe("HOLD");
+});
