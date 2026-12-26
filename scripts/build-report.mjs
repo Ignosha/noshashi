@@ -44,6 +44,7 @@ const CSS = `<style>
 .er-list{margin:8px 0 0;padding-left:18px;line-height:1.7}
 .er-note{color:var(--muted);font-size:12.5px;line-height:1.6;max-width:72ch}
 .er-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.er-actions [hidden]{display:none!important}
 .btn-quiet{background:transparent;color:var(--ink);border:1px solid var(--rule)}
 .er-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}
 .er-tier{display:block;border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px;cursor:pointer}
@@ -139,7 +140,7 @@ async function buildSales(write) {
   </div>
 
   <h2 style="margin-top:32px" id="order">Request an invoice</h2>
-  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
+  <p class="er-note">Choose a tier. For invoice requests, we’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
@@ -158,6 +159,7 @@ async function buildSales(write) {
       <input id="er-at" name="period_end" type="date"></div>
     <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
+      <button class="btn" type="button" id="er-card" hidden>Pay ${usd(EVIDENCE_TIERS.listing.cents)} by card</button>
       <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
@@ -176,12 +178,18 @@ async function buildSales(write) {
   var form=document.getElementById("er-form");
   var invoice=document.getElementById("er-invoice");
   var preview=document.getElementById("er-preview");
+  var card=document.getElementById("er-card"), status=document.getElementById("er-status"), cardMode=null;
+  var checkout="/api/create-checkout-session";
   var tiers=${JSON.stringify(invoiceTiers)};
   function value(name){return form.elements.namedItem(name).value.trim();}
   function addresses(name){return value(name).split(/[\\s,]+/).filter(Boolean).join(",");}
-  function sync(){
+  function selectedTier(){
     var selected=form.querySelector('input[name="tier"]:checked');
-    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+    return selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+  }
+  function sync(){
+    var tier=selectedTier();
+    card.hidden=!cardMode||tier!=="listing";
     var params=new URLSearchParams();
     var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
     Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
@@ -196,6 +204,32 @@ async function buildSales(write) {
     var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
     if(radio)radio.checked=true;
   }
+  fetch(checkout+"?product=listing-review-checkout",{cache:"no-store"}).then(function(r){
+    if(!r.ok)return null;
+    return r.json();
+  }).then(function(b){
+    if(!b)return;
+    if(b.cardCheckout===true) cardMode="live";
+    else if(b.sandboxCheckout===true) {cardMode="test";card.textContent="Test checkout (no real charge)";}
+    sync();
+  }).catch(function(){});
+  card.addEventListener("click",function(){
+    if(!cardMode||selectedTier()!=="listing"||card.disabled)return;
+    var issuers=addresses("issuers"),wallets=addresses("wallets");
+    if(!issuers&&!wallets){status.textContent="Enter one issuer or wallet first.";return;}
+    card.disabled=true;status.textContent="Opening Stripe checkout…";
+    fetch(checkout,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({
+      product:"listing-review-checkout",tier:"listing",sandbox:cardMode==="test",organization:value("organization"),
+      issuers:issuers,wallets:wallets,books:addresses("books"),period_end:value("period_end")
+    })}).then(function(r){return r.json().then(function(b){
+      if(!r.ok||typeof b.url!=="string")throw Error();
+      var url=new URL(b.url);
+      if(url.origin!=="https://checkout.stripe.com")throw Error();
+      location.assign(url.href);
+    });}).catch(function(){
+      card.disabled=false;status.textContent="Card checkout couldn’t start. Request an invoice by email instead.";
+    });
+  });
   form.addEventListener("submit",function(e){e.preventDefault();});
   form.addEventListener("input",sync);
   form.addEventListener("change",sync);
