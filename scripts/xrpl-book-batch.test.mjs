@@ -31,3 +31,17 @@ test("coverage counts only corroborated unique issuers on one ledger", async () 
   assert.deepEqual(split.uniqueIssuers,[]);
   assert.equal((await batch(hash,["BAD"])).uniqueIssuerCount,0);
 });
+
+test("GateHub books bind each standard currency to its published cold wallet", async () => {
+  const requests = [];
+  const sample = await batch(hash, ["GHUSD","GHBTC","GHETH"], async (_,options)=>{
+    requests.push(JSON.parse(options.body).params[0].taker_pays);
+    return book(12);
+  });
+  assert.deepEqual(requests, [
+    {issuer:"rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq",currency:"USD"},
+    {issuer:"rchGBxcD1A1C2tdxF6papQYZ8kjRKMYcL",currency:"BTC"},
+    {issuer:"rcA8X3TVMST1n3CJeAdGk1RdRCHii7N2h",currency:"ETH"},
+  ].flatMap(asset=>[asset,asset]));
+  assert.equal(sample.uniqueIssuerCount,3);
+});

@@ -89,3 +89,20 @@ the sum of counts. These are issuer addresses, not verified customer relationshi
 returned three previously sampled issuers for RLUSD, USDC and EUROP.
 The 100-offer samples include distant prices. Total requested token depth
 is not a market valuation or a guarantee of executable liquidity.
+
+### 2026-12-26 additional historical sample
+
+Use the same hash above with symbols GHUSD GHBTC GHETH. These are three
+[GateHub cold wallets](https://www.gatehub.net/legal/gatehub-crypto/xrpl-addresses)
+from one operator. InFTF and Tatum agreed on 100 offers per book at 109096048.
+
+| Symbol | Funded makers | Depth within 1% of best (token units) | Largest share of sampled funded depth |
+| --- | ---: | ---: | ---: |
+| GHUSD | 27 | 9.5866 | 71.58% |
+| GHBTC | 20 | 2.22191843681421561996 | 86.41% |
+| GHETH | 5 | 79.032514568307 | 99.35% |
+
+The 10,000 token scenario exceeded sampled BTC and ETH depth. Both estimates
+remain null. Combining these with the previous three addresses gives six
+distinct issuer accounts. No inference about backing, losses or current
+market conditions follows from these historical offers.

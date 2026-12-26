@@ -3,6 +3,9 @@ import { UPSTREAMS } from "./autopsy-gateway.mjs";
 import { evidenceResult } from "./xrpl-rpc-result.mjs";
 
 const assets = {
+  GHUSD: ["rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq", "USD"],
+  GHBTC: ["rchGBxcD1A1C2tdxF6papQYZ8kjRKMYcL", "BTC"],
+  GHETH: ["rcA8X3TVMST1n3CJeAdGk1RdRCHii7N2h", "ETH"],
   EUROP: ["rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK", "4555524F50000000000000000000000000000000"],
   RLUSD: ["rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De", "524C555344000000000000000000000000000000"],
   USDC: ["rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE", "5553444300000000000000000000000000000000"],
