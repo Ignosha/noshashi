@@ -1,6 +1,18 @@
 import { createPublicKey } from "node:crypto";
 import { verifyEvidenceAttestation } from "./evidence-receipt.mjs";
 
+function hasDelivery(tx) {
+  const {paymentDestinationTag:tag, paymentAsset:asset, deliveredAmount:amount} = tx;
+  if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
+  if (typeof amount?.value !== "string" || amount.value.length > 180) return false;
+  if (asset === null) return amount.unit === "drops" && /^[1-9]\d{0,17}$/.test(amount.value);
+  return amount.unit === "issued" && amount.value !== "0" &&
+    /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(amount.value) &&
+    typeof asset?.issuer === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
+    typeof asset.currency === "string" && asset.currency !== "XRP" &&
+    /^(?:[A-Za-z0-9]{3}|[A-F0-9]{40})$/.test(asset.currency);
+}
+
 // Only the server supplies the PEM. The requester nominates the transaction
 // and the independent reviewer decides whether it belongs with this verdict.
 export function verifiedCasePayment(attachment, subject, publicKeyPem) {
@@ -8,7 +20,7 @@ export function verifiedCasePayment(attachment, subject, publicKeyPem) {
     const { transactionHash, receipt, attestation } = attachment;
     const tx = receipt.evidence;
     if (typeof subject !== "string" || !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(subject) ||
-        tx.paymentDestination !== subject || tx.hash !== transactionHash ||
+        !hasDelivery(tx) || tx.paymentDestination !== subject || tx.hash !== transactionHash ||
         tx.network !== "xrpl-mainnet" || tx.disposition !== "SUCCESS" || tx.resultCode !== "tesSUCCESS" ||
         !publicKeyPem?.startsWith("-----BEGIN PUBLIC KEY-----") ||
         !verifyEvidenceAttestation(receipt, attestation, createPublicKey(publicKeyPem))) return null;

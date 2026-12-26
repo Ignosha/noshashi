@@ -229,3 +229,12 @@ the order of events within that ledger or authenticate a customer's approval.
 When an RPC response includes tx_json, the gateway requires an object.
 Any nested validation flag, ledger index or ledger hash must agree with
 the outer validated report before the response can count toward corroboration.
+
+### Signed exception evidence
+
+The exception reviewer requires a signed positive delivered amount, matching
+asset representation and explicit destination tag (null when absent).
+Older destination-only receipts must be regenerated from verified observations.
+Missing delivery evidence returns HTTP 422 before the approval RPC. This
+checks receipt completeness only. Comparing delivery with the original
+authorized instruction remains a separate reconciliation step.

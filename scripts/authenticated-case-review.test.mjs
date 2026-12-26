@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { createEvidenceReceipt, attestEvidenceReceipt } from "./evidence-receipt.mjs";
 
+const delivery = {paymentAsset:null, paymentDestinationTag:null, deliveredAmount:{unit:"drops",value:"42"}};
 const report = {
   schema:"noshashi.autopsy.v1", network:"xrpl-mainnet",
   hash:"A".repeat(64), status:"VERIFIED_FACT", validated:true,
@@ -28,7 +29,7 @@ test("authenticated approval checks the evidence on the selected exception", asy
  const otherDestination = "r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
  env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM = publicKey.export({ format: "pem", type: "spki" });
- const receipt = createEvidenceReceipt({ ...report, paymentDestination: destination });
+ const receipt = createEvidenceReceipt({ ...report, ...delivery, paymentDestination: destination });
  const attestation = attestEvidenceReceipt(receipt, privateKey);
  const row = { subject: otherDestination, evidence: { xrplPayment: {
   transactionHash: receipt.evidence.hash, receipt, attestation,
@@ -79,6 +80,12 @@ test("authenticated approval checks the evidence on the selected exception", asy
   assert.deepEqual(calls, []);
 
   row.subject = destination;
+  const saved = row.evidence.xrplPayment;
+  const incomplete = createEvidenceReceipt({...report,paymentDestination:destination});
+  row.evidence.xrplPayment = {...saved,receipt:incomplete,attestation:attestEvidenceReceipt(incomplete,privateKey)};
+  assert.equal((await approve()).status,422);
+  assert.deepEqual(calls,[]);
+  row.evidence.xrplPayment = saved;
   const mismatchedDigest = await approve();
   assert.equal(mismatchedDigest.status, 422);
   assert.equal((await mismatchedDigest.json()).code, "XRPL_RECEIPT_UNVERIFIED");

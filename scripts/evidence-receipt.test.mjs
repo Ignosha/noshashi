@@ -2,6 +2,7 @@ import {createHash, generateKeyPairSync, sign} from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attestControlEvidence, attestEvidenceReceipt, verifyControlEvidenceAttestation, verifyEvidenceAttestation, createEvidenceReceipt, verifyEvidenceReceipt, canonicalEvidence } from "./evidence-receipt.mjs";
+const delivery = {paymentAsset:null, paymentDestinationTag:null, deliveredAmount:{unit:"drops",value:"42"}};
 const report = {
   schema:"noshashi.autopsy.v1", network:"xrpl-mainnet",
   hash:"A".repeat(64), status:"VERIFIED_FACT", validated:true,
@@ -173,14 +174,20 @@ test("case approval accepts only the trusted signature for the nominated success
   const pem = publicKey.export({format:"pem", type:"spki"});
   const subject = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
   function attachment(overrides = {}) {
-    const receipt = createEvidenceReceipt({...report, paymentDestination:subject, ...overrides});
+    const receipt = createEvidenceReceipt({...report, ...delivery, paymentDestination:subject, ...overrides});
     return {transactionHash:report.hash, receipt, attestation:attestEvidenceReceipt(receipt, privateKey)};
   }
   const valid = attachment();
   assert.deepEqual(verifiedCasePayment(valid, subject, pem), {
     transactionHash:report.hash, evidenceDigest:valid.receipt.evidenceDigest, keyId:valid.attestation.keyId,
   });
-  for (const invalid of [attachment({network:"testnet"}), attachment({resultCode:"tecFAILED"}),
+  const issued = {paymentAsset:{issuer:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",currency:"USD"},
+    deliveredAmount:{unit:"issued",value:"0.25"},paymentDestinationTag:0};
+  assert.ok(verifiedCasePayment(attachment(issued),subject,pem));
+  for (const invalid of [attachment({deliveredAmount:null}),attachment({paymentDestinationTag:-1}),
+    attachment({paymentDestinationTag:4294967296}),attachment({paymentAsset:issued.paymentAsset}),
+    attachment({deliveredAmount:issued.deliveredAmount}),attachment({...issued,paymentAsset:{currency:"USD"}}),
+    attachment({deliveredAmount:{unit:"drops",value:"0"}}),attachment({network:"testnet"}), attachment({resultCode:"tecFAILED"}),
     attachment({paymentDestination:null}), {...valid, transactionHash:"C".repeat(64)},
     {...valid, receipt:{...valid.receipt, evidence:{...valid.receipt.evidence,ledgerIndex:1}}},
     {...valid, attestation:null}]) assert.equal(verifiedCasePayment(invalid, subject, pem), null);
@@ -191,7 +198,7 @@ test("case approval accepts only the trusted signature for the nominated success
 test("rotating case-review trust accepts only receipts signed by the selected key", async () => {
   const { verifiedCasePayment } = await import("../supabase/functions/_shared/verified-case-payment.mjs");
   const subject = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
-  const receipt = createEvidenceReceipt({ ...report, paymentDestination: subject });
+  const receipt = createEvidenceReceipt({ ...report, ...delivery, paymentDestination: subject });
   function signer() {
     const { publicKey, privateKey } = generateKeyPairSync("ed25519");
     return {
