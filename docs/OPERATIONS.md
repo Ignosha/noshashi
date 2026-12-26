@@ -310,35 +310,47 @@ forcing its own theme would otherwise paint dark text on a dark ground),
 and web fonts named first with a system fallback, because they do not
 load in most clients.
 
-Three templates: `welcomeEmail` on subscribe, `updateEmail` for a
+Templates include `confirmEmail` for subscription confirmation, `updateEmail` for a
 product update, `enquiryEmail` for the copy of a contact-form message
 that reaches the team.
 
 ### The update list
 
-Subscribers are stored in a **Resend Audience**, not a database. The
-site has no server-side state anywhere else, and a subscribers table
-would be the first — carrying a retention question, an export
-obligation and a breach surface — to store what Resend already stores,
-with unsubscribe handling included.
+New subscriptions use the Supabase list (`noshashi.update_subscribers`)
+only. A request is unconfirmed until the emailed link's button is pressed.
+A new confirmation link invalidates prior links; expired links cannot be reused. Previously
+unsubscribed addresses stay unsubscribed pending confirmation. Old rows
+remain unconfirmed; no legacy Resend Audience is implicitly trusted,
+migrated, re-confirmed, or emailed. Unsubscribe remains available using the
+publishable token route.
 
 | Variable | Effect |
 |---|---|
-| `RESEND_AUDIENCE_ID` | Enables `/api/subscribe`. Without it the endpoint returns 503 and says so |
+| `NOSHASHI_UPDATE_OPT_IN_ENABLED` | Defaults off. Enable only after an approved coordinated migration, secure server-key setup and sandbox delivery check |
+| `RESEND_API_KEY` | Confirmation and separately approved update delivery |
+| `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` | Server-only; never use the publishable key to subscribe, confirm or read confirmed recipients |
+| `NOSHASHI_UPDATE_BROADCAST_ENABLED` | Defaults off; required in addition to an explicit `--send` command after operator approval |
 
-Sending an update:
+The draft migration `20261221120000` must not be applied live without a
+verified database backup, review of existing migration history, staged role
+and consent tests, and explicit owner approval. Deploy the app with opt-in
+disabled, apply the reviewed migration, verify the privilege changes, then
+enable opt-in only after the owner approves an isolated delivery check.
+No existing addresses should be emailed to re-confirm without separate
+approval and evidence of a lawful basis. A controlled broadcast must
+verify currently eligible recipient consent and avoid retrying recipients
+already delivered; automated deduplication and race handling still require
+validation before enabling delivery.
+
+The push workflow renders previews only, without database or mail keys.
+For a local preview (no recipients are read or sent):
 
 ```bash
-# 1. Add the entry to site/data/updates.json and deploy
-# 2. Dry run — renders the email, sends nothing
-node scripts/send-update.mjs --headline "v0.4.0 is out"
-# 3. Send it
-node scripts/send-update.mjs --headline "v0.4.0 is out" --send
+node scripts/send-update.mjs --headline "Example product release"
 ```
 
-The body is built from the mission log, so **an email cannot announce
-something the site does not already say**. The dry run is the default
-because a broadcast cannot be recalled.
+An email cannot announce something the public mission log does not say.
+Broadcasts remain paused pending an approved delivery procedure.
 
 ### The support console
 
