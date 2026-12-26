@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { monitorInbox } from "./monitor-inbox.ts";
+import { initializeMonitorInbox, monitorInbox } from "./monitor-inbox.ts";
 import { monitorBackup } from "./monitor-backup.ts";
 import { configureMonitor, parseWatch } from "./monitor-config.ts";
 import { MonitorStore } from "./monitor-store.ts";
@@ -314,6 +314,9 @@ it("durably accepts signed notifications once across restarts and rejects confli
   const event = store.finishCheck(store.claimCheck(time), conflict, time);
   const file = join(dir, "receiver.sqlite");
   const sender = { sender: "institution-a", networkId: 1, webhookKey, evidenceKey: Buffer.alloc(32, 9), keyId: "receiver" };
+  expect(() => monitorInbox(file, sender)).toThrow();
+  initializeMonitorInbox(file, sender);
+  expect(() => initializeMonitorInbox(file, sender)).toThrow();
   let receiver = monitorInbox(file, sender);
   const deliver = (message, now = time, key = webhookKey) => {
     const { body, headers } = signedWebhook(message, key, time);
@@ -321,6 +324,11 @@ it("durably accepts signed notifications once across restarts and rejects confli
   };
   expect(deliver(event, time, config.key)).toBe(401);
   expect(deliver(event, time + 301000)).toBe(401);
+  expect(deliver(event, NaN)).toBe(401);
+  expect(deliver({ ...event, observedAt: time + 1000 })).toBe(400);
+  expect(deliver({ ...event, status: "MATCHED", severity: "info", findings: ["EXACT_LEDGER_MATCH"] })).toBe(400);
+  expect(deliver({ ...event, authorizationGranted: true })).toBe(400);
+  expect(deliver({ ...event, findings: ["EXACT_LEDGER_MATCH"] })).toBe(400);
   expect(deliver({ ...event, severity: "info" })).toBe(400);
   expect(deliver({ ...event, networkId: 0 })).toBe(400);
   expect(deliver(event)).toBe(201);
@@ -333,6 +341,14 @@ it("durably accepts signed notifications once across restarts and rejects confli
     expect(deliver({ ...event, findings: ["CHANGED"] })).toBe(409);
     expect(receiver.read(event.id)).toEqual(event);
   } finally { receiver.close(); }
+  const damaged = new DatabaseSync(file);
+  damaged.exec("DROP TABLE inbox");
+  damaged.close();
+  expect(() => monitorInbox(file, sender)).toThrow();
+  expect(() => initializeMonitorInbox(file, sender)).toThrow();
+  rmSync(file);
+  expect(() => monitorInbox(file, sender)).toThrow();
+  expect(readdirSync(dir)).not.toContain("receiver.sqlite");
 });
 
 it("rejects a fully-qualified alias of the same XRPL host when configuring a monitor", () => {

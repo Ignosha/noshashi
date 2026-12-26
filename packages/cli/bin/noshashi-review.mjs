@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, stat } from "node:fs/promises";
+import { memoCandidates } from "./memo-candidates.mjs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
@@ -110,7 +111,7 @@ export async function main(args, env = process.env, fetcher = fetch) {
   const options = {};
   for (let i = 0; i < rest.length; i += 2) {
     if (
-      !["--input", "--output", "--request-id", "--run-id"].includes(rest[i]) ||
+      !["--input", "--output", "--request-id", "--run-id", "--ledger"].includes(rest[i]) ||
       !rest[i + 1] ||
       rest[i + 1].startsWith("--")
     )
@@ -120,9 +121,29 @@ export async function main(args, env = process.env, fetcher = fetch) {
   }
   if (!command || command === "--help" || command === "help") {
     return {
-      help: "noshashi-review review --input payments.json|csv --request-id UNIQUE_ID [--output review.json]\nnoshashi-review usage\nnoshashi-review runs\nnoshashi-review run --run-id UUID\nnoshashi-review verify-receipt --input review.json\nSet NOSHASHI_REVIEW_KEY in your environment. Never pass keys in command arguments.\nOptional NOSHASHI_REVIEW_API overrides the endpoint. No payment or transaction execution.",
+      help: "noshashi-review review --input payments.json|csv --request-id UNIQUE_ID [--output review.json]\nnoshashi-review usage\nnoshashi-review runs\nnoshashi-review run --run-id UUID\nnoshashi-review verify-receipt --input review.json\nnoshashi-review find-candidates --input invoices.json --ledger account-tx.json [--output candidates.json]\nSet NOSHASHI_REVIEW_KEY in your environment. Never pass keys in command arguments.\nOptional NOSHASHI_REVIEW_API overrides the endpoint. No payment or transaction execution.",
     };
   }
+  if (command === "find-candidates") {
+    if (!options["--input"] || !options["--ledger"] || options["--request-id"] || options["--run-id"])
+      throw new Error("Supply --input invoices.json and --ledger account-tx.json.");
+    const readBoundedJson = async (path, cap) => {
+      if ((await stat(path)).size > cap) throw new Error("Local input exceeds size limit.");
+      const data = await readFile(path, "utf8");
+      if (Buffer.byteLength(data) > cap) throw new Error("Local input exceeds size limit.");
+      return JSON.parse(data);
+    };
+    const result = memoCandidates(
+      await readBoundedJson(options["--input"], 65536),
+      await readBoundedJson(options["--ledger"], 4194304),
+    );
+    if (options["--output"]) {
+      await writeFile(options["--output"], JSON.stringify(result, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+      return { saved: options["--output"] };
+    }
+    return result;
+  }
+  if (options["--ledger"]) throw new Error("--ledger is only supported by find-candidates.");
   if (command === "verify-receipt") {
     if (!options["--input"]) throw new Error("Supply --input review.json.");
     return verifyReceipt(

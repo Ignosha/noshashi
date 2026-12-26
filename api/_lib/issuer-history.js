@@ -23,6 +23,7 @@
  */
 
 import { rippleRpc, ADDRESS_RE, decodeCurrency } from "./authority.js";
+import { canonical } from "./asset-risk-receipt.js";
 
 export const HISTORY_SCHEMA = "noshashi.issuer-history.v1";
 
@@ -140,6 +141,14 @@ export function eventOf(entry, issuer) {
         ...base,
         severity: used ? SEVERITY.power_used : SEVERITY.info,
         holder,
+        currency: tx.LimitAmount.currency,
+        actions: [
+          [TF_SET_FREEZE, "SET_FREEZE"],
+          [TF_CLEAR_FREEZE, "CLEAR_FREEZE"],
+          [TF_SET_DEEP_FREEZE, "SET_DEEP_FREEZE"],
+          [TF_CLEAR_DEEP_FREEZE, "CLEAR_DEEP_FREEZE"],
+          [TF_SET_AUTH, "SET_AUTH"],
+        ].filter(([flag]) => flags & flag).map(([, action]) => action),
         summary: `${parts.join(" and ").replace(/^./, (c) => c.toUpperCase())} the ${currency} line of ${holder}`,
       };
     }
@@ -204,7 +213,8 @@ function transactionHash(entry) {
 }
 
 /** Validate evidence before an empty/malformed page can certify history. */
-function historyPage(reply, expectedRange) {
+function historyPage(reply, issuer, expectedRange) {
+  if (reply?.account !== issuer) throw new Error("account_tx account mismatch");
   if (!reply || !Array.isArray(reply.transactions)) throw new Error("Invalid account_tx transactions");
   if (reply.validated === false) throw new Error("Unvalidated account_tx response");
   const min = reply.ledger_index_min;
@@ -225,6 +235,8 @@ function historyPage(reply, expectedRange) {
     const tx = entry.tx_json ?? entry.tx;
     const meta = entry.meta ?? entry.metaData;
     const index = entry.ledger_index ?? tx?.ledger_index;
+    if (entry.hash && tx?.hash && entry.hash.toUpperCase() !== String(tx.hash).toUpperCase()) throw new Error("Conflicting transaction hash");
+    if (entry.ledger_index !== undefined && tx?.ledger_index !== undefined && entry.ledger_index !== tx.ledger_index) throw new Error("Conflicting transaction ledger index");
     if (!tx || typeof tx.Account !== "string" || typeof tx.TransactionType !== "string" ||
         typeof meta?.TransactionResult !== "string" || !Number.isSafeInteger(index) || index < min || index > max) {
       throw new Error("Malformed account_tx transaction evidence");
@@ -245,8 +257,25 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
   const params = { account: issuer, limit: PAGE, api_version: 2 };
 
   const first = await rpc("account_tx", { ...params, ledger_index_min: -1, ledger_index_max: -1, forward: true }, 15000);
-  const { transactions: earliest, range } = historyPage(first);
-  const entries = [...earliest];
+  const { transactions: earliest, range } = historyPage(first, issuer);
+  const entries = [];
+  const seenEntries = new Map();
+  // Identical overlapping transactions are normal, contradictory ones are not.
+  const add = (batch) => {
+    for (const entry of batch) {
+      const key = transactionHash(entry).toUpperCase();
+      const tx = { ...(entry.tx_json ?? entry.tx) };
+      delete tx.hash;
+      delete tx.ledger_index;
+      const snapshot = canonical({ tx, meta: entry.meta ?? entry.metaData, index: entry.ledger_index ?? (entry.tx_json ?? entry.tx).ledger_index });
+      if (seenEntries.has(key) && seenEntries.get(key) !== snapshot) throw new Error("Conflicting duplicate transaction evidence");
+      if (!seenEntries.has(key)) {
+        seenEntries.set(key, snapshot);
+        entries.push(entry);
+      }
+    }
+  };
+  add(earliest);
   let complete = !first.marker;
   let read = earliest.length;
   if (!complete) {
@@ -255,9 +284,9 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
     const seenMarkers = new Set();
     for (let page = 0; page < recentPages; page += 1) {
       const reply = await rpc("account_tx", { ...params, ledger_index_min: range.ledger_index_min, ledger_index_max: range.ledger_index_max, forward: false, ...(marker ? { marker } : {}) }, 15000);
-      const { transactions: txs } = historyPage(reply, range);
+      const { transactions: txs } = historyPage(reply, issuer, range);
       read += txs.length;
-      entries.push(...txs);
+      add(txs);
       if (txs.some((e) => earliestHashes.has(transactionHash(e).toUpperCase()))) {
         complete = true;
         break;
@@ -290,4 +319,19 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
     tally: tally(events),
     events,
   };
+}
+
+
+// Every CSV row bears the coverage scope; a zero-event read still emits a
+// coverage-only row. Escape formula-leading text for spreadsheet consumers.
+function csvCell(value) {
+  let text = String(value ?? "");
+  if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+export function issuerHistoryCsv(history) {
+  const columns = ["schema", "issuer", "read_at", "range_min", "range_max", "coverage_complete", "transactions_read", "scope", "hash", "ledger_index", "date", "type", "severity", "holder", "currency", "actions", "summary"];
+  const prefix = [history.schema, history.issuer, history.read_at, history.coverage.ledger_index_min, history.coverage.ledger_index_max, history.coverage.complete, history.coverage.transactions_read, history.coverage.note];
+  const rows = history.events.length ? history.events.map(e => [...prefix, e.hash, e.ledger_index, e.date, e.type, e.severity, e.holder, e.currency, e.actions?.join("|"), e.summary]) : [[...prefix, ...Array(9).fill("")]];
+  return [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

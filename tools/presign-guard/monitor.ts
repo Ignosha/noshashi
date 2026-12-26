@@ -28,7 +28,9 @@ export function signedWebhook(event: MonitorEvent, secret: Buffer, now: number) 
 
 /** Verify the exact bytes before parsing. The receiver must atomically deduplicate authenticated event IDs. */
 export function verifyMonitorWebhook(body: Buffer, secret: Buffer, timestamp: string, header: string, now = Date.now()) {
-  if (body.length > 8192 || !/^[1-9][0-9]{0,11}$/.test(timestamp) || !/^v1=[a-f0-9]{64}$/.test(header) ||
+  if (!Buffer.isBuffer(body) || !Buffer.isBuffer(secret) || secret.length !== 32 ||
+      !Number.isSafeInteger(now) || now <= 0 || typeof timestamp !== "string" || typeof header !== "string" ||
+      body.length > 8192 || !/^[1-9][0-9]{0,11}$/.test(timestamp) || !/^v1=[a-f0-9]{64}$/.test(header) ||
       Math.abs(Math.floor(now / 1000) - Number(timestamp)) > 300) return false;
   return timingSafeEqual(signature(body, secret, timestamp), Buffer.from(header.slice(3), "hex"));
 }

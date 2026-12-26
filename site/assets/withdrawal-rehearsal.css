@@ -47,3 +47,5 @@ html[data-theme="light"] .wr{--wr-good:#155c36;--wr-hold:#724815;--wr-no:#8b231d
 .wr-raw{margin-top:.35rem;color:var(--muted)}
 .wr-raw summary{cursor:pointer}
 .wr-raw summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.wr-refs,.wr-case-links{overflow-wrap:anywhere}.wr-result [data-check="NOT_EVALUATED"]{color:var(--muted)}

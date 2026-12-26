@@ -1,5 +1,5 @@
 /*
- * GET /api/delivered?account=r…[&from=YYYY-MM-DD][&to=YYYY-MM-DD][&format=csv|json|raw]
+ * GET /api/delivered?account=r…[&from=YYYY-MM-DD][&to=YYYY-MM-DD][&format=csv|json|raw|profile|flow]
  *
  * An account's validated payments with what each one actually delivered,
  * as a CSV for a spreadsheet, an accountant or tax software. See
@@ -18,6 +18,8 @@
  *
  *   format=csv   (default) text/csv, one row per payment
  *   format=json  the rows plus a summary and the completeness fields
+ *   format=profile  direct successful payment activity by asset and counterparty
+ *   format=flow     transaction edges incident to this account (not route hops)
  *   format=raw   the first page exactly as the ledger returned it, so
  *                anyone can check the rows against the source
  */
@@ -26,6 +28,7 @@ import { rippleRpcWithSource } from "../authority.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { deliveredRows, toCsv, summarize, RIPPLE_EPOCH } from "../delivered.js";
 import { take, clientKey } from "../rate-limit.js";
+import { observedPaymentProfile, observedPaymentFlow } from "../observed-payment-activity.js";
 import { queryOf } from "../query.js";
 
 const PAGE_LIMIT = 200;
@@ -105,7 +108,7 @@ export default async function handler(req, res) {
   if (fromMs !== null && toMs !== null && fromMs > toMs) {
     return res.status(400).json({ error: "`from` is after `to`." });
   }
-  const format = ["json", "raw"].includes(queryOf(req).format) ? queryOf(req).format : "csv";
+  const format = ["json", "raw", "profile", "flow"].includes(queryOf(req).format) ? queryOf(req).format : "csv";
 
   // A full read is up to 25 ledger round trips. A person downloads a
   // year once; a loop downloading it every second is not a person.
@@ -225,7 +228,7 @@ export default async function handler(req, res) {
       : "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
   );
 
-  if (format === "json") {
+  if (["json", "profile", "flow"].includes(format)) {
     return res.status(200).json({
       account,
       from: queryOf(req).from || null,
@@ -239,11 +242,13 @@ export default async function handler(req, res) {
       source,
       oldest_ledger_reached: oldestLedger,
       summary: summarize(rows),
-      rows,
+      ...(format === "profile" ? { profile: observedPaymentProfile(rows) }
+        : format === "flow" ? { flow: observedPaymentFlow(account, rows) } : { rows }),
       note:
         "amount_delivered is the ledger's delivered_amount, never Amount. "
         + "'unavailable' means delivered metadata is absent or invalid. "
-        + "Successful payments only, within the reported searched ledger range; earlier unavailable ledgers and recipient internal accounting are not covered. Not tax advice.",
+        + "Successful payments only, within the reported searched ledger range; earlier unavailable ledgers and recipient internal accounting are not covered. " +
+        "Completeness refers to the bounded account_tx scan, not global history or an audit. No historical fiat valuation. Not tax advice.",
     });
   }
 

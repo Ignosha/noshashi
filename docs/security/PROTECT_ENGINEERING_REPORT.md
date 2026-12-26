@@ -373,3 +373,37 @@ These are local synthetic regression tests, not a customer signer exercise.
 - The five Debian stable advisories from the exact-image scan remain
   unresolved as of December 25. No suppression, cross-release package
   substitutions, or waiver is permitted; see CONTAINER_SECURITY.md.
+
+### Institution receiver deduplication gate · 2026-12-25
+
+Continue isolated evaluation, not production. A reference webhook receiver
+previously created missing tables on startup, so deletion of its deduplication
+database or table could be mistaken for new deployment. Provisioning is now
+an explicit, exclusive operator action; reopening requires the existing bound
+schema. A missing/damaged file or table prevents startup instead of losing
+the deduplication boundary. Authenticated malformed event evidence is also
+rejected, including a purported match with missing corroboration hashes,
+unknown fields, impossible observation timing and an invalid verification
+clock. Delivery retries still share the same durable event identity. No
+payment or recovery action is performed.
+
+Local Node 24.24.0 Guard typecheck passed. The full dedicated suite passed
+87/90; two existing broker tests could not listen on local Unix sockets
+(EPERM) and the subprocess-heavy CLI fixture timed out under shared load.
+The focused monitor rerun with more test-runner time passed all 14 tests
+without changing test assertions, and all five container security checks
+passed. The loopback benchmark recorded and read back 100 synthetic watch
+notifications over HTTPS (p95 13.681 ms; not a customer SLA). Exact candidate
+CI and image scan remain required.
+
+Debian's official tracker continues to mark trixie stable/security affected
+by [CVE-2026-95619](https://security-tracker.debian.org/tracker/CVE-2026-95619),
+[CVE-2026-102010](https://security-tracker.debian.org/tracker/CVE-2026-102010),
+[CVE-2026-120664](https://security-tracker.debian.org/tracker/CVE-2026-120664),
+[CVE-2026-146837](https://security-tracker.debian.org/tracker/CVE-2026-146837)
+and [CVE-2026-146838](https://security-tracker.debian.org/tracker/CVE-2026-146838).
+No supported stable remediation was available at the check; no scanner
+exceptions or base-image downgrades were introduced. Receiver rollback to a
+plausible older state still requires independently retained evidence;
+customer-controlled signer, HTTPS delivery, key custody, independent
+retention, deployed tenancy and security review remain open acceptance gates.

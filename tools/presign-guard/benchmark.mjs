@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { Agent, createServer, request } from "node:https";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
-import { monitorInbox } from "./monitor-inbox.ts";
+import { initializeMonitorInbox, monitorInbox } from "./monitor-inbox.ts";
 import { MonitorStore } from "./monitor-store.ts";
 import { monitorTick, webhookSender } from "./monitor.ts";
 import { parseReconciliation } from "./reconcile.ts";
@@ -49,8 +49,11 @@ async function timed(count, action) {
 async function notificationLatency(cert, key) {
   const trust = getCACertificates("default");
   const webhookKey = randomBytes(32);
-  const inbox = monitorInbox(join(dir, "inbox.sqlite"), { sender: "synthetic", networkId: 1,
-    webhookKey, evidenceKey: randomBytes(32), keyId: "receiver" });
+  const inboxPath = join(dir, "inbox.sqlite");
+  const inboxSettings = { sender: "synthetic", networkId: 1,
+    webhookKey, evidenceKey: randomBytes(32), keyId: "receiver" };
+  initializeMonitorInbox(inboxPath, inboxSettings);
+  const inbox = monitorInbox(inboxPath, inboxSettings);
   const receiver = createServer({ cert, key }, async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);

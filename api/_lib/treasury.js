@@ -17,12 +17,13 @@
 
 import { signerListOf, minimumSignersForQuorum, regularKeyCanSign, decodeCurrency } from "./authority.js";
 import { BAND } from "./book.js";
+import { isValidClassicAddress } from "./classic-address.js";
 
 /*
  * Bumped whenever a figure inside the digest is computed differently, so a
  * report re-run under new rules can never share a digest with the old one.
  */
-export const TREASURY_RULES_VERSION = 1;
+export const TREASURY_RULES_VERSION = 2;
 
 /** At most this many wallets per report: one request has to stay inside the function's time. */
 export const MAX_WALLETS = 10;
@@ -65,8 +66,39 @@ export function reservesOf(feeSettings) {
   const node = feeSettings?.node ?? feeSettings ?? {};
   const base = node.ReserveBaseDrops ?? node.ReserveBase;
   const increment = node.ReserveIncrementDrops ?? node.ReserveIncrement;
-  if (base === undefined || increment === undefined) return null;
+  if (!validDrops(base) || !validDrops(increment)) return null;
   return { baseDrops: String(base), incrementDrops: String(increment) };
+}
+
+// No coercion from null, whitespace, unsafe numbers, hex or scientific notation.
+const validDrops = v => ((typeof v === "number" && Number.isSafeInteger(v)) ||
+    (typeof v === "string" && /^\d{1,18}$/.test(v))) &&
+    BigInt(v) >= 0n && BigInt(v) <= 100_000_000_000_000_000n;
+const uint32 = v => Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
+
+/** A successful RPC response is not sufficient proof it describes this wallet.
+ * Refuse missing/malformed fields instead of turning them into zero funds or
+ * an enabled master key. Validate signing evidence on the raw path too. */
+export function requireWalletEvidence(address, info) {
+  const data = info?.account_data;
+  if (!data || data.Account !== address || typeof data.Balance !== "string" ||
+      !validDrops(data.Balance) || !uint32(data.OwnerCount) || !uint32(data.Flags) ||
+      (data.RegularKey !== undefined && !isValidClassicAddress(data.RegularKey))) {
+    throw new Error("Malformed or mismatched treasury wallet evidence");
+  }
+  const { list, unreadable } = signerListOf(info);
+  const lists = Array.isArray(info.signer_lists) ? info.signer_lists : data.signer_lists;
+  if (unreadable || lists.length > 1 || (lists.length === 1 && (!list ||
+      (list.Owner !== undefined && list.Owner !== address) ||
+      !uint32(list.SignerQuorum) || list.SignerQuorum === 0 ||
+      !Array.isArray(list.SignerEntries) || list.SignerEntries.length === 0 ||
+      list.SignerEntries.some(entry => !isValidClassicAddress(entry?.SignerEntry?.Account) ||
+        !Number.isInteger(entry?.SignerEntry?.SignerWeight) || entry.SignerEntry.SignerWeight < 1 ||
+        entry.SignerEntry.SignerWeight > 0xffff) ||
+      new Set(list.SignerEntries.map(entry => entry.SignerEntry.Account)).size !== list.SignerEntries.length ||
+      list.SignerEntries.reduce((sum, entry) => sum + entry.SignerEntry.SignerWeight, 0) < list.SignerQuorum))) {
+    throw new Error("Malformed or unreadable treasury signer evidence");
+  }
 }
 
 /**
@@ -137,10 +169,11 @@ export function walletOf(address, info, reserves) {
   if (!data) {
     return { address, found: false, balance_xrp: null, reserve_xrp: null, available_xrp: null, control: controlOf(info) };
   }
-  const balanceDrops = BigInt(String(data.Balance ?? "0"));
+  requireWalletEvidence(address, info);
+  const balanceDrops = BigInt(data.Balance);
   let reserveDrops = null;
   if (reserves) {
-    reserveDrops = BigInt(reserves.baseDrops) + BigInt(reserves.incrementDrops) * BigInt(Number(data.OwnerCount ?? 0));
+    reserveDrops = BigInt(reserves.baseDrops) + BigInt(reserves.incrementDrops) * BigInt(data.OwnerCount);
   }
   const available = reserveDrops === null ? null : balanceDrops > reserveDrops ? balanceDrops - reserveDrops : 0n;
   return {
@@ -353,8 +386,8 @@ export async function treasuryDigest(report) {
     kind: "treasury",
     rules: TREASURY_RULES_VERSION,
     ledger: [report.ledger.index, report.ledger.hash, report.ledger.close_time],
-    wallets: report.wallets.map((w) => [w.address, w.balance_xrp, w.reserve_xrp, w.control.keys_needed]),
-    total: report.totals.balance_xrp,
+    wallets: report.wallets.map((w) => [w.address, w.balance_xrp, w.reserve_xrp, w.available_xrp, w.control]),
+    totals: [report.totals.balance_xrp, report.totals.available_xrp ?? null],
     books: report.books.map((b) => [
       b.currency,
       b.issuer,
@@ -377,7 +410,8 @@ export const TREASURY_DISCLOSURES = [
   "Book depth counts offers within 10% of each book's reference mid (a chosen parameter) and only what each offer's owner held at that ledger (taker_gets_funded).",
   "At most 100 offers per side are read; deeper offers are not counted.",
   "AMM pool reserves are shown separately and are not added to book depth.",
-  "The sell simulation takes each book on its own, as if the whole holding were sold into it alone, and ignores fees and other sellers.",
+  "The sell simulation takes each book on its own, as if the whole gross holding (including reserve-locked XRP) were sold into it alone, and ignores fees and other sellers. It does not prove an executable liquidation or solvency.",
   "Reserve is the base reserve plus one increment per owned object, under the reserve rules in force at that ledger.",
+  "A named wallet missing from the selected ledger or unreadable reserve/signer evidence prevents a complete report; no zero or partial aggregate is substituted.",
   "This is a record of ledger facts. It is not a valuation, an audit opinion or a statement about fair value under any accounting standard.",
 ];

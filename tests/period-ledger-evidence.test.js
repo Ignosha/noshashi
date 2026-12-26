@@ -20,7 +20,7 @@ function mockRpc(change = () => {}) {
     const i=params.ledger_index==="validated"?latest:params.ledger_index;
     let result=method==="ledger"?header(i):{
       validated:true,ledger_index:i,ledger_hash:hash,
-      ...(method==="book_offers"?{offers:[]}:method==="account_info"?{account_data:{Account:wallet,Balance:"1000000",OwnerCount:0,Flags:0}}:method==="ledger_entry"?{node:{ReserveBaseDrops:"1000000",ReserveIncrementDrops:"200000"}}:{error:"actNotFound"})
+      ...(method==="book_offers"?{offers:[]}:method==="account_info"?{account_data:{Account:params.account,Balance:"1000000",OwnerCount:0,Flags:0},signer_lists:[]}:method==="ledger_entry"?{node:{ReserveBaseDrops:"1000000",ReserveIncrementDrops:"200000"}}:{error:"actNotFound"})
     };
     result=change(result,method,params)??result;
     return new Response(JSON.stringify({result}),{status:200});
@@ -72,6 +72,39 @@ describe("period-end ledger evidence",()=>{
       expect(res.body.books.every(b=>b.offers_read.bids===0 && b.offers_read.asks===0)).toBe(true);
     });
   }
+  it.each([
+    ["wrong wallet", (r,m) => m==="account_info" ? {...r,account_data:{...r.account_data,Account:"rOther"}} : r],
+    ["missing balance", (r,m) => m==="account_info" ? {...r,account_data:{...r.account_data,Balance:undefined}} : r],
+    ["missing flags", (r,m) => m==="account_info" ? {...r,account_data:{...r.account_data,Flags:undefined}} : r],
+    ["negative owner count", (r,m) => m==="account_info" ? {...r,account_data:{...r.account_data,OwnerCount:-1}} : r],
+    ["missing signer lists", (r,m) => m==="account_info" ? {...r,signer_lists:undefined} : r],
+    ["duplicate signer alias", (r,m) => m==="account_info" ? {...r,signer_lists:[{SignerQuorum:2,SignerEntries:[{SignerEntry:{Account:wallet,SignerWeight:1}},{SignerEntry:{Account:wallet,SignerWeight:1}}]}]} : r],
+    ["invalid reserve", (r,m) => m==="ledger_entry" ? {...r,node:{ReserveBaseDrops:"n/a",ReserveIncrementDrops:"2"}} : r],
+  ])("rejects %s before returning either raw data or cached totals", async (_,change) => {
+    mockRpc(change);
+    for (const format of ["raw",""]) {
+      const res=response();
+      await treasury({method:"GET",query:{wallets:wallet,format}},res);
+      expect(res.code).toBe(502);
+      expect(res.headers["Cache-Control"]).toBe("no-store");
+      expect(res.body.totals).toBeUndefined();
+    }
+  });
+  it("rejects a checksum-invalid named wallet before contacting a node",async()=>{
+    const fetch=mockRpc();
+    const res=response();
+    await treasury({method:"GET",query:{wallets:wallet.slice(0,-1)+"r"}},res);
+    expect(res.code).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("does not treat a missing wallet as a zero holding",async()=>{
+    mockRpc((r,m)=>m==="account_info"?{error:"actNotFound"}:r);
+    const res=response();
+    await treasury({method:"GET",query:{wallets:wallet}},res);
+    expect(res.code).toBe(404);
+    expect(res.headers["Cache-Control"]).toBe("no-store");
+    expect(res.body.totals).toBeUndefined();
+  });
   it("refuses mismatched raw treasury evidence too",async()=>{
     mockRpc((r,m)=>m==="account_info"?{...r,ledger_hash:"B".repeat(64)}:r);
     const res=response();

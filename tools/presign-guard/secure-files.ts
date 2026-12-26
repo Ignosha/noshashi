@@ -28,13 +28,13 @@ export function secret(path: unknown) {
   } finally { closeSync(fd); }
 }
 
-export function privateDatabase(path: unknown, readOnly: boolean) {
+export function privateDatabase(path: unknown, readOnly: boolean, initializeOnly = false) {
   const filename = absolutePath(path);
   const directory = lstatSync(dirname(filename));
   if (!directory.isDirectory() || directory.mode & 0o077 || directory.uid !== process.getuid?.()) {
     throw new Error("Monitor database parent must be a private directory owned by the service user");
   }
-  const fd = openSync(filename, (readOnly ? constants.O_RDONLY : constants.O_CREAT | constants.O_RDWR) | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
+  const fd = openSync(filename, (readOnly ? constants.O_RDONLY : constants.O_CREAT | constants.O_RDWR | (initializeOnly ? constants.O_EXCL : 0)) | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.mode & 0o077 || stat.nlink !== 1 || stat.uid !== process.getuid?.()) throw new Error("Monitor database must be a private regular file owned by the service user");

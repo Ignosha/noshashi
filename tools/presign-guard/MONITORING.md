@@ -80,8 +80,9 @@ The receiver is set in the operator's config and bound to the database. Delivery
 ### Reference receiver
 
 The Node 24 [receiver library](monitor-inbox.ts) can be embedded in an
-institution-owned HTTPS application. Create one `monitorInbox(path, settings)`
-per configured sender with a separate private SQLite file, `sender`,
+institution-owned HTTPS application. Provision once with
+`initializeMonitorInbox(path, settings)` (explicit operator action on a new path),
+then open with `monitorInbox(path, settings)` per configured sender with a separate private SQLite file, `sender`,
 `networkId`, 32-byte `webhookKey`, independent 32-byte `evidenceKey` and
 `keyId`. Give each sender a distinct HMAC secret and route. Resolve the
 sender from the trusted listener configuration. Check for duplicate headers
@@ -94,7 +95,15 @@ returns 409. Treat validation failures as 400 or 401 and storage errors as
 503. Call `inbox.read(eventId)` to retrieve the authenticated record and
 `inbox.close()` at shutdown. The library records receipt. Downstream
 notification actions still need independent idempotency and reconciliation.
-Back up the receiver separately from the monitoring store.
+Back up the receiver separately from the monitoring store. A missing, blank or
+damaged database cannot auto-provision on startup. Restore independently
+verified deduplication state before resuming receipt; do not initialize a new
+store to replace one that has been lost. A valid signature alone does not make
+an inconsistent finding trustworthy: the receiver rejects cross-network,
+unknown-field, future-observation and missing matched-evidence hash cases.
+Existing correctly provisioned receiver files need no migration. An apparently
+valid rollback cannot be detected from this local database alone; independent
+retention and reconciliation remain customer responsibilities.
 
 ## Detect delays and recover a store
 
