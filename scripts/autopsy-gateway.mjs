@@ -95,7 +95,18 @@ export function parseValidatedTx(raw, expectedHash) {
       if (value !== null) deliveredAmount = { unit: "issued", value };
     }
   }
-  if (paymentDestination && code === "tesSUCCESS" && !deliveredAmount) return null;
+  if (paymentDestination && code === "tesSUCCESS") {
+    if (!deliveredAmount || deliveredAmount.value.length > 180) return null;
+    // Cross-check duplicate metadata without using it as a fallback.
+    if (Object.hasOwn(data.meta, "DeliveredAmount")) {
+      const other = data.meta.DeliveredAmount;
+      if (paymentAsset === null) {
+        if (other !== deliveredAmount.value) return null;
+      } else if (other?.issuer !== paymentAsset.issuer ||
+          normalizeIssuedCurrency(other.currency) !== paymentAsset.currency ||
+          positiveDecimal(other.value) !== deliveredAmount.value) return null;
+    }
+  }
   return {
     paymentDestinationTag,
     deliveredAmount,

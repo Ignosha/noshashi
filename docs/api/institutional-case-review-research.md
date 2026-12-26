@@ -254,3 +254,12 @@ receipt plus the verified delivery. A mismatch withholds the approval RPC.
 This is a new research signature format. Separate keys do not establish
 independent staff identities or signing time. No institutional signer is
 connected. The existing audit RPC records only the delivery signer fingerprint.
+
+### Duplicate delivery metadata
+
+A successful Payment requires delivered_amount. When DeliveredAmount also
+appears, the gateway checks both fields within each provider response before
+comparing providers. Native drops must match exactly. Issued quantities use
+decimal text normalization and must agree on currency and issuer. Expanded
+values over the reviewer's 180-character limit, missing primary evidence
+and conflicting fields return UNKNOWN even when both providers agree.

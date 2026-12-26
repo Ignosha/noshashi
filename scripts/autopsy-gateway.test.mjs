@@ -294,3 +294,24 @@ test("nested transaction evidence cannot contradict the validated ledger envelop
     assert.equal(parse(body),null);
   }
 });
+
+test("conflicting delivery metadata fails even when both providers repeat it",async()=>{
+  const issuer="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
+  const asset={issuer,currency:"USD",value:"1.50"};
+  const read=(delivered_amount,DeliveredAmount)=>corroborateAutopsy(HASH,{
+    servers:twoServers,fetchFn:async()=>fakeResponse(raw("tesSUCCESS",{
+      tx_json:{TransactionType:"Payment",Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY"},
+      meta:{TransactionResult:"tesSUCCESS",delivered_amount,DeliveredAmount}
+    }))
+  });
+  assert.equal((await read("42","42")).status,"VERIFIED_FACT");
+  assert.equal((await read(asset,{...asset,value:"15e-1"})).status,"VERIFIED_FACT");
+  for(const [a,b] of [["42","43"],["42",null],["42",asset],[asset,"42"],
+    [asset,{...asset,value:"1.500000000000001"}],[asset,{...asset,currency:"EUR"}],
+    [asset,{...asset,issuer:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY"}],
+    ["unavailable","42"],[undefined,"42"],[{...asset,value:"1e999"},undefined]]){
+    const result=await read(a,b);
+    assert.equal(result.status,"UNKNOWN");
+    assert.equal(result.validated,false);
+  }
+});
