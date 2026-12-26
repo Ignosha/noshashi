@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { isValidClassicAddress } from 'ripple-address-codec';
-import { canonical } from '../api/_lib/asset-risk-receipt.js';
 import { evaluatePolicy, DOMAIN_REGISTRY } from './policy-evaluation/engine.mjs';
 
 export const MAX_BYTES = 256 * 1024;
@@ -21,6 +20,14 @@ const idx = v => {
 };
 const address = v => typeof v === 'string' && v.length <= 35 && isValidClassicAddress(v);
 const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+// Local .mjs runtime intentionally imports no hosted .js module. Test parity
+// against the hosted canonicalizer for report fingerprints.
+function canonical(value) {
+  if (Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
+  if (value && typeof value==='object') return '{'+Object.keys(value).sort()
+    .filter(k=>value[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';
+  return JSON.stringify(value ?? null);
+}
 const sha = bytes => createHash('sha256').update(bytes).digest('hex').toUpperCase();
 const drops = (v,allowNumber=false) => {
   if (typeof v === 'number' && (!allowNumber || !Number.isSafeInteger(v) || v < 0)) return null;
