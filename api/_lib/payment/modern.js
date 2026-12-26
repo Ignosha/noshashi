@@ -21,7 +21,7 @@ import {
   destination,
   check,
 } from "./common.js";
-import { knownTokens } from "./tokens.js";
+import { reviewedTokens } from "./tokens.js";
 
 const programs = [
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -36,13 +36,13 @@ function units(amount, decimals) {
 }
 function listed(reader, id) {
   const registry = JSON.parse(reader.env.TOKEN_REGISTRY || "{}");
-  return registry[reader.chainId]?.[id];
+  // An operator entry always wins, including one that withholds approval.
+  return (
+    registry[reader.chainId]?.[id] ?? reviewedTokens[reader.chainId]?.[id]
+  );
 }
-// An operator entry always wins, including one that withholds approval.
 function canonical(reader, id) {
-  const entry = listed(reader, id);
-  const known = knownTokens[reader.chainId]?.includes(id);
-  return (entry ? entry.approved === true : known) ? true : null;
+  return listed(reader, id)?.approved === true ? true : null;
 }
 /** @implements {ChainAdapter} */
 export class SolanaAdapter extends Reader {

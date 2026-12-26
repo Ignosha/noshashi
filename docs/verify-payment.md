@@ -20,7 +20,7 @@ Two optional routing fields exist: `destination_tag` (XRPL) and `memo` (Stellar,
 
 Each network implements the contract in `api/_lib/payment/ChainAdapter.ts`. `api/_lib/payment/adapters.js` is the only list of supported chains. Validation, screening, freshness limits, the verifier and the live check all read it. To add a chain, write the class, register it there and extend the OpenAPI enum. A test fails if the two lists differ or an adapter is incomplete.
 
-Issuer-published native USDC is recognised on all seven networks without configuration (`tokens.js` covers Solana and EVM). A TOKEN_REGISTRY entry overrides it, and one without `approved: true` withholds approval. On EVM a known address is identity only. The token still returns HOLD until an operator pins reviewed code hashes and a pool.
+Issuer-published native USDC is recognised on all seven networks without configuration (`tokens.js` covers Solana and EVM). A TOKEN_REGISTRY entry replaces the built-in one, and one without `approved: true` withholds approval. On Ethereum, Base and Arbitrum the built-in entry also pins reviewed code hashes and a Uniswap V3 USDC/WETH pool (see [the review](usdc-contract-review.md)). If Circle upgrades the contract the hash stops matching and payments return HOLD until someone reviews the new code. Polygon USDC is identity only and returns HOLD.
 
 ## Provider configuration
 
@@ -87,7 +87,7 @@ Delivery is synchronous and best effort. Up to three attempts use a two-second t
 
 ## Live checks
 
-Run `node scripts/payment-smoke.mjs` explicitly to contact public mainnet endpoints. Name chains to check only those, such as `node scripts/payment-smoke.mjs xrpl`. It reads ledger heads and USDC controls on every network and estimates depth for one USDC on XRPL, Stellar, Ethereum and Solana. The offline suite does not invoke this script. The checks do not exercise private screening or send webhooks.
+Run `node scripts/payment-smoke.mjs` explicitly to contact public mainnet endpoints. Name chains to check only those, such as `node scripts/payment-smoke.mjs xrpl`. It reads ledger heads and USDC controls on every network and estimates depth for one USDC on every network except Polygon. It fails if deployed USDC code no longer matches the reviewed hashes. The offline suite does not invoke this script. The checks do not exercise private screening or send webhooks.
 
 ## Autonomous OFAC address checks
 

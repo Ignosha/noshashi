@@ -638,3 +638,14 @@ it("knows issuer-published USDC but lets the operator withhold approval", async 
   expect(codes(r)).toContain("CODE_REVIEW_REQUIRED");
   expect(r.verdict).toBe("HOLD");
 });
+it("ships complete, well-formed built-in token entries", async () => {
+  const { reviewedTokens } = await import("../api/_lib/payment/tokens.js");
+  for (const chain of ["ethereum", "base", "arbitrum"])
+    for (const [id, t] of Object.entries(reviewedTokens[chain])) {
+      for (const a of [id, t.pool, t.quote, t.factory, t.quoter])
+        expect(a).toMatch(/^0x[0-9a-f]{40}$/);
+      for (const h of [t.runtimeHash, t.implementationHash])
+        expect(h).toMatch(/^0x[0-9a-f]{64}$/);
+      expect(t.controls).toEqual(["paused()", "isBlacklisted(address)"]);
+    }
+});
