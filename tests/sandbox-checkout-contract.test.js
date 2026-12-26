@@ -1,13 +1,14 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, createHash } from "node:crypto";
 import handler, { sandboxCheckoutOrigin } from "../api/create-checkout-session.js";
 import { handleEvidenceCheckout, isLiveStripeEvent, matchesEvidenceOrder, verifyStripeWebhookSignature } from "../supabase/functions/_shared/evidenceCheckout.ts";
 
 const host="noshashi-synthetic-preview.vercel.app", origin="https://"+host;
-const fakeKey="sk_test_MockOnly123456", fakeSecret="a".repeat(64);
+const fakeKey="sk_test_MockOnly123456", fakeSecret="a".repeat(64), ownerToken="fixture_".repeat(6), ownerEmail="ignoshabuild@gmail.com";
+const tokenDigest=createHash("sha256").update(ownerToken).digest("hex");
 const env={ VERCEL_ENV:"preview", VERCEL_URL:host, STRIPE_SECRET_KEY:fakeKey,
-  NOSHASHI_ISOLATED_STRIPE_TEST_KEY:fakeKey, EVIDENCE_LISTING_CHECKOUT:"test", RIPPLING_CONSOLE_CHECKOUT:"test",
+  NOSHASHI_ISOLATED_STRIPE_TEST_KEY:fakeKey, NOSHASHI_SANDBOX_OPERATOR_TOKEN_SHA256:tokenDigest, EVIDENCE_LISTING_CHECKOUT:"test", RIPPLING_CONSOLE_CHECKOUT:"test",
   RIPPLING_CARD_CHECKOUT:"true", RIPPLING_SUBSCRIPTION_SECRET:fakeSecret,
   NOSHASHI_ISOLATED_RIPPLING_SECRET:fakeSecret, SELF_SERVE_CHECKOUT:"false" };
 const sessionId="cs_test_abcdefghijklmnopq", subId="sub_1234567890";
@@ -20,7 +21,7 @@ function response(){
 }
 let counter=1;
 function req(body, overrides={}){
-  return {method:"POST",headers:{accept:"application/json",host,origin,"x-forwarded-for":"192.0.2."+(counter++)},body,...overrides};
+  return {method:"POST",headers:{accept:"application/json",host,origin,authorization:"Bearer "+ownerToken,"x-forwarded-for":"192.0.2."+(counter++)},body,...overrides};
 }
 async function withEnvironment(fn){
   const previous=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
@@ -42,6 +43,8 @@ test("preview gates stay disabled in production, unset, and mismatched accounts"
   assert.equal(sandboxCheckoutOrigin("listing",{...env,EVIDENCE_LISTING_CHECKOUT:"live"}),null);
   assert.equal(sandboxCheckoutOrigin("console",{...env,RIPPLING_CONSOLE_CHECKOUT:"false"}),null);
   assert.equal(sandboxCheckoutOrigin("console",{...env,NOSHASHI_ISOLATED_RIPPLING_SECRET:"b".repeat(64)}),null);
+  assert.equal(sandboxCheckoutOrigin("listing",{...env,NOSHASHI_SANDBOX_OPERATOR_TOKEN_SHA256:""}),null);
+  assert.equal(sandboxCheckoutOrigin("console",{...env,RIPPLING_CARD_CHECKOUT:"false"}),origin);
 });
 test("actual HTTP handler refuses production, wrong origin or live return without provider calls",()=>withEnvironment(async()=>{
   let calls=0;globalThis.fetch=async()=>{calls++;throw Error("No provider calls permitted")};
@@ -71,6 +74,7 @@ test("real Listing handler produces only fixed-price preview checkout and reject
   assert.match(opts.body.get("integration_identifier"),/^noshashi_preview_[a-z]{8}$/);
   assert.equal(opts.body.get("line_items[0][price_data][unit_amount]"),"75000");
   assert.equal(opts.body.get("metadata[tier]"),"listing");
+  assert.equal(opts.body.get("customer_email"),ownerEmail);
   assert.equal(opts.body.get("allow_promotion_codes"),"false");
   assert.equal(opts.body.has("invoice_creation[enabled]"),false);
   assert.equal(opts.body.get("success_url"),origin+"/evidence-report/?tier=listing&sandbox=returned");
@@ -80,13 +84,14 @@ test("real Listing handler produces only fixed-price preview checkout and reject
 test("real Console handler uses server plan, test-only response and stable test claim",()=>withEnvironment(async()=>{
   const calls=[];
   const sub={id:subId,livemode:false,status:"active",latest_invoice:{status:"paid"},metadata:{product:"rippling_api",rippling_plan:"starter"}};
-  const paid={id:sessionId,livemode:false,status:"complete",payment_status:"paid",mode:"subscription",metadata:{product:"rippling_api",rippling_plan:"starter"},subscription:sub};
+  const paid={id:sessionId,livemode:false,status:"complete",payment_status:"paid",mode:"subscription",customer_details:{email:ownerEmail},metadata:{product:"rippling_api",rippling_plan:"starter"},subscription:sub};
   globalThis.fetch=async(url,opts)=>{
     calls.push({url,opts});
     return {ok:true,json:async()=>opts.method==="POST"?{url:"https://checkout.stripe.com/c/pay/"+sessionId,id:sessionId,livemode:false}:paid};
   };
   const r=response();await handler(req(consoleOrder),r);assert.equal(r.code,200);
   assert.equal(calls[0].opts.body.get("line_items[0][price_data][unit_amount]"),"29900");
+  assert.equal(calls[0].opts.body.get("customer_email"),ownerEmail);
   assert.equal(calls[0].opts.body.has("payment_method_types[0]"),false);
   assert.equal(calls[0].opts.body.get("success_url"),origin+"/console/?checkout=submitted#claim={CHECKOUT_SESSION_ID}");
   const claim={product:"rippling-key-claim",from:"console",sandbox:true,sessionId};
@@ -94,11 +99,13 @@ test("real Console handler uses server plan, test-only response and stable test 
   assert.equal(a.code,200);assert.match(a.body.key,/^nsh_rip_sub_sub_/);assert.deepEqual(a.body,b.body);
   globalThis.fetch=async()=>({ok:true,json:async()=>({...paid,payment_status:"unpaid"})});
   const unpaid=response();await handler(req(claim),unpaid);assert.equal(unpaid.code,403);
+  globalThis.fetch=async()=>({ok:true,json:async()=>({...paid,customer_details:{email:"someone@example.test"}})});
+  const wrongOwner=response();await handler(req(claim),wrongOwner);assert.equal(wrongOwner.code,403);
 }));
 function event(kind="checkout.session.completed",overrides={}){
   return {id:"evt_MockOnly123",livemode:false,type:kind,data:{object:{
     id:sessionId,livemode:false,mode:"payment",status:"complete",payment_status:"paid",amount_total:75000,currency:"usd",created:1798156800,
-    customer_details:{email:"fixture@example.test"},metadata:{product:"evidence_report",tier:"listing",issuers:issuer},...overrides
+    customer_details:{email:ownerEmail},metadata:{product:"evidence_report",tier:"listing",issuers:issuer},...overrides
   }}};
 }
 test("signed Checkout contract: raw payload verified; test event refused by live receiver",async()=>{
@@ -121,7 +128,7 @@ test("actual report dispatcher waits for paid async event and repairs/replays un
   };
   assert.equal(await handleEvidenceCheckout(event("checkout.session.completed",{payment_status:"unpaid"}),store),"waiting");
   assert.equal(await handleEvidenceCheckout(event("checkout.session.async_payment_failed",{payment_status:"unpaid"}),store),"failed");
-  for(const bad of [{amount_total:1},{currency:"eur"},{amount_total:"75000"},{livemode:true},{metadata:{product:"evidence_report",tier:"verified",issuers:issuer}},{metadata:{product:"evidence_report",tier:"listing",issuers:""}}]){
+  for(const bad of [{customer_details:{email:"someone@example.test"}},{amount_total:75001},{amount_total:1},{currency:"eur"},{amount_total:"75000"},{livemode:true},{metadata:{product:"evidence_report",tier:"verified",issuers:issuer}},{metadata:{product:"evidence_report",tier:"listing",issuers:""}}]){
     assert.equal(await handleEvidenceCheckout(event("checkout.session.async_payment_succeeded",bad),store),"invalid");
   }
   assert.equal(orders.size,0);
@@ -131,14 +138,21 @@ test("actual report dispatcher waits for paid async event and repairs/replays un
   assert.equal(await handleEvidenceCheckout(paid,store),"recorded");
   assert.equal(await handleEvidenceCheckout({...paid,id:"evt_MockReplay456"},store),"recorded");
   assert.equal(orders.size,1);assert.equal(deliveries.size,1);assert.equal(kickCalls,2);
-  await assert.rejects(handleEvidenceCheckout(event("checkout.session.async_payment_succeeded",{amount_total:750000,metadata:{product:"evidence_report",tier:"quarterly",issuers:issuer}}),store),/Conflicting replay/);
+  await assert.rejects(handleEvidenceCheckout(event("checkout.session.async_payment_succeeded",{metadata:{product:"evidence_report",tier:"listing",issuers:issuer,organization:"different fixture"}}),store),/Conflicting replay/);
   assert.equal(deliveries.size,1);assert.equal(kickCalls,2);
 });
 
 test("existing marketplace checkout routes remain independent of preview controls",()=>withEnvironment(async()=>{
   let calls=[];
   globalThis.fetch=async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>({url:"https://checkout.stripe.com/c/pay/"+sessionId,id:sessionId,livemode:false})}};
-  const status=response();await handler(req(null,{method:"GET",query:{product:"rippling-api"}}),status);assert.deepEqual(status.body,{cardCheckout:false,sandboxCheckout:true});
+  const status=response();await handler(req(null,{method:"GET",query:{product:"rippling-api"}}),status);assert.deepEqual(status.body,{cardCheckout:false,sandboxCheckout:false});
+  for(const body of [{product:"rippling-api",plan:"starter",sandbox:true},{product:"rippling-key-claim",sessionId},{product:"pilot-order"},{product:"stablecoin-api"},{product:"evidence-report"}]){
+    const denied=response();await handler(req(body),denied);assert.equal(denied.code,503);
+  }
+  assert.equal(calls.length,0);
+  process.env.EVIDENCE_LISTING_CHECKOUT="";process.env.RIPPLING_CONSOLE_CHECKOUT="";
+  const ordinary=response();await handler(req(null,{method:"GET",query:{product:"rippling-api"}}),ordinary);
+  assert.deepEqual(ordinary.body,{cardCheckout:false,sandboxCheckout:true});
   const r=response();await handler(req({product:"rippling-api",plan:"starter",sandbox:true}),r);
   assert.equal(r.code,200);assert.equal(calls.length,1);
   assert.equal(calls[0].opts.body.get("success_url"),origin+"/marketplace/?checkout=submitted#claim={CHECKOUT_SESSION_ID}");
@@ -153,6 +167,28 @@ test("live async paid report events remain gated and unrelated events never ente
   assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{amount_total:1}),store),"invalid");
   assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{metadata:{product:"rippling_api",rippling_plan:"starter"}}),store),"other");
   assert.deepEqual(writes,[]);
-  assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed"),store),"recorded");
+  assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{customer_details:{email:"fixture@example.test"}}),store),"recorded");
   assert.equal(writes[0].stripe_session_id,"cs_live_abcdefghijklmnopq");assert.equal(writes.length,3);
 });
+
+test("owner token required for both preview status and every test checkout/claim",()=>withEnvironment(async()=>{
+  let calls=0;globalThis.fetch=async()=>{calls++;throw Error("No provider call permitted")};
+  const without={accept:"application/json",host,origin,"x-forwarded-for":"198.51.100.10"};
+  for(const headers of [without,{...without,authorization:"Bearer "+"b".repeat(48)}]){
+    for(const body of [listing,consoleOrder,{product:"rippling-key-claim",from:"console",sandbox:true,sessionId}]){
+      const denied=response();await handler(req(body,{headers}),denied);assert.equal(denied.code,503);
+    }
+    const l=response(),c=response();await handler(req(null,{method:"GET",headers,query:{product:"listing-review-checkout"}}),l);await handler(req(null,{method:"GET",headers,query:{product:"rippling-api",from:"console"}}),c);
+    assert.deepEqual(l.body,{cardCheckout:false,sandboxCheckout:false});
+    assert.deepEqual(c.body,{cardCheckout:false,sandboxCheckout:false,plans:[]});
+  }
+  assert.equal(calls,0);
+  const authorized=response();await handler(req(null,{method:"GET",query:{product:"listing-review-checkout"}}),authorized);
+  assert.deepEqual(authorized.body,{cardCheckout:false,sandboxCheckout:true});
+}));
+test("old production marketplace behavior remains unaffected by isolated preview flags",()=>withEnvironment(async()=>{
+  process.env.VERCEL_ENV="production";process.env.STRIPE_SECRET_KEY="sk_live_FixtureNeverSent";
+  let calls=0;globalThis.fetch=async(url,opts)=>{calls++;assert.equal(opts.body.get("success_url"),"https://www.noshashi.app/marketplace/?checkout=submitted#claim={CHECKOUT_SESSION_ID}");return {ok:true,json:async()=>({url:"https://checkout.stripe.com/c/pay/cs_live_fixture",livemode:true})}};
+  const req0=req({product:"rippling-api",plan:"starter",sandbox:false});
+  const r=response();await handler(req0,r);assert.equal(r.code,200);assert.equal(calls,1);
+}));
