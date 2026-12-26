@@ -1,4 +1,19 @@
 export const messages = {
+  OFAC_ADDRESS_MATCH: [
+    "A payment address matches an OFAC SDN entry on this network.",
+    "Una dirección del pago coincide con la lista SDN de la OFAC en esta red.",
+    "Une adresse du paiement figure sur la liste SDN de l’OFAC pour ce réseau.",
+  ],
+  OFAC_NETWORK_REVIEW: [
+    "An address matches an OFAC entry with a different or ambiguous network label.",
+    "Una dirección coincide con una entrada de la OFAC con una red distinta o ambigua.",
+    "Une adresse correspond à une entrée de l’OFAC dont le réseau diffère ou reste ambigu.",
+  ],
+  OFAC_LIMITED_COVERAGE: [
+    "No exact OFAC SDN address match was found. Broader screening is still required.",
+    "No se encontró una coincidencia exacta en la lista SDN de la OFAC. Se requieren más controles.",
+    "Aucune correspondance exacte dans la liste SDN de l’OFAC. Des contrôles supplémentaires sont nécessaires.",
+  ],
   SCREENING_UNAVAILABLE: [
     "Address screening could not be confirmed.",
     "No se pudo verificar la dirección.",

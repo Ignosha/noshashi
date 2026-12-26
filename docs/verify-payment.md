@@ -80,3 +80,24 @@ Delivery is synchronous and best effort. Up to three attempts use a two-second t
 ## Live checks
 
 Run `node scripts/payment-smoke.mjs` explicitly to contact public mainnet endpoints. It uses public token IDs, reads ledger heads and estimates depth for one USDC on four networks. The offline suite does not invoke this script. The checks do not exercise private screening or send webhooks.
+
+## Autonomous OFAC address checks
+
+Set `NOSHASHI_OFAC=1` for REST or MCP to enable direct screening against the [US Treasury SDN XML export](https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/sdn.xml). The setting applies when SCREENING_URL, SCREENING_FILE and SCREENING_SHA256 are all unset. Existing configured providers take precedence. A failed provider never falls back to a weaker policy. Disable by unsetting NOSHASHI_OFAC and restarting or redeploying.
+
+Run `node scripts/ofac-check.mjs` for a separate live download and aggregate coverage report. Run `npx vitest run tests/ofac.test.js tests/verify-payment.test.js` offline.
+
+Each process downloads the full public XML file on first use and refreshes it on the first request after one hour. Concurrent requests share the download. There is no background job or durable shared cache. Allow for a roughly 30 MB download per cold start, a 12-second network timeout and XML parsing time. Only the public list URL is requested. No payment fields are sent to Treasury. Normal ledger queries still reach configured RPC providers.
+
+The parser checks the published record count, unique entry IDs, minimum data volumes, publication date, response time and download size. It rejects DTDs, unsupported redirects, incomplete XML and earlier publication dates within a running process. Data expires after one hour or 14 days from the publication date, whichever comes first. Unavailable data requires review. The SHA-256 digest identifies the downloaded XML bytes and does not independently authenticate the publisher. The evidence input includes that digest, source URL, list date, matched roles, network labels and SDN record IDs. The public response exposes the overall evidence hash and reason codes only.
+
+| Result | Policy |
+| --- | --- |
+| Exact address and matching asset-network label | OFAC_ADDRESS_MATCH, NO-GO |
+| Same address under another or ambiguous network label | OFAC_NETWORK_REVIEW, HOLD |
+| No exact address match | OFAC_LIMITED_COVERAGE, HOLD |
+| Download or validation failure | SCREENING_UNAVAILABLE, HOLD |
+
+An independent blocking condition always takes precedence. The checks compare the recipient, optional sender, and token contract, mint or issuer. EVM hex addresses are case insensitive. Other addresses require exact case. A matching label means ETH for Ethereum, ARB for Arbitrum, MATIC for Polygon, BASE for Base, XRP for XRPL, XLM for Stellar or SOL for Solana. A ticker without a matching network label cannot establish a direct network match. Treasury may have no published addresses for a given network.
+
+This list cannot establish beneficial ownership, indirect exposure, jurisdictional coverage or legal clearance. The feature never grants GO on its own. Before enabling production traffic, verify list availability from the deployment region, measure cold-start latency and agree on an escalation procedure for potential matches.

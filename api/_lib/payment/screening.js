@@ -1,3 +1,4 @@
+import { screenOfac } from "./ofac.js";
 import { isAddress } from "viem";
 import { isAddress as solanaAddress } from "@solana/addresses";
 import { isValidClassicAddress } from "../classic-address.js";
@@ -35,6 +36,13 @@ export async function screen(adapter, now) {
         ? { authorization: "Bearer " + env.SCREENING_TOKEN }
         : {},
     );
+  }
+  if (
+    !env.SCREENING_FILE &&
+    !env.SCREENING_SHA256 &&
+    env.NOSHASHI_OFAC === "1"
+  ) {
+    return screenOfac(adapter, now);
   }
   check(env.SCREENING_FILE && env.SCREENING_SHA256);
   const bytes = await readFile(env.SCREENING_FILE, { signal: adapter.signal });
