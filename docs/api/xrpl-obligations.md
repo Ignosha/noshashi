@@ -106,3 +106,45 @@ The 10,000 token scenario exceeded sampled BTC and ETH depth. Both estimates
 remain null. Combining these with the previous three addresses gives six
 distinct issuer accounts. No inference about backing, losses or current
 market conditions follows from these historical offers.
+
+### Local observation history for #88
+
+With Node 24 run `node scripts/xrpl-obligation-history.mjs history.sqlite RLUSD`
+in a private working directory containing the scripts. An optional final hash
+pins a historical observation. Each invocation reads one issuer through InFTF
+and Tatum. Keep historical replays in a separate database from ongoing checks.
+Only corroborated amounts enter SQLite. A write transaction checks the last
+issuer/currency observation before appending. The first delta is null.
+Subsequent changes use exact decimal subtraction across the two observed
+ledgers, without assuming continuous coverage. Replays are DUPLICATE.
+Conflicts, regressions, storage errors and incomplete evidence return UNKNOWN.
+Local storage is trusted, mutable and unsigned. No scheduler, alert delivery,
+custodian evidence or independent retention is configured. Changes in ledger
+obligations alone cannot establish issuance, fraud, reserves or solvency.
+
+The book CLI pauses 12 seconds between symbols. An HTTP rate limit still
+produces UNKNOWN. Retry unresolved symbols separately with the same hash.
+
+Set NOSHASHI_ABSOLUTE_THRESHOLD to a positive decimal string in token units
+to flag changes of that magnitude or greater in either direction. This is a
+local research setting. No threshold or no prior sample yields a null flag.
+
+### Additional historical issuer observations, 2026-12-26
+
+GateHub public [issuer configuration](https://www.gatehub.net/main.89571d3419c664fa218f.js)
+retrieved December 26 (SHA-256 4a8bc8bee24bccb6509aa0a1ab643da7f2c3961713f68cb2ba5d27167ebab681).
+Additional books with funded offers corroborated at ledger 109096048 after retries.
+
+| Symbol | Offers | Funded makers | Depth within 1% (tokens) |
+| --- | ---: | ---: | ---: |
+| GHDSH | 100 | 29 | 4231.21681297684 |
+| GHETC | 63 | 25 | 47.55150105392637 |
+| GHFLR | 91 | 49 | 92300.0 |
+| GHGALA | 19 | 10 | 331190.2729330787 |
+| GHLTC | 67 | 23 | 19.474202 |
+| GHSGB | 59 | 26 | 86805.96302391583 |
+| GHUSDC | 100 | 53 | 126.477228 |
+| GHUSDT | 100 | 36 | 550.0 |
+| GHWXRP | 49 | 15 | 22.7942046449604 |
+
+Unresolved or no funded sample (excluded from additional coverage): GHBCH, GHEVR, GHGBP, GHREP, GHXAH

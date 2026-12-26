@@ -45,3 +45,12 @@ test("GateHub books bind each standard currency to its published cold wallet", a
   ].flatMap(asset=>[asset,asset]));
   assert.equal(sample.uniqueIssuerCount,3);
 });
+
+test("paced coverage distinguishes issuers from currencies", async()=>{
+  const sample = await batch(hash,["GHUSD","GHEUR","GHUSDC","USDC"],async()=>book(12),1);
+  assert.equal(sample.uniqueIssuerCount,3);
+  assert.equal(sample.rows[0].asset.issuer,sample.rows[1].asset.issuer);
+  assert.equal(sample.rows[2].asset.currency,"5553444300000000000000000000000000000000");
+  assert.notEqual(sample.rows[2].asset.issuer,sample.rows[3].asset.issuer);
+  await assert.rejects(batch(hash,[],fetch,-1),RangeError);
+});

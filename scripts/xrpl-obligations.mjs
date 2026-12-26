@@ -3,6 +3,21 @@ import { UPSTREAMS } from "./autopsy-gateway.mjs";
 import { evidenceResult } from "./xrpl-rpc-result.mjs";
 
 const assets = {
+  GHGBP: ["r4GN9eEoz9K4BhMQXe4H1eYNtvtkwGdt8g", "GBP"],
+  GHDSH: ["rcXY84C4g14iFp6taFXjjQGVeHqSCh9RX", "DSH"],
+  GHETC: ["rDAN8tzydyNfnNf2bfUQY6iR96UbpvNsze", "ETC"],
+  GHREP: ["rckzVpTnKpP4TJ1puQe827bV3X4oYtdTP", "REP"],
+  GHBCH: ["rcyS4CeCZVYvTiKcxj6Sx32ibKwcDHLds", "BCH"],
+  GHLTC: ["rcRzGWq6Ng3jeYhqnmM4zcWcUh69hrQ8V", "LTC"],
+  GHSGB: ["rctArjqVvTHihekzDeecKo6mkTYTUSBNc", "SGB"],
+  GHEUR: ["rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq", "EUR"],
+  GHGALA: ["rf5YPb9y9P3fTjhxNaZqmrwaj5ar8PG1gM", "47414C4100000000000000000000000000000000"],
+  GHUSDC: ["rcEGREd8NmkKRE8GE424sksyt1tJVFZwu", "5553444300000000000000000000000000000000"],
+  GHUSDT: ["rcvxE9PS9YBwxtGg1qNeewV6ZB3wGubZq", "5553445400000000000000000000000000000000"],
+  GHWXRP: ["rEa5QY8tdbjgitLyfKF1E5Qx3VGgvbUhB3", "5758525000000000000000000000000000000000"],
+  GHFLR: ["rcxJwVnftZzXqyH9YheB8TgeiZUhNo1Eu", "FLR"],
+  GHXAH: ["rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv", "XAH"],
+  GHEVR: ["ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe", "EVR"],
   GHUSD: ["rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq", "USD"],
   GHBTC: ["rchGBxcD1A1C2tdxF6papQYZ8kjRKMYcL", "BTC"],
   GHETH: ["rcA8X3TVMST1n3CJeAdGk1RdRCHii7N2h", "ETH"],

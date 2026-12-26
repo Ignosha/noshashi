@@ -1,9 +1,11 @@
 import { pathToFileURL } from "node:url";
 import { fundedBook } from "./xrpl-funded-book.mjs";
 
-export async function batch(hash, symbols, fetchFn = fetch) {
+export async function batch(hash, symbols, fetchFn = fetch, intervalMs = 0) {
+  if (!Number.isSafeInteger(intervalMs) || intervalMs < 0 || intervalMs > 60000) throw RangeError("Invalid batch interval");
   const rows = [];
   for (const symbol of new Set(symbols)) {
+    if (rows.length && intervalMs) await new Promise(resolve=>setTimeout(resolve,intervalMs));
     const result = await fundedBook(symbol, hash, fetchFn);
     rows.push({symbol, ...result});
   }
@@ -20,7 +22,7 @@ export async function batch(hash, symbols, fetchFn = fetch) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await batch(process.argv[2], process.argv.slice(3));
+  const result = await batch(process.argv[2], process.argv.slice(3), fetch, 12000);
   console.log(JSON.stringify(result));
   if (result.status === "UNKNOWN") process.exitCode = 1;
 }
