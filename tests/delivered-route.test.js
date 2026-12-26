@@ -139,3 +139,51 @@ it("sums same issued-asset deliveries exactly, including decimal exponents", asy
       known_outbound_recipient_delivered: "0", known_self_conversion_delivered: "0", known_payment_count: 3 },
   ]);
 });
+
+it("retains raw page source, range and explicit one-page limits without changing original records", async () => {
+  rippleRpcWithSource.mockResolvedValue(page([row(99)], { marker: { ledger: 99, seq: 1 } }));
+  const res = await get({ format: "raw", from: "2026-10-11" });
+  expect(res.body).toMatchObject({
+    schema: "noshashi.xrpl.account-tx-page/1", source: endpoint,
+    ledger_index_min: 1, ledger_index_max: 100, pages_read: 1,
+    has_more_pages: true, complete: false, validated: true,
+    date_filters_applied: false, transactions: [row(99)],
+  });
+});
+it.each([
+  page([row(99)], { account: sender }),
+  page([row(99)], { validated: false }),
+  page([{ ...row(99), validated: false }]),
+  page([row(101)]),
+  page([row(99), row(100)]),
+  page([row(99), { ...row(99), meta: { TransactionResult: "tesSUCCESS", delivered_amount: "2" } }]),
+])("rejects malformed raw evidence instead of bypassing the validations", async reply => {
+  rippleRpcWithSource.mockResolvedValue(reply);
+  expect((await get({format:"raw"})).code).toBe(502);
+});
+
+it("profile distinguishes all observed account_tx records from direct successful payment counts", async () => {
+  const successful = row(99);
+  const failed = row(98);
+  failed.meta.TransactionResult = "tecPATH_DRY";
+  const trust = row(97, "2026-10-09T23:59:59Z");
+  trust.tx_json.TransactionType = "TrustSet";
+  const older = row(96, "2026-10-08T00:00:00Z");
+  rippleRpcWithSource.mockResolvedValue(page([successful, successful, failed, trust, older]));
+  const res = await get({format:"profile", from:"2026-10-09", to:"2026-10-11"});
+  expect(res.body).toMatchObject({
+    summary: {payments: 1},
+    account_tx_activity: {
+      observed_records: 3,
+      transaction_types: [
+        {transaction_type:"Payment", observed_records: 2},
+        {transaction_type:"TrustSet", observed_records: 1},
+      ],
+      observed_days: [
+        {date_utc:"2026-10-09", observed_records:1, successful_records:1},
+        {date_utc:"2026-10-11", observed_records:2, successful_records:1},
+      ],
+    },
+  });
+  expect(res.body.account_tx_activity.scope).toMatch(/Missing days are not zero/);
+});

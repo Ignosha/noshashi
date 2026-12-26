@@ -22,6 +22,13 @@ export function memoCandidates(invoiceFile, ledger) {
   if (typeof account !== "string" || !ADDRESS_SHAPE.test(account) ||
       !Array.isArray(ledger.transactions) || ledger.transactions.length > 1000)
     throw new Error("Supply a bounded account_tx export (maximum 1,000 rows).");
+  // Fully local input is untrusted; the upstream page's validation claim
+  // can support per-row absence of a flag, never override explicit false.
+  if (ledger.validated === false) throw new Error("The supplied page is explicitly unvalidated.");
+  const hasRange = Object.hasOwn(ledger, "ledger_index_min") || Object.hasOwn(ledger, "ledger_index_max");
+  const min = ledger.ledger_index_min, max = ledger.ledger_index_max;
+  if (hasRange && (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min))
+    throw new Error("Invalid supplied ledger range.");
   const invoices = invoiceFile?.invoices;
   if (!Array.isArray(invoices) || invoices.length < 1 || invoices.length > 25)
     throw new Error("Supply 1–25 invoices.");
@@ -48,7 +55,10 @@ export function memoCandidates(invoiceFile, ledger) {
       // An identical repeated record contributes once; a conflicting repeat
       // is considered below and cannot become a single candidate.
     } else byHash.set(key, exact);
-    if (entry?.validated !== true || (entry?.hash && tx?.hash && entry.hash.toUpperCase() !== String(tx.hash).toUpperCase()) ||
+    const index = entry?.ledger_index ?? tx?.ledger_index;
+    if ((hasRange && (!Number.isSafeInteger(index) || index < min || index > max ||
+          (entry?.ledger_index !== undefined && tx?.ledger_index !== undefined && entry.ledger_index !== tx.ledger_index))) ||
+        entry?.validated === false || (entry?.validated !== true && ledger.validated !== true) || (entry?.hash && tx?.hash && entry.hash.toUpperCase() !== String(tx.hash).toUpperCase()) ||
         tx?.TransactionType !== "Payment" || meta?.TransactionResult !== "tesSUCCESS" ||
         tx?.Destination !== account || tx?.Account === account || typeof tx?.Account !== "string" ||
         !ADDRESS_SHAPE.test(tx.Account) || (Object.hasOwn(tx, "DestinationTag") &&
@@ -67,6 +77,13 @@ export function memoCandidates(invoiceFile, ledger) {
     schema: "noshashi.xrpl.unverified-invoice-candidates/1",
     account,
     supplied_records: ledger.transactions.length,
+    supplied_coverage: {
+      ledger_index_min: hasRange ? min : null,
+      ledger_index_max: hasRange ? max : null,
+      has_more_pages: typeof ledger.has_more_pages === "boolean" ? ledger.has_more_pages : null,
+      completeness: "NOT_INDEPENDENTLY_VERIFIED",
+      page_claims_validation: ledger.validated === true,
+    },
     ignored_records: ignoredRows,
     limitations: [
       "Local import only; neither the export nor its validation flags are independently authenticated.",

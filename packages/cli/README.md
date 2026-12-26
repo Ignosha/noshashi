@@ -82,3 +82,12 @@ hashes**, not matched or posted payments; a missing candidate is not proof of
 non-payment. Review a candidate's exact issuer, delivered amount, network,
 recipient, tag, duplicate history and internal records independently before
 using it. No raw memo text is included in the output.
+
+The local result now includes exact SHA-256 input-file hashes and byte
+counts to help a reviewer identify the same imported artifacts. Reported
+ledger range and pagination are caller-supplied claims, not authentication;
+even a page claiming validation is not proof of settlement or complete
+history. Explicitly unvalidated pages are rejected. If a range appears
+in the export, a candidate must fall within it. The public raw endpoint
+returns one validated page with source and range, not a date-filtered
+archive. Use a customer-authorized archive/export for longer review periods.

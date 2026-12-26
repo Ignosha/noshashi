@@ -28,7 +28,7 @@ import { rippleRpcWithSource } from "../authority.js";
 import { isValidClassicAddress } from "../classic-address.js";
 import { deliveredRows, toCsv, summarize, RIPPLE_EPOCH } from "../delivered.js";
 import { take, clientKey } from "../rate-limit.js";
-import { observedPaymentProfile, observedPaymentFlow } from "../observed-payment-activity.js";
+import { observedPaymentProfile, observedPaymentFlow, observedAccountActivity } from "../observed-payment-activity.js";
 import { queryOf } from "../query.js";
 
 const PAGE_LIMIT = 200;
@@ -157,21 +157,42 @@ export default async function handler(req, res) {
       if (!Array.isArray(result?.transactions)) throw new Error("Invalid account_tx transactions");
       const page = result.transactions;
 
-      if (format === "raw") {
-        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
-        return res.status(200).json({
-          account,
-          note: "The first page of account_tx, newest first, exactly as the ledger returned it.",
-          ledger_index_min: result.ledger_index_min,
-          ledger_index_max: result.ledger_index_max,
-          transactions: page,
-        });
-      }
-
       if (source && endpoint !== source) throw new Error("account_tx pagination source changed");
       source = endpoint;
       range = validatePage(result, account, range);
       newestLedger = range.max;
+      if (format === "raw") {
+        // Keep original rows but do not let the raw export bypass account,
+        // range, hash or validated-evidence checks. It is one page only.
+        const fingerprints = new Map();
+        for (const entry of page) {
+          const { hash, ledger, ms } = evidenceOf(entry, result, range);
+          const fingerprint = JSON.stringify(entry);
+          if (fingerprints.has(hash) && fingerprints.get(hash) !== fingerprint)
+            throw new Error("Conflicting duplicate transaction evidence");
+          if (fingerprints.has(hash)) continue;
+          if (ledger > previousLedger || ms > previousMs) throw new Error("account_tx evidence is not newest first");
+          fingerprints.set(hash, fingerprint);
+          previousLedger = ledger;
+          previousMs = ms;
+        }
+        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+        return res.status(200).json({
+          schema: "noshashi.xrpl.account-tx-page/1",
+          account,
+          source,
+          note: "First validated account_tx page, newest first; original transaction records retained. Not full history or proof of recipient posting.",
+          ledger_index_min: range.min,
+          ledger_index_max: range.max,
+          validated: result.validated === true || page.every(entry => entry.validated === true),
+          pages_read: 1,
+          has_more_pages: Boolean(result.marker),
+          complete: false,
+          date_filters_applied: false,
+          transactions: page,
+        });
+      }
+
       let passedFrom = false;
       for (const entry of page) {
         const { ms, ledger, hash } = evidenceOf(entry, result, range);
@@ -242,7 +263,7 @@ export default async function handler(req, res) {
       source,
       oldest_ledger_reached: oldestLedger,
       summary: summarize(rows),
-      ...(format === "profile" ? { profile: observedPaymentProfile(rows) }
+      ...(format === "profile" ? { profile: observedPaymentProfile(rows), account_tx_activity: observedAccountActivity(transactions, txDateMs) }
         : format === "flow" ? { flow: observedPaymentFlow(account, rows) } : { rows }),
       note:
         "amount_delivered is the ledger's delivered_amount, never Amount. "
