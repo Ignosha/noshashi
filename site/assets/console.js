@@ -637,6 +637,62 @@
     });
   }
 
+  function setupSandboxBilling() {
+    var box = $("cx-sandbox-billing"), plan = $("cx-sandbox-plan"), buy = $("cx-sandbox-buy");
+    var claim = $("cx-sandbox-claim"), status = $("cx-sandbox-status"), endpoint = "/api/create-checkout-session";
+    var storageKey = "nsh-cx-rippling-test-checkout";
+    var returned = new URLSearchParams(location.search).get("checkout") === "submitted" &&
+      new URLSearchParams(location.hash.slice(1)).get("claim");
+    var session = null, testId = /^cs_test_[A-Za-z0-9]{15,160}$/;
+    if (returned) history.replaceState(null, "", location.pathname + "#rippling-batch");
+    try {
+      if (testId.test(returned || "")) sessionStorage.setItem(storageKey, returned);
+      var stored = sessionStorage.getItem(storageKey);
+      if (testId.test(stored || "")) session = stored;
+    } catch (error) { if (testId.test(returned || "")) session = returned; }
+    function visible(node, show) { node.hidden = !show; node.style.display = show ? "" : "none"; }
+    async function post(body) {
+      var response = await fetch(endpoint, { method: "POST", headers: { Accept:"application/json", "Content-Type":"application/json" },
+        cache:"no-store", redirect:"error", body:JSON.stringify(Object.assign({}, body, {from:"console",sandbox:true})) });
+      var result = await response.json();
+      if (!response.ok) throw new Error("Test checkout unavailable");
+      return result;
+    }
+    fetch(endpoint + "?product=rippling-api&from=console", {cache:"no-store",redirect:"error"})
+      .then(function(response){return response.ok ? response.json() : {};})
+      .then(function(mode){
+        if (mode.cardCheckout !== false || mode.sandboxCheckout !== true || !Array.isArray(mode.plans) || !mode.plans.length) return;
+        mode.plans.forEach(function(item){ var option = el("option", null, item.label + " · $" + num(item.monthlyUsd) + "/month (test)");
+          option.value = item.id; plan.appendChild(option); });
+        visible(box, true); visible(claim, Boolean(session));
+        buy.addEventListener("click", async function(){
+          buy.disabled = true;
+          try {
+            var result = await post({product:"rippling-api",plan:plan.value});
+            var url = new URL(result.url);
+            if (url.origin !== "https://checkout.stripe.com" || url.username || url.password) throw new Error();
+            location.assign(url.href);
+          } catch(error) { status.textContent = "Test checkout could not start. No payment is confirmed."; buy.disabled = false; }
+        });
+        claim.addEventListener("click", async function(){
+          if (!testId.test(session || "")) return;
+          claim.disabled = true;
+          try {
+            var result = await post({product:"rippling-key-claim",sessionId:session});
+            if (typeof result.key !== "string" || !/^nsh_rip_sub_sub_[A-Za-z0-9]+\.[A-Za-z0-9_-]{43}$/.test(result.key)) throw new Error();
+            $("cx-key").value = result.key;
+            $("cx-key").dispatchEvent(new Event("input"));
+            session = null;
+            try { sessionStorage.removeItem(storageKey); } catch (error) {}
+            visible(claim, false);
+            status.textContent = "Sandbox payment confirmed by Stripe. Test key connected to this preview only.";
+            select("rippling-batch");
+          } catch (error) { status.textContent = "Sandbox payment could not be confirmed. No key was connected."; }
+          finally { claim.disabled = false; }
+        });
+      }).catch(function(){});
+  }
+
   function init() {
     var nav = $("cx-nav"), group = null;
     TOOLS.forEach(function (t) {
@@ -675,6 +731,7 @@
     // Live ledger.
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
+    setupSandboxBilling();
     initWorkstation();
     select("", { openWindow: false, updateHash: false });
     function selectDeepLink() {
