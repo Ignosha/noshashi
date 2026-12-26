@@ -5,6 +5,8 @@ export async function notifyVerification(
   data,
   env = process.env,
   fetcher = fetch,
+  id = randomUUID(),
+  type = "payment.verified",
 ) {
   if (!env.VERIFICATION_WEBHOOK_URL) return "disabled";
   const url = new URL(env.VERIFICATION_WEBHOOK_URL);
@@ -17,8 +19,7 @@ export async function notifyVerification(
     Buffer.byteLength(secret) < 32
   )
     throw Error("Invalid webhook configuration");
-  const id = randomUUID();
-  const body = JSON.stringify({ id, type: "payment.verified", data });
+  const body = JSON.stringify({ id, type, data });
   for (let attempt = 0; attempt < 3; attempt++) {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const mac = createHmac("sha256", secret)
