@@ -42,7 +42,7 @@ export async function lookupPinnedAccountRoot(request,{servers=UPSTREAMS,fetchFn
   const base={schema:ACCOUNT_ROOT_CORROBORATED_SCHEMA,
     status:"UNKNOWN",account:request?.account??null,
     ledgerHash:typeof request?.ledgerHash==="string"?request.ledgerHash.toUpperCase():null,
-    requireDestinationTag:null,globalFreeze:null,requireAuth:null,ledgerIndex:null,reasonCodes:[],sourceCount:0,
+    requireDestinationTag:null,globalFreeze:null,requireAuth:null,depositAuth:null,allowClawback:null,ledgerIndex:null,reasonCodes:[],sourceCount:0,
     independentlyAuthenticated:false};
   if(!valid(request))
     return {...base,reasonCodes:["INVALID_PINNED_REQUEST"]};

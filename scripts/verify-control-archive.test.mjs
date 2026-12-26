@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { main, verifyControlArchive } from "./verify-control-archive.mjs";
 import { verifyControlArchiveFiles } from "../src/lib/desk/control-archive.mjs";
 
+import { attestControlEvidence } from "./evidence-receipt.mjs";
 import { controlArchiveFixture as fixture } from "./fixtures/control-archive.mjs";
 
 test("verifies both signatures without granting case approval", () => {
@@ -110,4 +111,27 @@ test("CLI rejects private keys and ambiguous trust files", async (t) => {
     await writeFile(key, invalid);
     await assert.rejects(verify(), /invalid/);
   }
+});
+
+test("newer control settings must match their source and older archives show them as not recorded", async () => {
+  const { archive, keys } = fixture();
+  const key = new Blob([keys.publicKey.export({ type: "spki", format: "pem" })]);
+  const read = (data) => verifyControlArchiveFiles(new Blob([JSON.stringify(data)]), key);
+  const old = await read(archive);
+  assert.equal(old.controls.trustLineAuthorized, true);
+  assert.equal(old.controls.destinationDepositAuth, null);
+  assert.equal(old.controls.issuerAllowClawback, null);
+
+  const build = (summary, source) => {
+    const controls = structuredClone(archive.controls);
+    Object.assign(controls, { destinationDepositAuth: summary, issuerAllowClawback: false });
+    controls.evidence.issuer.allowClawback = false;
+    if (source !== undefined) controls.evidence.destination.depositAuth = source;
+    return { ...archive, controls,
+      controlAttestation: attestControlEvidence(archive.caseReview.receipt, controls, keys.privateKey) };
+  };
+  assert.equal((await read(build(true, true))).controls.destinationDepositAuth, true);
+  assert.equal(verifyControlArchive(build(true, true), keys.publicKey).status, "VERIFIED_EVIDENCE");
+  for (const [summary, source] of [[false, true], [true, undefined], [null, null]])
+    assert.throws(() => build(summary, source), /INCONSISTENT_CONTROL_EVIDENCE/);
 });

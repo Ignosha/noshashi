@@ -33,7 +33,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
       - run: node --test scripts/authenticated-case-review.test.mjs
+      - run: npm ci --no-audit --no-fund
+      # Every script suite, so a new test file cannot be left out of the gate.
+      # Node 24 because the observation history uses node:sqlite.
+      - run: node --test "scripts/*.test.mjs"
 
   verify:
     runs-on: ubuntu-latest
