@@ -192,6 +192,7 @@
     }
   ],
   "rewrites": [
+    {"source": "/v1/verify-payment", "destination": "/api/tools?tool=v1/verify-payment"},
     { "source": "/mcp", "destination": "/api/tools?tool=mcp" },
     { "source": "/api/v1/domain-proof", "destination": "/api/tools?tool=v1/domain-proof" },
     { "source": "/api/replay-check", "destination": "/api/tools?tool=replay-check" },

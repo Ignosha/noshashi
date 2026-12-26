@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: NOSHASHI Payment Verification
+  version: 1.0.0
+  description: Read-only preflight for issued tokens. A GO is an observation, never authorization or a guarantee of execution.
+servers:
+  - url: https://www.noshashi.app
+paths:
+  /v1/verify-payment:
+    post:
+      security: [{StablecoinKey: []}]
+      operationId: verifyPayment
+      summary: Check one proposed token transfer
+      description: Missing evidence returns HOLD with HTTP 200 unless a blocking condition is already established.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Payment'}
+            example:
+              chain: stellar
+              asset: USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
+              recipient: GAUKFO2NIYEFO773KJZKLPSPYNQ6M7INPEAIQIJCIH7EEVP2KSVQWGH4
+              amount: '10.25'
+      responses:
+        '200':
+          description: Verification result
+          headers:
+            X-Noshashi-Webhook:
+              description: Outcome of the optional synchronous notification
+              schema: {type: string, enum: [disabled, delivered, failed]}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Verification'}
+        '401': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '405': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+webhooks:
+  paymentVerified:
+    post:
+      operationId: receivePaymentVerified
+      summary: Optional verification event from the REST API
+      description: |
+        Configure one HTTPS destination server-side. Authenticate the raw body using the
+        shared webhook secret and HMAC-SHA256 over the timestamp, a dot and the raw body.
+        Reject timestamps outside a five-minute window and deduplicate event IDs.
+      parameters:
+        - name: X-Noshashi-Id
+          in: header
+          required: true
+          schema: {type: string, format: uuid}
+        - name: X-Noshashi-Timestamp
+          in: header
+          required: true
+          schema: {type: string, pattern: '^[0-9]+$'}
+        - name: X-Noshashi-Signature
+          in: header
+          required: true
+          schema: {type: string, pattern: '^v1=[a-f0-9]{64}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VerificationEvent'}
+      responses:
+        '204': {description: Event accepted}
+components:
+  securitySchemes:
+    StablecoinKey:
+      type: http
+      scheme: bearer
+      description: Stablecoin Desk API key. Use server-side only.
+  responses:
+    Error:
+      description: Invalid input, unsupported HTTP method or internal failure
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {type: string, enum: [UNAUTHORIZED, INVALID_REQUEST, METHOD_NOT_ALLOWED, RATE_LIMITED, INTERNAL_ERROR]}
+    Chain:
+      type: string
+      enum: [xrpl, stellar, solana, ethereum, base, arbitrum, polygon]
+    Address:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: Classic XRPL address, Stellar G account, Solana owner public address or EVM hex address.
+    Payment:
+      type: object
+      additionalProperties: false
+      required: [chain, asset, recipient, amount]
+      properties:
+        chain: {$ref: '#/components/schemas/Chain'}
+        asset:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: "XRPL CURRENCY:issuer (3 characters or 40 uppercase hex digits), Stellar CODE:issuer, Solana mint or EVM contract. Native assets excluded."
+        sender: {$ref: '#/components/schemas/Address'}
+        recipient: {$ref: '#/components/schemas/Address'}
+        amount:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,37})(\.[0-9]{1,18})?$'
+          not: {pattern: '^0(\.0+)?$'}
+          description: Positive decimal in display units. Stellar allows 7 fractional places within signed int64 stroops. XRPL allows 16 significant digits.
+        region: {type: string, pattern: '^[A-Z]{2}$', description: Jurisdiction hint for screening}
+        locale: {type: string, pattern: '^[a-z]{2}$', default: en, description: English (en) Spanish (es) or French (fr) with English fallback}
+    Verification:
+      type: object
+      additionalProperties: false
+      required: [verdict, risk_score, reasons, ledger_context, evidence]
+      properties:
+        verdict: {type: string, enum: [GO, HOLD, NO-GO]}
+        risk_score: {type: integer, minimum: 0, maximum: 100}
+        reasons:
+          type: array
+          items: {$ref: '#/components/schemas/Reason'}
+        ledger_context: {$ref: '#/components/schemas/LedgerContext'}
+        evidence: {$ref: '#/components/schemas/Evidence'}
+    Reason:
+      type: object
+      additionalProperties: false
+      required: [code, severity, title, localized_message]
+      properties:
+        code: {type: string}
+        severity: {type: string, enum: [info, review, block]}
+        title: {type: string}
+        localized_message: {type: string}
+    LedgerContext:
+      type: object
+      additionalProperties: false
+      required: [chain, ledger_index_or_block, timestamp_utc, finality_status]
+      properties:
+        chain: {$ref: '#/components/schemas/Chain'}
+        ledger_index_or_block: {type: [string, 'null'], pattern: '^[0-9]+$'}
+        timestamp_utc: {type: [string, 'null'], format: date-time}
+        finality_status: {type: string, enum: [validated, finalized, unknown]}
+    Evidence:
+      type: object
+      additionalProperties: false
+      required: [canonical_payload_hash_sha256, schema_version]
+      properties:
+        canonical_payload_hash_sha256: {type: string, pattern: '^[A-F0-9]{64}$'}
+        schema_version: {type: string, enum: ['1.0.0']}
+    VerificationEvent:
+      type: object
+      additionalProperties: false
+      required: [id, type, data]
+      properties:
+        id: {type: string, minLength: 1}
+        type: {type: string, enum: [payment.verified]}
+        data: {$ref: '#/components/schemas/Verification'}
