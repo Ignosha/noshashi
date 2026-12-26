@@ -198,6 +198,12 @@
   <p class="pv-note">The key stays in this browser tab only and is sent only to noshashi.app's own API. Free tools need no key and no account.</p>
   <div class="cx-actions">
     <a class="btn ghost" href="/rippling/#plans">See Rippling plans or request an invoice</a>
+    <div id="cx-sandbox-auth" hidden style="display:none">
+      <label for="cx-sandbox-token">Owner test authorization (preview only)</label>
+      <input id="cx-sandbox-token" type="password" autocomplete="off" spellcheck="false" aria-label="Private sandbox operator token">
+      <button class="btn ghost" type="button" id="cx-sandbox-unlock">Unlock owner test controls</button>
+      <p class="pv-note" id="cx-sandbox-auth-status" role="status"></p>
+    </div>
     <div id="cx-sandbox-billing" hidden style="display:none">
       <label for="cx-sandbox-plan">Isolated Stripe test plan</label>
       <select id="cx-sandbox-plan"></select>
