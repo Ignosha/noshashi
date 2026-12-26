@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Verify a Ledger Evidence Report</title>
-<meta name="description" content="Confirm a NOSHASHI Ledger Evidence Report by the SHA-256 it states: whether it was issued, to whom and when.">
+<meta name="description" content="Look up a recorded NOSHASHI report issuance by its evidence SHA-256.">
 <link rel="canonical" href="https://www.noshashi.app/evidence-report/verify/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NOSHASHI">
 <meta property="og:url" content="https://www.noshashi.app/evidence-report/verify/">
 <meta property="og:title" content="Verify a Ledger Evidence Report">
-<meta property="og:description" content="Confirm a NOSHASHI Ledger Evidence Report by the SHA-256 it states: whether it was issued, to whom and when.">
+<meta property="og:description" content="Look up a recorded NOSHASHI report issuance by its evidence SHA-256.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Verify a Ledger Evidence Report">
-<meta name="twitter:description" content="Confirm a NOSHASHI Ledger Evidence Report by the SHA-256 it states: whether it was issued, to whom and when.">
+<meta name="twitter:description" content="Look up a recorded NOSHASHI report issuance by its evidence SHA-256.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
@@ -65,10 +65,11 @@
 <main class="shell">
 <div class="page-head">
   <p class="eyebrow">Ledger Evidence Report · verification</p>
-  <h1>Confirm a report is authentic</h1>
-  <p>Every Ledger Evidence Report states a SHA-256 over the raw evidence it was built from. Enter it here to see
-     whether NOSHASHI issued a report with that digest, to whom and when. To check the report was not altered, compute the
-     SHA-256 of the evidence file sent with it (for example <code>shasum -a 256 file.json</code>) and compare.</p>
+  <h1>Look up a report evidence fingerprint</h1>
+  <p>Enter the stated SHA-256 to look up a recorded NOSHASHI report issuance. For an emailed evidence array, compare
+     the exact attached file bytes (for example <code>shasum -a 256 file.json</code>). For a report built in your browser,
+     the digest is of <code>JSON.stringify(sources)</code> only, not the downloaded JSON wrapper; a browser-built report
+     may not have an issuance record. Neither a digest match nor an issuance lookup authenticates the PDF itself or independently verifies the ledger.</p>
 </div>
 <section>
   <form class="er-form" id="vf-form" novalidate>
@@ -100,6 +101,6 @@
 <script src="/assets/support.js" defer></script>
 <script src="/assets/garden-field.js" defer></script>
 <script src="/assets/inline/399cd11cd933868f64af.js"></script>
-<script src="/assets/inline/8168419a6958aca47351.js"></script>
+<script src="/assets/inline/d5574f85d3c430daba0b.js"></script>
 </body>
 </html>
