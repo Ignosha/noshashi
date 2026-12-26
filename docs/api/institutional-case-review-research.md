@@ -58,10 +58,10 @@ XRPL report and its signature is a separate step.
 
 ### Signed XRPL evidence for organization case closure
 
-Attach JSON with three fields when requesting the exception in Ledger Desk:
+Attach JSON with four fields when requesting the exception in Ledger Desk:
 `transactionHash` (the nominated uppercase XRPL transaction hash), `receipt`
 (the complete research evidence receipt), and `attestation` (its detached
-Ed25519 transaction attestation). The independent reviewer can see the submitted
+Ed25519 transaction attestation) and `instructionAttestation` (see below). The independent reviewer can see the submitted
 transaction hash before deciding. The policy receipt digest identifies the
 desk verdict and is distinct from the transaction evidence digest.
 
@@ -235,6 +235,22 @@ the outer validated report before the response can count toward corroboration.
 The exception reviewer requires a signed positive delivered amount, matching
 asset representation and explicit destination tag (null when absent).
 Older destination-only receipts must be regenerated from verified observations.
-Missing delivery evidence returns HTTP 422 before the approval RPC. This
-checks receipt completeness only. Comparing delivery with the original
-authorized instruction remains a separate reconciliation step.
+Missing delivery evidence returns HTTP 422 before the approval RPC. The authenticated decision handler
+also requires a distinct Ed25519 public SPKI PEM in
+`NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM`. Legacy delivery-only attachments
+cannot be approved through this path.
+
+The instruction authority signs the SHA-256 hex digest of canonicalEvidence
+over the following fields under `noshashi.case-payment-instruction.research.v1`.
+Use the original authorized values and bind the nominated transaction hash.
+
+- organizationId (lowercase UUID), policyReceiptDigest (uppercase hex)
+- network (xrpl-mainnet), transactionHash (uppercase hex), destination
+- destinationTag (integer or null), asset (null for XRP or issuer and currency)
+- value (exact normalized decimal string, in drops for XRP)
+
+The handler reconstructs this payload from the stored organization and policy
+receipt plus the verified delivery. A mismatch withholds the approval RPC.
+This is a new research signature format. Separate keys do not establish
+independent staff identities or signing time. No institutional signer is
+connected. The existing audit RPC records only the delivery signer fingerprint.

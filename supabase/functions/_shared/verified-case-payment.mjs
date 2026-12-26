@@ -1,5 +1,5 @@
-import { createPublicKey } from "node:crypto";
-import { verifyEvidenceAttestation } from "./evidence-receipt.mjs";
+import { createHash, createPublicKey } from "node:crypto";
+import { canonicalEvidence, verifyAttestation, verifyEvidenceAttestation } from "./evidence-receipt.mjs";
 
 function hasDelivery(tx) {
   const {paymentDestinationTag:tag, paymentAsset:asset, deliveredAmount:amount} = tx;
@@ -25,6 +25,32 @@ export function verifiedCasePayment(attachment, subject, publicKeyPem) {
         !publicKeyPem?.startsWith("-----BEGIN PUBLIC KEY-----") ||
         !verifyEvidenceAttestation(receipt, attestation, createPublicKey(publicKeyPem))) return null;
     return { transactionHash, evidenceDigest: receipt.evidenceDigest, keyId: attestation.keyId };
+  } catch {
+    return null;
+  }
+}
+
+// Reconstruct the signed instruction from the verified delivery and stored
+// policy context. Never trust a caller-provided comparison or signer.
+export function reconcileCasePayment(row, evidencePem, instructionPem) {
+  try {
+    const {organization_id:organizationId, receipt_digest:policyReceiptDigest, subject} = row;
+    if (typeof organizationId !== "string" ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(organizationId) ||
+        typeof policyReceiptDigest !== "string" || !/^[A-F0-9]{64}$/.test(policyReceiptDigest) ||
+        !instructionPem?.startsWith("-----BEGIN PUBLIC KEY-----")) return null;
+    const attachment = row.evidence.xrplPayment;
+    const verified = verifiedCasePayment(attachment, subject, evidencePem);
+    if (!verified) return null;
+    const key = createPublicKey(instructionPem);
+    if (key.equals(createPublicKey(evidencePem))) return null;
+    const tx = attachment.receipt.evidence;
+    const payload = {organizationId, policyReceiptDigest, network:tx.network,
+      transactionHash:tx.hash, destination:subject, destinationTag:tx.paymentDestinationTag,
+      asset:tx.paymentAsset, value:tx.deliveredAmount.value};
+    const digest = createHash("sha256").update(canonicalEvidence(payload)).digest("hex");
+    return verifyAttestation("noshashi.case-payment-instruction.research.v1",
+      digest, attachment.instructionAttestation, key) ? verified : null;
   } catch {
     return null;
   }

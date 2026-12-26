@@ -1075,10 +1075,10 @@ export function RequestExceptionButton({ entry, caseId, className }: { entry: Le
         try {
           xrplPayment = JSON.parse(paymentJson);
           if (!/^[A-F0-9]{64}$/.test(xrplPayment.transactionHash) ||
-              !xrplPayment.receipt || !xrplPayment.attestation) throw new Error();
+              !xrplPayment.receipt || !xrplPayment.attestation || !xrplPayment.instructionAttestation) throw new Error();
         } catch {
           return setFailure({ ok: false, code: "INVALID_ATTACHMENT", title: "CHECK THE RECEIPT",
-            message: "Supply a transaction hash, receipt and detached attestation in the JSON attachment." });
+            message: "Supply a transaction hash, receipt, delivery attestation and instruction attestation in the JSON attachment." });
         }
       }
       const r = await requestException({ organizationId: data.membership.organizationId, entry, reason, caseId, xrplPayment, requester: org.accountId! });
@@ -1119,7 +1119,7 @@ export function RequestExceptionButton({ entry, caseId, className }: { entry: Le
             {entry.failedRules.length > 0 && <p className="mono-font text-[11px] text-muted-foreground">FAILED RULES {entry.failedRules.join(", ")}</p>}
             <label className="block text-xs">Signed XRPL payment evidence (required for organization case closure)
               <textarea value={paymentJson} onChange={(e) => setPaymentJson(e.target.value)} maxLength={24000} rows={3}
-                placeholder='{"transactionHash":"…","receipt":{…},"attestation":{…}}'
+                placeholder='{"transactionHash":"…","receipt":{…},"attestation":{…},"instructionAttestation":{…}}'
                 className="block w-full rounded border border-border bg-background p-2 font-mono" />
             </label>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Why this verdict should be excepted (at least 10 characters)" className="mt-1.5 w-full rounded border border-border bg-background p-2 text-[11.5px] text-foreground" />

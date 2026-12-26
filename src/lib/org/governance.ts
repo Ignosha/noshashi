@@ -109,7 +109,7 @@ export type ExceptionNote = {
 };
 
 export type ExceptionEvidence = {
-  xrplPayment?: { transactionHash: string; receipt: unknown; attestation: unknown };
+  xrplPayment?: { transactionHash: string; receipt: unknown; attestation: unknown; instructionAttestation: unknown };
   receiptDigest: string;
   verdict: string;
   domainCode: string;

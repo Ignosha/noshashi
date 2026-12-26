@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { canonicalEvidence, signAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { createEvidenceReceipt, attestEvidenceReceipt } from "./evidence-receipt.mjs";
 
 const delivery = {paymentAsset:null, paymentDestinationTag:null, deliveredAmount:{unit:"drops",value:"42"}};
@@ -31,8 +32,18 @@ test("authenticated approval checks the evidence on the selected exception", asy
  env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM = publicKey.export({ format: "pem", type: "spki" });
  const receipt = createEvidenceReceipt({ ...report, ...delivery, paymentDestination: destination });
  const attestation = attestEvidenceReceipt(receipt, privateKey);
- const row = { subject: otherDestination, evidence: { xrplPayment: {
-  transactionHash: receipt.evidence.hash, receipt, attestation,
+ const instructionKey = generateKeyPairSync("ed25519");
+ const organizationId = "33333333-3333-4333-8333-333333333333";
+ const policyReceiptDigest = "D".repeat(64);
+ env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = instructionKey.publicKey.export({format:"pem",type:"spki"});
+ const proof = (change={},key=instructionKey.privateKey) => {
+  const payload = {organizationId,policyReceiptDigest,network:"xrpl-mainnet",transactionHash:report.hash,
+   destination,asset:null,value:"42",destinationTag:null,...change};
+  return signAttestation("noshashi.case-payment-instruction.research.v1",
+   createHash("sha256").update(canonicalEvidence(payload)).digest("hex"),key);
+ };
+ const row = { organization_id:organizationId,receipt_digest:policyReceiptDigest,subject: otherDestination, evidence: { xrplPayment: {
+  transactionHash: receipt.evidence.hash, receipt, attestation, instructionAttestation:proof(),
  } } };
  const calls = [];
  let decision = { ok: false, code: "XRPL_RECEIPT_UNVERIFIED" };
@@ -81,6 +92,35 @@ test("authenticated approval checks the evidence on the selected exception", asy
 
   row.subject = destination;
   const saved = row.evidence.xrplPayment;
+  for (const instructionAttestation of [null,proof({value:"43"}),proof({destinationTag:0}),
+    proof({destination:otherDestination}),proof({organizationId:reviewerId}),
+    proof({policyReceiptDigest:report.hash}),proof({transactionHash:policyReceiptDigest}),
+    proof({asset:{issuer:otherDestination,currency:"USD"}}),proof({},privateKey)]) {
+    row.evidence.xrplPayment = {...saved,instructionAttestation};
+    assert.equal((await approve()).status,422);
+    assert.deepEqual(calls,[]);
+  }
+  const pinned = env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM;
+  for (const key of [undefined,env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM]) {
+    env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = key;
+    row.evidence.xrplPayment = {...saved,instructionAttestation:proof({},privateKey)};
+    assert.equal((await approve()).status,422);
+    assert.deepEqual(calls,[]);
+  }
+  env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = pinned;
+  const issued = {issuer:otherDestination,currency:"USD"};
+  const issuedReceipt = createEvidenceReceipt({...report,paymentDestination:destination,
+    paymentAsset:issued,paymentDestinationTag:0,deliveredAmount:{unit:"issued",value:"42"}});
+  const issuedCase = {...saved,receipt:issuedReceipt,attestation:attestEvidenceReceipt(issuedReceipt,privateKey)};
+  for (const asset of [{...issued,issuer:destination},{...issued,currency:"EUR"}]) {
+    row.evidence.xrplPayment = {...issuedCase,instructionAttestation:proof({asset,destinationTag:0})};
+    assert.equal((await approve()).status,422);
+    assert.deepEqual(calls,[]);
+  }
+  row.evidence.xrplPayment = {...issuedCase,instructionAttestation:proof({asset:issued,destinationTag:0})};
+  await approve();
+  assert.equal(calls.length,1);
+  calls.length=0;
   const incomplete = createEvidenceReceipt({...report,paymentDestination:destination});
   row.evidence.xrplPayment = {...saved,receipt:incomplete,attestation:attestEvidenceReceipt(incomplete,privateKey)};
   assert.equal((await approve()).status,422);
