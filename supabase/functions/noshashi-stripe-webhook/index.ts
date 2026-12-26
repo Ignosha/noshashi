@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { TIERS, type Tier, schedule } from "../_shared/evidenceReport.ts";
 import { reviewBillingRisk } from "../_shared/paymentReviewBillingEvents.ts";
-import { handleEvidenceCheckout, isLiveStripeEvent, verifyStripeWebhookSignature } from "../_shared/evidenceCheckout.ts";
+import { handleEvidenceCheckout, isLiveStripeEvent, matchesEvidenceOrder, verifyStripeWebhookSignature } from "../_shared/evidenceCheckout.ts";
 
 /**
  * noshashi-stripe-webhook — Stripe is the source of truth for billing;
@@ -245,9 +245,10 @@ Deno.serve(async (request: Request) => {
         .select("id").maybeSingle();
       if (error) throw error;
       if (order?.id) return order.id;
-      const prior = await db.from("evidence_report_orders").select("id").eq("stripe_session_id", row.stripe_session_id).maybeSingle();
+      const prior = await db.from("evidence_report_orders").select("id,reference,stripe_session_id,tier,email,organization,issuers,wallets,books,period_end,amount_cents,currency").eq("stripe_session_id", row.stripe_session_id).maybeSingle();
       if (prior.error) throw prior.error;
       if (!prior.data?.id) throw new Error("Evidence order was not written");
+      if (!matchesEvidenceOrder(prior.data, row)) throw new Error("Evidence order replay conflicts with retained scope");
       return prior.data.id;
     },
     async deliveries(rows: Parameters<Parameters<typeof handleEvidenceCheckout>[1]["deliveries"]>[0]): Promise<void> {
@@ -331,7 +332,7 @@ Deno.serve(async (request: Request) => {
   try {
     const evidence = await handleEvidenceCheckout(event, evidenceStore);
     if (evidence !== "other") {
-      if (evidence === "invalid" || evidence === "failed") console.warn("EVIDENCE CHECKOUT NOT FULFILLED", { reason: evidence, event: event.id });
+      if (evidence === "invalid" || evidence === "failed" || evidence === "gated") console.warn("EVIDENCE CHECKOUT NOT FULFILLED", { reason: evidence, event: event.id });
       return new Response("ok", {status:200});
     }
     if (await reviewBillingRisk(db, event, async (chargeId) => {
