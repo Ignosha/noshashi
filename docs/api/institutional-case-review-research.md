@@ -225,3 +225,7 @@ The approval snapshot must precede or share the validated transaction ledger.
 At equal indices its hash must match, even when the current observation is newer.
 A conflict returns HOLD without a receipt. A matching ledger cannot establish
 the order of events within that ledger or authenticate a customer's approval.
+
+When an RPC response includes tx_json, the gateway requires an object.
+Any nested validation flag, ledger index or ledger hash must agree with
+the outer validated report before the response can count toward corroboration.

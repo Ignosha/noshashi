@@ -283,3 +283,14 @@ test("successful Payment requires a recipient, exact delivery and matching optio
   assert.equal((await read({Destination:null})).status, "UNKNOWN");
   assert.equal((await read({}, {}, "unavailable")).status, "UNKNOWN");
 });
+
+test("nested transaction evidence cannot contradict the validated ledger envelope",()=>{
+  const tx_json={hash:HASH,ledger_index:123456,ledger_hash:LEDGER_HASH.toLowerCase(),validated:true};
+  const parse=body=>parseValidatedTx(raw("tesSUCCESS",{tx_json:body}),HASH);
+  assert.ok(parse(tx_json));
+  for(const body of [null,[],false,{...tx_json,ledger_index:123457},
+    {...tx_json,ledger_hash:HASH},{...tx_json,validated:false},
+    {...tx_json,ledger_index:"123456"},{...tx_json,ledger_hash:[LEDGER_HASH]}]){
+    assert.equal(parse(body),null);
+  }
+});

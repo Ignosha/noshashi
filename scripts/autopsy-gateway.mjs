@@ -64,7 +64,13 @@ export function parseValidatedTx(raw, expectedHash) {
   const code = data.meta?.TransactionResult;
   // Only tesSUCCESS and tec-class outcomes are valid finalized ledger outcomes.
   if (typeof code !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(code)) return null;
-  const tx = data.tx_json ?? data;
+  const nested = Object.hasOwn(data, "tx_json");
+  const tx = nested ? data.tx_json : data;
+  if (nested && (!tx || typeof tx !== "object" || Array.isArray(tx) ||
+      (Object.hasOwn(tx, "validated") && tx.validated !== true) ||
+      (Object.hasOwn(tx, "ledger_index") && tx.ledger_index !== data.ledger_index) ||
+      (Object.hasOwn(tx, "ledger_hash") && (typeof tx.ledger_hash !== "string" ||
+        tx.ledger_hash.toUpperCase() !== data.ledger_hash.toUpperCase())))) return null;
   const paymentDestination = tx.TransactionType === "Payment" && typeof tx.Destination === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(tx.Destination) ? tx.Destination : null;
   if (tx.TransactionType === "Payment" && !paymentDestination) return null;
   let paymentDestinationTag = null;
