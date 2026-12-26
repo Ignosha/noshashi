@@ -2,7 +2,7 @@
  * Read-only RippleState ledger_entry lookup, pinned to a requested ledger hash.
  * Fixed upstreams, bounded response, no wallet access, no public endpoint.
  */
-import {UPSTREAMS} from "./autopsy-gateway.mjs";
+import { TRUSTED_RPC, UPSTREAMS } from "./autopsy-gateway.mjs";
 import {corroboratePinnedTrustLine,normalizeIssuedCurrency,parsePinnedTrustLine,TRUSTLINE_CORROBORATED_SCHEMA} from "./xrpl-trustline-evidence.mjs";
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
 const HEX64=/^[A-F0-9]{64}$/i;
@@ -16,7 +16,7 @@ function valid(request){
   HEX64.test(request.ledgerHash??"");
 }
 export async function fetchPinnedTrustLine(server,request,fetchFn=fetch){
- if(!UPSTREAMS.some(s=>s.name===server?.name&&s.url===server?.url))
+ if(!TRUSTED_RPC.some(s=>s.name===server?.name&&s.url===server?.url))
   throw Error("UNTRUSTED_RPC_SERVER");
  if(!valid(request))throw Error("INVALID_TRUSTLINE_REQUEST");
  const response=await fetchFn(server.url,{
@@ -51,7 +51,7 @@ export async function lookupPinnedTrustLine(request,{servers=UPSTREAMS,fetchFn=f
  if(!valid(request))return {...base,reasonCodes:["INVALID_TRUSTLINE_REQUEST"]};
  if(!Array.isArray(servers)||servers.length!==2||
     servers[0]?.name===servers[1]?.name||servers[0]?.url===servers[1]?.url||
-    !servers.every(s=>UPSTREAMS.some(k=>k.name===s.name&&k.url===s.url)))
+    !servers.every(s=>TRUSTED_RPC.some(k=>k.name===s.name&&k.url===s.url)))
   return {...base,reasonCodes:["INDEPENDENT_SOURCES_NOT_CONFIGURED"]};
  const responses=await Promise.allSettled(servers.map(s=>fetchPinnedTrustLine(s,request,fetchFn)));
  const providerDiagnostics=responses.map((r,index)=>{

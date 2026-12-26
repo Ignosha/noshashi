@@ -2,7 +2,7 @@
  * Read-only pinned XRPL AccountRoot lookup across two fixed RPC providers.
  * Research only; no signing, account credentials or public HTTP endpoint.
  */
-import { UPSTREAMS } from "./autopsy-gateway.mjs";
+import { TRUSTED_RPC, UPSTREAMS } from "./autopsy-gateway.mjs";
 import { ACCOUNT_ROOT_CORROBORATED_SCHEMA, corroboratePinnedAccountRoot, parsePinnedAccountRoot } from "./xrpl-account-root-evidence.mjs";
 const HEX64=/^[A-F0-9]{64}$/i;
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
@@ -13,7 +13,7 @@ function valid(request){
 const MAX_BYTES=1024*1024;
 
 export async function fetchPinnedAccountInfo(server,request,fetchFn=fetch){
-  if (!UPSTREAMS.some(s=>s.name===server?.name && s.url===server.url))
+  if (!TRUSTED_RPC.some(s=>s.name===server?.name && s.url===server.url))
     throw new Error("UNTRUSTED_RPC_SERVER");
   if (!valid(request))
     throw new Error("INVALID_PINNED_REQUEST");
@@ -48,7 +48,7 @@ export async function lookupPinnedAccountRoot(request,{servers=UPSTREAMS,fetchFn
     return {...base,reasonCodes:["INVALID_PINNED_REQUEST"]};
   if(!Array.isArray(servers)||servers.length!==2||
      servers[0]?.name===servers[1]?.name||servers[0]?.url===servers[1]?.url||
-     !servers.every(s=>UPSTREAMS.some(known=>known.url===s.url&&known.name===s.name)))
+     !servers.every(s=>TRUSTED_RPC.some(known=>known.url===s.url&&known.name===s.name)))
     return {...base,reasonCodes:["INDEPENDENT_SOURCES_NOT_CONFIGURED"]};
   const results=await Promise.allSettled(servers.map(s=>fetchPinnedAccountInfo(s,request,fetchFn)));
   const diagnostics=results.map((r,index)=>{

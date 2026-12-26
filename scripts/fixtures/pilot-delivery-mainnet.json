@@ -1,0 +1,1701 @@
+{
+ "note": "Real mainnet replies recorded 26 December 2026 by scripts/pilot-rehearsal.mjs. Not invented.",
+ "cases": [
+  {
+   "reference": "PAY-0005",
+   "hash": "3DA828B7F8FB9BA703680EA2FF85D4BF6E0E764B76CA5B733139048E97491FD6",
+   "destination": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+   "asset": null,
+   "value": "10",
+   "destinationTag": 877707
+  },
+  {
+   "reference": "PAY-0043",
+   "hash": "6E930A6DC6806F789A0012C954919F2F9E43FD4D46903EBC282832A40BAEB793",
+   "destination": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+   "asset": {
+    "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+    "currency": "524C555344000000000000000000000000000000"
+   },
+   "value": "0.001",
+   "destinationTag": null
+  },
+  {
+   "reference": "PAY-0084",
+   "hash": "8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC",
+   "destination": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+   "asset": {
+    "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+    "currency": "4255524E00000000000000000000000000000000"
+   },
+   "value": "2581360.65875",
+   "destinationTag": null
+  },
+  {
+   "reference": "PAY-0046",
+   "hash": "5165A58BBC701EF9213489BBB9FC4D6422F12A85DD80D6707F7887A29EF68D4E",
+   "destination": "r3eN2mJSosi8C8no8AFhKS48QPw3yzKMHU",
+   "asset": null,
+   "value": "1000000",
+   "destinationTag": null
+  },
+  {
+   "reference": "NO-SUCH-TRANSACTION",
+   "hash": "D459FF49EDC8763A31E7735EE084174CDBB4027BCEFAE022384845BE43ED595D",
+   "destination": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+   "asset": null,
+   "value": "10",
+   "destinationTag": 877707
+  }
+ ],
+ "recorded": {
+  "https://s2.ripple.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"3DA828B7F8FB9BA703680EA2FF85D4BF6E0E764B76CA5B733139048E97491FD6\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "tx_json": {
+     "Account": "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv",
+     "DeliverMax": "10",
+     "Destination": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+     "DestinationTag": 877707,
+     "Fee": "11",
+     "Flags": 0,
+     "LastLedgerSequence": 109249433,
+     "Sequence": 99545850,
+     "SigningPubKey": "ED914798BB4B805C77F9254C5D518F7D18849ACA72B1BEDB8579A8EC9541B8E94B",
+     "TransactionType": "Payment",
+     "TxnSignature": "B978E3CEF665AF0D27D3E2DEDBFAA0E8FB4878D8FE8813C86B04FA8A02D7345B7FA4EEAC616348A2352EDA17CD476D8409A146A26E5BC1B9FC94AC68E31EB300",
+     "ledger_index": 109249335,
+     "ctid": "C683033700050000",
+     "date": 851597810
+    },
+    "hash": "3DA828B7F8FB9BA703680EA2FF85D4BF6E0E764B76CA5B733139048E97491FD6",
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+         "Balance": "2532454985090",
+         "Flags": 131072,
+         "OwnerCount": 0,
+         "Sequence": 104385149
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "3E0097A1FA983C9C487171B6E73116E70A45623A324DC672190C305830040114",
+        "PreviousFields": {
+         "Balance": "2532454985080"
+        },
+        "PreviousTxnID": "EB1213F6C00A4C0D30C8DEEFA8C491274FD7AA5B8179C9BBEB14D04D5D117B23",
+        "PreviousTxnLgrSeq": 109249324
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv",
+         "Balance": "19574326",
+         "Flags": 0,
+         "OwnerCount": 0,
+         "Sequence": 99545851
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "A70B77962F4EC237F9FD79FD05DDF32D92047F3D39CDF4487DC5538276EDBD83",
+        "PreviousFields": {
+         "Balance": "19574347",
+         "Sequence": 99545850
+        },
+        "PreviousTxnID": "FC947C43521C927C03BB414D38D946602860573FFF3D42D39E0785C602F07680",
+        "PreviousTxnLgrSeq": 109249334
+       }
+      }
+     ],
+     "TransactionIndex": 5,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": "10"
+    },
+    "validated": true,
+    "ledger_index": 109249335,
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C683033700050000",
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"3DA828B7F8FB9BA703680EA2FF85D4BF6E0E764B76CA5B733139048E97491FD6\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C683033700050000",
+    "hash": "3DA828B7F8FB9BA703680EA2FF85D4BF6E0E764B76CA5B733139048E97491FD6",
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+         "Balance": "2532454985090",
+         "Flags": 131072,
+         "OwnerCount": 0,
+         "Sequence": 104385149
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "3E0097A1FA983C9C487171B6E73116E70A45623A324DC672190C305830040114",
+        "PreviousFields": {
+         "Balance": "2532454985080"
+        },
+        "PreviousTxnID": "EB1213F6C00A4C0D30C8DEEFA8C491274FD7AA5B8179C9BBEB14D04D5D117B23",
+        "PreviousTxnLgrSeq": 109249324
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv",
+         "Balance": "19574326",
+         "Flags": 0,
+         "OwnerCount": 0,
+         "Sequence": 99545851
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "A70B77962F4EC237F9FD79FD05DDF32D92047F3D39CDF4487DC5538276EDBD83",
+        "PreviousFields": {
+         "Balance": "19574347",
+         "Sequence": 99545850
+        },
+        "PreviousTxnID": "FC947C43521C927C03BB414D38D946602860573FFF3D42D39E0785C602F07680",
+        "PreviousTxnLgrSeq": 109249334
+       }
+      }
+     ],
+     "TransactionIndex": 5,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": "10"
+    },
+    "tx_json": {
+     "Account": "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv",
+     "DeliverMax": "10",
+     "Destination": "rB1bK1V5hG92Z4wH9tBvpiMokPcMxQPCZ8",
+     "DestinationTag": 877707,
+     "Fee": "11",
+     "Flags": 0,
+     "LastLedgerSequence": 109249433,
+     "Sequence": 99545850,
+     "SigningPubKey": "ED914798BB4B805C77F9254C5D518F7D18849ACA72B1BEDB8579A8EC9541B8E94B",
+     "TransactionType": "Payment",
+     "TxnSignature": "B978E3CEF665AF0D27D3E2DEDBFAA0E8FB4878D8FE8813C86B04FA8A02D7345B7FA4EEAC616348A2352EDA17CD476D8409A146A26E5BC1B9FC94AC68E31EB300",
+     "ctid": "C683033700050000",
+     "date": 851597810,
+     "ledger_index": 109249335
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"6E930A6DC6806F789A0012C954919F2F9E43FD4D46903EBC282832A40BAEB793\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "tx_json": {
+     "Account": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+     "DeliverMax": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     },
+     "Destination": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Fee": "10",
+     "InvoiceID": "73FCA479C79B2CC92CF6FBC7BA8101B87979ECDC0566596DABE34F06AC17CAC7",
+     "LastLedgerSequence": 109249359,
+     "Memos": [
+      {
+       "Memo": {
+        "MemoData": "3145453332424530314437363430324241413143464443323242433437414341"
+       }
+      },
+      {
+       "Memo": {
+        "MemoData": "7B226964223A227435342D7872706C2D78343032222C226E616D65223A22466163696C697461746F7220627920743534206C616273222C22736F75726365546167223A3830343638313436387D",
+        "MemoFormat": "6170706C69636174696F6E2F6A736F6E",
+        "MemoType": "75726E3A783430323A666163696C697461746F72"
+       }
+      }
+     ],
+     "SendMax": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     },
+     "Sequence": 106624380,
+     "SigningPubKey": "ED3B49D9AFD6C166D2084E69E48A2A74FB919C1567C4E8FB0BA7D4F06906ABBA77",
+     "SourceTag": 804681468,
+     "TransactionType": "Payment",
+     "TxnSignature": "A31908F9063F6E73A262DCEAB59758634C333F7E205E86B55D75F945ABA0EE685E6D2CCC132427C1901D120F22329411E9C759037C0E8943B185883409F7D002",
+     "ledger_index": 109249335,
+     "ctid": "C683033700670000",
+     "date": 851597810
+    },
+    "hash": "6E930A6DC6806F789A0012C954919F2F9E43FD4D46903EBC282832A40BAEB793",
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "274.62712"
+         },
+         "Flags": 65536,
+         "HighLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "value": "0"
+         },
+         "HighNode": "b78",
+         "LowLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+          "value": "1000000"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "274.62612"
+         }
+        },
+        "PreviousTxnID": "0D40EF828D804C347347B53CAB2CDAA67F47CF0126ACF9EE8C2AD175C9E45A49",
+        "PreviousTxnLgrSeq": 109249333
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+         "Balance": "648813",
+         "Flags": 0,
+         "OwnerCount": 1,
+         "Sequence": 106624381
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "3F0220C4E9A22D76D17004C86845064E4DAEF498C8812D408E70C0760B5C4E25",
+        "PreviousFields": {
+         "Balance": "648823",
+         "Sequence": 106624380
+        },
+        "PreviousTxnID": "257D5BF33C8407B1307BB1C30C86EBA09FB515AD8860D5D3B46A9B2F1F85956E",
+        "PreviousTxnLgrSeq": 109249286
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "9.7"
+         },
+         "Flags": 1114112,
+         "HighLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "value": "0"
+         },
+         "HighNode": "ee8",
+         "LowLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+          "value": "1000000000"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "48FE83D12EF27BBD0C320372A204BD2D40C676AA80D301C00EDA0656DC4299F2",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "9.701"
+         }
+        },
+        "PreviousTxnID": "257D5BF33C8407B1307BB1C30C86EBA09FB515AD8860D5D3B46A9B2F1F85956E",
+        "PreviousTxnLgrSeq": 109249286
+       }
+      }
+     ],
+     "TransactionIndex": 103,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     }
+    },
+    "validated": true,
+    "ledger_index": 109249335,
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C683033700670000",
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"6E930A6DC6806F789A0012C954919F2F9E43FD4D46903EBC282832A40BAEB793\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C683033700670000",
+    "hash": "6E930A6DC6806F789A0012C954919F2F9E43FD4D46903EBC282832A40BAEB793",
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "274.62712"
+         },
+         "Flags": 65536,
+         "HighLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "value": "0"
+         },
+         "HighNode": "b78",
+         "LowLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+          "value": "1000000"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "274.62612"
+         }
+        },
+        "PreviousTxnID": "0D40EF828D804C347347B53CAB2CDAA67F47CF0126ACF9EE8C2AD175C9E45A49",
+        "PreviousTxnLgrSeq": 109249333
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+         "Balance": "648813",
+         "Flags": 0,
+         "OwnerCount": 1,
+         "Sequence": 106624381
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "3F0220C4E9A22D76D17004C86845064E4DAEF498C8812D408E70C0760B5C4E25",
+        "PreviousFields": {
+         "Balance": "648823",
+         "Sequence": 106624380
+        },
+        "PreviousTxnID": "257D5BF33C8407B1307BB1C30C86EBA09FB515AD8860D5D3B46A9B2F1F85956E",
+        "PreviousTxnLgrSeq": 109249286
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "9.7"
+         },
+         "Flags": 1114112,
+         "HighLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+          "value": "0"
+         },
+         "HighNode": "ee8",
+         "LowLimit": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+          "value": "1000000000"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "48FE83D12EF27BBD0C320372A204BD2D40C676AA80D301C00EDA0656DC4299F2",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "524C555344000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "9.701"
+         }
+        },
+        "PreviousTxnID": "257D5BF33C8407B1307BB1C30C86EBA09FB515AD8860D5D3B46A9B2F1F85956E",
+        "PreviousTxnLgrSeq": 109249286
+       }
+      }
+     ],
+     "TransactionIndex": 103,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     }
+    },
+    "tx_json": {
+     "Account": "rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2",
+     "DeliverMax": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     },
+     "Destination": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Fee": "10",
+     "InvoiceID": "73FCA479C79B2CC92CF6FBC7BA8101B87979ECDC0566596DABE34F06AC17CAC7",
+     "LastLedgerSequence": 109249359,
+     "Memos": [
+      {
+       "Memo": {
+        "MemoData": "3145453332424530314437363430324241413143464443323242433437414341"
+       }
+      },
+      {
+       "Memo": {
+        "MemoData": "7B226964223A227435342D7872706C2D78343032222C226E616D65223A22466163696C697461746F7220627920743534206C616273222C22736F75726365546167223A3830343638313436387D",
+        "MemoFormat": "6170706C69636174696F6E2F6A736F6E",
+        "MemoType": "75726E3A783430323A666163696C697461746F72"
+       }
+      }
+     ],
+     "SendMax": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0.001"
+     },
+     "Sequence": 106624380,
+     "SigningPubKey": "ED3B49D9AFD6C166D2084E69E48A2A74FB919C1567C4E8FB0BA7D4F06906ABBA77",
+     "SourceTag": 804681468,
+     "TransactionType": "Payment",
+     "TxnSignature": "A31908F9063F6E73A262DCEAB59758634C333F7E205E86B55D75F945ABA0EE685E6D2CCC132427C1901D120F22329411E9C759037C0E8943B185883409F7D002",
+     "ctid": "C683033700670000",
+     "date": 851597810,
+     "ledger_index": 109249335
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\",\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Balance": "2000831",
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 1,
+     "PreviousTxnID": "6151E2C61DD4FC8800B9F6A019D6F08D7319D7675940C82703F5F69D80B33BA8",
+     "PreviousTxnLgrSeq": 109240587,
+     "Sequence": 102407148,
+     "index": "3639D17A869AB12D01E04555F68536946EED39700B44B84955B2AB8973F81835"
+    },
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "Balance": "99290929",
+     "Domain": "68747470733A2F2F726970706C652E636F6D2F",
+     "Flags": 2174353408,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 19,
+     "PreviousTxnID": "D96E5F465F33072D7B45D8C77601CF2CD1F38361C9044046AC9DFE44DF427D2A",
+     "PreviousTxnLgrSeq": 109249299,
+     "Sequence": 89926899,
+     "index": "383BB05FBB110F9BE530B75C44DF100F86C5600F0F146593D3E7133FD1C99FF2"
+    },
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": true,
+     "depositAuth": true,
+     "disableMasterKey": true,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": true,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": true,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\",\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Balance": "2000831",
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 1,
+     "PreviousTxnID": "6151E2C61DD4FC8800B9F6A019D6F08D7319D7675940C82703F5F69D80B33BA8",
+     "PreviousTxnLgrSeq": 109240587,
+     "Sequence": 102407148,
+     "index": "3639D17A869AB12D01E04555F68536946EED39700B44B84955B2AB8973F81835"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false,
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false
+    },
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "Balance": "99290929",
+     "Domain": "68747470733A2F2F726970706C652E636F6D2F",
+     "Flags": 2174353408,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 19,
+     "PreviousTxnID": "D96E5F465F33072D7B45D8C77601CF2CD1F38361C9044046AC9DFE44DF427D2A",
+     "PreviousTxnLgrSeq": 109249299,
+     "Sequence": 89926899,
+     "index": "383BB05FBB110F9BE530B75C44DF100F86C5600F0F146593D3E7133FD1C99FF2"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": true,
+     "allowTrustLineLocking": false,
+     "defaultRipple": true,
+     "depositAuth": true,
+     "disableMasterKey": true,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": true
+    },
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\"],\"currency\":\"524C555344000000000000000000000000000000\"},\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "validated": true,
+    "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+    "node": {
+     "Balance": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "274.62812"
+     },
+     "Flags": 65536,
+     "HighLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0"
+     },
+     "HighNode": "b78",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+      "value": "1000000"
+     },
+     "LowNode": "0",
+     "PreviousTxnID": "D9FA92A75EEB911C590A8F5B4C31DCB44780E404F028907E081EBEE8338BA24E",
+     "PreviousTxnLgrSeq": 109249335,
+     "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E"
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\"],\"currency\":\"524C555344000000000000000000000000000000\"},\"ledger_hash\":\"5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B\",\"api_version\":2}]}": {
+   "result": {
+    "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "node": {
+     "Balance": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "274.62812"
+     },
+     "Flags": 65536,
+     "HighLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0"
+     },
+     "HighNode": "b78",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+      "value": "1000000"
+     },
+     "LowNode": "0",
+     "PreviousTxnID": "D9FA92A75EEB911C590A8F5B4C31DCB44780E404F028907E081EBEE8338BA24E",
+     "PreviousTxnLgrSeq": 109249335,
+     "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E"
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"5165A58BBC701EF9213489BBB9FC4D6422F12A85DD80D6707F7887A29EF68D4E\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "tx_json": {
+     "Account": "rEikdWadJJJcWz7k6Jjhqk3Js4qdSVeZUE",
+     "DeliverMax": "1000000",
+     "Destination": "r3eN2mJSosi8C8no8AFhKS48QPw3yzKMHU",
+     "Fee": "14",
+     "Flags": 0,
+     "LastLedgerSequence": 109249363,
+     "Sequence": 96765398,
+     "SigningPubKey": "ED48BBC6B25B5EF0578D0507E2432D3DD30779DAA01C68D926E60CE3DCDE68627E",
+     "TransactionType": "Payment",
+     "TxnSignature": "D07A85829224658C6A2334152674CABF63A270238B1B738C012479BABF3A1CCA0CD88F20C0DB4ADD56D982135C08099F816A68702F26146B40A51DEA01D44403",
+     "ledger_index": 109249335,
+     "ctid": "C6830337006A0000",
+     "date": 851597810
+    },
+    "hash": "5165A58BBC701EF9213489BBB9FC4D6422F12A85DD80D6707F7887A29EF68D4E",
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rEikdWadJJJcWz7k6Jjhqk3Js4qdSVeZUE",
+         "Balance": "116743094",
+         "Flags": 0,
+         "OwnerCount": 584,
+         "Sequence": 96765399
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "45A3CA121BB9B0E767423820BC178932661891E12A10292455691C20958D672A",
+        "PreviousFields": {
+         "Balance": "116743108",
+         "Sequence": 96765398
+        },
+        "PreviousTxnID": "344E7D98905093B1BD95BAF64F7FB33A66333B90910604B9E4D1586D5449265F",
+        "PreviousTxnLgrSeq": 109249261
+       }
+      }
+     ],
+     "TransactionIndex": 106,
+     "TransactionResult": "tecUNFUNDED_PAYMENT"
+    },
+    "validated": true,
+    "ledger_index": 109249335,
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C6830337006A0000",
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"5165A58BBC701EF9213489BBB9FC4D6422F12A85DD80D6707F7887A29EF68D4E\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "close_time_iso": "2026-12-26T10:56:50Z",
+    "ctid": "C6830337006A0000",
+    "hash": "5165A58BBC701EF9213489BBB9FC4D6422F12A85DD80D6707F7887A29EF68D4E",
+    "ledger_hash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+    "ledger_index": 109249335,
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rEikdWadJJJcWz7k6Jjhqk3Js4qdSVeZUE",
+         "Balance": "116743094",
+         "Flags": 0,
+         "OwnerCount": 584,
+         "Sequence": 96765399
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "45A3CA121BB9B0E767423820BC178932661891E12A10292455691C20958D672A",
+        "PreviousFields": {
+         "Balance": "116743108",
+         "Sequence": 96765398
+        },
+        "PreviousTxnID": "344E7D98905093B1BD95BAF64F7FB33A66333B90910604B9E4D1586D5449265F",
+        "PreviousTxnLgrSeq": 109249261
+       }
+      }
+     ],
+     "TransactionIndex": 106,
+     "TransactionResult": "tecUNFUNDED_PAYMENT"
+    },
+    "tx_json": {
+     "Account": "rEikdWadJJJcWz7k6Jjhqk3Js4qdSVeZUE",
+     "DeliverMax": "1000000",
+     "Destination": "r3eN2mJSosi8C8no8AFhKS48QPw3yzKMHU",
+     "Fee": "14",
+     "Flags": 0,
+     "LastLedgerSequence": 109249363,
+     "Sequence": 96765398,
+     "SigningPubKey": "ED48BBC6B25B5EF0578D0507E2432D3DD30779DAA01C68D926E60CE3DCDE68627E",
+     "TransactionType": "Payment",
+     "TxnSignature": "D07A85829224658C6A2334152674CABF63A270238B1B738C012479BABF3A1CCA0CD88F20C0DB4ADD56D982135C08099F816A68702F26146B40A51DEA01D44403",
+     "ctid": "C6830337006A0000",
+     "date": 851597810,
+     "ledger_index": 109249335
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Balance": "2000831",
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 1,
+     "PreviousTxnID": "6151E2C61DD4FC8800B9F6A019D6F08D7319D7675940C82703F5F69D80B33BA8",
+     "PreviousTxnLgrSeq": 109240587,
+     "Sequence": 102407148,
+     "index": "3639D17A869AB12D01E04555F68536946EED39700B44B84955B2AB8973F81835"
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "Balance": "99290929",
+     "Domain": "68747470733A2F2F726970706C652E636F6D2F",
+     "Flags": 2174353408,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 19,
+     "PreviousTxnID": "D96E5F465F33072D7B45D8C77601CF2CD1F38361C9044046AC9DFE44DF427D2A",
+     "PreviousTxnLgrSeq": 109249299,
+     "Sequence": 89926899,
+     "index": "383BB05FBB110F9BE530B75C44DF100F86C5600F0F146593D3E7133FD1C99FF2"
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": true,
+     "depositAuth": true,
+     "disableMasterKey": true,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": true,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": true,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+     "Balance": "2000831",
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 1,
+     "PreviousTxnID": "6151E2C61DD4FC8800B9F6A019D6F08D7319D7675940C82703F5F69D80B33BA8",
+     "PreviousTxnLgrSeq": 109240587,
+     "Sequence": 102407148,
+     "index": "3639D17A869AB12D01E04555F68536946EED39700B44B84955B2AB8973F81835"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false,
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "Balance": "99290929",
+     "Domain": "68747470733A2F2F726970706C652E636F6D2F",
+     "Flags": 2174353408,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 19,
+     "PreviousTxnID": "D96E5F465F33072D7B45D8C77601CF2CD1F38361C9044046AC9DFE44DF427D2A",
+     "PreviousTxnLgrSeq": 109249299,
+     "Sequence": 89926899,
+     "index": "383BB05FBB110F9BE530B75C44DF100F86C5600F0F146593D3E7133FD1C99FF2"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": true,
+     "allowTrustLineLocking": false,
+     "defaultRipple": true,
+     "depositAuth": true,
+     "disableMasterKey": true,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": true
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\"],\"currency\":\"524C555344000000000000000000000000000000\"},\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+    "node": {
+     "Balance": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "274.63412"
+     },
+     "Flags": 65536,
+     "HighLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0"
+     },
+     "HighNode": "b78",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+      "value": "1000000"
+     },
+     "LowNode": "0",
+     "PreviousTxnID": "9698308B6493A284372DB20F6BA6138FF2D3DEEE91A19B656B2758B945622670",
+     "PreviousTxnLgrSeq": 109249337,
+     "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E"
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7\"],\"currency\":\"524C555344000000000000000000000000000000\"},\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E",
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "node": {
+     "Balance": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "274.63412"
+     },
+     "Flags": 65536,
+     "HighLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "value": "0"
+     },
+     "HighNode": "b78",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "524C555344000000000000000000000000000000",
+      "issuer": "rMPwy3Ntx56Nyc2fKGNm7VRWdmpHSB92Z7",
+      "value": "1000000"
+     },
+     "LowNode": "0",
+     "PreviousTxnID": "9698308B6493A284372DB20F6BA6138FF2D3DEEE91A19B656B2758B945622670",
+     "PreviousTxnLgrSeq": 109249337,
+     "index": "005CDAFCEC93BE7B1E180159731624A4C26F655B9D674503BCCBB24704CFBD2E"
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "tx_json": {
+     "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "DeliverMax": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.65875"
+     },
+     "DeliverMin": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2503919.83899"
+     },
+     "Destination": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "Fee": "12",
+     "Flags": 196608,
+     "LastLedgerSequence": 109249355,
+     "Paths": [
+      [
+       {
+        "currency": "4255524E00000000000000000000000000000000",
+        "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+        "type": 48
+       }
+      ]
+     ],
+     "SendMax": "10000",
+     "Sequence": 107564056,
+     "SigningPubKey": "028585F332CA5A7B107F29084229930DA438D0A95E6EECFA077156F4052324E0B0",
+     "TransactionType": "Payment",
+     "TxnSignature": "3045022100BE38893C5E4FDC3944B84B654DFA2F0B5A3B75472A3251ED19491402C4610D52022045488059C257583F6350EC69D9295A09A08CA7C283A006D035972354F87DD3CC",
+     "ledger_index": 109249337,
+     "ctid": "C683033900370000",
+     "date": 851597820
+    },
+    "hash": "8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC",
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "AMMID": "6ECDB0E371B26F0B54438439F08723518E6E6014E25FA65FF9942B074B04F530",
+         "Account": "r9weajFYoHv23cMdTWUXs5rwdR8sMR93mB",
+         "Balance": "20985237198",
+         "Flags": 26214400,
+         "OwnerCount": 1,
+         "Sequence": 92601100
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "8C9D89323AF1DAE8494DF859F7ACEEBFED386EB40C9BFCBB9C4524D614BD8667",
+        "PreviousFields": {
+         "Balance": "20985227198"
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "5419862318798828e-3"
+         },
+         "Flags": 16842752,
+         "HighLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+          "value": "0"
+         },
+         "HighNode": "3",
+         "LowLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "r9weajFYoHv23cMdTWUXs5rwdR8sMR93mB",
+          "value": "0"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "9E548254BE5F05AB8D4CBFDEC137765A7E742E455F6C1E7F5A5B3ED3BC037FF3",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "5419864900159482e-3"
+         }
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+         "Balance": "71548293",
+         "BurnedNFTokens": 1,
+         "FirstNFTokenSequence": 107529094,
+         "Flags": 0,
+         "MintedNFTokens": 16,
+         "OwnerCount": 178,
+         "Sequence": 107564057
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "BAE397D4F7183510F8B63C752980955006F57EE6F624F9E98E9C32F4D1686131",
+        "PreviousFields": {
+         "Balance": "71558305",
+         "Sequence": 107564056
+        },
+        "PreviousTxnID": "2FC02747614CC1BE7857F33A0F5A1E27F1FDF9A14411FD7F04E1811086CF1AF8",
+        "PreviousTxnLgrSeq": 109249336
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "-700662504.157336"
+         },
+         "Flags": 2228224,
+         "HighLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+          "value": "3326902510253108e-2"
+         },
+         "HighNode": "59",
+         "LowLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+          "value": "0"
+         },
+         "LowNode": "88"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "-698081143.503336"
+         }
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      }
+     ],
+     "DeliveredAmount": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.654"
+     },
+     "TransactionIndex": 55,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.654"
+     }
+    },
+    "validated": true,
+    "ledger_index": 109249337,
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "close_time_iso": "2026-12-26T10:57:00Z",
+    "ctid": "C683033900370000",
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "close_time_iso": "2026-12-26T10:57:00Z",
+    "ctid": "C683033900370000",
+    "hash": "8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC",
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "meta": {
+     "AffectedNodes": [
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "AMMID": "6ECDB0E371B26F0B54438439F08723518E6E6014E25FA65FF9942B074B04F530",
+         "Account": "r9weajFYoHv23cMdTWUXs5rwdR8sMR93mB",
+         "Balance": "20985237198",
+         "Flags": 26214400,
+         "OwnerCount": 1,
+         "Sequence": 92601100
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "8C9D89323AF1DAE8494DF859F7ACEEBFED386EB40C9BFCBB9C4524D614BD8667",
+        "PreviousFields": {
+         "Balance": "20985227198"
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "5419862318798828e-3"
+         },
+         "Flags": 16842752,
+         "HighLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+          "value": "0"
+         },
+         "HighNode": "3",
+         "LowLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "r9weajFYoHv23cMdTWUXs5rwdR8sMR93mB",
+          "value": "0"
+         },
+         "LowNode": "0"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "9E548254BE5F05AB8D4CBFDEC137765A7E742E455F6C1E7F5A5B3ED3BC037FF3",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "5419864900159482e-3"
+         }
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+         "Balance": "71548293",
+         "BurnedNFTokens": 1,
+         "FirstNFTokenSequence": 107529094,
+         "Flags": 0,
+         "MintedNFTokens": 16,
+         "OwnerCount": 178,
+         "Sequence": 107564057
+        },
+        "LedgerEntryType": "AccountRoot",
+        "LedgerIndex": "BAE397D4F7183510F8B63C752980955006F57EE6F624F9E98E9C32F4D1686131",
+        "PreviousFields": {
+         "Balance": "71558305",
+         "Sequence": 107564056
+        },
+        "PreviousTxnID": "2FC02747614CC1BE7857F33A0F5A1E27F1FDF9A14411FD7F04E1811086CF1AF8",
+        "PreviousTxnLgrSeq": 109249336
+       }
+      },
+      {
+       "ModifiedNode": {
+        "FinalFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "-700662504.157336"
+         },
+         "Flags": 2228224,
+         "HighLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+          "value": "3326902510253108e-2"
+         },
+         "HighNode": "59",
+         "LowLimit": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+          "value": "0"
+         },
+         "LowNode": "88"
+        },
+        "LedgerEntryType": "RippleState",
+        "LedgerIndex": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4",
+        "PreviousFields": {
+         "Balance": {
+          "currency": "4255524E00000000000000000000000000000000",
+          "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+          "value": "-698081143.503336"
+         }
+        },
+        "PreviousTxnID": "4FA69FD321E140324EB7FE1DC02A801EE1F66385550BDD4006A74EBD8F5D3DFE",
+        "PreviousTxnLgrSeq": 109249329
+       }
+      }
+     ],
+     "DeliveredAmount": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.654"
+     },
+     "TransactionIndex": 55,
+     "TransactionResult": "tesSUCCESS",
+     "delivered_amount": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.654"
+     }
+    },
+    "tx_json": {
+     "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "DeliverMax": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2581360.65875"
+     },
+     "DeliverMin": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "2503919.83899"
+     },
+     "Destination": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "Fee": "12",
+     "Flags": 196608,
+     "LastLedgerSequence": 109249355,
+     "Paths": [
+      [
+       {
+        "currency": "4255524E00000000000000000000000000000000",
+        "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+        "type": 48
+       }
+      ]
+     ],
+     "SendMax": "10000",
+     "Sequence": 107564056,
+     "SigningPubKey": "028585F332CA5A7B107F29084229930DA438D0A95E6EECFA077156F4052324E0B0",
+     "TransactionType": "Payment",
+     "TxnSignature": "3045022100BE38893C5E4FDC3944B84B654DFA2F0B5A3B75472A3251ED19491402C4610D52022045488059C257583F6350EC69D9295A09A08CA7C283A006D035972354F87DD3CC",
+     "ctid": "C683033900370000",
+     "date": 851597820,
+     "ledger_index": 109249337
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "Balance": "71547577",
+     "BurnedNFTokens": 1,
+     "FirstNFTokenSequence": 107529094,
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "MintedNFTokens": 16,
+     "OwnerCount": 178,
+     "PreviousTxnID": "B7B0F63F0DE762F925B6D3630EB9AD470B13421B9C238CACAA3F3433F7FD66F7",
+     "PreviousTxnLgrSeq": 109249337,
+     "Sequence": 107564058,
+     "index": "BAE397D4F7183510F8B63C752980955006F57EE6F624F9E98E9C32F4D1686131"
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://s2.ripple.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+     "Balance": "128582063",
+     "Domain": "786C69366B786E6738667238777A70687A70346C2E746F6D6C2E66697273746C65646765722E6E6574",
+     "Flags": 9961472,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 0,
+     "PreviousTxnID": "B5E7AB241226FA0F8BD3F25C8D05AEEDC56297537D5E9DDEB44BA482C9DB6E00",
+     "PreviousTxnLgrSeq": 109248502,
+     "RegularKey": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+     "Sequence": 92601078,
+     "index": "E53032D7D4EC77AD6B9CF700893B13CFF9B0D4055925DA895EF248EF32898584"
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "account_flags": {
+     "defaultRipple": true,
+     "depositAuth": false,
+     "disableMasterKey": true,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+     "Balance": "128582063",
+     "Domain": "786C69366B786E6738667238777A70687A70346C2E746F6D6C2E66697273746C65646765722E6E6574",
+     "Flags": 9961472,
+     "LedgerEntryType": "AccountRoot",
+     "OwnerCount": 0,
+     "PreviousTxnID": "B5E7AB241226FA0F8BD3F25C8D05AEEDC56297537D5E9DDEB44BA482C9DB6E00",
+     "PreviousTxnLgrSeq": 109248502,
+     "RegularKey": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+     "Sequence": 92601078,
+     "index": "E53032D7D4EC77AD6B9CF700893B13CFF9B0D4055925DA895EF248EF32898584"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false,
+     "defaultRipple": true,
+     "depositAuth": false,
+     "disableMasterKey": true,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": true,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://xrplcluster.com/ {\"method\":\"account_info\",\"params\":[{\"account\":\"rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb\",\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "account_data": {
+     "Account": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+     "Balance": "71547577",
+     "BurnedNFTokens": 1,
+     "FirstNFTokenSequence": 107529094,
+     "Flags": 0,
+     "LedgerEntryType": "AccountRoot",
+     "MintedNFTokens": 16,
+     "OwnerCount": 178,
+     "PreviousTxnID": "B7B0F63F0DE762F925B6D3630EB9AD470B13421B9C238CACAA3F3433F7FD66F7",
+     "PreviousTxnLgrSeq": 109249337,
+     "Sequence": 107564058,
+     "index": "BAE397D4F7183510F8B63C752980955006F57EE6F624F9E98E9C32F4D1686131"
+    },
+    "account_flags": {
+     "allowTrustLineClawback": false,
+     "allowTrustLineLocking": false,
+     "defaultRipple": false,
+     "depositAuth": false,
+     "disableMasterKey": false,
+     "disallowIncomingCheck": false,
+     "disallowIncomingNFTokenOffer": false,
+     "disallowIncomingPayChan": false,
+     "disallowIncomingTrustline": false,
+     "disallowIncomingXRP": false,
+     "globalFreeze": false,
+     "noFreeze": false,
+     "passwordSpent": false,
+     "requireAuthorization": false,
+     "requireDestinationTag": false
+    },
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd\",\"rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb\"],\"currency\":\"4255524E00000000000000000000000000000000\"},\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "validated": true,
+    "index": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4",
+    "node": {
+     "Balance": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "-700662504.157336"
+     },
+     "Flags": 2228224,
+     "HighLimit": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+      "value": "3326902510253108e-2"
+     },
+     "HighNode": "59",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "0"
+     },
+     "LowNode": "88",
+     "PreviousTxnID": "8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC",
+     "PreviousTxnLgrSeq": 109249337,
+     "index": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4"
+    },
+    "status": "success"
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"ledger_entry\",\"params\":[{\"ripple_state\":{\"accounts\":[\"rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd\",\"rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb\"],\"currency\":\"4255524E00000000000000000000000000000000\"},\"ledger_hash\":\"C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82\",\"api_version\":2}]}": {
+   "result": {
+    "index": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4",
+    "ledger_hash": "C79626D58252F344AC97A0B26E5A581E8DCCE4A5AD819FE8C292A5E8A6B16F82",
+    "ledger_index": 109249337,
+    "node": {
+     "Balance": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+      "value": "-700662504.157336"
+     },
+     "Flags": 2228224,
+     "HighLimit": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rJZxe76FDKbBP4K4997bqZRLnLdZYWtnTb",
+      "value": "3326902510253108e-2"
+     },
+     "HighNode": "59",
+     "LedgerEntryType": "RippleState",
+     "LowLimit": {
+      "currency": "4255524E00000000000000000000000000000000",
+      "issuer": "rwgNTwrsZKPe7xYCy4emjFAYpgnuioHSkd",
+      "value": "0"
+     },
+     "LowNode": "88",
+     "PreviousTxnID": "8A1CB7CF9665301D4696A2EABEA579482C77DDA2F6560A081FC3DB5CD2883DEC",
+     "PreviousTxnLgrSeq": 109249337,
+     "index": "F03323F9FCE4A5DD9B57E2CC55013729F5A17150784B263688D19041ED7119C4"
+    },
+    "validated": true,
+    "status": "success"
+   }
+  },
+  "https://s2.ripple.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"D459FF49EDC8763A31E7735EE084174CDBB4027BCEFAE022384845BE43ED595D\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "error": "txnNotFound",
+    "error_code": 29,
+    "error_message": "Transaction not found.",
+    "status": "error",
+    "type": "response",
+    "request": {
+     "method": "tx",
+     "params": [
+      {
+       "transaction": "D459FF49EDC8763A31E7735EE084174CDBB4027BCEFAE022384845BE43ED595D",
+       "binary": false,
+       "api_version": 2
+      }
+     ]
+    }
+   },
+   "warnings": [
+    {
+     "id": 2001,
+     "message": "This is a clio server. clio only serves validated data. If you want to talk to xrpld, include 'ledger_index':'current' in your request"
+    }
+   ]
+  },
+  "https://xrplcluster.com/ {\"method\":\"tx\",\"params\":[{\"transaction\":\"D459FF49EDC8763A31E7735EE084174CDBB4027BCEFAE022384845BE43ED595D\",\"binary\":false,\"api_version\":2}]}": {
+   "result": {
+    "error": "txnNotFound",
+    "error_code": 29,
+    "error_message": "Transaction not found.",
+    "request": {
+     "binary": false,
+     "command": "tx",
+     "transaction": "D459FF49EDC8763A31E7735EE084174CDBB4027BCEFAE022384845BE43ED595D"
+    },
+    "status": "error"
+   }
+  }
+ }
+}

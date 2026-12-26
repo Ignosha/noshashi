@@ -1,0 +1,1756 @@
+{
+ "schema": "noshashi.pilot-rehearsal.research.v0",
+ "observedAt": "2026-12-26T13:46:00.361Z",
+ "startLedger": 109249335,
+ "sampled": 200,
+ "providers": [
+  "InFTF",
+  "Ripple"
+ ],
+ "throwawayKey": true,
+ "verifierRanWithoutNetwork": true,
+ "status": "PASS",
+ "totals": {
+  "MATCH": 191,
+  "EXCEPTION": 13,
+  "UNKNOWN": 1
+ },
+ "controls": {
+  "NOT_APPLICABLE": 178,
+  "CORROBORATED": 26,
+  "UNKNOWN": 1
+ },
+ "unexpectedOutcomes": [],
+ "notAccepted": [],
+ "checks": {
+  "original": "ACCEPTED",
+  "caseEdited": "DELIVERY REFUSED: CASE_FILE_CHANGED",
+  "manifestEdited": "DELIVERY REFUSED: SIGNATURE_INVALID",
+  "caseRemoved": "DELIVERY REFUSED: UNEXPECTED_OR_MISSING_FILE",
+  "casesSwapped": "DELIVERY REFUSED: CASE_FILE_CHANGED",
+  "fileAdded": "DELIVERY REFUSED: UNEXPECTED_OR_MISSING_FILE",
+  "signatureEdited": "DELIVERY REFUSED: SIGNATURE_INVALID",
+  "otherInstructions": "DELIVERY REFUSED: CASE_COUNT_DIFFERS",
+  "replacedKey": "DELIVERY REFUSED: SIGNATURE_INVALID",
+  "wrongFingerprint": "DELIVERY REFUSED: FINGERPRINT_MISMATCH"
+ },
+ "cases": [
+  {
+   "reference": "PAY-0001",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0002",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0003",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0004",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0005",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0006",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0007",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0008",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0009",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0010",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0011",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0012",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0013",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0014",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0015",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0016",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0017",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0018",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0019",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0020",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0021",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0022",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0023",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0024",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0025",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0026",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0027",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0028",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0029",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0030",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0031",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0032",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0033",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0034",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0035",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0036",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0037",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0038",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0039",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0040",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0041",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0042",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0043",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0044",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0045",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0046",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "PAYMENT_FAILED"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAY-0047",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0048",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0049",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0050",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0051",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0052",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0053",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0054",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0055",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0056",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0057",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0058",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0059",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0060",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0061",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0062",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0063",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0064",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0065",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0066",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0067",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249336
+  },
+  {
+   "reference": "PAY-0068",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0069",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0070",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0071",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0072",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0073",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0074",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0075",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0076",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0077",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0078",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0079",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0080",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0081",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0082",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0083",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0084",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "AMOUNT_DIFFERS"
+   ],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0085",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "AMOUNT_DIFFERS"
+   ],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0086",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "PAYMENT_FAILED"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0087",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "PAYMENT_FAILED"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249337
+  },
+  {
+   "reference": "PAY-0088",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0089",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0090",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0091",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0092",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0093",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0094",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249338
+  },
+  {
+   "reference": "PAY-0095",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0096",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0097",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0098",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0099",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0100",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0101",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0102",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0103",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0104",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0105",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0106",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0107",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0108",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0109",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0110",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249339
+  },
+  {
+   "reference": "PAY-0111",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0112",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0113",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0114",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0115",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0116",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0117",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0118",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0119",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0120",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0121",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0122",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0123",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0124",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0125",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0126",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [],
+   "ledgerIndex": 109249340
+  },
+  {
+   "reference": "PAY-0127",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0128",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0129",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0130",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0131",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0132",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0133",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0134",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0135",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0136",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0137",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0138",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0139",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0140",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0141",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0142",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0143",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0144",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0145",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249341
+  },
+  {
+   "reference": "PAY-0146",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0147",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0148",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0149",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0150",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0151",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0152",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0153",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0154",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0155",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0156",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0157",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0158",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0159",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0160",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0161",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249342
+  },
+  {
+   "reference": "PAY-0162",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0163",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0164",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0165",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0166",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0167",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0168",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0169",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0170",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0171",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0172",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0173",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0174",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0175",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0176",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0177",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249343
+  },
+  {
+   "reference": "PAY-0178",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0179",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0180",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0181",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0182",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0183",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0184",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0185",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0186",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0187",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0188",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0189",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0190",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0191",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0192",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0193",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0194",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249344
+  },
+  {
+   "reference": "PAY-0195",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "CORROBORATED",
+   "settingsOn": [
+    "issuerAllowClawback"
+   ],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "PAY-0196",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "PAY-0197",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "PAY-0198",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "PAY-0199",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "PAY-0200",
+   "outcome": "MATCH",
+   "reasonCodes": [],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249345
+  },
+  {
+   "reference": "WRONG-AMOUNT",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "AMOUNT_DIFFERS",
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "WRONG-TAG",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "DESTINATION_TAG_DIFFERS",
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "WRONG-RECIPIENT",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "RECIPIENT_DIFFERS",
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "PAID-ONCE-CLAIMED-TWICE",
+   "outcome": "EXCEPTION",
+   "reasonCodes": [
+    "TRANSACTION_USED_BY_ANOTHER_CASE"
+   ],
+   "controlStatus": "NOT_APPLICABLE",
+   "settingsOn": [],
+   "ledgerIndex": 109249335
+  },
+  {
+   "reference": "NO-SUCH-TRANSACTION",
+   "outcome": "UNKNOWN",
+   "reasonCodes": [
+    "LEDGER_EVIDENCE_UNAVAILABLE"
+   ],
+   "controlStatus": "UNKNOWN",
+   "settingsOn": [],
+   "ledgerIndex": null
+  }
+ ]
+}
