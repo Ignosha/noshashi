@@ -73,6 +73,9 @@ export async function handleEvidenceCheckout(
   const tier = meta.tier as Tier;
   const email = String(session.customer_details?.email ?? "").trim();
   const amount = session.amount_total;
+  // The isolated report receiver can never authorize another recipient or
+  // product. The live dispatcher retains its existing independent contract.
+  if (!event.livemode && (tier !== "listing" || email.toLowerCase() !== "ignoshabuild@gmail.com" || amount !== TIERS.listing.cents)) return "invalid";
   if (!Object.hasOwn(TIERS, tier) || tier === "verified" ||
       session.status !== "complete" || session.payment_status !== "paid" ||
       session.currency !== "usd" || !Number.isSafeInteger(amount) ||
