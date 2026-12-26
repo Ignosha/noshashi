@@ -70,17 +70,25 @@ export class Reader {
   }
   async read(key, url, body, headers = {}) {
     check(url);
-    const response = await this.fetcher(url, {
-      signal: this.signal,
-      redirect: "error",
-      ...(body
-        ? {
-            method: "POST",
-            body: JSON.stringify(body),
-            headers: { "content-type": "application/json", ...headers },
-          }
-        : { headers }),
-    });
+    const send = () =>
+      this.fetcher(url, {
+        signal: this.signal,
+        redirect: "error",
+        ...(body
+          ? {
+              method: "POST",
+              body: JSON.stringify(body),
+              headers: { "content-type": "application/json", ...headers },
+            }
+          : { headers }),
+      });
+    let response = await send();
+    // Free public nodes throttle bursts. Retry briefly within the same deadline.
+    for (let n = 0; response.status === 429 && n < 3; n++) {
+      await response.body?.cancel();
+      await new Promise((r) => setTimeout(r, 250 * 2 ** n + Math.random() * 250));
+      response = await send();
+    }
     check(response.ok);
     const data = await response.json();
     this.readings[key] = data;
