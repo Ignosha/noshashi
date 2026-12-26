@@ -31,102 +31,151 @@ const RELEASE_URL = RELEASE_CATALOG.academy?.url ?? "https://github.com/Ignosha/
 const ARROW = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3h10v10M3 13 13 3" stroke="currentColor" stroke-width="1.2"/></svg>';
 
 export async function buildAcademy(write) {
+  const lessonsIn = (id) => COURSE.lessons.filter((l) => l.level === id);
+  const minutesIn = (id) => lessonsIn(id).reduce((n, l) => n + l.minutes, 0);
   const minutes = COURSE.lessons.reduce((n, l) => n + l.minutes, 0);
   const levels = COURSE.levels
     .map((level) => {
       const lessons = COURSE.lessons.filter((l) => l.level === level.id);
-      return `<details class="ac-level"${level.n === 1 ? " open" : ""}>
-  <summary><h3><span class="ac-index">${String(level.n).padStart(2, "0")}</span>${esc(level.title)}</h3><span class="ac-meta">${lessons.length} lessons · ${lessons.reduce((n, l) => n + l.minutes, 0)} min</span></summary>
+      return `<details class="ac-level">
+  <summary><h3><span class="ac-index">${level.n}</span>${esc(level.title)}</h3><span class="ac-meta">${lessons.length} lessons · ${lessons.reduce((n, l) => n + l.minutes, 0)} min</span></summary>
   <p>${esc(level.blurb)}</p>
   <ol>${lessons
-    .map((l) => `<li><span>${esc(l.title)}</span><span class="ac-meta">${l.minutes} min${l.video ? " · video" : ""}${l.labs.length ? " · lab" : ""}</span></li>`)
+    .map((l) => `<li data-lesson="${l.id}"><a href="/academy/app/?lesson=${l.id}">${esc(l.title)}</a><span class="ac-meta">${l.minutes} min${l.video ? " · video" : ""}${l.labs.length ? " · lab" : ""}</span></li>`)
     .join("")}</ol>
 </details>`;
     })
     .join("\n");
 
   const download = DESKTOP_RELEASED
-    ? `<a class="btn ghost" href="${RELEASE_URL}" rel="noopener">Review published Academy downloads</a>`
+    ? `<a href="${RELEASE_URL}" rel="noopener">Review published Academy downloads</a> for Mac, Windows and Linux.`
     : `<span class="ac-soon">Desktop installers for Mac, Windows and Linux come with the first Academy release.</span>`;
+
+  const start = `/academy/app/?lesson=${COURSE.lessons[0].id}`;
+  /** The tools, sorted by the moment someone needs one. */
+  const MOMENTS = [
+    ["before", "Before I pay", [
+      ["Can someone freeze this token?", "Shows what the company behind a token can still do to the people who hold it.", "/certificate/", "Authority certificate", "Free"],
+      ["How much of it could I really sell?", "Separates offers with real money behind them from offers that only look real.", "/book-health/", "Book health", "Free"],
+      ["Is this payment safe to sign?", "Runs on your own servers and answers approve, reject or retry before anyone signs.", "/presign-guard/", "Pre-Sign Guard", "Open source, you host it"],
+    ]],
+    ["after", "After it arrives", [
+      ["How much really arrived?", "Lists what each payment promised beside what it delivered, in a file you can keep.", "/delivered/", "Delivered-amount export", "Free"],
+      ["Did we record the deposit once?", "Compares one deposit with your books and flags missing or double entries.", "/continuity/", "Continuity", "Free"],
+      ["Could trying again pay twice?", "Shows which payments are risky to resend after an outage.", "/replay-check/", "Replay Check", "Demo with made-up cases"],
+    ]],
+    ["prove", "When I need proof", [
+      ["Was everyone in this trade allowed?", "Looks up who was approved at the moment of the trade, not who is approved today.", "/domain-proof/", "Domain proof", "Free"],
+      ["Can I hand an auditor a report?", "A written report with the evidence behind it, ready to share.", "/evidence-report/", "Ledger Evidence Report", "Paid"],
+      ["Has a token's issuer changed the rules?", "Emails you when an issuer changes its powers over a token.", "/watch/", "Issuer Watch", "Paid"],
+    ]],
+  ];
+  const finder = MOMENTS.map(([id, label, tools]) => `<div class="ac-tools" data-moment="${id}" data-label="${label}">
+      <h3>${label}</h3>
+      ${tools.map(([q, answer, href, tool, cost]) => `<details name="ac-tool"><summary>${q}</summary><div><p>${answer}</p><p><a href="${href}">Open ${tool}</a><span class="ac-meta">${cost}</span></p></div></details>`).join("\n      ")}
+    </div>`).join("\n    ");
+
+  /** The words a newcomer meets first. */
+  const WORDS = [
+    ["Ledger", "A public record book. It gets a new page every few seconds, and finished pages never change."],
+    ["Token issuer", "The company behind a token. A token is its promise, a bit like a gift card from a shop."],
+    ["Freeze", "A power many issuers keep: they can stop you from moving the token."],
+    ["Delivered amount", "What really arrived. It can be less than the amount the payment stated."],
+    ["Receipt", "A saved answer that says where NOSHASHI looked, so someone else can check it later."],
+    ["Permissioned domain", "A market with a guest list. Only approved accounts can trade there."],
+  ];
 
   const body = `<div class="ac-wrap">
 <section class="ac-hero">
   <div class="ac-hero-copy">
-    <p class="eyebrow">THE LEARNING DESK / FREE, SELF-PACED</p>
     <p class="ac-brand-name">Noshashi <em>Academy</em></p>
-    <h1>Learn the ledger.<br><em>Read the evidence.</em></h1>
-    <p class="ac-lead">Learn NOSHASHI and XRP Ledger fundamentals, then practice payment assurance, issuer risk, liquidity and policy decisions.</p>
-    <p class="cta"><a class="btn" href="/academy/app/?lesson=a1">Start the 5-minute lesson ${ARROW}</a> ${download}</p><p class="cta"><a class="btn ghost" href="/academy/app/?case=invoice">Try one payment lab ${ARROW}</a><a href="/academy/app/">Continue where you left off</a></p>
-    <p class="ac-fine">No account. No wallet keys. Your progress stays on your device. Short spaced reviews, explicit answer checks and a separate 25-question practice test.</p>
+    <h1>Did the money<br><em>really arrive?</em></h1>
+    <p class="ac-lead">NOSHASHI checks payments and keeps the proof. Learn how in short, free lessons. No experience needed.</p>
+    <p class="cta"><a class="btn" id="ac-start" href="${start}">Start the 5-minute lesson ${ARROW}</a></p>
+    <p class="ac-fine" id="ac-progress">No account. No wallet. Your progress stays on your device.</p>
   </div>
-  <aside class="ac-fieldnotes" aria-label="From a lesson to an investigation">
-    <p class="eyebrow">FIELD GUIDE / HOW IT WORKS</p>
-    <ol>
-      <li><span>01</span><div><h2>Understand the idea.</h2><p>Watch, listen or read. One clear concept at a time.</p></div></li>
-      <li><span>02</span><div><h2>Examine the evidence.</h2><p>Put the concept to work in the NOSHASHI lab workstation.</p></div></li>
-      <li><span>03</span><div><h2>Check your understanding.</h2><p>Retry a short check, then move on at your own pace.</p></div></li>
-    </ol>
-    <p class="ac-fieldnotes-end">Short recall sessions. Optional timers. No streak penalties. Your place stays saved.</p>
-  </aside>
-</section>
-
-<dl class="ac-facts" aria-label="Course at a glance">
-  <div><dt>Short lessons</dt><dd>${COURSE.lessons.length}</dd></div>
-  <div><dt>Learning levels</dt><dd>${COURSE.levels.length}</dd></div>
-  <div><dt>At your own pace</dt><dd>~${minutes}<small> min</small></dd></div>
-  <div><dt>Cost to learn</dt><dd class="ac-fact-word">Always free</dd></div>
-</dl>
-
-<section class="ac-grid" aria-label="Learn to read public ledger evidence">
-  <div><p class="eyebrow">01 / ISSUER CONTROLS</p><h2>Who holds the controls?</h2><p>Read freeze, clawback and authorization settings. Learn what those flags can establish, and what they cannot prove about reserves or legal rights.</p></div>
-  <div><p class="eyebrow">02 / PAYMENT EVIDENCE</p><h2>What was delivered?</h2><p>Examine the delivered amount, understand partial payments, and recognize when the evidence is incomplete.</p></div>
-  <div><p class="eyebrow">03 / FUNDED DEPTH</p><h2>What depth is funded?</h2><p>Distinguish quoted offers from funded order-book depth. A snapshot is evidence at a point in time, not an execution guarantee.</p></div>
-</section>
-
-<section class="ac-course" aria-labelledby="training-paths">
-  <p class="eyebrow">PRODUCT FLUENCY / LEARNING PATHS</p>
-  <h2 id="training-paths">Learn the product.<br><em>Practice the decision.</em></h2>
-  <p>Use the current course, narrated lessons and analyst labs to build practical knowledge. Start with one path, not every module at once.</p>
-  <div class="ac-grid">
-    <div><p class="eyebrow">01 / FOUNDERS &amp; CUSTOMER TEAMS</p><h3>Explain NOSHASHI clearly.</h3><p>Practice describing payment assurance, issuer authority, funded liquidity and policy evidence. Explain the limits of read-only beta tooling without promising settlement or compliance guarantees.</p><a href="/academy/app/?map=1">Open the course map</a></div>
-    <div><p class="eyebrow">02 / DEVELOPERS</p><h3>Connect evidence to workflows.</h3><p>Learn validated ledger state, transaction metadata, issued-asset identity, error handling and safe integration boundaries.</p><a href="/developers/">Explore developer documentation</a></div>
-    <div><p class="eyebrow">03 / ANALYSTS &amp; EMPLOYEES</p><h3>Investigate before deciding.</h3><p>Practice reviewing payment mismatches, issuer controls, order-book funding and policy verdicts with the existing training cases.</p><a href="/academy/app/?case=invoice">Try the invoice case</a></div>
-  </div>
-  <details class="ac-level" open><summary><h3>Available today: practice and retention</h3></summary><p>Use one-question-at-a-time practice with immediate explanations, or take the 25-question preparation exam with answers held until submission. Review missed concepts, retry weak topics and return for spaced recall. Voice read-aloud, focus settings and optional timers support self-paced learning.</p><p><a class="btn" href="/academy/app/?practice=1">Take a practice test</a> <a class="btn ghost" href="/academy/app/?review=due">Review weak concepts</a></p></details>
-  <details class="ac-level"><summary><h3>Product reference desk</h3></summary><p>Explore the actual product pages alongside the Academy. Product availability, pricing and beta limitations are described on their respective pages.</p><ul><li><a href="/continuity/">Continuity — payment evidence and deposit reconciliation</a></li><li><a href="/presign-guard/">Pre-Sign Guard</a> and <a href="/certificate/">issuer authority certificate</a></li><li><a href="/rippling/">Rippling Exposure</a> and <a href="/book-health/">Book Health</a></li><li><a href="/watch/">Issuer Watch</a>, <a href="/verified/">Verified Issuer</a>, <a href="/listing-review/">Listing review</a> and <a href="/history/">Issuer history</a></li><li><a href="/delivered/">Delivered-amount export</a>, <a href="/treasury/">Treasury report</a> and <a href="/evidence-report/">Ledger Evidence Report</a></li><li><a href="/console/">API console</a>, <a href="/terminal/">Cloud Terminal</a>, <a href="/docs/">documentation</a>, <a href="/research/">research</a> and <a href="/pricing/">current pricing</a></li></ul></details>
-  <details class="ac-level" open><summary><h3>In development: Founder Fast Track</h3></summary><p>The upcoming Academy upgrade adds 12 short product and XRPL scenarios, spoken questions and explanations with speed controls, a dedicated product exam, local resume and targeted retries. It is designed for meeting preparation and onboarding. This upgrade is not yet a verified public release; the existing course and practice test remain available.</p><p>Device-supported narration is planned for this release, not a live conversational voice tutor. A broader product and API curriculum is planned separately.</p></details>
-  <details class="ac-level"><summary><h3>Suggested 90-minute study session</h3></summary><p>Spend 10 minutes on product fundamentals, 15 on payment assurance, 15 on issuer risk and liquidity, take a 5-minute break, spend 15 on customer questions, 20 on practice and 10 reviewing mistakes. Stop or resume whenever needed.</p></details>
-  <p class="ac-fine">Learning does not require a ChatGPT subscription or chat messages. Training cases are educational; they are not production approvals or professional certifications.</p>
-</section>
-
-<section class="ac-course">
-  <p class="eyebrow">YOUR COURSE / FROM FIRST PRINCIPLES TO PRACTICE</p>
-  <h2>Build your understanding,<br><em>one chapter at a time.</em></h2>
-  ${levels}
-  <section class="ac-level">
-    <h3>Final check and certificate</h3>
-    <p>${COURSE.exam.questions} questions from the whole course, ${COURSE.exam.passPercent}% to pass, as many tries as you need. Pass every lesson and the final check for a certificate of completion with a code anyone can <a href="/academy/certificate/">check here</a>.</p>
+  <section class="ac-try" id="ac-try" aria-labelledby="ac-try-title">
+    <p class="eyebrow">TRY IT / A REAL PAYMENT, 27 AUGUST 2026</p>
+    <h2 id="ac-try-title">What should the books say?</h2>
+    <dl><div><dt>Payment said</dt><dd>999,333 LRC</dd></div><div><dt>Ledger said</dt><dd>Successful</dd></div></dl>
+    <div id="ac-try-body"><p>Only 3,959 LRC arrived. “Successful” means the ledger accepted the payment, not that all of it was delivered. The books should record 3,959.</p></div>
+    <p class="ac-fine">LRC is a token. An account was swapping with itself, so nobody lost money.</p>
   </section>
 </section>
 
-<section class="ac-reading" aria-labelledby="ac-reading-title">
-  <div><p class="eyebrow">A COURSE THAT WORKS FOR YOU</p><h2 id="ac-reading-title">Your pace.<br><em>Your way of learning.</em></h2></div>
-  <div><p>Choose watch, listen, read or do. Captions, transcripts, read-aloud, larger text, Atkinson Hyperlegible, high contrast, reduced movement and break reminders are available in the course.</p><p>${LABS} workstation labs and four versioned analyst cases: recorded training evidence stays usable during live-node outages. The workstation labs run the NOSHASHI training console beside their instructions, with recorded mainnet examples and ${TESTNET.cases.length} testnet payment cases. No separate NOSHASHI installation is needed.</p><p>Course content: academy-retention/1. Published desktop downloads are separate and may use earlier course content. Signing and physical OS compatibility are not established by download availability.</p><p>After a first browser visit, lessons and checks work offline; videos and fresh ledger readings need a connection. The desktop app bundles the videos. <strong>On iPhone or iPad:</strong> open the Academy in Safari, then Share → Add to Home Screen.</p></div>
+<section class="ac-course" aria-labelledby="ac-how">
+  <h2 id="ac-how">NOSHASHI asks three questions.</h2>
+  <ol class="ac-three">
+    <li><span>1</span><div><h3>What was approved?</h3><p>The amount and the account you agreed to pay.</p></div></li>
+    <li><span>2</span><div><h3>What arrived?</h3><p>The amount the public ledger shows was delivered.</p></div></li>
+    <li><span>3</span><div><h3>What do your books say?</h3><p>All three should match. If they don't, you see where.</p></div></li>
+  </ol>
+  <p>It only reads. It never holds your money, asks for your keys or sends a payment. If it can't tell, it says so.</p>
 </section>
 
-<div class="ac-next"><div><p class="eyebrow">THE NEXT STEP IS A SMALL ONE</p><h2>Open your learning desk.</h2></div><a class="btn" href="/academy/app/?lesson=a1">Start the 5-minute lesson ${ARROW}</a></div>
-<p class="ac-fine">The certificate records completion of a self-paced course; it is not a professional licence, accreditation or regulatory qualification. Its check code is a hash of the stated information, not a digital signature or independent proof of completion. The full written course is also on the <a href="/learn/">Learn</a> page.</p>
+<section class="ac-course" aria-labelledby="which-tool">
+  <h2 id="which-tool">Find the right tool.</h2>
+  <p id="ac-finder-help">Pick a question to see the tool that answers it.</p>
+  <div class="ac-finder" id="ac-finder">
+    ${finder}
+  </div>
+  <p class="ac-fine"><a href="/products/">See every product</a> or <a href="/pricing/">compare prices</a>.</p>
+</section>
+
+<section class="ac-course" aria-labelledby="training-paths">
+  <h2 id="training-paths">Where would you like to start?</h2>
+  <div class="ac-paths">
+    <a href="${start}"><strong>I'm new to NOSHASHI</strong><span>${lessonsIn("L0").length} lessons, about ${minutesIn("L0")} minutes</span></a>
+    <a href="/academy/app/?lesson=a1"><strong>I'm new to the XRP Ledger</strong><span>Accounts, tokens and payments in plain words</span></a>
+    <a href="/academy/app/?case=invoice"><strong>Try one payment lab</strong><span>Was this invoice really paid? You decide</span></a>
+  </div>
+</section>
+
+<section class="ac-course" aria-labelledby="ac-words">
+  <h2 id="ac-words">Six words worth knowing.</h2>
+  <p>Tap a word to see what it means.</p>
+  <div class="ac-words">
+    ${WORDS.map(([w, m]) => `<details><summary>${w}</summary><p>${m}</p></details>`).join("\n    ")}
+  </div>
+</section>
+
+<section class="ac-course" aria-labelledby="whole-course">
+  <h2 id="whole-course">The whole course.</h2>
+  <p>${COURSE.lessons.length} short lessons, about ${minutes} minutes in all. Open any one, or <a href="/academy/app/?map=1">see your course map</a>.</p>
+  ${levels}
+  <details class="ac-level"><summary><h3>Final check and certificate</h3></summary>
+    <p>${COURSE.exam.questions} questions, ${COURSE.exam.passPercent}% to pass, as many tries as you need. Pass every lesson and the final check to earn a certificate of completion, with a code anyone can <a href="/academy/certificate/">check here</a>.</p>
+    <p><a href="/academy/app/?practice=1">Take a practice test</a> or <a href="/academy/app/?review=due">review what you missed</a> any time.</p>
+  </details>
+  <details class="ac-level"><summary><h3>Other ways to learn</h3></summary>
+    <ul class="ac-ways">
+      <li><a href="/tutorials/">Watch the tools work</a><span>Short videos recorded on the live ledger</span></li>
+      <li><a href="/guide/">Plain-language guide</a><span>The basics on one page</span></li>
+      <li><a href="/learn/">Full written course</a><span>Everything in depth, with a word list and a PDF</span></li>
+      <li><a href="/tutorial/">Desktop app tutorial</a><span>Every screen, in about ten minutes</span></li>
+      <li><a href="/guides/">Workflow guides</a><span>Step by step for real work tasks</span></li>
+    </ul>
+  </details>
+  <details class="ac-level"><summary><h3>Reading help, offline use and downloads</h3></summary>
+    <p>Lessons have read-aloud, larger text, high contrast and break reminders. Videos have captions. After your first visit, lessons work offline; videos and live readings need a connection.</p>
+    <p><strong>On iPhone or iPad:</strong> open the Academy in Safari, then Share → Add to Home Screen.</p>
+    <p>${LABS} hands-on labs use recorded ledger examples and ${TESTNET.cases.length} practice-network payments. ${download}</p>
+  </details>
+</section>
+
+<p class="ac-fine">The certificate records completion of a self-paced course. It is not a professional licence, accreditation or regulatory qualification. Its check code is a hash of the stated information, not a digital signature or independent proof of completion. Training cases are educational, not production approvals.</p>
 </div>`;
 
   await write(
     "academy/index.html",
     renderPage({
       title: "NOSHASHI Academy · Learn NOSHASHI and the XRP Ledger",
-      description: `A free, self-paced course: ${COURSE.lessons.length} short lessons, videos, read-aloud, checks, labs on the real XRP Ledger and a certificate of completion.`,
+      description: `Learn what NOSHASHI does, which tool to use and how the XRP Ledger works. ${COURSE.lessons.length} short free lessons with videos, practice and a certificate of completion.`,
       path: "/academy/",
       current: "resources",
       head: `<link rel="stylesheet" href="/assets/academy.css">`,
       body,
+      scripts: `<script src="/assets/academy-page.js" defer></script>`,
       structured: [breadcrumb("NOSHASHI Academy", "/academy/")],
     })
   );

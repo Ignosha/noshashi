@@ -14,13 +14,14 @@ import {
   scheduleMiss,
   seedRetention,
 } from "../retention";
-import { EMPTY_PROGRESS, eligible, parseProgress } from "../academy";
+import { EMPTY_PROGRESS, LESSONS, eligible, parseProgress } from "../academy";
 import { ANALYST_CASES, gradeCase } from "../analystCases";
 const now = Date.UTC(2026, 10, 14),
   q = RECALL_BANK.find((q) => q.concept === "delivered-amount")!;
 describe("retention without focus penalties", () => {
-  it("has stable concepts for all 21 lessons and complete valid variants", () => {
-    expect(CONCEPTS).toHaveLength(21);
+  it("has stable concepts for every lesson and complete valid variants", () => {
+    expect(new Set(CONCEPTS.map((c) => c.lesson))).toEqual(new Set(LESSONS.map((l) => l.id)));
+    expect(CONCEPTS).toHaveLength(LESSONS.length);
     expect(new Set(RECALL_BANK.map((q) => q.id)).size).toBe(RECALL_BANK.length);
     for (const c of CONCEPTS) {
       const variants = RECALL_BANK.filter((q) => q.concept === c.id);

@@ -191,9 +191,12 @@ ${band("Not sure where you fit?", "Tell us the workflow. We will show what exist
 /* ── /resources/ ──────────────────────────────────────────────────── */
 const RESOURCES = [
   ["Learn", [
+    ["/academy/", "Start here: NOSHASHI Academy", "What NOSHASHI does, which tool to use and how the ledger works, in short free lessons."],
+    ["/guide/", "Plain-language guide", "One page that explains the basics with no jargon."],
+    ["/tutorials/", "Video tutorials", "See each tool work on the live ledger."],
+    ["/guides/", "Workflow guides", "Step by step for real work tasks."],
     ["/tutorial/", "Desktop app tutorial", "Every screen in the app, and how to use it, in ten minutes."],
-    ["/learn/", "Learn NOSHASHI", "A short course on reading the ledger correctly."],
-    ["/guide/", "Plain-language guide", "Every term on the site, explained simply."],
+    ["/learn/", "The full written course", "Everything in depth, with a word list and a PDF."],
     ["/misread/", "The ledger can be misread", "Real mainnet cases where a basic reading is wrong."],
   ]],
   ["Research", [
