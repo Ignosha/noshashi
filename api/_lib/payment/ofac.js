@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { SaxesParser } from "saxes";
 import { check } from "./common.js";
+import { networks } from "./modern.js";
 
 export const source =
   "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/sdn.xml";
@@ -199,7 +200,33 @@ export function matchList(list, intent) {
     status,
   };
 }
+// Listed addresses that could match a party on this chain. EVM networks share
+// one address format, so any listed EVM address is comparable.
+function comparable(list, chain) {
+  let n = 0;
+  for (const [address, records] of list.index)
+    if (
+      Object.hasOwn(networks, chain)
+        ? address.startsWith("0x")
+        : records.some((r) => r.label === labels[chain])
+    )
+      n++;
+  return n;
+}
+// Operator opt-in: accept "no exact match" as a pass. It never softens a match,
+// and a chain with nothing on the list to compare against still holds.
+export function acceptLimited(list, chain, result) {
+  const n = comparable(list, chain);
+  return result.status === "ofac_limited" && n > 0
+    ? { ...result, status: "ofac_accepted", comparable: n }
+    : result;
+}
 export async function screenOfac(adapter, now) {
-  const list = await current(adapter.fetcher, now);
-  return (adapter.readings.screening = matchList(list, adapter.intent));
+  const { env, fetcher, intent } = adapter;
+  const list = await current(fetcher, now);
+  const result = matchList(list, intent);
+  return (adapter.readings.screening =
+    env.NOSHASHI_OFAC_ACCEPT_NO_MATCH === "1"
+      ? acceptLimited(list, intent.chain, result)
+      : result);
 }

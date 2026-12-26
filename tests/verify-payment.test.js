@@ -649,3 +649,17 @@ it("ships complete, well-formed built-in token entries", async () => {
       expect(t.controls).toEqual(["paused()", "isBlacklisted(address)"]);
     }
 });
+it("retries a throttled provider and still holds when throttling persists", async () => {
+  const f = fixture("base");
+  let throttled = 2;
+  const fetcher = (url, opt) =>
+    url === "rpc" &&
+    JSON.parse(opt.body).method === "eth_chainId" &&
+    throttled-- > 0
+      ? { ok: false, status: 429 }
+      : f.fetcher(url, opt);
+  expect((await verify(f.intent, { ...f, fetcher })).verdict).toBe("GO");
+  throttled = 100;
+  expect((await verify(f.intent, { ...f, fetcher })).verdict).toBe("HOLD");
+  expect(throttled).toBe(96);
+}, 15000);
