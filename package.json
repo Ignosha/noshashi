@@ -12,7 +12,7 @@
     "vite": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "site:build": "npm run site:portal && npm run site:terminal-account && node scripts/build-site.mjs && npm run site:continuity-browser",
+    "site:build": "npm run site:portal && npm run site:terminal-account && node scripts/build-site.mjs && npm run site:continuity-browser && node -e \"require('node:fs').copyFileSync('docs/openapi.yaml','site/openapi.yaml')\"",
     "site:noshx": "vite build --config vite.noshx-web.config.mts",
     "site:dev": "node scripts/build-site.mjs && npm run site:continuity-browser && node scripts/dev-site.mjs",
     "email:preview": "node scripts/send-update.mjs --headline \"Preview\"",
@@ -63,6 +63,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.2.6",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@radix-ui/react-dialog": "^1.1.6",
     "@radix-ui/react-dropdown-menu": "^2.1.6",
     "@radix-ui/react-label": "^2.1.2",
@@ -74,6 +75,7 @@
     "@radix-ui/react-switch": "^1.1.2",
     "@radix-ui/react-tabs": "^1.1.2",
     "@radix-ui/react-tooltip": "^1.1.8",
+    "@solana/addresses": "^5.5.1",
     "@supabase/supabase-js": "^2.112.3",
     "@tauri-apps/api": "^2.2.0",
     "@tauri-apps/plugin-autostart": "^2.2.0",
@@ -87,6 +89,7 @@
     "bot-avatars": "0.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "decimal.js": "^10.6.0",
     "distortion-waves": "0.1.0",
     "framer-motion": "^11.15.0",
     "lucide-react": "^0.469.0",
@@ -96,8 +99,10 @@
     "ripple-binary-codec": "^2.11.0",
     "tailwind-merge": "^2.6.0",
     "v86": "0.5.494",
+    "viem": "^2.58.15",
     "voice-glow": "0.5.0",
-    "voice-ring": "0.2.0"
+    "voice-ring": "0.2.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
