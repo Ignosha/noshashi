@@ -20,3 +20,14 @@ test("empty, partial and inconsistent batches fail closed", async () => {
   let calls = 0;
   assert.equal((await batch(hash, ["USDC","EUROP"], async () => book(++calls <= 2 ? 12 : 13))).status, "UNKNOWN");
 });
+
+test("coverage counts only corroborated unique issuers on one ledger", async () => {
+  const result = await batch(hash, ["USDC","BAD","USDC","EUROP"], async () => book(12));
+  assert.equal(result.status,"UNKNOWN");
+  assert.equal(result.uniqueIssuerCount,2);
+  assert.deepEqual(result.uniqueIssuers,[result.rows[0].asset.issuer,result.rows[2].asset.issuer].sort());
+  let calls=0;
+  const split = await batch(hash, ["USDC","EUROP"], async () => book(++calls <= 2 ? 12 : 13));
+  assert.deepEqual(split.uniqueIssuers,[]);
+  assert.equal((await batch(hash,["BAD"])).uniqueIssuerCount,0);
+});

@@ -78,3 +78,14 @@ issuer list. Empty requests, unsupported assets, missing corroboration or
 different ledger indices return UNKNOWN and exit 1. Partial rows are diagnostic
 only. A corroborated empty book provides no fill. Count verified unique issuer
 addresses separately from symbols. No result grants signing authority.
+
+The batch returns sorted uniqueIssuers and uniqueIssuerCount for corroborated
+rows at a single ledger. A split ledger produces no coverage. Partial coverage
+never upgrades UNKNOWN. Use the union of issuer addresses across runs, never
+the sum of counts. These are issuer addresses, not verified customer relationships.
+
+2026-12-26 replay of historical ledger 109096048
+(0175E77AEB2C8A0C9F0B5B70AE815FB0F2D4D1C6983472EBAE856B89E90107A6)
+returned three previously sampled issuers for RLUSD, USDC and EUROP.
+The 100-offer samples include distant prices. Total requested token depth
+is not a market valuation or a guarantee of executable liquidity.

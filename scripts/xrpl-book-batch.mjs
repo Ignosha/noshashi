@@ -9,7 +9,13 @@ export async function batch(hash, symbols, fetchFn = fetch) {
   }
   const complete = rows.length > 0 && rows.every(row =>
     row.status === "CORROBORATED_SAMPLE" && row.ledgerIndex === rows[0].ledgerIndex);
-  return {status:complete ? "CORROBORATED_SAMPLE" : "UNKNOWN",
+  // Never pool coverage across inconsistent ledger observations.
+  const samples = rows.filter(row => row.status === "CORROBORATED_SAMPLE" &&
+    row.ledgerHash === hash && Number.isSafeInteger(row.ledgerIndex) && row.ledgerIndex > 0);
+  const issuers = new Set(samples.map(row => row.asset.issuer));
+  const consistent = new Set(samples.map(row => row.ledgerIndex)).size === 1;
+  const uniqueIssuers = consistent ? [...issuers].sort() : [];
+  return {uniqueIssuers, uniqueIssuerCount:uniqueIssuers.length, status:complete ? "CORROBORATED_SAMPLE" : "UNKNOWN",
     authorizationGranted:false, rows};
 }
 
