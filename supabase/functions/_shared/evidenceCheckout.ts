@@ -34,6 +34,15 @@ type EvidenceOrder = {
   currency: string;
 };
 
+// A provider replay may repeat the same session, but cannot change the
+// previously reserved report scope, amount or delivery schedule.
+export function matchesEvidenceOrder(existing: Record<string,unknown>, incoming: EvidenceOrder): boolean {
+  const keys = ["reference","stripe_session_id","tier","email","organization","period_end","amount_cents","currency"] as const;
+  if (keys.some(k=>existing[k]!==incoming[k])) return false;
+  return (["issuers","wallets","books"] as const).every(k=>Array.isArray(existing[k]) &&
+    JSON.stringify(existing[k])===JSON.stringify(incoming[k]));
+}
+
 type EvidenceStore = {
   order: (row: EvidenceOrder) => Promise<string>;
   deliveries: (rows: Array<{ order_id: string; seq: number; period_end: string | null; due_on: string }>) => Promise<void>;
@@ -46,7 +55,7 @@ type EvidenceStore = {
 export async function handleEvidenceCheckout(
   event: Record<string, any>,
   store: EvidenceStore,
-): Promise<"other" | "waiting" | "failed" | "invalid" | "recorded"> {
+): Promise<"other" | "waiting" | "failed" | "invalid" | "gated" | "recorded"> {
   const kind = event.type;
   if (!["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed"].includes(kind)) return "other";
   const session = event.data?.object;
@@ -58,7 +67,7 @@ export async function handleEvidenceCheckout(
   // Do not introduce asynchronous live delivery before a separately approved
   // gateway/receiver replay test. Test-mode exercises can validate the same
   // event and durable adapter without creating real customer deliveries.
-  if (event.livemode && kind === "checkout.session.async_payment_succeeded") return "waiting";
+  if (event.livemode && kind === "checkout.session.async_payment_succeeded") return "gated";
   if (session.payment_status === "unpaid" && kind === "checkout.session.completed") return "waiting";
   const meta = session.metadata;
   const tier = meta.tier as Tier;
