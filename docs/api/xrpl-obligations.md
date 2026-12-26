@@ -148,3 +148,46 @@ Additional books with funded offers corroborated at ledger 109096048 after retri
 | GHWXRP | 49 | 15 | 22.7942046449604 |
 
 Unresolved or no funded sample (excluded from additional coverage): GHBCH, GHEVR, GHGBP, GHREP, GHXAH
+
+### Operational wallet sample, December 26, 2026
+
+The public wallet list uses the hot_wallet field in the same GateHub
+configuration identified above. Recheck the published attribution before
+reuse. Symbols label GateHub services. The measured amount is the XRPL
+AccountRoot Balance in XRP drops, never the balance of the named token,
+spendable XRP, reserve backing, or client assets.
+
+    node scripts/xrpl-wallet-batch.mjs 0175E77AEB2C8A0C9F0B5B70AE815FB0F2D4D1C6983472EBAE856B89E90107A6 USD BTC ETH BCH LTC FLR USDC USDT WXRP SGB ETC GALA XAH EVR DSH GBP REP
+
+The runner deduplicates addresses and requires two validated account_info
+responses at the same pin with matching account, flags, ledger height and
+exact balance text. UNKNOWN rows do not count. A mixed-height batch counts
+no addresses. Combine verified rows by address across runs. Count one
+operator for GateHub regardless of how many addresses are observed.
+
+InFTF and Tatum agreed at historical ledger 109096048 on all 17 distinct
+wallets below. USD and EUR share an address. None overlap the issuer
+registry. The December 26 issuer retry corroborated GHBCH, GHEVR and GHXAH,
+bringing issuer coverage to 18. GHGBP and GHREP issuer books remain UNKNOWN
+even though the separate operational wallets have observed XRP balances.
+Combined coverage is 35 distinct addresses, with no additional operators.
+
+| Service | Account | XRP drops |
+| --- | --- | ---: |
+| USD | rhotcWYdfn6qxhVMbPKGDF3XCKqwXar5J4 | 47080473258 |
+| BTC | rhKgFxe7Mp38yeJzvwoNLm46RxMdXotTn6 | 191061590 |
+| ETH | rhPGyJfM8bGjfNCiXLL7WRU8VZ5Cw4kHVe | 304564797 |
+| BCH | rh7YWTfjKXi1rbToH6pV9m5f2mHpx28Rbv | 99970251 |
+| LTC | rhdw8pseC8fpeVLnvZDfJVG3CPuEp426AV | 99977874 |
+| FLR | rhx9UzN1z73EaW5GAUpuHGzMD1SpNH1Tpd | 99883034 |
+| USDC | rh5MLV7PdpNhgAnLBEWu8AptC5NSrRAihc | 110002316 |
+| USDT | rhh2jrhPBFnGZoRdM2wxww979SayUj2En6 | 99984879 |
+| WXRP | rhjx4ZWEAhFkrxZLpY1hjHm7B1FwV2nkMR | 99979749 |
+| SGB | rhrFfvzZAytd8UHPH87UHMgHQ18nnLbpgN | 158310361 |
+| ETC | rsXAifedPJ3ESTgSHJ5XzrXw6oYD8Uha7x | 99270868 |
+| GALA | rMSEtzTiszpQAMsphtkUfrQYYxVUCi1W5R | 99986893 |
+| XAH | rstyeL9LzmePyVyQBAu3oFFhuVi6rkrAum | 99973225 |
+| EVR | rwjNnsSByRccJ7NtLAtkFLxT9tD62udLMw | 99989017 |
+| DSH | rhnjnaUMwe6BxVkszuU6sM6qbNXBAqwQGu | 99804307 |
+| GBP | rcb6cGT25CcSaLk2NZ4CadU6XddQ5aLq9 | 100013238 |
+| REP | rhdT3DksUegs6SDztyLRaCNP2ukfbHKy5g | 199369453 |

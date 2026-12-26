@@ -29,7 +29,7 @@ const isHash = value => typeof value === "string" && /^[A-F0-9]{64}$/.test(value
 
 class EvidenceError extends Error {}
 
-async function rpc(server, method, params, fetchFn) {
+export async function rpc(server, method, params, fetchFn) {
   const response = await fetchFn(server.url, {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
     headers: {"content-type":"application/json"},
