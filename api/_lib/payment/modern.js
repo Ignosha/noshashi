@@ -21,6 +21,7 @@ import {
   destination,
   check,
 } from "./common.js";
+import { knownTokens } from "./tokens.js";
 
 const programs = [
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -36,6 +37,12 @@ function units(amount, decimals) {
 function listed(reader, id) {
   const registry = JSON.parse(reader.env.TOKEN_REGISTRY || "{}");
   return registry[reader.chainId]?.[id];
+}
+// An operator entry always wins, including one that withholds approval.
+function canonical(reader, id) {
+  const entry = listed(reader, id);
+  const known = knownTokens[reader.chainId]?.includes(id);
+  return (entry ? entry.approved === true : known) ? true : null;
 }
 /** @implements {ChainAdapter} */
 export class SolanaAdapter extends Reader {
@@ -96,9 +103,8 @@ export class SolanaAdapter extends Reader {
     )
       ? ["TOKEN_EXTENSION_REVIEW"]
       : [];
-    const entry = listed(this, id);
     return controls({
-      canonical: entry?.approved === true ? true : null,
+      canonical: canonical(this, id),
       freeze: !!m.freezeAuthority,
       clawback: !!delegate,
       mintAuthority: m.mintAuthority,
@@ -193,6 +199,10 @@ export const networks = {
 };
 const slot =
   "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
+// Proxies older than EIP-1967, including Circle's USDC, use this slot:
+// keccak256("org.zeppelinos.proxy.implementation").
+const legacySlot =
+  "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3";
 // Skip PUSH data so a selector or constant containing f4 is not treated as an opcode.
 function hasDelegateCall(code) {
   const bytes = Buffer.from(code.slice(2), "hex");
@@ -242,11 +252,20 @@ export class EvmAdapter extends Reader {
     return (this.inspection ??= this.inspectCode(id));
   }
   async inspectCode(id) {
-    const [code, impl] = await readGroup([
+    const [code, current, legacy] = await readGroup([
       this.rpc("code", "eth_getCode", [id, this.block]),
       this.rpc("implementation", "eth_getStorageAt", [id, slot, this.block]),
+      this.rpc("legacyImplementation", "eth_getStorageAt", [
+        id,
+        legacySlot,
+        this.block,
+      ]),
     ]);
-    check(/^0x([a-f\d]{2})+$/i.test(code) && /^0x[\da-f]{64}$/i.test(impl));
+    check(
+      /^0x([a-f\d]{2})+$/i.test(code) &&
+        [current, legacy].every((v) => /^0x[\da-f]{64}$/i.test(v)),
+    );
+    const impl = zero.test(current) ? legacy : current;
     let bytes = code.toLowerCase();
     const proxy = !zero.test(impl);
     const entry = listed(this, id.toLowerCase());
@@ -309,8 +328,7 @@ export class EvmAdapter extends Reader {
     return {
       flags,
       report: controls({
-        canonical:
-          listed(this, id.toLowerCase())?.approved === true ? true : null,
+        canonical: canonical(this, id.toLowerCase()),
         freeze,
         blacklist,
         pausable: has("pause()") || has("paused()"),
