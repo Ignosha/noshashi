@@ -158,6 +158,8 @@ async function buildSales(write) {
       <input id="er-at" name="period_end" type="date"></div>
     <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
+      <div id="er-sandbox-auth" hidden style="display:none"><label for="er-sandbox-token">Owner test authorization (preview only)</label><input id="er-sandbox-token" type="password" autocomplete="off" spellcheck="false"><button class="btn btn-quiet" type="button" id="er-sandbox-unlock">Unlock owner test controls</button></div>
+      <button class="btn" type="button" id="er-sandbox-checkout" hidden style="display:none">Open Listing Review test checkout (no real charge)</button>
       <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
@@ -176,12 +178,21 @@ async function buildSales(write) {
   var form=document.getElementById("er-form");
   var invoice=document.getElementById("er-invoice");
   var preview=document.getElementById("er-preview");
+  var testCheckout=document.getElementById("er-sandbox-checkout"), status=document.getElementById("er-status"), testMode=false;
+  var checkoutEndpoint="/api/create-checkout-session", operatorToken="";
+  var authBox=document.getElementById("er-sandbox-auth"), tokenInput=document.getElementById("er-sandbox-token"), unlock=document.getElementById("er-sandbox-unlock");
+  function authHeaders(extra){return Object.assign({Accept:"application/json",Authorization:"Bearer "+operatorToken},extra||{});}
   var tiers=${JSON.stringify(invoiceTiers)};
   function value(name){return form.elements.namedItem(name).value.trim();}
   function addresses(name){return value(name).split(/[\\s,]+/).filter(Boolean).join(",");}
-  function sync(){
+  function selectedTier(){
     var selected=form.querySelector('input[name="tier"]:checked');
-    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+    return selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+  }
+  function sync(){
+    var tier=selectedTier();
+    testCheckout.hidden=!(testMode&&tier==="listing");
+    testCheckout.style.display=testCheckout.hidden?"none":"";
     var params=new URLSearchParams();
     var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
     Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
@@ -196,6 +207,39 @@ async function buildSales(write) {
     var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
     if(radio)radio.checked=true;
   }
+  var sandboxQuery=new URLSearchParams(location.search).get("sandbox");
+  if(location.hostname.endsWith(".vercel.app")&&(sandboxQuery==="operator"||sandboxQuery==="returned")){
+    authBox.hidden=false;authBox.style.display="";
+    unlock.addEventListener("click",function(){
+      operatorToken=tokenInput.value.trim();tokenInput.value="";
+      if(!/^[A-Za-z0-9_-]{43,128}$/.test(operatorToken)){operatorToken="";status.textContent="Owner authorization is required.";return;}
+      unlock.disabled=true;
+      fetch(checkoutEndpoint+"?product=listing-review-checkout",{headers:authHeaders(),cache:"no-store",redirect:"error"})
+        .then(function(r){return r.ok?r.json():{};}).then(function(b){
+          testMode=b.cardCheckout===false&&b.sandboxCheckout===true;
+          if(!testMode)throw Error();
+          authBox.hidden=true;authBox.style.display="none";sync();
+          if(sandboxQuery==="returned")status.textContent="Test checkout returned. No report or receipt delivery has been confirmed.";
+        }).catch(function(){operatorToken="";testMode=false;sync();unlock.disabled=false;status.textContent="Owner test access could not be authorized.";});
+    });
+  }
+  testCheckout.addEventListener("click",function(){
+    if(!testMode||!operatorToken||selectedTier()!=="listing"||testCheckout.disabled)return;
+    if(!addresses("issuers")&&!addresses("wallets")){status.textContent="Enter one public issuer or wallet address first.";return;}
+    testCheckout.disabled=true;
+    status.textContent="Opening isolated test checkout…";
+    fetch(checkoutEndpoint,{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),cache:"no-store",redirect:"error",body:JSON.stringify({
+      product:"listing-review-checkout",tier:"listing",sandbox:true,organization:value("organization"),
+      issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),period_end:value("period_end")
+    })}).then(function(r){return r.json().then(function(b){
+      if(!r.ok||typeof b.url!=="string")throw Error();
+      var url=new URL(b.url);
+      if(url.origin!=="https://checkout.stripe.com"||url.username||url.password)throw Error();
+      operatorToken="";location.assign(url.href);
+    });}).catch(function(){
+      testCheckout.disabled=false;status.textContent="Test checkout could not start. Request an invoice by email instead.";
+    });
+  });
   form.addEventListener("submit",function(e){e.preventDefault();});
   form.addEventListener("input",sync);
   form.addEventListener("change",sync);

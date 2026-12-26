@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { TIERS, type Tier, schedule } from "../_shared/evidenceReport.ts";
 import { reviewBillingRisk } from "../_shared/paymentReviewBillingEvents.ts";
+import { handleEvidenceCheckout, isLiveStripeEvent, matchesEvidenceOrder, verifyStripeWebhookSignature } from "../_shared/evidenceCheckout.ts";
 
 /**
  * noshashi-stripe-webhook — Stripe is the source of truth for billing;
@@ -15,7 +16,6 @@ import { reviewBillingRisk } from "../_shared/paymentReviewBillingEvents.ts";
 
 const WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const TOLERANCE_SECONDS = 300;
 
 /**
  * Which features each tier turns on. Read by the console's gating.
@@ -94,12 +94,6 @@ const TIER_QUOTA: Record<string, number> = {
   strategic: 100_000,
 };
 
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 /**
  * Stripe moved `current_period_end` off the subscription and onto the
@@ -127,39 +121,6 @@ function resolvePeriodEnd(subscription: Record<string, unknown>): string | null 
   return null;
 }
 
-async function verifySignature(payload: string, header: string): Promise<boolean> {
-  const parts = Object.fromEntries(
-    header.split(",").map((piece) => {
-      const [key, ...rest] = piece.trim().split("=");
-      return [key, rest.join("=")];
-    }),
-  );
-
-  const timestamp = Number(parts.t);
-  const signature = String(parts.v1 ?? "");
-  if (!timestamp || !signature) return false;
-
-  // Reject replays of an old, legitimately-signed request.
-  if (Math.abs(Math.floor(Date.now() / 1000) - timestamp) > TOLERANCE_SECONDS) return false;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(WEBHOOK_SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const mac = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(`${timestamp}.${payload}`),
-  );
-  const expected = Array.from(new Uint8Array(mac))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-
-  return timingSafeEqual(expected, signature);
-}
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -169,11 +130,16 @@ Deno.serve(async (request: Request) => {
   if (!signature) return new Response("Missing signature", { status: 400 });
 
   const raw = await request.text();
-  if (!(await verifySignature(raw, signature))) {
+  if (!(await verifyStripeWebhookSignature(raw, signature, WEBHOOK_SECRET))) {
     return new Response("Invalid signature", { status: 400 });
   }
 
-  const event = JSON.parse(raw);
+  let event;
+  try { event = JSON.parse(raw); } catch { return new Response("Invalid event JSON", {status:400}); }
+  // The deployed entitlement/report receiver is live-only. Even a correctly
+  // signed test event must not touch this database or send an email. The
+  // isolated sandbox receiver requires a separate deployment and store.
+  if (!isLiveStripeEvent(event)) return new Response("Test event ignored by live receiver", { status: 200 });
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -271,57 +237,28 @@ Deno.serve(async (request: Request) => {
    * and a kick so the first report goes out now rather than on the hour.
    * Idempotent on the session id, since Stripe retries webhooks.
    */
-  // deno-lint-ignore no-explicit-any
-  const recordEvidenceOrder = async (session: any) => {
-    const meta = session.metadata ?? {};
-    const tier = String(meta.tier ?? "standard") as Tier;
-    const email = String(session.customer_details?.email ?? "").trim();
-    if (!(tier in TIERS) || session.payment_status !== "paid" || !email) {
-      console.error("EVIDENCE REPORT NOT RECORDED", { session: session.id, tier, payment_status: session.payment_status, hasEmail: Boolean(email) });
-      return;
-    }
-    if (Number(session.amount_total) < TIERS[tier].cents) {
-      console.error("EVIDENCE REPORT UNDERPAID", { session: session.id, tier, amount_total: session.amount_total });
-      return;
-    }
-    const split = (v: unknown) => String(v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-    const periodEnd = /^\d{4}-\d{2}-\d{2}$/.test(String(meta.period_end ?? "")) ? String(meta.period_end) : null;
-    const created = new Date(Number(session.created) * 1000 || Date.now());
-    const reference = `NER-${created.toISOString().slice(0, 10).replaceAll("-", "")}-${String(session.id).slice(-6).toUpperCase()}`;
-    const { data: order, error } = await db
-      .from("evidence_report_orders")
-      .upsert(
-        {
-          reference,
-          stripe_session_id: session.id,
-          tier,
-          email,
-          organization: String(meta.organization ?? "").trim() || null,
-          issuers: split(meta.issuers),
-          wallets: split(meta.wallets),
-          books: split(meta.books),
-          period_end: periodEnd,
-          amount_cents: Number(session.amount_total),
-          currency: String(session.currency ?? "usd"),
-        },
-        { onConflict: "stripe_session_id", ignoreDuplicates: true },
-      )
-      .select("id")
-      .maybeSingle();
-    if (error) throw error;
-    // A retried event finds the order already there; its schedule is
-    // written again below and the duplicates are ignored, so a retry
-    // after a half-finished first attempt still completes it.
-    const orderId =
-      order?.id ??
-      (await db.from("evidence_report_orders").select("id").eq("stripe_session_id", session.id).maybeSingle()).data?.id;
-    if (!orderId) throw new Error(`evidence report order for ${session.id} was not written`);
-    const rows = schedule(tier, created, periodEnd).map((d, i) => ({ order_id: orderId, seq: i + 1, period_end: d.period_end, due_on: d.due_on }));
-    const { error: scheduleError } = await db
-      .from("evidence_report_deliveries")
-      .upsert(rows, { onConflict: "order_id,seq", ignoreDuplicates: true });
-    if (scheduleError) throw scheduleError;
-    await db.rpc("evidence_reports_kick");
+  const evidenceStore = {
+    async order(row: Parameters<Parameters<typeof handleEvidenceCheckout>[1]["order"]>[0]): Promise<string> {
+      const { data: order, error } = await db
+        .from("evidence_report_orders")
+        .upsert(row, { onConflict: "stripe_session_id", ignoreDuplicates: true })
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (order?.id) return order.id;
+      const prior = await db.from("evidence_report_orders").select("id,reference,stripe_session_id,tier,email,organization,issuers,wallets,books,period_end,amount_cents,currency").eq("stripe_session_id", row.stripe_session_id).maybeSingle();
+      if (prior.error) throw prior.error;
+      if (!prior.data?.id) throw new Error("Evidence order was not written");
+      if (!matchesEvidenceOrder(prior.data, row)) throw new Error("Evidence order replay conflicts with retained scope");
+      return prior.data.id;
+    },
+    async deliveries(rows: Parameters<Parameters<typeof handleEvidenceCheckout>[1]["deliveries"]>[0]): Promise<void> {
+      const { error } = await db.from("evidence_report_deliveries").upsert(rows, { onConflict: "order_id,seq", ignoreDuplicates: true });
+      if (error) throw error;
+    },
+    async kick(): Promise<void> {
+      const { error } = await db.rpc("evidence_reports_kick");
+      if (error) throw error;
+    },
   };
 
   /**
@@ -393,6 +330,11 @@ Deno.serve(async (request: Request) => {
   };
 
   try {
+    const evidence = await handleEvidenceCheckout(event, evidenceStore);
+    if (evidence !== "other") {
+      if (evidence === "invalid" || evidence === "failed" || evidence === "gated") console.warn("EVIDENCE CHECKOUT NOT FULFILLED", { reason: evidence, event: event.id });
+      return new Response("ok", {status:200});
+    }
     if (await reviewBillingRisk(db, event, async (chargeId) => {
       if (!/^ch_[A-Za-z0-9]+$/.test(chargeId) || !STRIPE_SECRET_KEY) throw new Error('Cannot reconcile billing risk event.');
       const response=await fetch(`https://api.stripe.com/v1/charges/${encodeURIComponent(chargeId)}`, {
@@ -404,14 +346,6 @@ Deno.serve(async (request: Request) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
-        // A Ledger Evidence Report grants nothing in the app: it is built
-        // and emailed by noshashi-evidence-report. Resolving its buyer
-        // below would invite them into an account they never asked for,
-        // so it is recorded here and stops.
-        if (session.metadata?.product === "evidence_report") {
-          await recordEvidenceOrder(session);
-          break;
-        }
         // A Verified Issuer subscription grants nothing in the app either.
         // Its reports come from invoice.paid below, one per month.
         if (session.metadata?.product === "verified_issuer") break;

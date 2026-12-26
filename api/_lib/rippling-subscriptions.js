@@ -36,7 +36,7 @@ function activePlan(subscription, id, mode) {
   return Object.hasOwn(RIPPLING_PLANS, plan) && RIPPLING_PLANS[plan].batch > 0 ? plan : null;
 }
 
-export async function claimRipplingKey(sessionId, env = process.env) {
+export async function claimRipplingKey(sessionId, env = process.env, expectedCustomerEmail = undefined) {
   const mode = ripplingBillingMode(env);
   if (!mode || typeof sessionId !== "string" || !SESSION_ID.test(sessionId) ||
       !sessionId.startsWith(`cs_${mode}_`)) return null;
@@ -44,6 +44,7 @@ export async function claimRipplingKey(sessionId, env = process.env) {
   if (session?.id !== sessionId || session.livemode !== (mode === "live") ||
       session.status !== "complete" || session.payment_status !== "paid" ||
       session.mode !== "subscription" || session.metadata?.product !== "rippling_api") return null;
+  if (expectedCustomerEmail !== undefined && (mode !== "test" || typeof session.customer_details?.email !== "string" || session.customer_details.email.trim().toLowerCase() !== expectedCustomerEmail.toLowerCase())) return null;
   const id = session.subscription?.id;
   if (!SUBSCRIPTION_ID.test(id ?? "")) return null;
   const plan = activePlan(session.subscription, id, mode);

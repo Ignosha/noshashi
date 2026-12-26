@@ -637,6 +637,72 @@
     });
   }
 
+  function setupSandboxBilling() {
+    var box = $("cx-sandbox-billing"), plan = $("cx-sandbox-plan"), buy = $("cx-sandbox-buy");
+    var claim = $("cx-sandbox-claim"), status = $("cx-sandbox-status"), endpoint = "/api/create-checkout-session";
+    var authBox=$("cx-sandbox-auth"), tokenInput=$("cx-sandbox-token"), unlock=$("cx-sandbox-unlock"), authStatus=$("cx-sandbox-auth-status");
+    var operatorToken="", query=new URLSearchParams(location.search);
+    var storageKey = "nsh-cx-rippling-test-checkout";
+    var returned = query.get("checkout") === "submitted" &&
+      new URLSearchParams(location.hash.slice(1)).get("claim");
+    var session = null, testId = /^cs_test_[A-Za-z0-9]{15,160}$/;
+    if (!location.hostname.endsWith(".vercel.app") || !(query.get("sandbox")==="operator" || returned)) return;
+    if (returned) history.replaceState(null, "", location.pathname + "?sandbox=operator#rippling-batch");
+    try {
+      if (testId.test(returned || "")) sessionStorage.setItem(storageKey, returned);
+      var stored = sessionStorage.getItem(storageKey);
+      if (testId.test(stored || "")) session = stored;
+    } catch (error) { if (testId.test(returned || "")) session = returned; }
+    function visible(node, show) { node.hidden = !show; node.style.display = show ? "" : "none"; }
+    function authHeaders(extra){return Object.assign({Accept:"application/json",Authorization:"Bearer "+operatorToken}, extra||{});}
+    async function post(body) {
+      var response = await fetch(endpoint, { method: "POST", headers: authHeaders({"Content-Type":"application/json"}),
+        cache:"no-store", redirect:"error", body:JSON.stringify(Object.assign({}, body, {from:"console",sandbox:true})) });
+      var result = await response.json();
+      if (!response.ok) throw new Error("Test checkout unavailable");
+      return result;
+    }
+    visible(authBox,true);
+    unlock.addEventListener("click",async function(){
+      operatorToken=tokenInput.value.trim();tokenInput.value="";
+      if(!/^[A-Za-z0-9_-]{43,128}$/.test(operatorToken)){operatorToken="";authStatus.textContent="Owner authorization is required.";return;}
+      unlock.disabled=true;
+      try {
+        var response=await fetch(endpoint+"?product=rippling-api&from=console",{headers:authHeaders(),cache:"no-store",redirect:"error"});
+        var mode=response.ok?await response.json():{};
+        if(mode.cardCheckout!==false||mode.sandboxCheckout!==true||!Array.isArray(mode.plans)||!mode.plans.length)throw new Error();
+        mode.plans.forEach(function(item){var option=el("option",null,item.label+" · $"+num(item.monthlyUsd)+"/month (test)");option.value=item.id;plan.appendChild(option);});
+        visible(authBox,false);visible(box,true);visible(claim,Boolean(session));
+      }catch(error){operatorToken="";authStatus.textContent="Owner test access could not be authorized.";unlock.disabled=false;}
+    });
+    buy.addEventListener("click", async function(){
+      if(!operatorToken)return;
+      buy.disabled=true;
+      try {
+        var result=await post({product:"rippling-api",plan:plan.value});
+        var url=new URL(result.url);
+        if(url.origin!=="https://checkout.stripe.com"||url.username||url.password)throw new Error();
+        operatorToken="";location.assign(url.href);
+      }catch(error){status.textContent="Test checkout could not start. No payment is confirmed.";buy.disabled=false;}
+    });
+    claim.addEventListener("click",async function(){
+      if(!operatorToken||!testId.test(session||""))return;
+      claim.disabled=true;
+      try {
+        var result=await post({product:"rippling-key-claim",sessionId:session});
+        if(typeof result.key!=="string"||!/^nsh_rip_sub_sub_[A-Za-z0-9]+\.[A-Za-z0-9_-]{43}$/.test(result.key))throw new Error();
+        $("cx-key").value=result.key;
+        $("cx-key").dispatchEvent(new Event("input"));
+        session=null;operatorToken="";
+        try{sessionStorage.removeItem(storageKey);}catch(error){}
+        visible(claim,false);buy.disabled=true;
+        status.textContent="Owner sandbox payment confirmed by Stripe. Test key connected to this preview only.";
+        select("rippling-batch");
+      }catch(error){status.textContent="Sandbox payment could not be confirmed. No key was connected.";}
+      finally{claim.disabled=false;}
+    });
+  }
+
   function init() {
     var nav = $("cx-nav"), group = null;
     TOOLS.forEach(function (t) {
@@ -675,6 +741,7 @@
     // Live ledger.
     connectLedger(0); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
+    setupSandboxBilling();
     initWorkstation();
     select("", { openWindow: false, updateHash: false });
     function selectDeepLink() {
