@@ -1,4 +1,4 @@
-import { evidenceResult } from "./xrpl-rpc-result.mjs";
+import { consistentObjectIds, evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * XRPL account-root control evidence research parser.
  * Interprets destination-tag, global-freeze and RequireAuth flags from
@@ -30,7 +30,7 @@ export function parsePinnedAccountRoot(raw,{account,ledgerHash}={}) {
   if(!Number.isSafeInteger(r.ledger_index)||r.ledger_index<=0)
     return {...base,reasonCodes:["LEDGER_INDEX_INVALID"]};
   const root=r.account_data;
-  if(!root||root.LedgerEntryType!=="AccountRoot"||
+  if(!root||!consistentObjectIds(root)||root.LedgerEntryType!=="AccountRoot"||
      root.Account!==account||!Number.isSafeInteger(root.Flags)||
      root.Flags<0||root.Flags>0xffffffff)
     return {...base,reasonCodes:["ACCOUNT_ROOT_INVALID"]};
@@ -51,7 +51,8 @@ export function corroboratePinnedAccountRoot(a,b,request){
     return {...base,reasonCodes:["PINNED_ACCOUNT_EVIDENCE_UNAVAILABLE"]};
   if(left.ledgerIndex!==right.ledgerIndex)
     return {...base,reasonCodes:["ACCOUNT_ROOT_LEDGER_INDEX_DISAGREEMENT"]};
-  if((a?.result??a).account_data.Flags!==(b?.result??b).account_data.Flags)
+  const first=evidenceResult(a).account_data, second=evidenceResult(b).account_data;
+  if(!consistentObjectIds(first,second)||first.Flags!==second.Flags)
     return {...base,reasonCodes:["ACCOUNT_ROOT_PROVIDER_DISAGREEMENT"]};
   return {...base,status:"CORROBORATED",ledgerIndex:left.ledgerIndex,
     requireDestinationTag:left.requireDestinationTag,globalFreeze:left.globalFreeze,requireAuth:left.requireAuth};

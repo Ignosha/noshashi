@@ -129,3 +129,31 @@ test("offline parsing rejects a wrapped ledger hash without throwing",()=>{
  assert.equal(result.status,"UNKNOWN");
  assert.equal(result.trustLineFrozen,null);
 });
+
+test("ambiguous RippleState objects cannot conceal freeze or authorization differences",()=>{
+ const clean=observation(0x40000);
+ const alias=observation(0x40000);
+ alias.result.ledger_entry=alias.result.node;
+ delete alias.result.node;
+ assert.equal(corroboratePinnedTrustLine(clean,alias,request).status,"CORROBORATED");
+ for(const node of [null,clean.result.node,observation(0x400000).result.node]){
+   const mixed={result:{...alias.result,node}};
+   const result=corroboratePinnedTrustLine(mixed,clean,request);
+   assert.equal(result.status,"UNKNOWN");
+   assert.equal(result.trustLineAuthorized,null);
+   assert.equal(result.trustLineFrozen,null);
+ }
+});
+
+test("RippleState object IDs agree within and across responses when supplied",()=>{
+ const a=observation(0), b=observation(0);
+ a.result.index="A".repeat(64);
+ b.result.node.index="a".repeat(64);
+ assert.equal(corroboratePinnedTrustLine(a,b,request).status,"CORROBORATED");
+ for(const id of ["C".repeat(64),null,[a.result.index],"bad"]){
+   b.result.node.index=id;
+   assert.equal(corroboratePinnedTrustLine(a,b,request).status,"UNKNOWN");
+ }
+ a.result.node.index="D".repeat(64);
+ assert.equal(parsePinnedTrustLine(a,request).status,"UNKNOWN");
+});

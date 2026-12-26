@@ -1,4 +1,4 @@
-import { evidenceResult } from "./xrpl-rpc-result.mjs";
+import { consistentObjectIds, evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * Offline, ledger-pinned RippleState interpretation.
  * This is research evidence, not payment authorization or consensus proof.
@@ -21,7 +21,8 @@ export function normalizeIssuedCurrency(currency) {
  return null;
 }
 function trustLineEntry(raw) {
- const result = raw?.result ?? raw;
+ const result = evidenceResult(raw);
+ if (!result || Object.hasOwn(result,"node") === Object.hasOwn(result,"ledger_entry")) return null;
  return result?.node ?? result?.ledger_entry;
 }
 export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={}){
@@ -45,7 +46,7 @@ export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={})
  if(!Number.isSafeInteger(r.ledger_index)||r.ledger_index<=0)
   return {...base,reasonCodes:["LEDGER_INDEX_INVALID"]};
  const node=trustLineEntry(raw);
- if(!node||node.LedgerEntryType!=="RippleState"||
+ if(!node||!consistentObjectIds(r,node)||node.LedgerEntryType!=="RippleState"||
     !Number.isSafeInteger(node.Flags)||node.Flags<0||node.Flags>0xffffffff)
   return {...base,reasonCodes:["TRUSTLINE_ENTRY_INVALID"]};
  const low=node.LowLimit,high=node.HighLimit;
@@ -79,7 +80,8 @@ export function corroboratePinnedTrustLine(a,b,request){
  if(left.ledgerIndex!==right.ledgerIndex)
   return {...base,reasonCodes:["TRUSTLINE_LEDGER_INDEX_DISAGREEMENT"]};
  const leftEntry=trustLineEntry(a),rightEntry=trustLineEntry(b);
- if(leftEntry.LowLimit.issuer!==rightEntry.LowLimit.issuer||leftEntry.Flags!==rightEntry.Flags)
+ if(!consistentObjectIds(evidenceResult(a),leftEntry,evidenceResult(b),rightEntry)||
+    leftEntry.LowLimit.issuer!==rightEntry.LowLimit.issuer||leftEntry.Flags!==rightEntry.Flags)
   return {...base,reasonCodes:["TRUSTLINE_PROVIDER_DISAGREEMENT"]};
  return {...base,status:"CORROBORATED",ledgerIndex:left.ledgerIndex,
   trustLineFrozen:left.trustLineFrozen,

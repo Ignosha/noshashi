@@ -92,3 +92,13 @@ Case composition preserves upstream TRANSACTION_EVIDENCE_UNVERIFIED and
 TRANSACTION_NOT_SUCCESSFUL findings even when the nested transaction looks
 validated. These findings or a non-string ledger hash stop control lookup
 and control attestation. The case stays on HOLD with authorization disabled.
+
+### Object identity consistency
+
+The pinned control readers reject malformed or contradictory object IDs
+even if flags agree. AccountRoot uses account_data.index. RippleState
+compares the result and entry index fields across providers. Exactly one
+of node or ledger_entry may supply the trust line. Ambiguous responses
+yield UNKNOWN with no freeze or authorization finding. Missing optional
+IDs provide no additional identity proof. This consistency check does
+not recompute the ledger key or authenticate providers.

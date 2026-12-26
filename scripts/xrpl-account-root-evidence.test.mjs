@@ -89,3 +89,17 @@ test("a contradictory RPC envelope cannot corroborate validated controls",()=>{
   assert.equal(pair.globalFreeze,null);
  }
 });
+
+test("matching issuer flags cannot override contradictory AccountRoot IDs",()=>{
+ const a=response(),b=response();
+ a.result.account_data.index="A".repeat(64);
+ b.result.account_data.index="a".repeat(64);
+ assert.equal(corroboratePinnedAccountRoot(a,b,request).status,"CORROBORATED");
+ for(const id of ["C".repeat(64),null,1,[a.result.account_data.index]]){
+   b.result.account_data.index=id;
+   const result=corroboratePinnedAccountRoot(a,b,request);
+   assert.equal(result.status,"UNKNOWN");
+   assert.equal(result.globalFreeze,null);
+   assert.equal(result.requireAuth,null);
+ }
+});
