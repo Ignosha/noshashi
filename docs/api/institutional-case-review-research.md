@@ -241,11 +241,11 @@ also requires a distinct Ed25519 public SPKI PEM in
 cannot be approved through this path.
 
 The instruction authority signs the SHA-256 hex digest of canonicalEvidence
-over the following fields under `noshashi.case-payment-instruction.research.v1`.
+over the following fields under `noshashi.case-payment-instruction.research.v2`.
 Use the original authorized values and bind the nominated transaction hash.
 
-- organizationId (lowercase UUID), policyReceiptDigest (uppercase hex)
-- network (xrpl-mainnet), transactionHash (uppercase hex), destination
+- organizationId (lowercase UUID), caseId (exact stored case), policyReceiptDigest (uppercase hex)
+- network (xrpl-mainnet), transactionHash (uppercase hex), source (approved sender), destination
 - destinationTag (integer or null), asset (null for XRP or issuer and currency)
 - value (exact normalized decimal string, in drops for XRP)
 
@@ -253,7 +253,7 @@ The handler reconstructs this payload from the stored organization and policy
 receipt plus the verified delivery. A mismatch withholds the approval RPC.
 This is a new research signature format. Separate keys do not establish
 independent staff identities or signing time. No institutional signer is
-connected. The existing audit RPC records only the delivery signer fingerprint.
+connected. The proposed migration records both signer fingerprints and digests.
 
 ### Duplicate delivery metadata
 
@@ -271,4 +271,27 @@ Payment. If tx_json is present, duplicated transaction type, sender, recipient
 and destination tag must agree with the outer response. Contradictions return
 UNKNOWN. The report includes paymentSource for receipt integrity. This is an
 observed address with a format check. No wallet ownership or authorization
-is inferred, and the existing instruction format does not specify a payer.
+is inferred. Case instruction v2 requires an exact source match.
+
+### Case binding, replay protection and offline verification
+
+The draft 20261226090000 migration reserves each transaction hash once per
+organization, including prior verified audit entries. Invalid historical
+records can block migration and need investigation. A refused decision
+releases the provisional reservation. A successful decision retains it
+after expiry. Reversals and legitimate re-use need separate policy review.
+The v2 case path requires a nonempty case ID and signed sender. Legacy
+proofs cannot authorize new closures. Existing case events are unchanged.
+Deploying only the function or only the schema is unsupported.
+
+For an offline check, export an object containing exception (the immutable
+case request with id and evidence) and audit (the matching verification event).
+Run the following with independently pinned public keys, never private keys.
+
+    node scripts/verify-case-payment-archive.mjs bundle.json delivery.pem instruction.pem
+
+A match verifies both signatures and the listed audit references. Unsigned
+fields such as actor, event time and exception ID lack independent provenance.
+The verifier establishes neither approval nor freshness. Store exports with
+an independent custodian and verify retrieval separately. No external archive,
+signer service or production migration has been configured.

@@ -45,12 +45,17 @@ export function reconcileCasePayment(row, evidencePem, instructionPem) {
     const key = createPublicKey(instructionPem);
     if (key.equals(createPublicKey(evidencePem))) return null;
     const tx = attachment.receipt.evidence;
-    const payload = {organizationId, policyReceiptDigest, network:tx.network,
+    const caseId = row.case_id;
+    const source = tx.paymentSource;
+    if (typeof caseId !== "string" || !caseId.trim() || caseId !== caseId.trim() ||
+        typeof source !== "string" || !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(source)) return null;
+    const payload = {source, caseId, organizationId, policyReceiptDigest, network:tx.network,
       transactionHash:tx.hash, destination:subject, destinationTag:tx.paymentDestinationTag,
       asset:tx.paymentAsset, value:tx.deliveredAmount.value};
     const digest = createHash("sha256").update(canonicalEvidence(payload)).digest("hex");
-    return verifyAttestation("noshashi.case-payment-instruction.research.v1",
-      digest, attachment.instructionAttestation, key) ? verified : null;
+    return verifyAttestation("noshashi.case-payment-instruction.research.v2",
+      digest, attachment.instructionAttestation, key) ?
+      {...verified,source,caseId,instructionDigest:digest,instructionKeyId:attachment.instructionAttestation.keyId} : null;
   } catch {
     return null;
   }

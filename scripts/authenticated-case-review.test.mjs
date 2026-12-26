@@ -30,19 +30,20 @@ test("authenticated approval checks the evidence on the selected exception", asy
  const otherDestination = "r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
  env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM = publicKey.export({ format: "pem", type: "spki" });
- const receipt = createEvidenceReceipt({ ...report, ...delivery, paymentDestination: destination });
+ const source = otherDestination, caseId = "case-payment-test";
+ const receipt = createEvidenceReceipt({ ...report, ...delivery, paymentSource:source, paymentDestination: destination });
  const attestation = attestEvidenceReceipt(receipt, privateKey);
  const instructionKey = generateKeyPairSync("ed25519");
  const organizationId = "33333333-3333-4333-8333-333333333333";
  const policyReceiptDigest = "D".repeat(64);
  env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = instructionKey.publicKey.export({format:"pem",type:"spki"});
  const proof = (change={},key=instructionKey.privateKey) => {
-  const payload = {organizationId,policyReceiptDigest,network:"xrpl-mainnet",transactionHash:report.hash,
+  const payload = {source,caseId,organizationId,policyReceiptDigest,network:"xrpl-mainnet",transactionHash:report.hash,
    destination,asset:null,value:"42",destinationTag:null,...change};
-  return signAttestation("noshashi.case-payment-instruction.research.v1",
+  return signAttestation("noshashi.case-payment-instruction.research.v2",
    createHash("sha256").update(canonicalEvidence(payload)).digest("hex"),key);
  };
- const row = { organization_id:organizationId,receipt_digest:policyReceiptDigest,subject: otherDestination, evidence: { xrplPayment: {
+ const row = { case_id:caseId, organization_id:organizationId,receipt_digest:policyReceiptDigest,subject: otherDestination, evidence: { xrplPayment: {
   transactionHash: receipt.evidence.hash, receipt, attestation, instructionAttestation:proof(),
  } } };
  const calls = [];
@@ -92,7 +93,7 @@ test("authenticated approval checks the evidence on the selected exception", asy
 
   row.subject = destination;
   const saved = row.evidence.xrplPayment;
-  for (const instructionAttestation of [null,proof({value:"43"}),proof({destinationTag:0}),
+  for (const instructionAttestation of [null,proof({source:destination}),proof({caseId:"another"}),proof({value:"43"}),proof({destinationTag:0}),
     proof({destination:otherDestination}),proof({organizationId:reviewerId}),
     proof({policyReceiptDigest:report.hash}),proof({transactionHash:policyReceiptDigest}),
     proof({asset:{issuer:otherDestination,currency:"USD"}}),proof({},privateKey)]) {
@@ -100,6 +101,13 @@ test("authenticated approval checks the evidence on the selected exception", asy
     assert.equal((await approve()).status,422);
     assert.deepEqual(calls,[]);
   }
+  for(const invalid of [null,"", "other-case"]){
+    row.case_id=invalid;
+    row.evidence.xrplPayment=saved;
+    assert.equal((await approve()).status,422);
+    assert.deepEqual(calls,[]);
+  }
+  row.case_id=caseId;
   const pinned = env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM;
   for (const key of [undefined,env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM]) {
     env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = key;
@@ -109,7 +117,7 @@ test("authenticated approval checks the evidence on the selected exception", asy
   }
   env.NOSHASHI_INSTRUCTION_PUBLIC_KEY_PEM = pinned;
   const issued = {issuer:otherDestination,currency:"USD"};
-  const issuedReceipt = createEvidenceReceipt({...report,paymentDestination:destination,
+  const issuedReceipt = createEvidenceReceipt({...report,paymentSource:source,paymentDestination:destination,
     paymentAsset:issued,paymentDestinationTag:0,deliveredAmount:{unit:"issued",value:"42"}});
   const issuedCase = {...saved,receipt:issuedReceipt,attestation:attestEvidenceReceipt(issuedReceipt,privateKey)};
   for (const asset of [{...issued,issuer:destination},{...issued,currency:"EUR"}]) {
@@ -136,10 +144,27 @@ test("authenticated approval checks the evidence on the selected exception", asy
   const approved = await approve();
   assert.equal(approved.status, 200);
   assert.equal((await approved.json()).ok, true);
+  const {instructionDigest}=calls[0][1].p_verified;
+  assert.match(instructionDigest,/^[a-f0-9]{64}$/);
   assert.deepEqual(calls, [["approve_verified_case_payment", {
    p_exception: exceptionId, p_actor: reviewerId, p_note: null, p_expires_in_days: 30,
-   p_verified: { transactionHash: receipt.evidence.hash, evidenceDigest: receipt.evidenceDigest, keyId: attestation.keyId },
+   p_verified: { source,caseId,instructionDigest,instructionKeyId:saved.instructionAttestation.keyId, transactionHash: receipt.evidence.hash, evidenceDigest: receipt.evidenceDigest, keyId: attestation.keyId },
   }]]);
+  const {verifyCasePaymentArchive}=await import("./verify-case-payment-archive.mjs");
+  const bundle={exception:{...row,id:exceptionId},audit:{action:"exception.xrpl_verified",
+    entity_type:"policy_exception",entity_id:exceptionId,organization_id:organizationId,
+    new_state:{...calls[0][1].p_verified,policyReceiptDigest}}};
+  const verify=b=>verifyCasePaymentArchive(b,env.NOSHASHI_EVIDENCE_PUBLIC_KEY_PEM,pinned);
+  assert.equal(verify(bundle).status,"SIGNATURES_AND_REFERENCES_MATCH");
+  assert.equal(verify(bundle).authorizationGranted,false);
+  for (const key of Object.keys(bundle.audit.new_state)){
+    const copy=structuredClone(bundle);
+    delete copy.audit.new_state[key];
+    assert.equal(verify(copy).status,"UNKNOWN");
+  }
+  const modified=structuredClone(bundle);
+  modified.exception.evidence.xrplPayment.receipt.evidence.paymentSource=destination;
+  assert.equal(verify(modified).status,"UNKNOWN");
  } finally {
   hooks.deregister();
   if (originalDeno === undefined) delete globalThis.Deno;

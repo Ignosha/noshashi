@@ -114,7 +114,7 @@ Deno.serve(async (request: Request) => {
     let verifiedPayment = null;
     if (decision === "approve") {
       const { data: row, error } = await asCaller.schema("noshashi").from("policy_exceptions")
-        .select("organization_id,receipt_digest,subject,evidence").eq("id", exceptionId).maybeSingle();
+        .select("organization_id,case_id,receipt_digest,subject,evidence").eq("id", exceptionId).maybeSingle();
       if (error) throw error;
       if (!row) return fail("NOT_FOUND");
       if (Object.hasOwn(row.evidence, "xrplPayment")) {
