@@ -50,7 +50,7 @@ The screening service and RPC providers receive public address information. Obta
 ## Interpreting results
 
 * GO means the selected evidence passed this policy at observation time. It cannot establish future execution, available sender funds, legal settlement or compliance. Treat network errors, invalid responses and HOLD as requiring review. Stop on NO-GO.
-* V1 uses the highest severity. No findings score 0, observed capabilities 10, review 50 and a confirmed blocker 100. These are policy weights, not probabilities. Missing screening, unverified identity, incomplete reads, insufficient observed depth or slippage over 100 basis points require review. Blocking findings take precedence. Finality timestamps may lag by up to 120 seconds or 30 minutes on EVM, with 5 seconds of clock skew. Each request has a 15-second provider deadline.
+* V1 uses the highest severity. No findings score 0, observed capabilities 10, review 50 and a confirmed blocker 100. These are policy weights, not probabilities. Missing screening, unverified identity, incomplete reads, insufficient observed depth or slippage over 100 basis points require review. Blocking findings take precedence. Finality timestamps may lag by up to 120 seconds or 30 minutes on EVM, with 5 seconds of clock skew. Each request has a 15-second provider deadline. A provider that answers HTTP 429 is retried up to three times inside that deadline.
 * English is the default. All current reason codes include Spanish and French messages. Other locales fall back to English. Integrate using codes, never translated text. Region is forwarded for screening. Webhook delivery is opt-in for REST only.
 * The evidence hash is uppercase SHA-256 of UTF-8 canonical JSON containing schema_version, the parsed intent including default locale, and snapshot. The snapshot contains the context, freshness decision, reports, screening status and provider readings keyed by read name. The existing asset-risk receipt helper recursively sorts object keys and preserves array order. Verification needs the same input and snapshot. The endpoint returns only the digest and does not persist readings. Provider metadata changes can change the hash. This is neither a signature nor independent consensus verification.
 
@@ -104,8 +104,19 @@ The parser checks the published record count, unique entry IDs, minimum data vol
 | Exact address and matching asset-network label | OFAC_ADDRESS_MATCH, NO-GO |
 | Same address under another or ambiguous network label | OFAC_NETWORK_REVIEW, HOLD |
 | No exact address match | OFAC_LIMITED_COVERAGE, HOLD |
+| No exact match, with NOSHASHI_OFAC_ACCEPT_NO_MATCH=1 | OFAC_LIST_ONLY, informational |
 | Download or validation failure | SCREENING_UNAVAILABLE, HOLD |
 
 An independent blocking condition always takes precedence. The checks compare the recipient, optional sender, and token contract, mint or issuer. EVM hex addresses are case insensitive. Other addresses require exact case. A matching label means ETH for Ethereum, ARB for Arbitrum, MATIC for Polygon, BASE for Base, XRP for XRPL, XLM for Stellar or SOL for Solana. A ticker without a matching network label cannot establish a direct network match. Treasury may have no published addresses for a given network.
 
-This list cannot establish beneficial ownership, indirect exposure, jurisdictional coverage or legal clearance. The feature never grants GO on its own. Before enabling production traffic, verify list availability from the deployment region, measure cold-start latency and agree on an escalation procedure for potential matches.
+This list cannot establish beneficial ownership, indirect exposure, jurisdictional coverage or legal clearance. By default the feature never grants GO on its own.
+
+### Accepting a no-match result
+
+Set `NOSHASHI_OFAC_ACCEPT_NO_MATCH=1` together with `NOSHASHI_OFAC=1` to let "no exact match" pass screening. It is off by default. A payment that passes every other check can then return GO, always with the OFAC_LIST_ONLY reason so the caller sees how narrow the screening was. Matches, ambiguous networks and download failures behave as before. The setting has no effect when SCREENING_URL, SCREENING_FILE or SCREENING_SHA256 is set.
+
+It applies only where the list holds at least one address the check could match: any EVM address for EVM networks, or an address labelled for that network elsewhere. Otherwise the result stays OFAC_LIMITED_COVERAGE, HOLD.
+
+This is a policy choice by the operator, not sanctions clearance. It covers no indirect exposure, no ownership and no UN, EU or UK list. Take legal advice before relying on it for compliance.
+
+ Before enabling production traffic, verify list availability from the deployment region, measure cold-start latency and agree on an escalation procedure for potential matches.

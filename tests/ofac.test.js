@@ -131,3 +131,49 @@ it("refuses a rollback after an hourly refresh", async () => {
     cache(async () => response(xml("01/31/2026"), next), next),
   ).rejects.toThrow();
 });
+it("accepts a no-match only when the operator opts in and the list covers the chain", async () => {
+  const { acceptLimited } = await import("../api/_lib/payment/ofac.js");
+  const { decide } = await import("../api/_lib/payment/policy.js");
+  const list = await parseList(response(xml()).body, now);
+  const run = (i) => acceptLimited(list, i.chain, matchList(list, i));
+  const clean = { ...intent, recipient: address(30000) };
+  expect(run(clean)).toMatchObject({
+    status: "ofac_accepted",
+    comparable: 510,
+  });
+  expect(run({ ...clean, chain: "base" }).status).toBe("ofac_accepted");
+  // Matches are never softened, and an uncovered chain keeps holding.
+  expect(run(intent).status).toBe("ofac_match");
+  expect(run({ ...intent, chain: "base" }).status).toBe("ofac_ambiguous");
+  for (const chain of ["stellar", "xrpl", "solana"])
+    expect(run({ ...clean, chain }).status).toBe("ofac_limited");
+  const r = await decide(clean, {
+    fresh: true,
+    controls: { canonical: true, review: [] },
+    destination: { exists: true, ready: true, blockers: [], review: [] },
+    liquidity: { fillable: true, slippageBps: 1 },
+    screening: "ofac_accepted",
+  });
+  expect(r.verdict).toBe("GO");
+  expect(r.reasons.map((v) => [v.code, v.severity])).toEqual([
+    ["OFAC_LIST_ONLY", "info"],
+  ]);
+});
+it("reads the opt-in from the environment and ignores other values", async () => {
+  const at = now + 7200000;
+  const fetcher = async () => response(xml(), at);
+  const codes = async (value) =>
+    (
+      await verify(
+        { ...intent, recipient: address(60000) },
+        {
+          env: { NOSHASHI_OFAC: "1", NOSHASHI_OFAC_ACCEPT_NO_MATCH: value },
+          fetcher,
+          now: () => at,
+        },
+      )
+    ).reasons.map((v) => v.code);
+  expect(await codes("1")).toContain("OFAC_LIST_ONLY");
+  for (const value of [undefined, "0", "true"])
+    expect(await codes(value)).toContain("OFAC_LIMITED_COVERAGE");
+});

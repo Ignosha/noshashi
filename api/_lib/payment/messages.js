@@ -14,6 +14,11 @@ export const messages = {
     "No se encontró una coincidencia exacta en la lista SDN de la OFAC. Se requieren más controles.",
     "Aucune correspondance exacte dans la liste SDN de l’OFAC. Des contrôles supplémentaires sont nécessaires.",
   ],
+  OFAC_LIST_ONLY: [
+    "Screened against published OFAC SDN addresses only. No exact match was found.",
+    "Solo se comparó con las direcciones publicadas en la lista SDN de la OFAC. No hubo coincidencia exacta.",
+    "Contrôle limité aux adresses publiées sur la liste SDN de l’OFAC. Aucune correspondance exacte.",
+  ],
   SCREENING_UNAVAILABLE: [
     "Address screening could not be confirmed.",
     "No se pudo verificar la dirección.",
