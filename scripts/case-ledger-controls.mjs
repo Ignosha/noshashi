@@ -102,6 +102,14 @@ export async function reviewCaseWithLedgerControls(input,options={}){
     codes.push("CLAIMED_ISSUER_FREEZE_CONFLICT");
   if(controlEvidence.issuerGlobalFreeze===true)
     codes.push("ISSUER_GLOBAL_FREEZE_ACTIVE");
+  // Flags describe the settings at the payment ledger. They do not show whether
+  // the sender was preauthorized or whether a clawback has happened.
+  if(controlEvidence.destinationDepositAuth!==false)
+    codes.push(controlEvidence.destinationDepositAuth===true?
+      "DESTINATION_DEPOSIT_AUTH_ENABLED":"DESTINATION_DEPOSIT_AUTH_UNKNOWN");
+  if(controlEvidence.issuerAllowClawback!==false)
+    codes.push(controlEvidence.issuerAllowClawback===true?
+      "ISSUER_CLAWBACK_ENABLED":"ISSUER_CLAWBACK_UNKNOWN");
   if(controlEvidence.issuerDeepFrozen===true)codes.push("ISSUER_TRUST_LINE_DEEP_FROZEN");
   if(controlEvidence.holderDeepFrozen===true)codes.push("HOLDER_TRUST_LINE_DEEP_FROZEN");
   if(controlEvidence.status==="CORROBORATED"){

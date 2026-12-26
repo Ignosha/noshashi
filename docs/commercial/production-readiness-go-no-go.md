@@ -14,7 +14,7 @@
 
 | Priority | Gate | Current evidence | Pass condition |
 | --- | --- | --- | --- |
-| P0 | Live RippleState compatibility | Both providers corroborated pinned mainnet fixtures, including issuer freeze, issuer deep freeze, and trust-line authorization | Verify the controls and asset types required by the pilot. Record provider disagreement and outage behavior. |
+| P0 | Live RippleState compatibility | Both providers corroborated pinned mainnet fixtures, including issuer freeze, issuer deep freeze, and trust-line authorization. Global freeze has a [live positive example](../api/xrpl-coverage-batch.md). Holder-side deep freeze does not | Verify the controls and asset types required by the pilot. Record provider disagreement and outage behavior. |
 | P0 | Evidence integrity | Local verification of detached attestations and pinned ledger identity | Establish key custody, key rotation, and independent evidence assurance for the approved pilot. |
 | P0 | Access control and tenant isolation | Disposable Auth, PostgREST, and database tests | Verify hosted onboarding, session recovery, role revocation, entitlement enforcement, and cross-tenant denial with dedicated test accounts. |
 | P0 | Four-eyes and policy enforcement | Local decision, replay, role-revocation, MFA, and audit tests | Repeat the flow in the authorized hosted pilot and verify audit retention, identity binding, and actor separation. |

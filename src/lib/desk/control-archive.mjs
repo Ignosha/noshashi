@@ -5,6 +5,10 @@ const hex = (buffer) => Array.from(new Uint8Array(buffer), (n) => n.toString(16)
 const digest = async (data) => hex(await crypto.subtle.digest("SHA-256", data));
 const decode = (value) => Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 
+// Settings covered by the control signature. Older archives lack the last two.
+const RECORDED = ["requireDestinationTag", "issuerGlobalFreeze", "issuerRequireAuth", "trustLineFrozen",
+  "trustLineAuthorized", "issuerDeepFrozen", "holderDeepFrozen", "destinationDepositAuth", "issuerAllowClawback"];
+
 export async function verifyControlArchiveFiles(archiveFile, publicKeyFile) {
   try {
     if (archiveFile.size > 65_536 || publicKeyFile.size > 16_384) return null;
@@ -41,7 +45,9 @@ export async function verifyControlArchiveFiles(archiveFile, publicKeyFile) {
     }
     if (!await verify(evidenceAttestation, "noshashi.evidence-attestation.research.v0", transactionDigest) ||
         !await verify(archive.controlAttestation, CONTROLS_SCHEMA, controlDigest)) return null;
-    return { transactionHash: receipt.evidence.hash, ledgerIndex: receipt.evidence.ledgerIndex, keyId };
+    return { transactionHash: receipt.evidence.hash, ledgerIndex: receipt.evidence.ledgerIndex, keyId,
+      controls: Object.fromEntries(RECORDED.map((name) =>
+        [name, typeof archive.controls[name] === "boolean" ? archive.controls[name] : null])) };
   } catch {
     return null;
   }
