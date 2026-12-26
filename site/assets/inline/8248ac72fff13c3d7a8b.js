@@ -207,7 +207,7 @@
     var issuers=sources.filter(function(x){return x.kind==="issuer";}), treasury=sources.filter(function(x){return x.kind==="treasury";})[0],
         books=sources.filter(function(x){return x.kind==="book";}), failed=sources.filter(function(x){return x.error;}).length, sec=0;
     var h='<p class="eyebrow">NOSHASHI · Ledger Evidence Report</p><h1 style="margin:4px 0 6px">'+(s.org?esc(s.org):"Ledger Evidence Report")+'</h1>'+
-      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the raw evidence: <span class="mono">'+esc(digest)+'</span></p>';
+      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the sources array: <span class="mono">'+esc(digest)+'</span></p>';
     h+='<h2>'+(++sec)+'. Scope</h2><table><tbody>'+
       '<tr><th>Issuing accounts</th><td class="mono">'+(s.issuers.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Treasury wallets</th><td class="mono">'+(s.wallets.map(esc).join("<br>")||"—")+'</td></tr>'+
@@ -218,7 +218,7 @@
     if(treasury)h+='<h2>'+(++sec)+'. Treasury: holdings and who can move them</h2>'+renderTreasury(treasury,s.at);
     if(books.length)h+='<h2>'+(++sec)+'. Order-book depth: quoted against funded</h2>'+books.map(renderBook).join("");
     h+='<h2>'+(++sec)+'. How to re-check this report</h2><p class="meta">Each figure came from one of these public requests to https://www.noshashi.app, which read validated XRP Ledger mainnet. '+
-      'The raw evidence file records the requests, replies and failures; its SHA-256 is stated above. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
+      'The raw evidence file records the requests, replies and failures. The fingerprint above is SHA-256 of JSON.stringify(evidence.sources), not the downloaded wrapper, scope, organization, generation time or PDF. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
       sources.map(function(x){return '<li class="mono">'+esc(x.request)+'</li>';}).join("")+'</ul>';
     h+='<h2>'+(++sec)+'. Limitations</h2><p class="meta">A record of public ledger facts at the stated ledger indexes. Not an audit opinion, an attestation, a valuation, fair-value guidance under any accounting standard, '+
       'or a legal or compliance determination about any asset or person. Depth counts the available offers within 10% of each book\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+

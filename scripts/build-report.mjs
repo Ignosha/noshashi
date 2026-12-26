@@ -99,8 +99,8 @@ async function buildSales(write) {
          held could be sold into the main books. AMM pools are shown separately, not added.</p></div>
     <div class="panel"><p class="num">EVIDENCE ANYONE CAN RE-CHECK</p>
       <p>Each report carries its findings in plain language, every ledger reply it was built from, and a
-         SHA-256 over them. Your auditor can confirm the report on this site by that digest, and re-read every
-         figure without trusting us.</p></div>
+         SHA-256 over them. Your auditor can look up recorded issuance by that digest and compare the retained evidence
+         against it. Re-reading a ledger depends on source retention; the digest does not authenticate a PDF.</p></div>
   </div>
 
   <h2 style="margin-top:32px">How it is delivered</h2>
@@ -230,8 +230,8 @@ async function buildOrdered(write) {
          <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a>.
          A report whose readings could not all be taken is retried rather than sent with a gap.</p></div>
     <div class="panel"><p class="num">FOR YOUR AUDITOR</p>
-      <p>Every report states a SHA-256. Anyone can confirm it was issued by NOSHASHI, unaltered, on the
-         <a href="/evidence-report/verify/">verification page</a>.</p></div>
+      <p>Every report states an evidence SHA-256. Look up its recorded issuance on the
+         <a href="/evidence-report/verify/">verification page</a>; compare the attached evidence separately. This does not verify PDF integrity.</p></div>
   </div>
 </section>`;
 
@@ -248,10 +248,11 @@ async function buildOrdered(write) {
 async function buildVerify(write) {
   const body = `<div class="page-head">
   <p class="eyebrow">Ledger Evidence Report · verification</p>
-  <h1>Confirm a report is authentic</h1>
-  <p>Every Ledger Evidence Report states a SHA-256 over the raw evidence it was built from. Enter it here to see
-     whether NOSHASHI issued a report with that digest, to whom and when. To check the report was not altered, compute the
-     SHA-256 of the evidence file sent with it (for example <code>shasum -a 256 file.json</code>) and compare.</p>
+  <h1>Look up a report evidence fingerprint</h1>
+  <p>Enter the stated SHA-256 to look up a recorded NOSHASHI report issuance. For an emailed evidence array, compare
+     the exact attached file bytes (for example <code>shasum -a 256 file.json</code>). For a report built in your browser,
+     the digest is of <code>JSON.stringify(sources)</code> only, not the downloaded JSON wrapper; a browser-built report
+     may not have an issuance record. Neither a digest match nor an issuance lookup authenticates the PDF itself or independently verifies the ledger.</p>
 </div>
 <section>
   <form class="er-form" id="vf-form" novalidate>
@@ -272,8 +273,8 @@ async function buildVerify(write) {
     if(!/^[0-9A-Fa-f]{64}$/.test(d)){say(status,"A SHA-256 is 64 hexadecimal characters.","bad");return;}
     say(status,"Checking…",""); out.innerHTML="";
     fetch("${FUNCTIONS}/noshashi-evidence-report/verify?digest="+d).then(function(r){return r.json();}).then(function(b){
-      if(!b.found){say(status,"No report with this digest was issued by NOSHASHI.","bad");return;}
-      say(status,"Issued by NOSHASHI.","");
+      if(!b.found){say(status,"No recorded issuance matches this digest.","bad");return;}
+      say(status,"A recorded issuance matches this evidence digest.","");
       var rows=[["Report",b.reference],["Prepared for",b.organization||"—"],["Tier",b.tier],["Period end",b.period_end||"None (latest ledger)"],["Generated",b.generated_at],["Sent",b.sent_at]];
       var h='<table class="tool-table" style="width:100%;max-width:680px;border-collapse:collapse;font-size:13px"><tbody>';
       rows.forEach(function(r){h+='<tr><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[0])+'</th><td style="padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[1])+'</td></tr>';});
@@ -288,7 +289,7 @@ async function buildVerify(write) {
 
   await write("evidence-report/verify/index.html", renderPage({
     title: "Verify a Ledger Evidence Report",
-    description: "Confirm a NOSHASHI Ledger Evidence Report by the SHA-256 it states: whether it was issued, to whom and when.",
+    description: "Look up a recorded NOSHASHI report issuance by its evidence SHA-256.",
     path: "/evidence-report/verify/",
     head: CSS,
     body,
@@ -535,7 +536,7 @@ async function buildBuilder(write) {
     var issuers=sources.filter(function(x){return x.kind==="issuer";}), treasury=sources.filter(function(x){return x.kind==="treasury";})[0],
         books=sources.filter(function(x){return x.kind==="book";}), failed=sources.filter(function(x){return x.error;}).length, sec=0;
     var h='<p class="eyebrow">NOSHASHI · Ledger Evidence Report</p><h1 style="margin:4px 0 6px">'+(s.org?esc(s.org):"Ledger Evidence Report")+'</h1>'+
-      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the raw evidence: <span class="mono">'+esc(digest)+'</span></p>';
+      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the sources array: <span class="mono">'+esc(digest)+'</span></p>';
     h+='<h2>'+(++sec)+'. Scope</h2><table><tbody>'+
       '<tr><th>Issuing accounts</th><td class="mono">'+(s.issuers.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Treasury wallets</th><td class="mono">'+(s.wallets.map(esc).join("<br>")||"—")+'</td></tr>'+
@@ -546,7 +547,7 @@ async function buildBuilder(write) {
     if(treasury)h+='<h2>'+(++sec)+'. Treasury: holdings and who can move them</h2>'+renderTreasury(treasury,s.at);
     if(books.length)h+='<h2>'+(++sec)+'. Order-book depth: quoted against funded</h2>'+books.map(renderBook).join("");
     h+='<h2>'+(++sec)+'. How to re-check this report</h2><p class="meta">Each figure came from one of these public requests to https://www.noshashi.app, which read validated XRP Ledger mainnet. '+
-      'The raw evidence file records the requests, replies and failures; its SHA-256 is stated above. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
+      'The raw evidence file records the requests, replies and failures. The fingerprint above is SHA-256 of JSON.stringify(evidence.sources), not the downloaded wrapper, scope, organization, generation time or PDF. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
       sources.map(function(x){return '<li class="mono">'+esc(x.request)+'</li>';}).join("")+'</ul>';
     h+='<h2>'+(++sec)+'. Limitations</h2><p class="meta">A record of public ledger facts at the stated ledger indexes. Not an audit opinion, an attestation, a valuation, fair-value guidance under any accounting standard, '+
       'or a legal or compliance determination about any asset or person. Depth counts the available offers within 10% of each book\\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+
