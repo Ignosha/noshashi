@@ -72,3 +72,60 @@ export async function readValidatedWatchPages({
   const processedTo = watchFrontier(from, to, lastLedger, false);
   return { rows: rows.filter(row => (row.ledger_index ?? row.tx_json?.ledger_index ?? row.tx?.ledger_index) <= processedTo), processedTo, complete: false };
 }
+
+/** Strict evidence boundary for the legacy issuer/treasury alert worker.
+ * Missing optional fields are meaningful only on a real validated AccountRoot.
+ * No defaulting malformed Flags or unvalidated latest state to a clean account.
+ */
+export function validatedAlertAccount(reply: Row, account: string) {
+  const index = typeof reply?.ledger_index === "string" && /^\d+$/.test(reply.ledger_index) ? Number(reply.ledger_index) : reply?.ledger_index;
+  const data = reply?.account_data;
+  if (reply?.validated !== true || reply.ledger_current_index !== undefined ||
+      !Number.isSafeInteger(index) || index < 1 ||
+      typeof data !== "object" || data === null || data.Account !== account ||
+      data.LedgerEntryType !== "AccountRoot" || !Number.isInteger(data.Flags) ||
+      data.Flags < 0 || data.Flags > 0xffffffff ||
+      (data.TransferRate !== undefined && (!Number.isInteger(data.TransferRate) || data.TransferRate < 0 || data.TransferRate > 2_000_000_000))) {
+    throw new Error("Unvalidated, malformed or mismatched alert account evidence");
+  }
+  if (data.RegularKey !== undefined && (typeof data.RegularKey !== "string" || !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(data.RegularKey))) throw new Error("Invalid alert regular key");
+  if (data.Domain !== undefined && (typeof data.Domain !== "string" || !/^(?:[A-Fa-f0-9]{2}){0,256}$/.test(data.Domain))) throw new Error("Invalid alert domain");
+  // Signer list may be omitted (unknown), but a provided malformed list is
+  // not proof that an issuer has removed the list.
+  const lists = reply.signer_lists ?? data.signer_lists;
+  if (lists !== undefined) {
+    if (!Array.isArray(lists) || lists.length > 1) throw new Error("Invalid alert signer list");
+    for (const list of lists) {
+      if (!list || !Number.isSafeInteger(list.SignerQuorum) || list.SignerQuorum < 1 ||
+          !Array.isArray(list.SignerEntries) || !list.SignerEntries.length) throw new Error("Invalid alert signer list");
+      const seen = new Set<string>();
+      let total = 0;
+      for (const wrapped of list.SignerEntries) {
+        const entry = wrapped?.SignerEntry ?? wrapped;
+        if (!entry || typeof entry.Account !== "string" || !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(entry.Account) ||
+            entry.Account === account || seen.has(entry.Account) || !Number.isInteger(entry.SignerWeight) ||
+            entry.SignerWeight < 1 || entry.SignerWeight > 0xffff) throw new Error("Invalid alert signer entry");
+        seen.add(entry.Account);
+        total += entry.SignerWeight;
+      }
+      if (list.SignerQuorum > total) throw new Error("Unreachable alert signer quorum");
+    }
+  }
+  if (reply.signer_lists !== undefined && data.signer_lists !== undefined && JSON.stringify(reply.signer_lists) !== JSON.stringify(data.signer_lists)) throw new Error("Conflicting alert signer lists");
+  return index as number;
+}
+
+export function validatedAlertLedger(reply: Row) {
+  const index = typeof reply?.ledger_index === "string" && /^\d+$/.test(reply.ledger_index) ? Number(reply.ledger_index) : reply?.ledger_index;
+  const hash = reply?.ledger_hash;
+  if (reply?.validated !== true || reply.ledger_current_index !== undefined ||
+      !Number.isSafeInteger(index) || index < 1 || typeof hash !== "string" || !/^[a-f0-9]{64}$/i.test(hash) ||
+      (reply.ledger?.ledger_index !== undefined && Number(reply.ledger.ledger_index) !== index) ||
+      (reply.ledger?.ledger_hash !== undefined && String(reply.ledger.ledger_hash).toUpperCase() !== hash.toUpperCase())) throw new Error("Invalid alert ledger anchor");
+  return index as number;
+}
+
+export function advancingAlertLedger(previous: unknown, next: number) {
+  if (!Number.isSafeInteger(next) || next < 1) return false;
+  return previous == null || (typeof previous === "number" && Number.isSafeInteger(previous) && previous >= 1 && next > previous);
+}

@@ -12,7 +12,7 @@
  * same reading.
  */
 
-import { readIssuerHistory, issuerHistoryCsv } from "../issuer-history.js";
+import { readIssuerHistory, issuerHistoryCsv, selectTrustlineHistory, validTrustlineScope, readTrustlineState } from "../issuer-history.js";
 import { ADDRESS_RE } from "../authority.js";
 import { queryOf } from "../query.js";
 
@@ -29,8 +29,20 @@ export default async function handler(req, res, deps = {}) {
   if (!ADDRESS_RE.test(issuer)) {
     return res.status(400).json({ error: "Pass ?issuer= an XRPL classic address. They begin with r." });
   }
+  const holder = query.holder;
+  const currency = query.currency;
+  const scoped = holder !== undefined || currency !== undefined;
+  if (scoped && !validTrustlineScope(issuer, holder, currency)) return res.status(400).json({ error: "Specify one valid holder classic address and raw issued currency code together." });
+  if (query.view !== undefined && query.view !== "state") return res.status(400).json({ error: "view must be omitted or state." });
+  if (query.view === "state" && (!scoped || format !== "json")) return res.status(400).json({ error: "State view requires holder and currency, with JSON format." });
   try {
-    const history = await readIssuerHistory(issuer, deps.rpc ? { rpc: deps.rpc } : {});
+    if (query.view === "state") {
+      const state = await readTrustlineState(issuer, holder, currency, deps.stateRpc);
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      return res.status(200).json({ schema: "noshashi.issuer-trustline-state.v1", ...state });
+    }
+    let history = await readIssuerHistory(issuer, deps.rpc ? { rpc: deps.rpc } : {});
+    if (scoped) history = selectTrustlineHistory(history, holder, currency);
     res.setHeader("Cache-Control", "public, max-age=0, s-maxage=900, stale-while-revalidate=3600");
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (format === "csv") {
