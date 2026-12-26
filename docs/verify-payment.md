@@ -14,6 +14,14 @@ Use Node 22.18+ and run `npm ci` in the repository root. The shared Vercel route
 }
 ```
 
+Two optional routing fields exist: `destination_tag` (XRPL) and `memo` (Stellar, up to 28 UTF-8 bytes or a 64-digit hex hash). Either is rejected with 400 on any other chain. The check only confirms one was supplied. It cannot tell whether the value belongs to your payee. Both are bound into the evidence hash.
+
+## Chain adapters
+
+Each network implements the contract in `api/_lib/payment/ChainAdapter.ts`. `api/_lib/payment/adapters.js` is the only list of supported chains. Validation, screening, freshness limits, the verifier and the live check all read it. To add a chain, write the class, register it there and extend the OpenAPI enum. A test fails if the two lists differ or an adapter is incomplete.
+
+Issuer-published native USDC is recognised on all seven networks without configuration (`tokens.js` covers Solana and EVM). A TOKEN_REGISTRY entry overrides it, and one without `approved: true` withholds approval. On EVM a known address is identity only. The token still returns HOLD until an operator pins reviewed code hashes and a pool.
+
 ## Provider configuration
 
 Use trusted HTTPS endpoints. Enable only the networks you serve.
@@ -48,16 +56,16 @@ The screening service and RPC providers receive public address information. Obta
 
 ## Coverage and assumptions
 
-* XRPL uses the existing stablecoin registry, ticker classifier, validated ledger pin, issuer flags, trust-line capacity, tag and deposit authorization policies. Exit estimates use the first 200 funded XRP bids and legacy floating-point book conversion. Existing separate AMM and authority-certificate analyses remain available. A required destination tag cannot be supplied through v1.
-* Stellar uses the existing USDC identity and trust-line authorization, balance, buying liabilities and int64 capacity checks. Other assets stay unverified. Horizon account and XLM book reads are observations around the latest closed ledger. Horizon cannot atomically pin all of them. Memo-required accounts need review.
+* XRPL uses the existing stablecoin registry, ticker classifier, validated ledger pin, issuer flags, trust-line capacity, tag and deposit authorization policies. Exit estimates use the first 200 funded XRP bids and legacy floating-point book conversion. Existing separate AMM and authority-certificate analyses remain available. Pass `destination_tag` (integer, 0 to 4294967295) when the recipient requires one. An account proven absent from the validated ledger returns ACCOUNT_NOT_FOUND, NO-GO.
+* Stellar uses the existing USDC identity and trust-line authorization, balance, buying liabilities and int64 capacity checks. Other assets stay unverified. Horizon account and XLM book reads are observations around the latest closed ledger. Horizon cannot atomically pin all of them. Memo-required accounts need review unless `memo` is supplied.
 * Solana checks SPL and Token-2022 mint and ATA state at finalized slots at or just after the reference slot. Set SOLANA_QUOTE_SOURCE to raydium for direct Raydium or supply JUPITER_API_KEY for Jupiter. Both quote exact input to wrapped SOL. Raydium quotes have no slot binding. Quotes are indicative. Unhandled extensions require review.
-* EVM checks known ABI selectors and EIP-1967 implementation storage, reads supported pause and address flags, and checks recipient activity. Custom controls can evade selector detection. Independently review token code, proxies and upgrades before approval. Contract recipients and inactive addresses require review. Use standard Uniswap V2-compatible pools with a 30 basis point fee or Uniswap V3 pools with QuoterV2, and ordinary non-taxed tokens. Estimates include fees and integer rounding. V3 quotes compare output across ticks against the pool spot price. No quote guarantees an executable price.
+* EVM checks known ABI selectors and implementation storage in the EIP-1967 slot, then the older zeppelinos slot that Circle's USDC proxy uses, reads supported pause and address flags, and checks recipient activity. Custom controls can evade selector detection. Independently review token code, proxies and upgrades before approval. Contract recipients and inactive addresses require review. Use standard Uniswap V2-compatible pools with a 30 basis point fee or Uniswap V3 pools with QuoterV2, and ordinary non-taxed tokens. Estimates include fees and integer rounding. V3 quotes compare output across ticks against the pool spot price. No quote guarantees an executable price.
 
 Run `npm test` for the full suite or `npx vitest run tests/verify-payment.test.js` for isolated provider fixtures. Validate against authorized mainnet providers before production rollout.
 
 ## EVM registry review
 
-Existing EVM listings require a migration. Record the Keccak-256 hash of reviewed deployed runtime bytecode as runtimeHash. For EIP-1967 proxies also record implementationHash for the implementation bytecode. Use lowercase 0x-prefixed hashes. Pin the complete list of supported read methods in controls. Supported signatures are `paused()`, `isBlacklisted(address)`, `isBlackListed(address)` and `isFrozen(address)`. An empty array means review confirmed no such methods. Do not approve unsupported custom controls, nested proxies or tokens that require extra transfer logic. A changed hash, missing manifest or unknown control signature requires review. Never auto-approve new code from a live RPC read.
+Existing EVM listings require a migration. Record the Keccak-256 hash of reviewed deployed runtime bytecode as runtimeHash. For proxies also record implementationHash for the implementation bytecode. Use lowercase 0x-prefixed hashes. Pin the complete list of supported read methods in controls. Supported signatures are `paused()`, `isBlacklisted(address)`, `isBlackListed(address)` and `isFrozen(address)`. An empty array means review confirmed no such methods. Do not approve unsupported custom controls, nested proxies or tokens that require extra transfer logic. A changed hash, missing manifest or unknown control signature requires review. Never auto-approve new code from a live RPC read.
 
 For concentrated liquidity set kind to v3 and supply pool, quote, factory and quoter addresses for the trusted deployment. The adapter verifies pair identity, fee, factory pool lookup and QuoterV2 factory before comparing a simulated exact-input quote to slot0. All contract calls are read-only.
 
@@ -79,7 +87,7 @@ Delivery is synchronous and best effort. Up to three attempts use a two-second t
 
 ## Live checks
 
-Run `node scripts/payment-smoke.mjs` explicitly to contact public mainnet endpoints. It uses public token IDs, reads ledger heads and estimates depth for one USDC on four networks. The offline suite does not invoke this script. The checks do not exercise private screening or send webhooks.
+Run `node scripts/payment-smoke.mjs` explicitly to contact public mainnet endpoints. Name chains to check only those, such as `node scripts/payment-smoke.mjs xrpl`. It reads ledger heads and USDC controls on every network and estimates depth for one USDC on XRPL, Stellar, Ethereum and Solana. The offline suite does not invoke this script. The checks do not exercise private screening or send webhooks.
 
 ## Autonomous OFAC address checks
 

@@ -169,6 +169,11 @@ export const messages = {
     "El destinatario exige un memo.",
     "Le destinataire exige un mémo.",
   ],
+  ACCOUNT_NOT_FOUND: [
+    "The recipient account does not exist on this ledger.",
+    "La cuenta del destinatario no existe en este registro.",
+    "Le compte du destinataire n’existe pas sur ce registre.",
+  ],
   NO_TRUST_LINE: [
     "The required trust line is missing.",
     "Falta la línea de confianza necesaria.",

@@ -1,19 +1,15 @@
 import { screenOfac } from "./ofac.js";
-import { isAddress } from "viem";
-import { isAddress as solanaAddress } from "@solana/addresses";
-import { isValidClassicAddress } from "../classic-address.js";
-import { isStellarAccountId } from "../stellar.js";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { networks } from "./modern.js";
+import { chains, chainNames } from "./adapters.js";
 import { check } from "./common.js";
 
 const snapshot = z.strictObject({
   version: z.string().min(1),
   asOf: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
-  chain: z.enum(["xrpl", "stellar", "solana", ...Object.keys(networks)]),
+  chain: z.enum(chainNames),
   regions: z.array(z.string().regex(/^(?:[A-Z]{2}|\*)$/)).min(1),
   blocked: z.array(z.string().min(1).max(64)).min(1),
 });
@@ -55,21 +51,14 @@ export async function screen(adapter, now) {
       (s.regions.includes("*") || s.regions.includes(region)),
   );
   check(selected.length > 0);
-  const normalize = (v) =>
-    Object.hasOwn(networks, chain) ? v.toLowerCase() : v;
-  const valid =
-    {
-      xrpl: isValidClassicAddress,
-      stellar: isStellarAccountId,
-      solana: solanaAddress,
-    }[chain] ?? ((v) => isAddress(v, { strict: false }));
+  const { normalize, valid } = chains[chain];
   const parties = [recipient, sender].filter(Boolean).map(normalize);
   let status = "clear";
   const sources = selected.map((s) => {
     const start = Date.parse(s.asOf),
       end = Date.parse(s.expiresAt);
     check(start <= now && now < end && end - start <= 86400000);
-    check(s.blocked.every((v) => valid(v)));
+    check(s.blocked.every((v) => valid(v, false)));
     if (s.blocked.some((a) => parties.includes(normalize(a))))
       status = "blocked";
     return { version: s.version, asOf: s.asOf, expiresAt: s.expiresAt };
