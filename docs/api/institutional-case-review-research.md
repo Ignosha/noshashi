@@ -263,3 +263,12 @@ comparing providers. Native drops must match exactly. Issued quantities use
 decimal text normalization and must agree on currency and issuer. Expanded
 values over the reviewer's 180-character limit, missing primary evidence
 and conflicting fields return UNKNOWN even when both providers agree.
+
+### Payment source consistency
+
+The gateway requires both providers to report the same source Account for a
+Payment. If tx_json is present, duplicated transaction type, sender, recipient
+and destination tag must agree with the outer response. Contradictions return
+UNKNOWN. The report includes paymentSource for receipt integrity. This is an
+observed address with a format check. No wallet ownership or authorization
+is inferred, and the existing instruction format does not specify a payer.

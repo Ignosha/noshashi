@@ -71,6 +71,11 @@ export function parseValidatedTx(raw, expectedHash) {
       (Object.hasOwn(tx, "ledger_index") && tx.ledger_index !== data.ledger_index) ||
       (Object.hasOwn(tx, "ledger_hash") && (typeof tx.ledger_hash !== "string" ||
         tx.ledger_hash.toUpperCase() !== data.ledger_hash.toUpperCase())))) return null;
+  if (nested && ["TransactionType","Account","Destination","DestinationTag"].some(field =>
+      Object.hasOwn(data,field) && (!Object.hasOwn(tx,field) || data[field] !== tx[field]))) return null;
+  const paymentSource = tx.TransactionType === "Payment" ? tx.Account : null;
+  if (tx.TransactionType === "Payment" && (typeof paymentSource !== "string" ||
+      !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(paymentSource))) return null;
   const paymentDestination = tx.TransactionType === "Payment" && typeof tx.Destination === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(tx.Destination) ? tx.Destination : null;
   if (tx.TransactionType === "Payment" && !paymentDestination) return null;
   let paymentDestinationTag = null;
@@ -108,7 +113,7 @@ export function parseValidatedTx(raw, expectedHash) {
     }
   }
   return {
-    paymentDestinationTag,
+    paymentSource, paymentDestinationTag,
     deliveredAmount,
     paymentAsset,
     paymentDestination,
@@ -173,6 +178,7 @@ export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = 
   if (a.tx.ledgerIndex !== b.tx.ledgerIndex ||
       a.tx.ledgerHash !== b.tx.ledgerHash ||
       a.tx.resultCode !== b.tx.resultCode ||
+      a.tx.paymentSource !== b.tx.paymentSource ||
       a.tx.paymentDestinationTag !== b.tx.paymentDestinationTag ||
       a.tx.paymentDestination !== b.tx.paymentDestination ||
       JSON.stringify(a.tx.deliveredAmount) !== JSON.stringify(b.tx.deliveredAmount) ||
@@ -185,6 +191,7 @@ export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = 
     ledgerIndex: a.tx.ledgerIndex, ledgerHash: a.tx.ledgerHash,
     resultCode: a.tx.resultCode,
     paymentDestination: a.tx.paymentDestination,
+    ...(a.tx.paymentSource ? {paymentSource:a.tx.paymentSource} : {}),
     paymentDestinationTag: a.tx.paymentDestinationTag,
     paymentAsset: a.tx.paymentAsset,
     deliveredAmount: a.tx.deliveredAmount,

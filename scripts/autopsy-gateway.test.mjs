@@ -90,7 +90,7 @@ test("no local gateway can run with a missing/short secret", () => {
 test("payment destination must agree across providers",async()=>{
  const destination="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
  const other="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
- const response=d=>fakeResponse(raw("tesSUCCESS",{tx_json:{TransactionType:"Payment",Destination:d},meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}}));
+ const response=d=>fakeResponse(raw("tesSUCCESS",{tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",Destination:d},meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}}));
  const good=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(destination)});
  assert.equal(good.paymentDestination,destination);
  const bad=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async url=>response(url===twoServers[0].url?destination:other)});
@@ -102,7 +102,7 @@ test("delivered issued asset identity requires matching provider metadata",async
  const destination="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
  const issuer="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
  const response=(delivered,code="tesSUCCESS")=>fakeResponse(raw(code,{
-  tx_json:{TransactionType:"Payment",Destination:destination,DeliverMax:{issuer,currency:"EUR",value:"100"}},
+  tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",Destination:destination,DeliverMax:{issuer,currency:"EUR",value:"100"}},
   meta:{TransactionResult:code,delivered_amount:delivered}}));
  const asset={issuer,currency:"USD",value:"10"};
  const good=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(asset)});
@@ -124,7 +124,7 @@ test("corroborates exact delivered quantities from metadata only", async () => {
   const read = (left, right = left, code = "tesSUCCESS") =>
     corroborateAutopsy(HASH, {servers:twoServers, fetchFn: async url =>
       fakeResponse(raw(code, {
-        tx_json:{TransactionType:"Payment", Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+        tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59", Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
           DeliverMax:issued("999999")},
         meta:{TransactionResult:code, delivered_amount:url===twoServers[0].url ? left : right},
       }))});
@@ -267,7 +267,7 @@ test("successful Payment requires a recipient, exact delivery and matching optio
   const read = (left, right = left, amount = "42") =>
     corroborateAutopsy(HASH, {servers:twoServers, fetchFn:async url =>
       fakeResponse(raw("tesSUCCESS", {
-        tx_json:{TransactionType:"Payment", Destination, DeliverMax:"99",
+        tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59", Destination, DeliverMax:"99",
           ...(url === twoServers[0].url ? left : right)},
         meta:{TransactionResult:"tesSUCCESS", delivered_amount:amount},
       }))});
@@ -300,7 +300,7 @@ test("conflicting delivery metadata fails even when both providers repeat it",as
   const asset={issuer,currency:"USD",value:"1.50"};
   const read=(delivered_amount,DeliveredAmount)=>corroborateAutopsy(HASH,{
     servers:twoServers,fetchFn:async()=>fakeResponse(raw("tesSUCCESS",{
-      tx_json:{TransactionType:"Payment",Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY"},
+      tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY"},
       meta:{TransactionResult:"tesSUCCESS",delivered_amount,DeliveredAmount}
     }))
   });
@@ -314,4 +314,26 @@ test("conflicting delivery metadata fails even when both providers repeat it",as
     assert.equal(result.status,"UNKNOWN");
     assert.equal(result.validated,false);
   }
+});
+
+test("payment identity must agree across envelope, nested fields and providers",async()=>{
+  const Account="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
+  const Destination="rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+  const tx={TransactionType:"Payment",Account,Destination,DestinationTag:0};
+  const read=(outer={},second=tx)=>corroborateAutopsy(HASH,{servers:twoServers,
+    fetchFn:async url=>fakeResponse(raw("tesSUCCESS",{...outer,
+      tx_json:url===twoServers[0].url?tx:second,
+      meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}}))});
+  assert.equal((await read(tx)).paymentSource,Account);
+  const missing=raw("tesSUCCESS",{tx_json:{...tx,Account:undefined},
+    meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}});
+  assert.equal(parseValidatedTx(missing,HASH),null);
+  for(const change of [{Account:Destination},{TransactionType:"OfferCreate"},
+    {Destination:Account},{DestinationTag:1},{DestinationTag:"0"}]){
+    assert.equal((await read(change)).status,"UNKNOWN");
+  }
+  for(const Account of [Destination,null,undefined,["invalid"]]){
+    assert.equal((await read({},{...tx,Account})).status,"UNKNOWN");
+  }
+  assert.equal((await read({DestinationTag:0},{...tx,DestinationTag:undefined})).status,"UNKNOWN");
 });
