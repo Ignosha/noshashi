@@ -46,7 +46,7 @@
  * the key.
  */
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { issuePilot, pilotMode, pilotBankInstructions, pilotBalance } from "./_lib/pilot-order.js";
 import { claimRipplingKey, ripplingBillingMode } from "./_lib/rippling-subscriptions.js";
 import { RIPPLING_PLANS } from "./_lib/rippling-keys.js";
@@ -301,16 +301,28 @@ function ripplingCheckoutMode(env = process.env) {
 // Separate preview-only evaluations never use production Checkout. The
 // environment owner must explicitly configure an isolated Stripe test
 // account and exact preview deployment. A production setting cannot enable it.
+const SANDBOX_OWNER_EMAIL = "ignoshabuild@gmail.com";
+function isolatedPreview(env = process.env) {
+  return env.VERCEL_ENV === "preview" &&
+    (env.EVIDENCE_LISTING_CHECKOUT === "test" || env.RIPPLING_CONSOLE_CHECKOUT === "test");
+}
+export function authorizedSandboxOperator(req, env = process.env) {
+  const expected = String(env.NOSHASHI_SANDBOX_OPERATOR_TOKEN_SHA256 ?? "");
+  const credential = /^Bearer ([A-Za-z0-9_-]{43,128})$/.exec(String(req.headers?.authorization ?? ""));
+  if (!/^[a-f0-9]{64}$/i.test(expected) || !credential) return false;
+  const actual = createHash("sha256").update(credential[1], "utf8").digest();
+  return timingSafeEqual(actual, Buffer.from(expected, "hex"));
+}
 export function sandboxCheckoutOrigin(product, env = process.env) {
   const flag = product === "listing" ? env.EVIDENCE_LISTING_CHECKOUT :
     product === "console" ? env.RIPPLING_CONSOLE_CHECKOUT : null;
   const key = String(env.STRIPE_SECRET_KEY ?? "");
   const explicitKey = String(env.NOSHASHI_ISOLATED_STRIPE_TEST_KEY ?? "");
   const host = String(env.VERCEL_URL ?? "");
-  if (env.VERCEL_ENV !== "preview" || flag !== "test" ||
+  if (env.VERCEL_ENV !== "preview" || flag !== "test" || !/^[a-f0-9]{64}$/i.test(env.NOSHASHI_SANDBOX_OPERATOR_TOKEN_SHA256 ?? "") ||
       !/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(key) || key.includes("placeholder") ||
       key !== explicitKey || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/.test(host)) return null;
-  if (product === "console" && (!/^sk_test_[A-Za-z0-9]+$/.test(key) || ripplingCheckoutMode(env) !== "test" ||
+  if (product === "console" && (!/^sk_test_[A-Za-z0-9]+$/.test(key) || ripplingBillingMode(env) !== "test" ||
       !/^[a-f0-9]{64}$/i.test(env.NOSHASHI_ISOLATED_RIPPLING_SECRET ?? "") ||
       env.RIPPLING_SUBSCRIPTION_SECRET !== env.NOSHASHI_ISOLATED_RIPPLING_SECRET)) return null;
   return `https://${host}`;
@@ -336,10 +348,10 @@ function ripplingForm(planId, origin, consoleReturn = false) {
     "subscription_data[metadata][product]": "rippling_api",
     "subscription_data[metadata][rippling_plan]": planId,
     "success_url": `${origin}${consoleReturn ? "/console/" : "/marketplace/"}?checkout=submitted#claim={CHECKOUT_SESSION_ID}`,
-    "cancel_url": `${origin}${consoleReturn ? "/console/#rippling-batch" : "/marketplace/#plans"}`,
+    "cancel_url": `${origin}${consoleReturn ? "/console/?sandbox=operator#rippling-batch" : "/marketplace/#plans"}`,
     "custom_text[submit][message]": "Billed monthly in USD. Return to NOSHASHI after checkout to claim your API key. For billing or cancellation, email institutions@noshashi.app.",
   });
-  if (consoleReturn) form.delete("payment_method_types[0]");
+  if (consoleReturn) { form.delete("payment_method_types[0]"); form.set("customer_email", SANDBOX_OWNER_EMAIL); }
   return form;
 }
 
@@ -347,12 +359,12 @@ export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.product === "listing-review-checkout") {
     res.setHeader("Cache-Control", "no-store");
     const origin = sandboxCheckoutOrigin("listing");
-    return res.status(200).json({ cardCheckout: false, sandboxCheckout: Boolean(origin && req.headers?.host === new URL(origin).host) });
+    return res.status(200).json({ cardCheckout: false, sandboxCheckout: Boolean(origin && req.headers?.host === new URL(origin).host && authorizedSandboxOperator(req)) });
   }
   if (req.method === "GET" && req.query?.product === "rippling-api" && req.query?.from === "console") {
     res.setHeader("Cache-Control", "no-store");
     const origin = sandboxCheckoutOrigin("console");
-    const enabled = Boolean(origin && req.headers?.host === new URL(origin).host);
+    const enabled = Boolean(origin && req.headers?.host === new URL(origin).host && authorizedSandboxOperator(req));
     return res.status(200).json({ cardCheckout: false, sandboxCheckout: enabled,
       plans: enabled ? Object.entries(RIPPLING_PLANS).filter(([, plan]) => plan.batch > 0).map(([id, plan]) => ({
         id, label: plan.label, monthlyUsd: plan.monthly_usd, issuerScans: plan.issuer_holders > 0,
@@ -361,16 +373,16 @@ export default async function handler(req, res) {
   }
   if (req.method === "GET" && req.query?.product === "pilot-order") {
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json({ mode: pilotMode(process.env), bankAvailable: Boolean(pilotBankInstructions(process.env)) });
+    return res.status(200).json({ mode: isolatedPreview() ? null : pilotMode(process.env), bankAvailable: !isolatedPreview() && Boolean(pilotBankInstructions(process.env)) });
   }
   if (req.method === "GET" && req.query?.product === "rippling-api") {
     res.setHeader("Cache-Control", "no-store");
-    const mode = ripplingCheckoutMode();
+    const mode = isolatedPreview() ? null : ripplingCheckoutMode();
     return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
   }
   if (req.method === "GET" && req.query?.product === "stablecoin-api") {
     res.setHeader("Cache-Control", "no-store");
-    const mode = stablecoinCheckoutMode();
+    const mode = isolatedPreview() ? null : stablecoinCheckoutMode();
     return res.status(200).json({ cardCheckout: mode === "live", sandboxCheckout: mode === "test" });
   }
   if (req.method !== "POST") {
@@ -400,6 +412,13 @@ export default async function handler(req, res) {
   }
 
   const body = readBody(req);
+  const isolatedProduct = body?.product === "listing-review-checkout" ||
+    body?.from === "console" && ["rippling-api", "rippling-key-claim"].includes(body?.product);
+  // An enabled isolated preview may not use any legacy marketplace, pilot,
+  // stablecoin, subscription or payment path to bypass the owner gate.
+  if (isolatedPreview() && !isolatedProduct) {
+    return fail(503, "Only the authorized owner test route is available on this preview.", { reason: "isolated_preview_only" });
+  }
   if (["pilot-order", "pilot-balance"].includes(body?.product)) {
     if (req.headers.origin !== `https://${req.headers.host}`) return fail(403, "Open the marketplace to place a pilot order.");
     return body.product === "pilot-balance" ? pilotBalance(body, res) : issuePilot(body, res);
@@ -410,12 +429,12 @@ export default async function handler(req, res) {
   const isStablecoinClaim = body?.product === "stablecoin-key-claim";
   const isConsole = body?.from === "console" && (isRippling || isClaim);
   const consoleOrigin = isConsole ? sandboxCheckoutOrigin("console") : null;
-  if (isConsole && (!consoleOrigin || body.sandbox !== true || !sandboxRequestMatches(req, consoleOrigin))) {
+  if (isConsole && (!consoleOrigin || body.sandbox !== true || !sandboxRequestMatches(req, consoleOrigin) || !authorizedSandboxOperator(req))) {
     return fail(503, "Console test checkout is unavailable. Request an invoice instead.", { reason: "console_test_only" });
   }
   const isListing = body?.product === "listing-review-checkout";
   const listingOrigin = isListing ? sandboxCheckoutOrigin("listing") : null;
-  if (isListing && (!listingOrigin || body.sandbox !== true || !sandboxRequestMatches(req, listingOrigin))) {
+  if (isListing && (!listingOrigin || body.sandbox !== true || !sandboxRequestMatches(req, listingOrigin) || !authorizedSandboxOperator(req))) {
     return fail(503, "Listing test checkout is unavailable. Request an invoice instead.", { reason: "listing_test_only" });
   }
   if ((isRippling || isClaim || isStablecoin || isStablecoinClaim) && req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) {
@@ -434,7 +453,7 @@ export default async function handler(req, res) {
 
   if (isClaim) {
     try {
-      const claimed = await claimRipplingKey(body.sessionId);
+      const claimed = await claimRipplingKey(body.sessionId, process.env, isConsole ? SANDBOX_OWNER_EMAIL : undefined);
       if (!claimed) return fail(403, "A paid, active Rippling subscription could not be confirmed.");
       return res.status(200).json(claimed);
     } catch {
@@ -462,6 +481,8 @@ export default async function handler(req, res) {
     if (scope.periodEnd && new Date(scope.periodEnd + "T00:00:00Z").toISOString().slice(0,10) !== scope.periodEnd) return fail(400, "Invalid period end.");
     const form = reportForm(scope, listingOrigin);
     form.set("allow_promotion_codes", "false");
+    form.set("customer_email", SANDBOX_OWNER_EMAIL);
+    form.set("cancel_url", `${listingOrigin}/evidence-report/?tier=listing&sandbox=operator`);
     // A preview return is not proof of delivery; no real invoice is created.
     form.delete("invoice_creation[enabled]");
     form.delete("tax_id_collection[enabled]");
@@ -476,7 +497,7 @@ export default async function handler(req, res) {
     if (!["starter", "desk", "institution"].includes(body.plan)) {
       return fail(400, "Select a Rippling Exposure API plan.");
     }
-    const mode = ripplingCheckoutMode();
+    const mode = isConsole ? "test" : ripplingCheckoutMode();
     if (!mode || (mode === "test") !== (body.sandbox === true)) {
       return fail(503, "Online checkout is unavailable. Request an invoice from the marketplace.", { reason: "rippling_invoice_only" });
     }
