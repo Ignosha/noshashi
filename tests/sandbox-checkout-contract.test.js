@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import handler, { sandboxCheckoutOrigin } from "../api/create-checkout-session.js";
-import { handleEvidenceCheckout, isLiveStripeEvent, verifyStripeWebhookSignature } from "../supabase/functions/_shared/evidenceCheckout.ts";
+import { handleEvidenceCheckout, isLiveStripeEvent, matchesEvidenceOrder, verifyStripeWebhookSignature } from "../supabase/functions/_shared/evidenceCheckout.ts";
 
 const host="noshashi-synthetic-preview.vercel.app", origin="https://"+host;
 const fakeKey="sk_test_MockOnly123456", fakeSecret="a".repeat(64);
@@ -115,7 +115,7 @@ test("signed Checkout contract: raw payload verified; test event refused by live
 test("actual report dispatcher waits for paid async event and repairs/replays unique order and schedule",async()=>{
   const orders=new Map(), deliveries=new Map();let kickCalls=0,failFirst=true;
   const store={
-    async order(row){if(!orders.has(row.stripe_session_id))orders.set(row.stripe_session_id,row);return "order-1"},
+    async order(row){const prior=orders.get(row.stripe_session_id);if(prior&&!matchesEvidenceOrder(prior,row))throw Error("Conflicting replay");if(!prior)orders.set(row.stripe_session_id,row);return "order-1"},
     async deliveries(rows){if(failFirst){failFirst=false;throw Error("fixture interruption")};for(const row of rows)deliveries.set(row.order_id+":"+row.seq,row)},
     async kick(){kickCalls++}
   };
@@ -131,6 +131,8 @@ test("actual report dispatcher waits for paid async event and repairs/replays un
   assert.equal(await handleEvidenceCheckout(paid,store),"recorded");
   assert.equal(await handleEvidenceCheckout({...paid,id:"evt_MockReplay456"},store),"recorded");
   assert.equal(orders.size,1);assert.equal(deliveries.size,1);assert.equal(kickCalls,2);
+  await assert.rejects(handleEvidenceCheckout(event("checkout.session.async_payment_succeeded",{amount_total:750000,metadata:{product:"evidence_report",tier:"quarterly",issuers:issuer}}),store),/Conflicting replay/);
+  assert.equal(deliveries.size,1);assert.equal(kickCalls,2);
 });
 
 test("existing marketplace checkout routes remain independent of preview controls",()=>withEnvironment(async()=>{
@@ -146,7 +148,7 @@ test("existing marketplace checkout routes remain independent of preview control
 test("live async paid report events remain gated and unrelated events never enter evidence store",async()=>{
   const writes=[];const store={async order(row){writes.push(row);return "order-1"},async deliveries(rows){writes.push(rows)},async kick(){writes.push("kick")}};
   const liveEvent=(kind,patch={})=>({...event(kind,{id:"cs_live_abcdefghijklmnopq",livemode:true,...patch}),livemode:true});
-  assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.async_payment_succeeded"),store),"waiting");
+  assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.async_payment_succeeded"),store),"gated");
   assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{payment_status:"unpaid"}),store),"waiting");
   assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{amount_total:1}),store),"invalid");
   assert.equal(await handleEvidenceCheckout(liveEvent("checkout.session.completed",{metadata:{product:"rippling_api",rippling_plan:"starter"}}),store),"other");
