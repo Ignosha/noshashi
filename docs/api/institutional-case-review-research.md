@@ -218,3 +218,10 @@ Two sampled claims cannot prove full replication. Keep review writes
 disabled after a restore until the old writer is fenced and all acknowledged
 claims are independently reconciled. Multi-host failover, automated fencing,
 real staff identity, credential rotation and production isolation remain open.
+
+### Approval ledger ordering
+
+The approval snapshot must precede or share the validated transaction ledger.
+At equal indices its hash must match, even when the current observation is newer.
+A conflict returns HOLD without a receipt. A matching ledger cannot establish
+the order of events within that ledger or authenticate a customer's approval.

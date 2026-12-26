@@ -341,3 +341,15 @@ test("shared claims require exact database confirmation and cannot fall back to 
   assert.equal(results.filter(r=>r.receipt===null).length,3);
   assert.equal(calls,1);
 });
+
+test("later observations cannot hide a conflicting approval ledger or post-payment approval", async()=>{
+ const later={...current,ledgerIndex:102,ledgerHash:"D".repeat(64)};
+ for (const ledgerIndex of [100,101]) {
+   const result=await reviewInstitutionalCase({...input,approved:{...approved,ledgerIndex},current:later},{lookup});
+   assert.equal(result.verdict,"HOLD");
+   assert.equal(result.receipt,null);
+   assert.deepEqual(result.reasonCodes,["CASE_LEDGER_EVIDENCE_CONFLICT"]);
+ }
+ const same=await reviewInstitutionalCase({...input,approved:current,current:later},{lookup});
+ assert.ok(same.receipt);
+});

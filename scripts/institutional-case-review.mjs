@@ -164,6 +164,11 @@ export async function reviewInstitutionalCase(input, options = {}) {
   if (drift.reasonCodes.includes("EVIDENCE_SCHEMA_INVALID")) {
     return {...base,transaction,drift,reasonCodes:["EVIDENCE_SCHEMA_INVALID"]};
   }
+  if (input.approved.ledgerIndex > transaction.ledgerIndex ||
+      (input.approved.ledgerIndex === transaction.ledgerIndex &&
+       input.approved.ledgerHash.toUpperCase() !== transaction.ledgerHash)) {
+    return {...base,transaction,drift,reasonCodes:["CASE_LEDGER_EVIDENCE_CONFLICT"]};
+  }
   if (compare && !matchesDelivery(input.expectedPayment, transaction, input.approved, input.current)) {
     return {...base,transaction,drift,reasonCodes:["PAYMENT_INSTRUCTION_UNVERIFIED"]};
   }
