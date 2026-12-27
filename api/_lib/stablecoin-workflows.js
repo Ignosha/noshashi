@@ -19,6 +19,7 @@
 import { rippleRpcWithSource, decodeCurrency, ADDRESS_RE } from "./authority.js";
 import { decimal } from "./rlusd.js";
 import { parseAmount } from "./delivered.js";
+import { requireLedgerHeader, requirePinnedEvidence } from "./treasury.js";
 import {
   ASSETS, controlMap, compareDecimal, sumDecimals, subtractDecimals, flagsOf,
   pinnedLedger, readControls, readDepth,
@@ -96,12 +97,14 @@ export function supplyChange(then, now) {
  * spanned 19 ledgers), so supply is read at the ledgers themselves.
  */
 export async function readSupplyLog(asset, rpc = rippleRpcWithSource, { now = new Date() } = {}) {
-  const ledger = await pinnedLedger(rpc);
+  const pinned = await pinnedLedger(rpc);
+  const ledger = { ...pinned, hash: pinned.hash.toUpperCase() };
   // A past ledger's obligations never change, so each is read once per
   // warm instance. On a busy issuer one historical read takes ~20 s.
-  const read = async (validatedIndex) => {
-    const key = `${asset.id}:${validatedIndex}`;
-    if (SUPPLY_AT.has(key)) return SUPPLY_AT.get(key);
+  const read = async (anchor) => {
+    const validatedIndex = anchor.index;
+    const key = `${asset.issuer}:${asset.currency}:${anchor.hash}`;
+    if (rpc === rippleRpcWithSource && SUPPLY_AT.has(key)) return SUPPLY_AT.get(key);
     // Public full-history servers sometimes fail to forward a historical
     // read ("failedToForward"); the same read usually succeeds next time.
     let reply;
@@ -110,17 +113,38 @@ export async function readSupplyLog(asset, rpc = rippleRpcWithSource, { now = ne
       catch (error) { if (attempt >= 3 || error?.code === "actNotFound") throw error; }
     }
     const { result, endpoint } = reply;
+    requirePinnedEvidence(result, anchor);
     const v = result?.obligations?.[asset.currency];
-    if (typeof v !== "string") throw new Error("Obligations not returned");
+    if (result?.account !== asset.issuer || typeof v !== "string") throw new Error("Obligations not returned for the selected issuer");
     const out = { value: decimal(v), endpoint };
-    if (validatedIndex < ledger.index) { SUPPLY_AT.set(key, out); if (SUPPLY_AT.size > 500) SUPPLY_AT.delete(SUPPLY_AT.keys().next().value); }
+    if (rpc === rippleRpcWithSource && validatedIndex < ledger.index) { SUPPLY_AT.set(key, out); if (SUPPLY_AT.size > 500) SUPPLY_AT.delete(SUPPLY_AT.keys().next().value); }
     return out;
   };
+  const endTime = Date.parse(ledger.closed_at);
+  if (!Number.isFinite(endTime) || !Number.isFinite(now.getTime()) || endTime > now.getTime()) throw new Error("Invalid supply reporting cutoff");
   const points = [];
-  for (const [label, days] of SUPPLY_PERIODS) points.push([label, await findLedgerAt(new Date(now.getTime() - days * 86400000), rpc, ledger)]);
-  const [current, ...past] = await Promise.all([read(ledger.index), ...points.map(([, at]) => read(at.index))]);
-  const periods = points.map(([label, at], i) => ({ period: label, from_ledger: at.index, from_closed_at: iso(at.close_time), supply_then: past[i].value, ...supplyChange(past[i].value, current.value) }));
+  for (const [label, days] of SUPPLY_PERIODS) points.push([label, await findLedgerAt(new Date(endTime - days * 86400000), rpc, ledger)]);
+  const [current, ...past] = await Promise.all([read(ledger), ...points.map(([, at]) => read(at))]);
+  const periods = points.map(([label, at], i) => ({ period: label, from_ledger: at.index, from_ledger_hash: at.hash, source: past[i].endpoint, from_closed_at: iso(at.close_time), supply_then: past[i].value, ...supplyChange(past[i].value, current.value) }));
   return { ledger, source: current.endpoint, supply_on_xrpl: current.value, periods };
+}
+
+/** Caller-defined, absolute change in issuer obligations (token units).
+ * This is a point-in-time comparison, not a continuous monitoring alert.
+ */
+export function obligationThreshold(log, minimumChange) {
+  const threshold = decimal(minimumChange);
+  if (compareDecimal(threshold, "0") <= 0) throw new Error("Threshold must be positive");
+  return {
+    metric: "reported_issuer_obligation_change",
+    threshold,
+    periods: log.periods.map(p => ({
+      period: p.period,
+      absolute_change: p.change.replace(/^-/, ""),
+      direction: p.direction,
+      threshold_reached: compareDecimal(p.change.replace(/^-/, ""), threshold) >= 0,
+    })),
+  };
 }
 
 /* ── Lookalikes ───────────────────────────────────────────────────── */
@@ -273,8 +297,8 @@ export async function readPreflight(asset, destination, { amount, tag, sender } 
  */
 async function ledgerAt(rpc, validatedIndex) {
   const { result } = await rpc("ledger", { ledger_index: validatedIndex, transactions: false, expand: false }, 6000);
-  if (result?.validated !== true) throw new Error("Ledger not validated");
-  return { hash: result.ledger_hash ?? result.ledger?.ledger_hash, index: Number(result.ledger_index ?? result.ledger?.ledger_index), close_time: Number(result.ledger?.close_time) };
+  const anchor = requireLedgerHeader(result, validatedIndex);
+  return { hash: anchor.hash, index: anchor.index, close_time: anchor.closeTime };
 }
 
 /**
@@ -286,6 +310,7 @@ export async function findLedgerAt(when, rpc = rippleRpcWithSource, latest) {
   latest ??= await pinnedLedger(rpc);
   const target = Math.floor(when.getTime() / 1000) - RIPPLE_EPOCH;
   const top = await ledgerAt(rpc, latest.index);
+  if (!Number.isFinite(target) || top.hash !== latest.hash.toUpperCase()) throw new Error("Historical anchor does not match the validated ledger");
   if (top.close_time <= target) return top;
   let lo = { index: 32570, close_time: -Infinity }, hi = top;
   let guess = Math.max(lo.index + 1, Math.round(top.index - (top.close_time - target) / 3.9));
@@ -300,7 +325,13 @@ export async function findLedgerAt(when, rpc = rippleRpcWithSource, latest) {
     guess = l.close_time <= target ? l.index + Math.max(1, step) : l.index + Math.min(-1, step);
     if (i > 8) guess = Math.floor((lo.index + hi.index) / 2);
   }
-  return lo.index > 32570 ? lo : ledgerAt(rpc, hi.index);
+  if (lo.index === 32570 && !Number.isFinite(lo.close_time)) {
+    const first = await ledgerAt(rpc, lo.index);
+    if (first.close_time <= target && hi.index === first.index + 1) return first;
+    throw Object.assign(new Error("Historical ledger unavailable at requested time"), { code: "lgrNotFound" });
+  }
+  if (hi.index - lo.index > 1) throw new Error("Historical search coverage incomplete");
+  return lo;
 }
 
 export async function readStatement(asset, account, { ledgerIndex, date } = {}, rpc = rippleRpcWithSource) {
@@ -313,9 +344,33 @@ export async function readStatement(asset, account, { ledgerIndex, date } = {}, 
   } else at = latest;
   const validatedIndex = at.index;
   const pinned = { hash: at.hash, index: at.index, closed_at: iso(at.close_time) };
-  const { result: lines, endpoint } = await rpc("account_lines", { account, peer: asset.issuer, ledger_index: validatedIndex }, 8000);
-  const line = (lines?.lines ?? []).find((l) => l.currency === asset.currency) ?? null;
-  const balance = line ? decimal(String(line.balance).replace(/^-/, "")) : "0";
+  // A missing or truncated response is not evidence of a zero balance.
+  // Account_lines is from the named account's perspective; a negative
+  // balance means that account owes the peer, not that it holds tokens.
+  let line = null, endpoint, marker;
+  const seenMarkers = new Set();
+  for (let page = 0; page < 10; page += 1) {
+    const reply = await rpc("account_lines", { account, peer: asset.issuer, ledger_index: validatedIndex, ...(marker ? { marker } : {}) }, 8000);
+    const result = reply?.result;
+    if (result?.validated !== true || Number(result.ledger_index) !== validatedIndex ||
+        result.account !== account || (result.ledger_hash != null && result.ledger_hash !== pinned.hash) || !Array.isArray(result.lines) ||
+        result.lines.some((l) => !l || l.account !== asset.issuer || typeof l.currency !== "string")) {
+      throw new Error("Invalid holder trust-line evidence");
+    }
+    endpoint = reply.endpoint;
+    const matches = result.lines.filter((l) => l.currency === asset.currency);
+    if (matches.length > 1) throw new Error("Conflicting holder trust-line evidence");
+    if (matches.length === 1) { line = matches[0]; break; }
+    if (!result.marker) break;
+    marker = result.marker;
+    const key = JSON.stringify(marker);
+    if (seenMarkers.has(key) || page === 9) throw new Error("Incomplete holder trust-line evidence");
+    seenMarkers.add(key);
+  }
+  if (line && (typeof line.balance !== "string" || typeof line.limit !== "string")) throw new Error("Invalid holder balance evidence");
+  const absolute = line ? decimal(line.balance.replace(/^-/, "")) : "0";
+  const balance = absolute !== "0" && line?.balance.startsWith("-") ? `-${absolute}` : absolute;
+  const direction = balance.startsWith("-") ? "OWES" : balance === "0" ? "ZERO" : "HOLDS";
   const controls = await readControls(asset, rpc, pinned);
   const depth = await readDepth(asset, rpc, pinned);
   const spot = depth.depth.amm?.spot_price_xrp ?? depth.depth.reference_price_xrp;
@@ -323,8 +378,8 @@ export async function readStatement(asset, account, { ledgerIndex, date } = {}, 
     ledger: pinned,
     source: endpoint,
     account,
-    holding: { balance, trust_line_present: Boolean(line), frozen_by_issuer: Boolean(line?.freeze_peer), limit: line ? decimal(String(line.limit)) : null },
-    valuation: spot ? { reference_price_xrp: spot, estimated_value_xrp: Number((Number(balance) * spot).toFixed(6)), basis: depth.depth.reference_source, estimate: true } : null,
+    holding: { balance, direction, trust_line_present: Boolean(line), frozen_by_issuer: Boolean(line?.freeze_peer), limit: line ? decimal(String(line.limit)) : null },
+    valuation: direction !== "OWES" && spot ? { reference_price_xrp: spot, estimated_value_xrp: Number((Number(balance) * spot).toFixed(6)), basis: depth.depth.reference_source, estimate: true } : null,
     issuer_controls_at_ledger: controls.controls,
     exit_depth_at_ledger: depth.depth.ladder,
     supply_on_xrpl_at_ledger: depth.supply_on_xrpl,
@@ -361,10 +416,10 @@ export async function readCompare(rpc = rippleRpcWithSource) {
 export { ADDRESS_RE, controlMap };
 
 export const WORKFLOW_LIMITATIONS = Object.freeze({
-  supply: "Issuer obligations on the XRP Ledger, read exactly at the ledger that closed at each point in time. It shows how much supply changed, not which transactions changed it. Other networks and off-ledger reserves are not included.",
+  supply: "Issuer obligations on the XRP Ledger, read at validated ledgers for each point in time. Changes in reported obligations do not establish minting or redemption. Frozen balances and other gateway categories are not included; operational-wallet balances are not reconciled. Not circulating supply, backing, reserves, or a cross-chain total.",
   lookalikes: "Compares tokens with the stablecoins listed by their issuers' published addresses. There is no ledger-wide index of tokens: this checks the token or wallet you name.",
   preflight: "Reads the destination and its trust line at one validated ledger. Settings can change before a payment is sent; path and liquidity for cross-currency payments are not checked.",
-  statement: "Ledger state at the ledger named. The XRP value is an estimate from the AMM price at that ledger, not a fair-value opinion or accounting advice.",
+  statement: "Ledger state at the ledger named. Negative balances are obligations, not holdings; no positive holding valuation is given for them. The XRP value is an estimate from the AMM price at that ledger, not a fair-value opinion or accounting advice.",
   compare: "Issuer settings and XRP-pair depth at one ledger for each listed coin. Reserves, legal terms and other networks are not compared.",
   events: "Authority changes the issuer itself signed, from its earliest and most recent transactions. A gap in coverage is stated, never assumed empty.",
 });

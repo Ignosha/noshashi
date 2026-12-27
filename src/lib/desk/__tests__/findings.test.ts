@@ -124,7 +124,7 @@ const issuance = (coverage: number, hhi: number): IssuanceReport => ({
     },
   ],
   linesWalked: 20_000,
-  truncated: true,
+  truncated: coverage !== 1,
   requiresAuth: false,
   canFreeze: true,
   globalFreeze: false,
@@ -153,13 +153,19 @@ describe("issuanceFindings — coverage gates every concentration claim", () => 
   });
 
   it("reports concentration once coverage is adequate", () => {
-    const f = issuanceFindings(issuance(0.99, 5_875));
+    const f = issuanceFindings(issuance(1, 5_875));
     const hhi = f.find((x) => x.id === "hhi-USD");
     expect(hhi?.severity).toBe("critical");
   });
 
+  it("abstains even at 100% when the walk is explicitly incomplete", () => {
+    const f = issuanceFindings({ ...issuance(1, 800), truncated: true });
+    expect(f.find((x) => x.id === "hhi-unknown-USD")).toBeDefined();
+    expect(f.find((x) => x.id === "hhi-ok-USD")).toBeUndefined();
+  });
+
   it("gives a clean all-clear only on adequate coverage AND low concentration", () => {
-    const f = issuanceFindings(issuance(0.99, 800));
+    const f = issuanceFindings(issuance(1, 800));
     expect(f.find((x) => x.id === "hhi-ok-USD")?.severity).toBe("ok");
   });
 });

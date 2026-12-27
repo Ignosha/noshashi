@@ -126,11 +126,22 @@ describe("VALIDATED STATE", () => {
         // ledger, whatever it starts at (a forward trace from an incident).
         // `validatedIndex` is by convention the index of a ledger just read as
         // "validated", so several accounts are read at the same one.
-        // Issuer history reuses both bounds from the validated first page.
-        // Its pagination tests assert that the reverse reads stay in that range.
-        if (file === "api/_lib/issuer-history.js" && m[1] === "account_tx" &&
-            /ledger_index_min:\s*range\.from,\s*ledger_index_max:\s*range\.to/.test(body)) continue;
-        if (!/ledger_index:\s*"validated"|ledger_index:\s*validatedIndex\b|ledger_index_min:\s*-1|ledger_index_max:\s*-1/.test(body)) unpinned.push(`${file}: ${m[1]}`);
+        // Issuer history pins both ends to the range validated by historyPage()
+        // on its first account_tx response. The issuer-history regression test
+        // checks the exact bounds on requests and rejects range drift.
+        const pinnedHistoryRange = file === "api/_lib/issuer-history.js" && m[1] === "account_tx" &&
+          /ledger_index_min:\s*range\.ledger_index_min\b/.test(body) &&
+          /ledger_index_max:\s*range\.ledger_index_max\b/.test(body);
+        // The scoped issuer trustline state request derives anchor.hash
+        // through requireLedgerHeader on the validated ledger and checks
+        // both exact responses with requirePinnedEvidence. No moving latest.
+        const pinnedTrustlineState = file === "api/_lib/issuer-history.js" &&
+          ["ledger_entry", "account_lines"].includes(m[1]) &&
+          /ledger_hash:\s*anchor\.hash\b/.test(body) &&
+          /const anchor = requireLedgerHeader\(header\.result\)/.test(text) &&
+          /requirePinnedEvidence\(r, anchor\)/.test(text) &&
+          /requirePinnedEvidence\(lineResult, anchor\)/.test(text);
+        if (!pinnedHistoryRange && !pinnedTrustlineState && !/ledger_index:\s*"validated"|ledger_index:\s*validatedIndex\b|ledger_index_min:\s*-1|ledger_index_max:\s*-1/.test(body)) unpinned.push(`${file}: ${m[1]}`);
       }
     }
     expect(unpinned).toEqual([]);

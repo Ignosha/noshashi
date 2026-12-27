@@ -165,10 +165,8 @@ function RiskBody({
     [concentration]
   );
 
-  const frozenCount = exposures.filter((e) => e.severity === "critical").length;
-  const freezableValue = exposures
-    .filter((e) => !e.posture.noFreeze && !e.posture.globalFreeze)
-    .reduce((sum, e) => sum + e.balance, 0);
+  const frozenCount = lines.filter((line) => line.balance > 0 && (line.frozenByIssuer || line.deepFrozenByIssuer || exposures.some((e) => e.issuer === line.issuer && e.posture.globalFreeze))).length;
+  const freezableCount = lines.filter((line) => line.balance > 0 && exposures.some((e) => e.issuer === line.issuer && !e.posture.noFreeze && !e.posture.globalFreeze && !e.posture.unreadable)).length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -177,7 +175,7 @@ function RiskBody({
         {[
           { label: "ISSUED POSITIONS", value: lines.filter((l) => l.balance > 0).length, tone: "default" as const },
           { label: "IMMOBILISED", value: frozenCount, tone: frozenCount > 0 ? ("no-go" as const) : ("default" as const) },
-          { label: "FREEZABLE VALUE", value: freezableValue, tone: "hold" as const, dp: 2 },
+          { label: "INDIVIDUALLY FREEZABLE", value: freezableCount, tone: "hold" as const },
           { label: "COUNTERPARTY HHI", value: concentration.hhi, tone: concentration.hhi > 2500 ? ("no-go" as const) : ("default" as const) },
         ].map((stat) => (
           <Panel key={stat.label} bodyClassName="p-3">
@@ -190,7 +188,7 @@ function RiskBody({
                 stat.tone === "no-go" ? "text-no-go" : stat.tone === "hold" ? "text-hold" : "text-foreground"
               )}
             >
-              <CountUp value={stat.value} decimals={stat.dp ?? 0} />
+              <CountUp value={stat.value} decimals={0} />
             </p>
           </Panel>
         ))}
@@ -266,7 +264,7 @@ function RiskBody({
                           {e.currencies.join(", ")}
                         </td>
                         <td className="mono-font px-3 py-2 text-[11px] tabular-nums text-foreground">
-                          {e.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          {e.assets?.map((asset) => `${asset.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${asset.currency}`).join(" · ") ?? (e.currencies.length === 1 ? e.balance.toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—")}
                         </td>
                         <td className={cn("px-3 py-2 text-[11px] leading-snug", tone[e.severity])}>
                           {e.headline}
@@ -285,8 +283,7 @@ function RiskBody({
               <div className="border-b border-border/60 px-4 py-2.5 text-[11px] leading-relaxed text-faint">
                 Every position walked against the live XRPL DEX bid side and
                 its AMM pool, then joined to the issuer&rsquo;s freeze rights.
-                A balance is only an asset if the issuer cannot immobilise it{" "}
-                <em>and</em> somebody will buy it.
+                Verify current transfer restrictions and observed funded depth separately. NoFreeze does not rule out irreversible GlobalFreeze.
                 {liq.omitted > 0 && (
                   <span className="mt-1 block text-hold">
                     Showing the {liq.assessments.length} largest positions;{" "}

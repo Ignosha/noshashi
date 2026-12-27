@@ -17,12 +17,13 @@
 
 import { signerListOf, minimumSignersForQuorum, regularKeyCanSign, decodeCurrency } from "./authority.js";
 import { BAND } from "./book.js";
+import { isValidClassicAddress } from "./classic-address.js";
 
 /*
  * Bumped whenever a figure inside the digest is computed differently, so a
  * report re-run under new rules can never share a digest with the old one.
  */
-export const TREASURY_RULES_VERSION = 1;
+export const TREASURY_RULES_VERSION = 2;
 
 /** At most this many wallets per report: one request has to stay inside the function's time. */
 export const MAX_WALLETS = 10;
@@ -65,8 +66,39 @@ export function reservesOf(feeSettings) {
   const node = feeSettings?.node ?? feeSettings ?? {};
   const base = node.ReserveBaseDrops ?? node.ReserveBase;
   const increment = node.ReserveIncrementDrops ?? node.ReserveIncrement;
-  if (base === undefined || increment === undefined) return null;
+  if (!validDrops(base) || !validDrops(increment)) return null;
   return { baseDrops: String(base), incrementDrops: String(increment) };
+}
+
+// No coercion from null, whitespace, unsafe numbers, hex or scientific notation.
+const validDrops = v => ((typeof v === "number" && Number.isSafeInteger(v)) ||
+    (typeof v === "string" && /^\d{1,18}$/.test(v))) &&
+    BigInt(v) >= 0n && BigInt(v) <= 100_000_000_000_000_000n;
+const uint32 = v => Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
+
+/** A successful RPC response is not sufficient proof it describes this wallet.
+ * Refuse missing/malformed fields instead of turning them into zero funds or
+ * an enabled master key. Validate signing evidence on the raw path too. */
+export function requireWalletEvidence(address, info) {
+  const data = info?.account_data;
+  if (!data || data.Account !== address || typeof data.Balance !== "string" ||
+      !validDrops(data.Balance) || !uint32(data.OwnerCount) || !uint32(data.Flags) ||
+      (data.RegularKey !== undefined && !isValidClassicAddress(data.RegularKey))) {
+    throw new Error("Malformed or mismatched treasury wallet evidence");
+  }
+  const { list, unreadable } = signerListOf(info);
+  const lists = Array.isArray(info.signer_lists) ? info.signer_lists : data.signer_lists;
+  if (unreadable || lists.length > 1 || (lists.length === 1 && (!list ||
+      (list.Owner !== undefined && list.Owner !== address) ||
+      !uint32(list.SignerQuorum) || list.SignerQuorum === 0 ||
+      !Array.isArray(list.SignerEntries) || list.SignerEntries.length === 0 ||
+      list.SignerEntries.some(entry => !isValidClassicAddress(entry?.SignerEntry?.Account) ||
+        !Number.isInteger(entry?.SignerEntry?.SignerWeight) || entry.SignerEntry.SignerWeight < 1 ||
+        entry.SignerEntry.SignerWeight > 0xffff) ||
+      new Set(list.SignerEntries.map(entry => entry.SignerEntry.Account)).size !== list.SignerEntries.length ||
+      list.SignerEntries.reduce((sum, entry) => sum + entry.SignerEntry.SignerWeight, 0) < list.SignerQuorum))) {
+    throw new Error("Malformed or unreadable treasury signer evidence");
+  }
 }
 
 /**
@@ -137,10 +169,11 @@ export function walletOf(address, info, reserves) {
   if (!data) {
     return { address, found: false, balance_xrp: null, reserve_xrp: null, available_xrp: null, control: controlOf(info) };
   }
-  const balanceDrops = BigInt(String(data.Balance ?? "0"));
+  requireWalletEvidence(address, info);
+  const balanceDrops = BigInt(data.Balance);
   let reserveDrops = null;
   if (reserves) {
-    reserveDrops = BigInt(reserves.baseDrops) + BigInt(reserves.incrementDrops) * BigInt(Number(data.OwnerCount ?? 0));
+    reserveDrops = BigInt(reserves.baseDrops) + BigInt(reserves.incrementDrops) * BigInt(data.OwnerCount);
   }
   const available = reserveDrops === null ? null : balanceDrops > reserveDrops ? balanceDrops - reserveDrops : 0n;
   return {
@@ -232,36 +265,113 @@ export function ammOf(reply) {
  * bisection finishes it. Twenty or so reads for any date in the ledger's
  * history, all against public full-history servers.
  */
-export async function ledgerAtOrBefore(target, latest, closeTimeOf) {
+export async function ledgerAtOrBefore(target, latest, closeTimeOf, earliest = 1) {
   const t = Math.floor(target.getTime() / 1000);
-  const latestTime = await closeTimeOf(latest);
+  if (!Number.isSafeInteger(t) || !Number.isSafeInteger(latest) || !Number.isSafeInteger(earliest) || earliest < 1 || latest < earliest) {
+    throw new Error("Invalid historical ledger search bounds");
+  }
+  const times = new Map();
+  const timeOf = async index => {
+    if (times.has(index)) return times.get(index);
+    const time = await closeTimeOf(index);
+    if (!Number.isSafeInteger(time)) throw new Error("Invalid ledger close timestamp");
+    for (const [peer, peerTime] of times) {
+      if ((peer < index && peerTime >= time) || (peer > index && peerTime <= time)) {
+        throw new Error("Conflicting ledger close timestamps");
+      }
+    }
+    times.set(index, time);
+    return time;
+  };
+  const latestTime = await timeOf(latest);
   if (t >= latestTime) return latest;
 
-  const guess = Math.max(1, Math.min(latest, Math.round(latest - (latestTime - t) / 3.9)));
+  const guess = Math.max(earliest, Math.min(latest, Math.round(latest - (latestTime - t) / 3.9)));
   let lo = guess;
   let hi = guess;
   let step = 2000;
   // Widen until lo closed at or before t and hi closed after it.
-  while (lo > 1 && (await closeTimeOf(lo)) > t) {
+  while (lo > earliest && (await timeOf(lo)) > t) {
     hi = lo;
-    lo = Math.max(1, lo - step);
+    lo = Math.max(earliest, lo - step);
     step *= 2;
   }
+  if ((await timeOf(lo)) > t) throw Object.assign(new Error("Historical ledger unavailable at requested time"), { code: "lgrNotFound" });
   if (lo === hi) {
     step = 2000;
-    while (hi < latest && (await closeTimeOf(hi)) <= t) {
+    while (hi < latest && (await timeOf(hi)) <= t) {
       lo = hi;
       hi = Math.min(latest, hi + step);
       step *= 2;
     }
-    if ((await closeTimeOf(hi)) <= t) return hi;
   }
+  if ((await timeOf(hi)) <= t) throw new Error("Historical ledger search could not establish upper bound");
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
-    if ((await closeTimeOf(mid)) <= t) lo = mid;
+    if ((await timeOf(mid)) <= t) lo = mid;
     else hi = mid;
   }
+  if (hi !== lo + 1 || (await timeOf(lo)) > t || (await timeOf(hi)) <= t) {
+    throw new Error("Historical ledger search could not prove period end");
+  }
   return lo;
+}
+
+// Mainnet lost ledgers 1–32569. Never substitute later data for missing history.
+// https://xrpl.org/docs/concepts/consensus-protocol
+export const EARLIEST_MAINNET_LEDGER = 32570;
+const indexValue = value => typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value)) ? Number(value) : NaN;
+const hashValue = value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value) ? value.toUpperCase() : null;
+
+export function requireLedgerHeader(reply, expectedIndex) {
+  const index = indexValue(reply?.ledger_index ?? reply?.ledger?.ledger_index);
+  const hash = hashValue(reply?.ledger_hash ?? reply?.ledger?.ledger_hash);
+  const closeTime = reply?.ledger?.close_time;
+  if (reply?.validated !== true || !Number.isSafeInteger(index) || index < EARLIEST_MAINNET_LEDGER ||
+      (expectedIndex !== undefined && index !== expectedIndex) || !hash ||
+      (reply.ledger_index !== undefined && indexValue(reply.ledger_index) !== index) ||
+      (reply.ledger?.ledger_index !== undefined && indexValue(reply.ledger.ledger_index) !== index) ||
+      (reply.ledger_hash !== undefined && hashValue(reply.ledger_hash) !== hash) ||
+      (reply.ledger?.ledger_hash !== undefined && hashValue(reply.ledger.ledger_hash) !== hash) ||
+      !Number.isSafeInteger(closeTime) || closeTime < 0 || closeTime > 0xffffffff) {
+    throw new Error("Invalid or unvalidated ledger header");
+  }
+  return { index, hash, closeTime, reply };
+}
+
+/** Check every successful state read before publishing or caching a report. The
+ * ledger hash can be omitted by the protocol; a validated exact index is still
+ * required. When provided, the hash must equal the selected ledger header. */
+export function requirePinnedEvidence(reply, anchor) {
+  if (reply === null) return; // explicit ledger object-not-found handled by caller
+  if (reply?.validated !== true || indexValue(reply.ledger_index) !== anchor.index ||
+      (reply.ledger_hash !== undefined && hashValue(reply.ledger_hash) !== anchor.hash) ||
+      reply.ledger_current_index !== undefined) throw new Error("State evidence is not from the selected validated ledger");
+}
+
+/** Shared historical anchor selection for Treasury and Book Health. */
+export async function selectPeriodLedger(rpc, { at = "", pinned = "" } = {}) {
+  const latest = requireLedgerHeader(await rpc("ledger", { ledger_index: "validated" }));
+  const headers = new Map([[latest.index, latest]]);
+  const headerOf = async validatedIndex => {
+    if (!headers.has(validatedIndex)) headers.set(validatedIndex,
+      requireLedgerHeader(await rpc("ledger", { ledger_index: validatedIndex }), validatedIndex));
+    return headers.get(validatedIndex);
+  };
+  let index = latest.index, periodEnd = null;
+  if (pinned) {
+    index = Number(pinned);
+    if (!Number.isSafeInteger(index) || index < EARLIEST_MAINNET_LEDGER) throw Object.assign(new Error("Historical ledger unavailable"), { code: "lgrNotFound" });
+    if (index > latest.index) throw Object.assign(new Error(`Ledger ${index} is not validated yet. The latest is ${latest.index}.`), { code: "periodNotEnded" });
+  } else if (at) {
+    const target = new Date(`${at}T23:59:59Z`);
+    if (!Number.isFinite(target.getTime()) || target.getTime()/1000 >= latest.closeTime + RIPPLE_EPOCH) {
+      throw Object.assign(new Error("That date has not ended yet on the ledger. Pick a past date, or leave it empty for now."), { code: "periodNotEnded" });
+    }
+    periodEnd = target.toISOString();
+    index = await ledgerAtOrBefore(target, latest.index, async i => (await headerOf(i)).closeTime + RIPPLE_EPOCH, EARLIEST_MAINNET_LEDGER);
+  }
+  return { anchor: await headerOf(index), latest: latest.index, periodEnd };
 }
 
 /**
@@ -276,8 +386,8 @@ export async function treasuryDigest(report) {
     kind: "treasury",
     rules: TREASURY_RULES_VERSION,
     ledger: [report.ledger.index, report.ledger.hash, report.ledger.close_time],
-    wallets: report.wallets.map((w) => [w.address, w.balance_xrp, w.reserve_xrp, w.control.keys_needed]),
-    total: report.totals.balance_xrp,
+    wallets: report.wallets.map((w) => [w.address, w.balance_xrp, w.reserve_xrp, w.available_xrp, w.control]),
+    totals: [report.totals.balance_xrp, report.totals.available_xrp ?? null],
     books: report.books.map((b) => [
       b.currency,
       b.issuer,
@@ -300,7 +410,8 @@ export const TREASURY_DISCLOSURES = [
   "Book depth counts offers within 10% of each book's reference mid (a chosen parameter) and only what each offer's owner held at that ledger (taker_gets_funded).",
   "At most 100 offers per side are read; deeper offers are not counted.",
   "AMM pool reserves are shown separately and are not added to book depth.",
-  "The sell simulation takes each book on its own, as if the whole holding were sold into it alone, and ignores fees and other sellers.",
+  "The sell simulation takes each book on its own, as if the whole gross holding (including reserve-locked XRP) were sold into it alone, and ignores fees and other sellers. It does not prove an executable liquidation or solvency.",
   "Reserve is the base reserve plus one increment per owned object, under the reserve rules in force at that ledger.",
+  "A named wallet missing from the selected ledger or unreadable reserve/signer evidence prevents a complete report; no zero or partial aggregate is substituted.",
   "This is a record of ledger facts. It is not a valuation, an audit opinion or a statement about fair value under any accounting standard.",
 ];

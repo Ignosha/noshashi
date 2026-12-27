@@ -13,7 +13,7 @@ import { esc } from "./html.js";
 const EXPLORER = "https://livenet.xrpl.org";
 
 function evidenceLink(evidence) {
-  const tx = /^[0-9A-F]{64}$/.test(evidence.ref);
+  const tx = /^[0-9A-F]{64}$/i.test(evidence.ref);
   const href = `${EXPLORER}/${tx ? "transactions" : "accounts"}/${evidence.ref}`;
   const text = tx ? `${evidence.ref.slice(0, 10)}…` : evidence.ref;
   return `<a href="${esc(href)}" rel="noopener">${esc(text)}</a>`;

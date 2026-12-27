@@ -15,6 +15,10 @@
  *   /api/v1/rippling/batch, /api/v1/rippling/issuer -> api/_lib/routes/rippling-pro.js
  *   /api/v1/stablecoin/{controls,depth,payment,reconcile,report,supply-log,lookalikes,preflight,statement,compare,events,crosschain} -> api/_lib/routes/stablecoin.js
  *
+ *   /api/v1/domain-proof -> api/_lib/routes/domain-proof.js
+ *
+ *   /mcp               -> api/_lib/routes/mcp.js
+ *
  * They share one function, not six, because the Hobby plan deploys at most
  * twelve and the site already used eleven (a deployment over the limit
  * fails outright). The public URLs are unchanged: vercel.json rewrites each
@@ -22,9 +26,12 @@
  * tests/function-count.test.js keeps the total at or under twelve.
  */
 
+import domainProof from "./_lib/routes/domain-proof.js";
+import mcp from "./_lib/routes/mcp.js";
+import replayCheck from "./_lib/routes/replay-check.js";
 import terminal from "./_lib/routes/terminal.js";
 import rlusd from "./_lib/routes/rlusd.js";
-import settlementCheck from "./_lib/routes/settlement-check.js";
+import settlementCheck, { depositTriage } from "./_lib/routes/settlement-check.js";
 import badge from "./_lib/routes/badge.js";
 import book from "./_lib/routes/book.js";
 import delivered from "./_lib/routes/delivered.js";
@@ -46,7 +53,8 @@ import withdrawalRehearsalSample from "./_lib/routes/withdrawal-rehearsal-sample
 
 import xrpCorridor from "./_lib/routes/xrp-corridor.js";
 
-const ROUTES = { "v1/xrp-corridor/readiness": xrpCorridor, "stellar/withdrawal": stellarWithdrawal, "v1/rehearsals/sample": withdrawalRehearsalSample, "v1/stablecoin/controls": stablecoinControls, "v1/stablecoin/depth": stablecoinDepth, "v1/stablecoin/payment": stablecoinPayment, "v1/stablecoin/reconcile": stablecoinReconcile, "v1/stablecoin/report": stablecoinReport, "v1/stablecoin/supply-log": stablecoin_supplyLog, "v1/stablecoin/lookalikes": stablecoin_lookalikes, "v1/stablecoin/preflight": stablecoin_preflight, "v1/stablecoin/statement": stablecoin_statement, "v1/stablecoin/compare": stablecoin_compare, "v1/stablecoin/events": stablecoin_events, "v1/stablecoin/crosschain": stablecoin_crosschain, "v1/signer-quorum": signerQuorum, "v1/ticket-capacity": ticketCapacity, "v1/destination-preflight": destinationPreflight, "v1/payment-receipt": paymentReceipt, terminal, rlusd, "settlement-check": settlementCheck, badge, book, delivered, "issuer-state": issuerState, treasury, "book-health": bookHealth, "asset-risk": assetRisk, "v1/asset-risk": assetRisk, "stellar-authority": stellarAuthority, "stellar/authority": stellarAuthority, "issuer-history": issuerHistory, "mpt-authority": mptAuthority, rippling, "v1/rippling": rippling, "rippling-batch": ripplingBatch, "v1/rippling/batch": ripplingBatch, "rippling-issuer": ripplingIssuer, "v1/rippling/issuer": ripplingIssuer };
+import verifyPayment from "./_lib/routes/verify-payment.js";
+const ROUTES = { "v1/verify-payment": verifyPayment, mcp, "v1/domain-proof": domainProof, "replay-check": replayCheck, "v1/xrp-corridor/readiness": xrpCorridor, "stellar/withdrawal": stellarWithdrawal, "v1/rehearsals/sample": withdrawalRehearsalSample, "v1/stablecoin/controls": stablecoinControls, "v1/stablecoin/depth": stablecoinDepth, "v1/stablecoin/payment": stablecoinPayment, "v1/stablecoin/reconcile": stablecoinReconcile, "v1/stablecoin/report": stablecoinReport, "v1/stablecoin/supply-log": stablecoin_supplyLog, "v1/stablecoin/lookalikes": stablecoin_lookalikes, "v1/stablecoin/preflight": stablecoin_preflight, "v1/stablecoin/statement": stablecoin_statement, "v1/stablecoin/compare": stablecoin_compare, "v1/stablecoin/events": stablecoin_events, "v1/stablecoin/crosschain": stablecoin_crosschain, "v1/signer-quorum": signerQuorum, "v1/ticket-capacity": ticketCapacity, "v1/destination-preflight": destinationPreflight, "v1/payment-receipt": paymentReceipt, terminal, rlusd, "settlement-check": settlementCheck, "v1/deposit-triage": depositTriage, badge, book, delivered, "issuer-state": issuerState, treasury, "book-health": bookHealth, "asset-risk": assetRisk, "v1/asset-risk": assetRisk, "stellar-authority": stellarAuthority, "stellar/authority": stellarAuthority, "issuer-history": issuerHistory, "mpt-authority": mptAuthority, rippling, "v1/rippling": rippling, "rippling-batch": ripplingBatch, "v1/rippling/batch": ripplingBatch, "rippling-issuer": ripplingIssuer, "v1/rippling/issuer": ripplingIssuer };
 
 export default function handler(req, res) {
   // vercel.json adds ?tool=; the public path (/api/book) names it too, in
@@ -54,7 +62,7 @@ export default function handler(req, res) {
   const q = queryOf(req);
   const requested = String(q.tool ?? "");
   const path = String(q.__path ?? "").replace(/^\/api\//, "").replace(/\/$/, "");
-  const name = Object.hasOwn(ROUTES, requested) ? requested : path;
+  const name = path === "replay-check" ? path : (Object.hasOwn(ROUTES, requested) ? requested : path);
   const route = Object.hasOwn(ROUTES, name) ? ROUTES[name] : null;
   if (!route) return res.status(404).json({ error: "Not found", routes: Object.keys(ROUTES).filter((r) => r !== "asset-risk" && r !== "stellar-authority").map((r) => `/api/${r}`) });
   return route(req, res);

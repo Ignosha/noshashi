@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { shortAddress, isValidAddress } from "@/lib/xrpl/client";
 import {
   readIssuance,
+  concentrationMeasurable,
   issuanceFindings,
   type IssuanceReport,
 } from "@/lib/desk/issuance";
@@ -96,7 +97,7 @@ function IssuanceBody() {
    * did not see enough supply the number is withheld rather than qualified.
    */
   const lead = report?.currencies[0];
-  const measurable = (lead?.coverage ?? 0) >= 0.95;
+  const measurable = !!report && !!lead && concentrationMeasurable(report, lead);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -127,7 +128,7 @@ function IssuanceBody() {
                 ? undefined
                 : measurable
                   ? lead.currency
-                  : "holder walk incomplete",
+                  : "holder evidence incomplete or mismatched",
             },
             {
               label: "CONCENTRATION HHI",
@@ -140,7 +141,7 @@ function IssuanceBody() {
                 ? undefined
                 : measurable
                   ? "2,500+ is highly concentrated"
-                  : `only ${((lead.coverage ?? 0) * 100).toFixed(1)}% of supply seen`,
+                  : `${((lead.coverage ?? 0) * 100).toFixed(1)}% measured coverage`,
             },
           ].map((stat) => (
             <StatCell

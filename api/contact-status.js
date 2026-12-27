@@ -61,10 +61,9 @@ export default async function handler(req, res) {
       },
       webhook: { configured: Boolean(webhook) },
       updateList: {
-        configured: true,
-        note: process.env.RESEND_AUDIENCE_ID
-          ? "Subscribers are stored in a Resend Audience."
-          : "Subscribers are stored in the NOSHASHI Supabase project (noshashi.update_subscribers).",
+        configured: Boolean(process.env.NOSHASHI_UPDATE_OPT_IN_ENABLED === "true"
+          && emailReady && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)),
+        note: "New subscriptions use the Supabase double-opt-in list only. Configuration is not a delivery or migration check.",
       },
     },
     problem: null,

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Permissioned domain proof: was everyone in this XRPL trade allowed?</title>
+<meta name="description" content="Paste an XRP Ledger trade made in a permissioned market. See whether every account was allowed at that moment, read from ledger history, with a record you can file. Free, no account.">
+<link rel="canonical" href="https://www.noshashi.app/domain-proof/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NOSHASHI">
+<meta property="og:url" content="https://www.noshashi.app/domain-proof/">
+<meta property="og:title" content="Permissioned domain proof: was everyone in this XRPL trade allowed?">
+<meta property="og:description" content="Paste an XRP Ledger trade made in a permissioned market. See whether every account was allowed at that moment, read from ledger history, with a record you can file. Free, no account.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Permissioned domain proof: was everyone in this XRPL trade allowed?">
+<meta name="twitter:description" content="Paste an XRP Ledger trade made in a permissioned market. See whether every account was allowed at that moment, read from ledger history, with a record you can file. Free, no account.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/ledger-mark-180.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-500-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-400-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/core.css">
+<link rel="stylesheet" href="/assets/modules.css">
+<link rel="stylesheet" href="/assets/accent.css">
+<script src="/assets/accent.js"></script>
+<script src="/assets/inline/c5a81e5a06d4616fef91.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@context":"https://schema.org","@type":"Organization","name":"NOSHASHI Labs","url":"https://www.noshashi.app/","logo":"https://www.noshashi.app/assets/ledger-mark-512.png","description":"Compliance and market-intelligence tooling for the XRP Ledger. Reads validated ledger state and returns a GO, HOLD or NO-GO verdict with the evidence attached.","sameAs":["https://github.com/Ignosha/noshashi"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"support@noshashi.app"},{"@type":"ContactPoint","contactType":"sales","email":"institutions@noshashi.app"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.noshashi.app/"},{"@type":"ListItem","position":2,"name":"Permissioned domain proof","item":"https://www.noshashi.app/domain-proof/"}]}]}</script>
+<style>
+.tool-form{display:grid;gap:14px;max-width:640px;margin-bottom:22px}
+.tool-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.tool-row .form-field{flex:1 1 260px}
+.tool-out{border:1px solid var(--rule);border-radius:var(--r);padding:20px 22px;margin:14px 0}
+.tool-out h2{font-size:16px;margin:0 0 10px}
+.tool-snip{font:11.5px "IBM Plex Mono",monospace;background:var(--surface);border:1px solid var(--rule);
+  border-radius:var(--r);padding:12px 14px;white-space:pre-wrap;word-break:break-all;margin:6px 0 12px;user-select:all}
+.tool-preview{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:6px 0 16px}
+.tool-preview img{max-width:100%;height:auto}
+.tool-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tool-table th,.tool-table td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+.tool-table td.mono{font:11px "IBM Plex Mono",monospace;word-break:break-all}
+.tool-table .flag{color:var(--nogo);font-weight:600}
+.tool-scroll{overflow-x:auto;max-width:100%}
+.tool-facts{display:grid;gap:6px;margin:8px 0}
+.tool-facts div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:6px 0;font-size:13px}
+.tool-facts b{font:11px "IBM Plex Mono",monospace;letter-spacing:.08em}
+.t-go{color:var(--go)} .t-hold{color:var(--hold)} .t-nogo{color:var(--nogo)} .t-unknown{color:var(--muted)}
+.tool-note{color:var(--muted);font-size:12.5px;line-height:1.6;max-width:72ch}
+</style>
+<link rel="stylesheet" href="/assets/fintech-ledger.css">
+</head>
+<body data-fintech-refinement data-fintech-page="">
+<header>
+  <div class="shell nav">
+    <a class="brand" href="/" style="color:var(--ink)"><svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="currentColor" stroke-width=".9" opacity=".5"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="var(--ground)" stroke="var(--ground)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.02 22.77Q18.72 22.77 18.51 22.32L13.36 11.14Q13.3 11.01 13.22 11.03Q13.13 11.05 13.13 11.2V20.97Q13.13 21.5 13.31 21.77Q13.49 22.05 13.97 22.12L14.21 22.16Q14.46 22.18 14.46 22.39Q14.46 22.6 14.18 22.6H11.46Q11.17 22.6 11.17 22.39Q11.17 22.18 11.42 22.16L11.67 22.12Q12.16 22.05 12.35 21.77Q12.54 21.5 12.54 20.97V10.17Q12.54 9.78 12.42 9.64Q12.3 9.51 11.86 9.43L11.42 9.36Q11.17 9.3 11.17 9.13Q11.17 8.92 11.46 8.92H13.49Q13.97 8.92 14.16 9.34L18.64 19.2Q18.7 19.31 18.78 19.29Q18.87 19.28 18.87 19.16V10.55Q18.87 9.95 18.66 9.71Q18.45 9.47 18.13 9.41L17.79 9.36Q17.54 9.3 17.54 9.13Q17.54 8.92 17.82 8.92H20.54Q20.83 8.92 20.83 9.13Q20.83 9.34 20.58 9.36L20.33 9.4Q19.84 9.47 19.65 9.71Q19.46 9.95 19.46 10.55V22.16Q19.46 22.51 19.33 22.64Q19.21 22.77 19.02 22.77Z" fill="currentColor"/></svg><span>NOSHASHI</span></a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="/console/">Console</a>
+      <a class="nav-link" href="/marketplace/">APIs</a>
+      <a class="nav-link" href="/pricing/"><span data-i18n="nav.pricing">Pricing</span></a>
+      <a class="nav-link" href="/developers/">Developers</a>
+      <a class="nav-link" href="/guides/">Guides</a>
+      <a class="nav-link" href="/research/">Research</a>
+      <a class="nav-link" href="/contact/">Support</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode">
+        <span aria-hidden="true">◐</span><span id="themeLabel" data-i18n="theme.light">LIGHT</span>
+      </button>
+      <a class="btn ghost" href="/contact/?topic=institutions"><span data-i18n="nav.demo">Request a demo</span></a>
+      <a class="btn" href="/console/"><span data-i18n="nav.console">Open Console</span></a>
+    </nav>
+  </div>
+</header>
+<main class="shell">
+<div class="page-head">
+  <p class="eyebrow">Free · for permissioned markets on the XRP Ledger</p>
+  <h1>Was everyone in this trade allowed to be there?</h1>
+  <p>Some XRP Ledger markets only admit approved accounts. When an auditor asks about a trade from
+     months ago, today's approvals do not answer the question. Paste the transaction and this page
+     reads the ledger as it stood at that moment, checks every account that took part, and gives you
+     a record you can file.</p>
+</div>
+<section>
+  <form class="tool-form" id="dp-form" novalidate>
+    <div class="form-field"><label for="dp-tx">Transaction hash</label>
+      <input id="dp-tx" type="text" spellcheck="false" autocomplete="off" placeholder="64 characters" maxlength="64"></div>
+    <div class="tool-row">
+      <button class="btn" type="submit" id="dp-go">Check this trade</button>
+      <button class="btn ghost" type="button" id="dp-real">Use a real trade</button>
+    </div>
+    <details><summary>Check one account instead</summary>
+      <div class="tool-form" style="margin-top:14px">
+        <div class="form-field"><label for="dp-domain">Domain ID</label>
+          <input id="dp-domain" type="text" spellcheck="false" autocomplete="off" placeholder="64 characters" maxlength="64"></div>
+        <div class="form-field"><label for="dp-account">Account</label>
+          <input id="dp-account" type="text" spellcheck="false" autocomplete="off" placeholder="r…" maxlength="40"></div>
+        <div class="form-field"><label for="dp-ledger">Ledger number</label>
+          <input id="dp-ledger" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></div>
+        <div><button class="btn" type="button" id="dp-one">Check this account</button></div>
+      </div>
+    </details>
+    <p class="form-status" id="dp-status" role="status" aria-live="polite"></p>
+  </form>
+  <div id="dp-out" hidden></div>
+  <div class="grid g2" style="margin-top:28px">
+    <div class="panel"><p class="num">HOW IT DECIDES</p>
+      <p>It applies the ledger's own rule. The market's owner is always allowed. Anyone else needs a
+         credential the market accepts, that they accepted, and that had not expired. The ledger is
+         read just before and just after the trade. If an approval changed in that same ledger, the
+         answer is "cannot tell" instead of a guess.</p></div>
+    <div class="panel"><p class="num">WHAT IT DOES NOT PROVE</p>
+      <p>It cannot say who owns an account, whether the company that issued a credential did its
+         identity checks properly, or whether a trade was lawful. It is a record of ledger facts,
+         not legal advice. If the ledger cannot be read in full, you get no answer, never a pass.</p></div>
+  </div>
+  <p class="tool-note" style="margin-top:22px">Need this for a whole period, or for every trade in your market?
+     <a href="/contact/?topic=institutions">Tell us what your auditor asks for</a>.</p>
+</section>
+</main>
+<footer>
+  <div class="shell foot">
+    <nav class="foot-map" aria-label="Site map">
+      <div class="foot-group"><p class="foot-h">Products</p><a href="/products/">All products</a><a href="/marketplace/">API Marketplace</a><a href="/console/">API Console</a><a href="/tutorials/">Video tutorials</a><a href="/continuity/">Continuity · deposit reconciliation</a><a href="/rippling/">Rippling Exposure API</a><a href="/stablecoins/">Stablecoin Desk API · RLUSD</a><a href="/presign-guard/">Pre-Sign Guard</a><a href="/watch/">Issuer Watch</a><a href="/verified/">Verified Issuer</a><a href="/listing-review/">Listing review</a><a href="/history/">Issuer history</a><a href="/evidence-report/">Ledger Evidence Report</a></div>
+      <div class="foot-group"><p class="foot-h">Platform</p><a href="/platform/">Platform overview</a><a href="/terminal/">Cloud Terminal · public beta</a><a href="/app/">Workspace</a><a href="/tutorial/">Desktop app tutorial</a><a href="/institutional-demo/">Interactive demo</a><a href="/#public">Free tools</a><a href="/#download">Download</a><a href="/pricing/">Pricing</a><a href="/developers/">Developers &amp; API</a><a href="/docs/">Documentation</a></div>
+      <div class="foot-group"><p class="foot-h">Solutions</p><a href="/solutions/#exchanges">Exchanges &amp; payments</a><a href="/solutions/#trading">Trading &amp; liquidity</a><a href="/solutions/#issuers">Issuers &amp; treasury</a><a href="/solutions/#compliance">Compliance &amp; risk</a><a href="/enterprise/">Enterprise</a><a href="/strategic-infrastructure/">Strategic infrastructure</a></div>
+      <div class="foot-group"><p class="foot-h">Free tools</p><a href="/tokens/">XRPL token directory</a><a href="/xapp/">Check an address</a><a href="/certificate/">Authority certificate</a><a href="/badge/">Issuer badge</a><a href="/alerts/">Issuer alerts</a><a href="/delivered/">Delivered-amount export</a><a href="/treasury/">Treasury report</a><a href="/book-health/">Book health</a><a href="/rippling/">Rippling exposure check</a></div>
+      <div class="foot-group"><p class="foot-h">Resources</p><a href="/resources/">All resources</a><a href="/research/">Research findings</a><a href="/misread/">The ledger can be misread</a><a href="/learn/">Learn NOSHASHI (course)</a><a href="/guides/">Workflow guides</a><a href="/guide/">Plain-language guide</a><a href="/intelligence/">Intelligence &amp; briefs</a><a href="/news/">External headlines</a><a href="/progress/">Progress &amp; releases</a><a href="/status/">Status</a></div>
+      <div class="foot-group"><p class="foot-h">Company</p><a href="/about/">About</a><a href="/design-partners/">Design partners</a><a href="/partners/">Partner programs</a><a href="/contact/">Contact</a><a href="/brief/">Product brief</a><a href="/trust/">Trust &amp; security</a><a href="/legal/">Legal &amp; accessibility</a><a href="https://github.com/Ignosha/noshashi" rel="noopener">GitHub</a></div>
+    </nav>
+    <p class="mono foot-legal">© 2026 NOSHASHI Labs · Read-only XRPL intelligence · No custody, no keys, no signing · Independent: not affiliated with Ripple or the XRPL Foundation. "XRP" names the asset only.</p>
+  </div>
+</footer>
+<script src="/assets/i18n.js" defer></script>
+<script src="/assets/nav.js" defer></script>
+<script src="/assets/subscribe.js?v=20261101-first-use" defer></script>
+<script src="/assets/chart.js" defer></script>
+<script src="/assets/support.js" defer></script>
+<script src="/assets/garden-field.js" defer></script>
+<script src="/assets/inline/399cd11cd933868f64af.js"></script>
+<script src="/assets/inline/2c12707c5b765d5d23e9.js"></script>
+</body>
+</html>

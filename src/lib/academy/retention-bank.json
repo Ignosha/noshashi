@@ -95,7 +95,7 @@
     {
       "id": "source-provenance",
       "lesson": "a14",
-      "title": "What NOSHASHI is, and how it reads",
+      "title": "What NOSHASHI does",
       "topic": "ledger",
       "lab": null
     },
@@ -147,6 +147,34 @@
       "title": "Protecting customers' XRP",
       "topic": "authority",
       "lab": null
+    },
+    {
+      "id": "tool-choice",
+      "lesson": "a22",
+      "title": "Which tool do I need?",
+      "topic": "policy",
+      "lab": "verdict"
+    },
+    {
+      "id": "payment-lifecycle",
+      "lesson": "a23",
+      "title": "One payment, start to finish",
+      "topic": "payment",
+      "lab": "invoice"
+    },
+    {
+      "id": "point-in-time-access",
+      "lesson": "a24",
+      "title": "Who was allowed at that moment?",
+      "topic": "authority",
+      "lab": null
+    },
+    {
+      "id": "ways-to-use",
+      "lesson": "a25",
+      "title": "Four ways to use NOSHASHI",
+      "topic": "policy",
+      "lab": "verdict"
     }
   ],
   "questions": [
@@ -1291,6 +1319,158 @@
         "A digest does not authenticate an author.",
         null,
         "Neither policy verdict nor hash proves reserves."
+      ]
+    },
+    {
+      "id": "tool-choice/v1",
+      "concept": "tool-choice",
+      "topic": "policy",
+      "lesson": "a22",
+      "question": "A customer's deposit arrived. You want to know it was credited once, for the right amount. Which tool?",
+      "options": [
+        "Continuity",
+        "Pre-Sign Guard",
+        "Domain proof"
+      ],
+      "answer": 0,
+      "why": "Continuity compares what the ledger delivered with what your books credited.",
+      "wrongWhy": [
+        null,
+        "“Pre-Sign Guard” does not follow from this evidence. Continuity compares what the ledger delivered with what your books credited.",
+        "“Domain proof” does not follow from this evidence. Continuity compares what the ledger delivered with what your books credited."
+      ]
+    },
+    {
+      "id": "tool-choice/v2",
+      "concept": "tool-choice",
+      "topic": "policy",
+      "lesson": "a22",
+      "question": "You are thinking of accepting a token and want to know who can freeze it. When does this check belong?",
+      "options": [
+        "Before the money moves",
+        "After it settles",
+        "Only at the end of the year"
+      ],
+      "answer": 0,
+      "why": "Issuer powers matter before you hold the token, while you can still say no.",
+      "wrongWhy": [
+        null,
+        "“After it settles” does not follow from this evidence. Issuer powers matter before you hold the token, while you can still say no.",
+        "“Only at the end of the year” does not follow from this evidence. Issuer powers matter before you hold the token, while you can still say no."
+      ]
+    },
+    {
+      "id": "payment-lifecycle/v1",
+      "concept": "payment-lifecycle",
+      "topic": "payment",
+      "lesson": "a23",
+      "question": "The payment said 999,333 and the ledger marked it successful. How much should the books record?",
+      "options": [
+        "The 3,959 that arrived",
+        "999,333",
+        "Nothing, because it failed"
+      ],
+      "answer": 0,
+      "why": "Record what was delivered. Successful does not mean the full stated amount arrived.",
+      "wrongWhy": [
+        null,
+        "“999,333” does not follow from this evidence. Record what was delivered. Successful does not mean the full stated amount arrived.",
+        "“Nothing, because it failed” does not follow from this evidence. Record what was delivered. Successful does not mean the full stated amount arrived."
+      ]
+    },
+    {
+      "id": "payment-lifecycle/v2",
+      "concept": "payment-lifecycle",
+      "topic": "payment",
+      "lesson": "a23",
+      "question": "What should you write down first?",
+      "options": [
+        "What should arrive, before looking at the payment",
+        "The price of XRP",
+        "The sender's password"
+      ],
+      "answer": 0,
+      "why": "You can only spot a difference if you know what was approved.",
+      "wrongWhy": [
+        null,
+        "“The price of XRP” does not follow from this evidence. You can only spot a difference if you know what was approved.",
+        "“The sender's password” does not follow from this evidence. You can only spot a difference if you know what was approved."
+      ]
+    },
+    {
+      "id": "point-in-time-access/v1",
+      "concept": "point-in-time-access",
+      "topic": "authority",
+      "lesson": "a24",
+      "question": "Why can't you use today's list of approved accounts for a trade from months ago?",
+      "options": [
+        "Passes may have expired, been removed or been added since",
+        "The ledger deletes old trades",
+        "Approved accounts are secret"
+      ],
+      "answer": 0,
+      "why": "Only the state at that moment shows who was allowed then.",
+      "wrongWhy": [
+        null,
+        "“The ledger deletes old trades” does not follow from this evidence. Only the state at that moment shows who was allowed then.",
+        "“Approved accounts are secret” does not follow from this evidence. Only the state at that moment shows who was allowed then."
+      ]
+    },
+    {
+      "id": "point-in-time-access/v2",
+      "concept": "point-in-time-access",
+      "topic": "authority",
+      "lesson": "a24",
+      "question": "A pass was changed in the same ledger as the trade. What does the tool answer?",
+      "options": [
+        "Cannot tell",
+        "Allowed",
+        "Not allowed"
+      ],
+      "answer": 0,
+      "why": "The order inside that ledger is unclear, so it reports that instead of guessing.",
+      "wrongWhy": [
+        null,
+        "“Allowed” does not follow from this evidence. The order inside that ledger is unclear, so it reports that instead of guessing.",
+        "“Not allowed” does not follow from this evidence. The order inside that ledger is unclear, so it reports that instead of guessing."
+      ]
+    },
+    {
+      "id": "ways-to-use/v1",
+      "concept": "ways-to-use",
+      "topic": "policy",
+      "lesson": "a25",
+      "question": "You want to check one payment, once. What is the simplest way?",
+      "options": [
+        "A free tool on the website",
+        "Build an API connection",
+        "Buy an enterprise plan"
+      ],
+      "answer": 0,
+      "why": "The free browser tools are made for one question at a time.",
+      "wrongWhy": [
+        null,
+        "“Build an API connection” does not follow from this evidence. The free browser tools are made for one question at a time.",
+        "“Buy an enterprise plan” does not follow from this evidence. The free browser tools are made for one question at a time."
+      ]
+    },
+    {
+      "id": "ways-to-use/v2",
+      "concept": "ways-to-use",
+      "topic": "policy",
+      "lesson": "a25",
+      "question": "Can the AI assistant connection move your money?",
+      "options": [
+        "No, its checks are read-only",
+        "Yes, if you ask politely",
+        "Yes, after ten questions"
+      ],
+      "answer": 0,
+      "why": "The connection cannot sign, send or hold anything.",
+      "wrongWhy": [
+        null,
+        "“Yes, if you ask politely” does not follow from this evidence. The connection cannot sign, send or hold anything.",
+        "“Yes, after ten questions” does not follow from this evidence. The connection cannot sign, send or hold anything."
       ]
     }
   ]

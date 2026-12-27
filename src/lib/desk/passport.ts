@@ -189,8 +189,10 @@ function buildVerdict(
   checks: AssetPassport["authority"]["checks"],
   unreadable: string[]
 ): AssetPassport["authority"]["verdict"] {
-  if (checks.some((c) => c.severity === "block" && !c.passed)) return "no-go";
-  if (unreadable.length > 0) return "insufficient-data";
+  // A posture nobody could read is no finding about the issuer (see verdictFor).
+  const unread = (c: (typeof checks)[number]) => c.id === "POSTURE_READABLE" && !c.passed;
+  if (checks.some((c) => c.severity === "block" && !c.passed && !unread(c))) return "no-go";
+  if (checks.some(unread) || unreadable.length > 0) return "insufficient-data";
   if (checks.some((c) => !c.passed)) return "hold";
   return "go";
 }

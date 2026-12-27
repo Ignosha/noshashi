@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAmmPool, fetchOrderBook } from "@/lib/xrpl/client";
 import type { AmmPool, OrderBook } from "@/lib/xrpl/types";
 import { assessExit, quotedVsFillable, type ExitAssessment } from "./liquidity";
-import type { IssuerExposure } from "./risk";
+import { liquidityPositions, type IssuerExposure } from "./risk";
 
 /**
  * Read the market side for every issuer the operator is actually exposed
@@ -47,13 +47,8 @@ export function useExitLiquidity(exposures: IssuerExposure[]): LiquidityState {
   const load = useCallback(async () => {
     const run = ++runRef.current;
 
-    // One row per issuer/currency pair actually holding a balance.
-    const positions: Array<{ exposure: IssuerExposure; currency: string }> = [];
-    for (const exposure of exposures) {
-      for (const currency of exposure.currencies) {
-        if (exposure.balance > 0) positions.push({ exposure, currency });
-      }
-    }
+    // One row per actual issuer/currency position, not the issuer-wide total.
+    const positions = liquidityPositions(exposures);
 
     if (positions.length === 0) {
       setAssessments([]);

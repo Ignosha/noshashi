@@ -263,6 +263,7 @@ export async function buildMarketplace(write) {
   <nav class="mp-actions" aria-label="Marketplace sections">
     <a class="btn" href="#api-catalog">Browse the six APIs</a>
     <a class="btn ghost" href="#lab">Try an API live</a>
+    <a class="btn ghost" href="/guides/#api">API quickstart</a>
   </nav>
   <p class="ft-context-links"><a href="#for-teams">Who it is for</a><a href="#plans">Paid plans from $${Math.min(...plans.map(([, p]) => p.monthly_usd), ...coinPlans.map(([, p]) => p.monthly_usd)).toLocaleString("en-US")}/month</a><a href="/docs/api/">API reference</a><a href="/beta/">Beta evaluation</a></p>
 </div>

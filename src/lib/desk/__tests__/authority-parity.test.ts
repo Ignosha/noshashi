@@ -79,8 +79,8 @@ const currency = (over: Partial<CurrencySurveillance> = {}): CurrencySurveillanc
   holders: 400,
   activeHolders: 380,
   hhi: 400,
-  topHolderPct: 4,
-  topFivePct: 12,
+  topHolderPct: 0.04,
+  topFivePct: 0.12,
   frozenSeen: 0,
   authorizedSeen: 0,
   coverage: 1,
@@ -253,7 +253,7 @@ const CASES: Array<{ name: string; surface: AuthoritySurface }> = [
     name: "indexer-sourced distribution",
     surface: surface({
       issuance: {
-        ...issuance([currency({ hhi: 702, holders: 67_339, topHolderPct: 14.1 })]),
+        ...issuance([currency({ hhi: 702, holders: 67_339, topHolderPct: 0.141 })]),
         source: "indexer",
         sourceName: "xrpscan.com",
       },
@@ -263,7 +263,7 @@ const CASES: Array<{ name: string; surface: AuthoritySurface }> = [
     name: "indexer-sourced and concentrated",
     surface: surface({
       issuance: {
-        ...issuance([currency({ hhi: 7400, topHolderPct: 81.2 })]),
+        ...issuance([currency({ hhi: 7400, topHolderPct: 0.812 })]),
         source: "indexer",
         sourceName: "xrpscan.com",
       },
@@ -272,7 +272,7 @@ const CASES: Array<{ name: string; surface: AuthoritySurface }> = [
   {
     name: "supply concentrated",
     surface: surface({
-      issuance: issuance([currency({ hhi: 7400, holders: 3, topHolderPct: 81.2, topFivePct: 100 })]),
+      issuance: issuance([currency({ hhi: 7400, holders: 3, topHolderPct: 0.812, topFivePct: 1 })]),
     }),
   },
   {
@@ -318,6 +318,21 @@ const CASES: Array<{ name: string; surface: AuthoritySurface }> = [
   },
 ];
 
+// Desktop stores fractions, the public API reports percent-valued fields.
+function serverSurface(surface: AuthoritySurface) {
+  return {
+    ...surface,
+    issuance: surface.issuance ? {
+      ...surface.issuance,
+      currencies: surface.issuance.currencies.map((currency) => ({
+        ...currency,
+        topHolderPct: currency.topHolderPct * 100,
+        topFivePct: currency.topFivePct * 100,
+      })),
+    } : null,
+  };
+}
+
 describe("console and endpoint agree, check for check", () => {
   for (const testCase of CASES) {
     it(`${testCase.name}: identical findings`, () => {
@@ -325,7 +340,7 @@ describe("console and endpoint agree, check for check", () => {
       // not cosmetic here — it is what a reader is given as the reason,
       // and two readers given different reasons for the same ledger is
       // the failure this guards.
-      expect(server.authorityChecks(testCase.surface)).toEqual(tsChecks(testCase.surface));
+      expect(server.authorityChecks(serverSurface(testCase.surface))).toEqual(tsChecks(testCase.surface));
     });
 
     it(`${testCase.name}: identical verdict`, () => {
@@ -336,7 +351,7 @@ describe("console and endpoint agree, check for check", () => {
     it(`${testCase.name}: identical digest`, async () => {
       const [ours, theirs] = await Promise.all([
         tsCertificate(testCase.surface),
-        server.certificateFrom(testCase.surface),
+        server.certificateFrom(serverSurface(testCase.surface)),
       ]);
       expect(theirs.digest).toBe(ours.digest);
       expect(theirs.verdict).toBe(ours.verdict);

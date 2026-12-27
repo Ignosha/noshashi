@@ -84,37 +84,36 @@ function exposure(
 }
 
 /**
- * Prices are quote-per-XRP throughout, matching the convention in
- * liquidity.ts: a mid of 0.5 means one XRP buys half a unit, so a
- * 100,000-unit position marks at 200,000 XRP.
+ * Prices are XRP per issued unit, matching simulateExit and the live
+ * order-book adapter: a mid of 0.5 marks 100,000 units at 50,000 XRP.
  */
 const portfolio: StressInput[] = [
   // 1. Deep, clean issuer. Should recover almost everything.
   {
     exposure: exposure("rDeepClean", 100_000, { noFreeze: true }),
     currency: "USD",
-    book: book([[0.5, 900_000], [0.52, 900_000]], 0.5, "rDeepClean"),
-    pool: pool(400_000, 200_000, 30),
+    book: book([[0.5, 900_000], [0.49, 900_000]], 0.5, "rDeepClean"),
+    pool: pool(200_000, 400_000, 30),
   },
   // 2. Thin book, live freeze rights. Should be visibly worse.
   {
     exposure: exposure("rThinFreezable", 80_000),
     currency: "USD",
-    book: book([[0.5, 20_000], [0.75, 30_000]], 0.5, "rThinFreezable"),
-    pool: pool(30_000, 15_000, 100),
+    book: book([[0.5, 20_000], [0.49, 30_000]], 0.5, "rThinFreezable"),
+    pool: pool(15_000, 30_000, 100),
   },
   // 3 & 4. Two lines on one issuer — they contend for one book.
   {
     exposure: exposure("rShared", 60_000, { noFreeze: true }),
     currency: "USD",
-    book: book([[0.5, 100_000], [0.55, 60_000]], 0.5, "rShared"),
-    pool: pool(90_000, 45_000, 50),
+    book: book([[0.5, 100_000], [0.49, 60_000]], 0.5, "rShared"),
+    pool: pool(45_000, 90_000, 50),
   },
   {
     exposure: exposure("rShared", 60_000, { noFreeze: true }),
     currency: "USD",
-    book: book([[0.5, 100_000], [0.55, 60_000]], 0.5, "rShared"),
-    pool: pool(90_000, 45_000, 50),
+    book: book([[0.5, 100_000], [0.49, 60_000]], 0.5, "rShared"),
+    pool: pool(45_000, 90_000, 50),
   },
   // 5. Frozen. Worth zero regardless of the book behind it.
   {
@@ -137,8 +136,8 @@ describe("stress engine on a shaped portfolio", () => {
     expect(report.recoveryRatio).toBeGreaterThan(0.35);
     expect(report.recoveryRatio).toBeLessThan(0.9);
 
-    // Mark is the sum of position/mid: (100k + 80k + 60k + 60k + 25k)/0.5
-    expect(report.markXrp).toBeCloseTo(650_000, 0);
+    // Mark is the sum of position × mid: (100k + 80k + 60k + 60k + 25k) × 0.5
+    expect(report.markXrp).toBeCloseTo(162_500, 0);
   });
 
   it("differentiates the positions rather than reporting one number five times", () => {
@@ -191,14 +190,13 @@ describe("stress engine on a shaped portfolio", () => {
     expect(shared[1].recoverableXrp).toBeCloseTo(shared[0].recoverableXrp, 6);
   });
 
-  it("gives a finite, plausible time to exit", () => {
+  it("does not report a finite exit for a frozen line regardless of quoted depth", () => {
     const report = stressPortfolio(portfolio, config);
-    // Nothing here is unexitable except the frozen line, which has depth
-    // behind it — so the book as a whole clears in a countable number of
-    // days rather than reporting no exit.
-    expect(Number.isFinite(report.daysToExit)).toBe(true);
-    expect(report.daysToExit).toBeGreaterThan(0);
-    expect(report.daysToExit).toBeLessThan(60);
+    expect(report.daysToExit).toBe(Number.POSITIVE_INFINITY);
+    expect(report.positions.find((p) => p.issuer === "rFrozen")?.daysToExit).toBe(Number.POSITIVE_INFINITY);
+    const unfrozen = stressPortfolio(portfolio.slice(0, 4), config);
+    expect(Number.isFinite(unfrozen.daysToExit)).toBe(true);
+    expect(unfrozen.daysToExit).toBeGreaterThan(0);
   });
 
   it("moves monotonically and materially across the three scenarios", () => {

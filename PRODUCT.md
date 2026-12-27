@@ -1,7 +1,11 @@
 # NOSHASHI — Product Truth
 
-> Market intelligence, reimagined.
-> Analyze · Discover · Navigate
+> Reconcile XRP Ledger payments: see what the ledger actually delivered,
+> catch the mismatch, keep the evidence.
+
+This is the one-line pitch everywhere (README, website, outreach). The
+buyer is the operations or treasury team at a company that settles
+payments on XRPL.
 
 ## Mission
 
@@ -90,7 +94,7 @@ State these plainly rather than letting an interface imply otherwise:
 - **Not advice.** A GO verdict means configured rules passed. It is not a representation that a transaction is lawful anywhere.
 - **Not a price oracle.** It reports the book as the ledger reports it. It does not forecast.
 - **Not a trading terminal.** It has no order entry.
-- **No testnet.** No testnet path exists in the build.
+- **Mainnet by default.** Every reading is mainnet, except the Invoice check screen, which can also read XRPL Testnet, read-only, for rehearsal. The separate settlement pilot in `packages/` signs testnet payments with throwaway accounts and is not part of the app.
 
 ## Data sources — and their honest limits
 

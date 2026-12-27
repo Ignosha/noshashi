@@ -163,6 +163,9 @@ describe("plans and paid routes", () => {
     const b = res();
     await report({ method: "GET", headers: {}, query: { asset: "rlusd" } }, b);
     expect(b.code).toBe(402);
+    expect(b.body.error).toContain("institutions@noshashi.app");
+    expect(b.body.error).not.toMatch(/immediately|buy by card/i);
+    expect(b.body.upgrade.compare_url).toBe("https://www.noshashi.app/stablecoins/#plans");
   });
 
   it("validates free payment checks before reading the ledger", async () => {

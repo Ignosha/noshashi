@@ -21,6 +21,8 @@
 
 import { renderPage, breadcrumb } from "../api/_lib/shell.js";
 import { EVIDENCE_TIERS, DEFAULT_TIER } from "../api/_lib/evidence-tiers.js";
+import { evidenceCsv } from "../api/_lib/report-export.js";
+import { bookSnapshotError } from "../supabase/functions/_shared/bookSnapshot.js";
 
 const FUNCTIONS = "https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1";
 const usd = (cents) => `$${(cents / 100).toLocaleString("en-US")}`;
@@ -97,13 +99,13 @@ async function buildSales(write) {
          held could be sold into the main books. AMM pools are shown separately, not added.</p></div>
     <div class="panel"><p class="num">EVIDENCE ANYONE CAN RE-CHECK</p>
       <p>Each report carries its findings in plain language, every ledger reply it was built from, and a
-         SHA-256 over them. Your auditor can confirm the report on this site by that digest, and re-read every
-         figure without trusting us.</p></div>
+         SHA-256 over them. Your auditor can look up recorded issuance by that digest and compare the retained evidence
+         against it. Re-reading a ledger depends on source retention; the digest does not authenticate a PDF.</p></div>
   </div>
 
   <h2 style="margin-top:32px">How it is delivered</h2>
   <ul class="er-list">
-    <li>Emailed to the address you pay with, usually within minutes of payment: the report (open it in a browser, print to PDF) and the raw evidence file.</li>
+    <li>Emailed to your agreed delivery address: the report (open it in a browser, print to PDF) and the raw evidence file. We confirm timing before you pay.</li>
     <li>Quarterly and Audit support reports arrive by email the day after each period end, read at the last ledger of that day.</li>
     <li>An invoice from Stripe with your billing address and tax ID.</li>
     <li>If a reading cannot be taken, the report is not sent with a gap: it is retried, and if it still cannot be read you hear from us and are refunded for that report.</li>
@@ -119,7 +121,25 @@ async function buildSales(write) {
      The report is for teams who want it assembled, delivered on schedule and verifiable for the file.
      <a href="${SAMPLE}">See a live sample</a> built from public accounts.</p>
 
-  <h2 style="margin-top:32px" id="order">Order</h2>
+  <div class="panel" id="payout-exception">
+    <p class="num">PAYOUT EXCEPTION · XRPL · WRITTEN REVIEW</p>
+    <h2>One XRPL payout doesn’t match your records?</h2>
+    <p>For $1,250, get a written review of one missing, duplicate or mismatched payout. We compare the payment instructions, validated ledger delivery and the accounting evidence you can safely share.</p>
+    <p><strong>What you receive:</strong> A report that shows what matched, what didn’t and which records your team still needs to check. A ledger match alone does not prove a customer was credited.</p>
+    <details>
+      <summary>See an example finding (fictional)</summary>
+      <p>Approved: 100 RLUSD. Delivered on XRPL: 100 RLUSD once. Accounting records supplied: two credits of 100 RLUSD. Finding: possible duplicate credit. Next step: confirm with Finance whether both entries posted or one was reversed.</p>
+    </details>
+    <p class="er-note">Start with a public transaction hash or redacted reference. Describe what records are available; do not attach exports or include credentials, recovery phrases or customer details.</p>
+    <p class="er-note">The button prepares an email draft for you to review and send. Nothing is sent automatically. We confirm the scope and timing in writing, then send an invoice if the case fits. No meeting, payment or upload on this page.</p>
+    <div class="er-actions">
+      <a class="btn" href="mailto:support@noshashi.app?subject=XRPL%20Payout%20Exception%20Review%20%E2%80%94%20written%20scope&amp;body=I%E2%80%99d%20like%20a%20written%20scope%20for%20the%20%241%2C250%20XRPL%20Payout%20Exception%20Review.%0D%0A%0D%0AOrganization%3A%0D%0AException%20type%20(missing%2C%20duplicate%2C%20or%20amount%20mismatch)%3A%0D%0APublic%20XRPL%20transaction%20hash%20or%20redacted%20reference%20(if%20available)%3A%0D%0AAvailable%20evidence%20(approval%2C%20ledger%20transaction%2C%20or%20accounting%20entry%3B%20describe%20only)%3A%0D%0A%0D%0APlease%20confirm%20evidence%20requirements%20and%20delivery%20timing%20before%20invoicing.%0D%0A%0D%0ADo%20not%20include%20keys%2C%20seed%20phrases%2C%20customer%20information%2C%20or%20raw%20exports.">Request a written scope</a>
+      <a class="btn btn-quiet" href="/continuity/rlusd-case/">Explore the fictional RLUSD walkthrough</a>
+    </div>
+  </div>
+
+  <h2 style="margin-top:32px" id="order">Request an invoice</h2>
+  <p class="er-note">Choose a tier. We’ll confirm the scope and delivery timing in writing before sending a Stripe invoice. No call required.</p>
   <form class="er-form" id="er-form" novalidate>
     <fieldset style="border:0;padding:0;margin:0"><legend class="num">CHOOSE A TIER</legend>
       <div class="er-tiers">
@@ -136,66 +156,56 @@ async function buildSales(write) {
       <textarea id="er-books" name="books" spellcheck="false" placeholder="CURRENCY.issuer, for example USD.rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"></textarea></div>
     <div class="form-field" style="max-width:220px"><label for="er-at">Period end for the first report (optional, UTC)</label>
       <input id="er-at" name="period_end" type="date"></div>
-    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The report goes to the email you enter at checkout.</p>
+    <p class="er-note">Name at least one issuing account or one wallet. Addresses only: never send keys or seeds. The invoice link opens an email draft for you to review and send.</p>
     <div class="er-actions">
-      <button class="btn" type="submit" id="er-pay">Pay ${usd(EVIDENCE_TIERS[DEFAULT_TIER].cents)} by card</button>
+      <a class="btn" id="er-invoice" href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report%20invoice%20request">Request invoice by email</a>
       <a class="btn btn-quiet" id="er-preview" href="/evidence-report/build/">Preview this scope free</a>
     </div>
     <p class="form-status" id="er-status" role="status" aria-live="polite"></p>
   </form>
-  <p class="er-note" style="margin-top:14px">Paying by bank transfer, against a purchase order, or after a vendor form? Email
-     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> and an invoice will be
-     sent instead. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
+  <p class="er-note" style="margin-top:14px">If email does not open, write to
+     <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a> with your tier and public ledger addresses. Received a report? <a href="/evidence-report/verify/">Confirm it is authentic</a>.
      Buying is subject to the <a href="/legal/report-terms/">Terms of Sale</a>.</p>
 </section>`;
 
-  const prices = Object.fromEntries(Object.entries(EVIDENCE_TIERS).map(([k, t]) => [k, usd(t.listCents ?? t.cents)]));
-  const limits = Object.fromEntries(Object.entries(EVIDENCE_TIERS).map(([k, t]) => [k, t.limits]));
+  const invoiceTiers = Object.fromEntries(Object.entries(EVIDENCE_TIERS)
+    .filter(([, t]) => !t.hidden && !t.subscriptionOnly)
+    .map(([k, t]) => [k, t.name + " (" + usd(t.listCents ?? t.cents) + ")"]));
   const script = `<script>
-(function(){${COMMON_JS}
-  var form=document.getElementById("er-form"); if(!form)return;
-  var status=document.getElementById("er-status"), pay=document.getElementById("er-pay"), preview=document.getElementById("er-preview");
-  var PRICES=${JSON.stringify(prices)}, LIMITS=${JSON.stringify(limits)};
-  // ?tier=test starts the unlisted $1.00 test purchase (promotion codes allowed); the server decides
-  // whether it is offered and where its report goes.
-  var forced=null; try{if(new URLSearchParams(location.search).get("tier")==="test")forced="test";}catch(e){}
-  function tier(){if(forced)return forced;var t=form.querySelector('input[name="tier"]:checked');return t?t.value:"${DEFAULT_TIER}";}
-  function scope(){
-    return {tier:tier(),organization:form.organization.value.trim(),issuers:items(form.issuers.value),wallets:items(form.wallets.value),
-            books:items(form.books.value),period_end:form.period_end.value};
+(function(){
+  var form=document.getElementById("er-form");
+  var invoice=document.getElementById("er-invoice");
+  var preview=document.getElementById("er-preview");
+  var tiers=${JSON.stringify(invoiceTiers)};
+  function value(name){return form.elements.namedItem(name).value.trim();}
+  function addresses(name){return value(name).split(/[\\s,]+/).filter(Boolean).join(",");}
+  function sync(){
+    var selected=form.querySelector('input[name="tier"]:checked');
+    var tier=selected&&Object.hasOwn(tiers,selected.value)?selected.value:"standard";
+    var params=new URLSearchParams();
+    var details={org:value("organization"),issuers:addresses("issuers"),wallets:addresses("wallets"),books:addresses("books"),at:value("period_end")};
+    Object.keys(details).forEach(function(k){if(details[k])params.set(k,details[k]);});
+    preview.href="/evidence-report/build/?"+params.toString();
+    var body=["Hi NOSHASHI,","","Please confirm the scope and delivery timing for this report.","",
+      "Tier: "+tiers[tier],"Organization: "+details.org,"Issuing accounts: "+details.issuers,
+      "Treasury wallets: "+details.wallets,"Order books: "+details.books,"Period end (UTC): "+details.at].join("\\r\\n");
+    invoice.href="mailto:support@noshashi.app?subject="+encodeURIComponent("Ledger Evidence Report invoice request")+"&body="+encodeURIComponent(body);
   }
-  function previewUrl(){
-    var s=scope(), p=new URLSearchParams();
-    if(s.organization)p.set("org",s.organization); if(s.issuers.length)p.set("issuers",s.issuers.join(","));
-    if(s.wallets.length)p.set("wallets",s.wallets.join(",")); if(s.books.length)p.set("books",s.books.join(","));
-    if(s.period_end)p.set("at",s.period_end);
-    return "/evidence-report/build/?"+p.toString();
+  var preset=new URLSearchParams(location.search).get("tier");
+  if(preset&&Object.hasOwn(tiers,preset)){
+    var radio=form.querySelector('input[name="tier"][value="'+preset+'"]');
+    if(radio)radio.checked=true;
   }
-  function sync(){pay.textContent="Pay "+PRICES[tier()]+" by card";preview.href=previewUrl();}
-  try{var q=new URLSearchParams(location.search).get("tier");var r=q&&form.querySelector('input[name="tier"][value="'+q.replace(/[^a-z]/g,"")+'"]');if(r)r.checked=true;}catch(e){}
+  form.addEventListener("submit",function(e){e.preventDefault();});
+  form.addEventListener("input",sync);
+  form.addEventListener("change",sync);
   sync();
-  if(forced)say(status,"Test purchase: "+PRICES.test+", one Standard report, sent to the owner's address.","");
-  form.addEventListener("input",sync); form.addEventListener("change",sync);
-  form.addEventListener("submit",function(e){
-    e.preventDefault();
-    var s=scope(), lim=LIMITS[s.tier];
-    if(!s.issuers.length&&!s.wallets.length){say(status,"Name at least one issuing account or one wallet.","bad");return;}
-    if(s.issuers.length>lim.issuers||s.wallets.length>lim.wallets||s.books.length>lim.books){
-      say(status,"This tier covers up to "+lim.issuers+" issuers, "+lim.wallets+" wallets and "+lim.books+" order books.","bad");return;}
-    pay.disabled=true; say(status,"Opening secure checkout…","");
-    fetch("/api/create-checkout-session",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({product:"evidence-report",tier:s.tier,organization:s.organization,issuers:s.issuers.join(","),
-        wallets:s.wallets.join(","),books:s.books.join(","),period_end:s.period_end})})
-      .then(function(r){return r.json().then(function(b){if(!r.ok||!b.url)throw new Error(b.error||"Checkout could not start.");return b;});})
-      .then(function(b){location.href=b.url;})
-      .catch(function(err){pay.disabled=false;say(status,err.message+" You can also email support@noshashi.app.","bad");});
-  });
 })();
 </script>`;
 
   await write("evidence-report/index.html", renderPage({
     title: `Ledger Evidence Report — XRP Ledger facts your auditor can re-check (from ${FROM})`,
-    description: `Report for companies holding XRP or issuing on the XRP Ledger, from ${FROM}: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, emailed automatically, one-off, quarterly or monthly.`,
+    description: `Report for companies holding XRP or issuing on the XRP Ledger, from ${FROM}: issuer controls, who can move each wallet, and quoted versus funded depth, read from validated mainnet, ledger-stamped, delivered by email, one-off, quarterly or monthly.`,
     path: "/evidence-report/",
     head: CSS,
     body,
@@ -220,8 +230,8 @@ async function buildOrdered(write) {
          <a href="mailto:support@noshashi.app?subject=Ledger%20Evidence%20Report">support@noshashi.app</a>.
          A report whose readings could not all be taken is retried rather than sent with a gap.</p></div>
     <div class="panel"><p class="num">FOR YOUR AUDITOR</p>
-      <p>Every report states a SHA-256. Anyone can confirm it was issued by NOSHASHI, unaltered, on the
-         <a href="/evidence-report/verify/">verification page</a>.</p></div>
+      <p>Every report states an evidence SHA-256. Look up its recorded issuance on the
+         <a href="/evidence-report/verify/">verification page</a>; compare the attached evidence separately. This does not verify PDF integrity.</p></div>
   </div>
 </section>`;
 
@@ -238,10 +248,11 @@ async function buildOrdered(write) {
 async function buildVerify(write) {
   const body = `<div class="page-head">
   <p class="eyebrow">Ledger Evidence Report · verification</p>
-  <h1>Confirm a report is authentic</h1>
-  <p>Every Ledger Evidence Report states a SHA-256 over the raw evidence it was built from. Enter it here to see
-     whether NOSHASHI issued a report with that digest, to whom and when. To check the report was not altered, compute the
-     SHA-256 of the evidence file sent with it (for example <code>shasum -a 256 file.json</code>) and compare.</p>
+  <h1>Look up a report evidence fingerprint</h1>
+  <p>Enter the stated SHA-256 to look up a recorded NOSHASHI report issuance. For an emailed evidence array, compare
+     the exact attached file bytes (for example <code>shasum -a 256 file.json</code>). For a report built in your browser,
+     the digest is of <code>JSON.stringify(sources)</code> only, not the downloaded JSON wrapper; a browser-built report
+     may not have an issuance record. Neither a digest match nor an issuance lookup authenticates the PDF itself or independently verifies the ledger.</p>
 </div>
 <section>
   <form class="er-form" id="vf-form" novalidate>
@@ -262,8 +273,8 @@ async function buildVerify(write) {
     if(!/^[0-9A-Fa-f]{64}$/.test(d)){say(status,"A SHA-256 is 64 hexadecimal characters.","bad");return;}
     say(status,"Checking…",""); out.innerHTML="";
     fetch("${FUNCTIONS}/noshashi-evidence-report/verify?digest="+d).then(function(r){return r.json();}).then(function(b){
-      if(!b.found){say(status,"No report with this digest was issued by NOSHASHI.","bad");return;}
-      say(status,"Issued by NOSHASHI.","");
+      if(!b.found){say(status,"No recorded issuance matches this digest.","bad");return;}
+      say(status,"A recorded issuance matches this evidence digest.","");
       var rows=[["Report",b.reference],["Prepared for",b.organization||"—"],["Tier",b.tier],["Period end",b.period_end||"None (latest ledger)"],["Generated",b.generated_at],["Sent",b.sent_at]];
       var h='<table class="tool-table" style="width:100%;max-width:680px;border-collapse:collapse;font-size:13px"><tbody>';
       rows.forEach(function(r){h+='<tr><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[0])+'</th><td style="padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[1])+'</td></tr>';});
@@ -278,7 +289,7 @@ async function buildVerify(write) {
 
   await write("evidence-report/verify/index.html", renderPage({
     title: "Verify a Ledger Evidence Report",
-    description: "Confirm a NOSHASHI Ledger Evidence Report by the SHA-256 it states: whether it was issued, to whom and when.",
+    description: "Look up a recorded NOSHASHI report issuance by its evidence SHA-256.",
     path: "/evidence-report/verify/",
     head: CSS,
     body,
@@ -355,7 +366,7 @@ async function buildBuilder(write) {
   const body = `<div class="page-head no-print">
   <p class="eyebrow">Ledger Evidence Report · builder</p>
   <h1>Build the report from live ledger data</h1>
-  <p>Name the accounts, read them, then print to PDF and download the raw evidence. Every figure is read now,
+  <p>Name the accounts or books, read them, then print to PDF and download the raw evidence and CSV summary. Every figure comes
      from validated XRP Ledger mainnet, through NOSHASHI's public endpoints.</p>
 </div>
 <section>
@@ -364,11 +375,12 @@ async function buildBuilder(write) {
     <div class="form-field"><label for="rp-issuers">Issuing accounts (up to ${REPORT_LIMITS.issuers})</label><textarea id="rp-issuers" spellcheck="false"></textarea></div>
     <div class="form-field"><label for="rp-wallets">Treasury wallets (up to ${REPORT_LIMITS.wallets})</label><textarea id="rp-wallets" spellcheck="false"></textarea></div>
     <div class="form-field"><label for="rp-books">Order books, CURRENCY.issuer (up to ${REPORT_LIMITS.books})</label><textarea id="rp-books" spellcheck="false"></textarea></div>
-    <div class="form-field" style="max-width:220px"><label for="rp-at">Period end for the treasury section (UTC)</label><input id="rp-at" type="date"></div>
+    <div class="form-field" style="max-width:220px"><label for="rp-at">Period end for treasury and order books (UTC)</label><input id="rp-at" type="date"></div>
     <div class="er-actions" style="display:flex;gap:12px;flex-wrap:wrap">
       <button class="btn" type="submit">Read the ledger</button>
       <button class="btn" type="button" id="rp-print" disabled>Print or save as PDF</button>
       <button class="btn" type="button" id="rp-raw" disabled>Download raw evidence (JSON)</button>
+      <button class="btn" type="button" id="rp-csv" disabled>Download summary (CSV)</button>
     </div>
     <p class="form-status" id="rp-status" role="status" aria-live="polite"></p>
   </form>
@@ -379,7 +391,9 @@ async function buildBuilder(write) {
 (function(){${COMMON_JS}
   var form=document.getElementById("rp-form"); if(!form)return;
   var out=document.getElementById("rp-out"), status=document.getElementById("rp-status");
-  var printBtn=document.getElementById("rp-print"), rawBtn=document.getElementById("rp-raw");
+  var printBtn=document.getElementById("rp-print"), rawBtn=document.getElementById("rp-raw"), csvBtn=document.getElementById("rp-csv");
+  ${evidenceCsv.toString()}
+  ${bookSnapshotError.toString()}
   var LIMITS=${JSON.stringify(REPORT_LIMITS)};
   var ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
   var evidence=null;
@@ -415,7 +429,7 @@ async function buildBuilder(write) {
             at:form.querySelector("#rp-at").value};
   }
   function check(s){
-    if(!s.issuers.length&&!s.wallets.length)return "Name at least one issuing account or one wallet.";
+    if(!s.issuers.length&&!s.wallets.length&&!s.books.length)return "Name at least one issuing account, wallet or order book.";
     if(s.issuers.length>LIMITS.issuers)return "At most "+LIMITS.issuers+" issuing accounts.";
     if(s.wallets.length>LIMITS.wallets)return "At most "+LIMITS.wallets+" wallets.";
     if(s.books.length>LIMITS.books)return "At most "+LIMITS.books+" order books.";
@@ -438,9 +452,9 @@ async function buildBuilder(write) {
     return get(url).then(function(reply){return {kind:"treasury",subject:wallets.join(","),request:url,reply:reply};},
                          function(err){return {kind:"treasury",subject:wallets.join(","),request:url,error:err.message};});
   }
-  function bookSource(book){
-    var p=book.split("."), url="/api/book?currency="+encodeURIComponent(currencyCode(p[0]))+"&issuer="+encodeURIComponent(p[1]);
-    return get(url).then(function(reply){return {kind:"book",subject:book,request:url,reply:reply};},
+  function bookSource(book,at){
+    var p=book.split("."), code=currencyCode(p[0]).toUpperCase(), url="/api/book?currency="+encodeURIComponent(code)+"&issuer="+encodeURIComponent(p[1])+(at?"&at="+encodeURIComponent(at):"");
+    return get(url).then(function(reply){var problem=bookSnapshotError(reply,code,p[1],at);return problem?{kind:"book",subject:book,request:url,error:problem}:{kind:"book",subject:book,request:url,reply:reply};},
                          function(err){return {kind:"book",subject:book,request:url,error:err.message};});
   }
 
@@ -453,8 +467,8 @@ async function buildBuilder(write) {
     h+='<p class="meta">Ledger '+n(r.ledgerIndex,0)+' · evaluated '+esc(r.evaluatedAt)+' · rules version '+esc(r.rulesVersion)+' · digest <span class="mono">'+esc(r.digest)+'</span></p>';
     h+='<div class="rp-scroll"><table><thead><tr><th>Fact</th><th>Reading</th><th>Detail</th></tr></thead><tbody>';
     (r.checks||[]).forEach(function(c){
-      var cls=c.state==="INSUFFICIENT_DATA"?"na":c.passed?"ok":(c.severity==="block"?"bad":"warn");
-      var word=c.state==="INSUFFICIENT_DATA"?"Not measured":c.passed?"Holds":"Does not hold";
+      var cls=(c.state==="INSUFFICIENT_DATA"||c.state==="NOT_APPLICABLE")?"na":c.passed?"ok":(c.severity==="block"?"bad":"warn");
+      var word=c.state==="INSUFFICIENT_DATA"?"Not measured":c.state==="NOT_APPLICABLE"?"Not applicable":c.passed?"Holds":"Does not hold";
       h+='<tr><td>'+esc(c.label)+'</td><td class="'+cls+'">'+word+'</td><td>'+esc(c.detail)+'</td></tr>';
     });
     return h+'</tbody></table></div><p class="meta">'+esc(r.disclaimer||"")+'</p>';
@@ -494,7 +508,7 @@ async function buildBuilder(write) {
     var h='<h3>'+esc(src.subject)+'</h3>';
     if(src.error)return h+unread(src);
     var r=src.reply, cur=esc(r.currency_label||label(r.currency));
-    h+='<p class="meta">XRP/'+cur+' · ledger '+n(r.ledger_index,0)+' · read '+esc(r.read_at)+' · '+esc(r.units||"")+'</p>';
+    h+='<p class="meta">XRP/'+cur+' · ledger '+n(r.ledger_index,0)+' · hash <span class="mono">'+esc(r.ledger_hash)+'</span> · closed '+esc(r.close_time)+' · read '+esc(r.read_at)+' · '+esc(r.units||"")+'</p>';
     h+='<div class="rp-scroll"><table><thead><tr><th>Side</th><th class="num">Quoted ('+cur+')</th><th class="num">Funded ('+cur+')</th><th class="num">Funded share</th></tr></thead><tbody>';
     ["bid","ask"].forEach(function(side){
       h+='<tr><td>'+(side==="bid"?"Bids (buying XRP)":"Asks (selling XRP into)")+'</td><td class="num">'+n(r.quoted&&r.quoted[side])+'</td><td class="num">'+n(r.fillable&&r.fillable[side])+'</td><td class="num">'+pct(r.fillable_ratio&&r.fillable_ratio[side])+'</td></tr>';
@@ -506,10 +520,10 @@ async function buildBuilder(write) {
   function run(){
     var s=readForm(), problem=check(s);
     if(problem){say(status,problem,"bad");return;}
-    say(status,"Reading validated XRP Ledger mainnet…",""); printBtn.disabled=true; rawBtn.disabled=true;
+    say(status,"Reading validated XRP Ledger mainnet…",""); printBtn.disabled=true; rawBtn.disabled=true; csvBtn.disabled=true;
     var jobs=s.issuers.map(issuerSource);
     if(s.wallets.length)jobs.push(treasurySource(s.wallets,s.at));
-    s.books.forEach(function(b){jobs.push(bookSource(b));});
+    s.books.forEach(function(b){jobs.push(bookSource(b,s.at));});
     Promise.all(jobs).then(function(sources){
       var generated=new Date().toISOString();
       evidence={report:"NOSHASHI Ledger Evidence Report",prepared_for:s.org||null,generated_at:generated,
@@ -522,24 +536,24 @@ async function buildBuilder(write) {
     var issuers=sources.filter(function(x){return x.kind==="issuer";}), treasury=sources.filter(function(x){return x.kind==="treasury";})[0],
         books=sources.filter(function(x){return x.kind==="book";}), failed=sources.filter(function(x){return x.error;}).length, sec=0;
     var h='<p class="eyebrow">NOSHASHI · Ledger Evidence Report</p><h1 style="margin:4px 0 6px">'+(s.org?esc(s.org):"Ledger Evidence Report")+'</h1>'+
-      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the raw evidence: <span class="mono">'+esc(digest)+'</span></p>';
+      '<p class="meta">Generated '+esc(generated)+' from validated XRP Ledger mainnet. SHA-256 over the sources array: <span class="mono">'+esc(digest)+'</span></p>';
     h+='<h2>'+(++sec)+'. Scope</h2><table><tbody>'+
       '<tr><th>Issuing accounts</th><td class="mono">'+(s.issuers.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Treasury wallets</th><td class="mono">'+(s.wallets.map(esc).join("<br>")||"—")+'</td></tr>'+
       '<tr><th>Order books</th><td class="mono">'+(s.books.map(esc).join("<br>")||"—")+'</td></tr>'+
-      '<tr><th>Period end</th><td>'+(s.at?esc(s.at)+" (treasury section; issuer and book sections are read at the latest validated ledger)":"None: every section is read at the latest validated ledger")+'</td></tr></tbody></table>';
+      '<tr><th>Period end</th><td>'+(s.at?esc(s.at)+" (treasury and order books; issuer controls are read at the latest validated ledger)":"None: every section is read at the latest validated ledger")+'</td></tr></tbody></table>';
     if(failed)h+='<p class="bad">'+failed+' of '+sources.length+' readings could not be taken. Those sections say so; read again before relying on this report.</p>';
     if(issuers.length)h+='<h2>'+(++sec)+'. Issuer controls</h2>'+issuers.map(renderIssuer).join("");
     if(treasury)h+='<h2>'+(++sec)+'. Treasury: holdings and who can move them</h2>'+renderTreasury(treasury,s.at);
     if(books.length)h+='<h2>'+(++sec)+'. Order-book depth: quoted against funded</h2>'+books.map(renderBook).join("");
     h+='<h2>'+(++sec)+'. How to re-check this report</h2><p class="meta">Each figure came from one of these public requests to https://www.noshashi.app, which read validated XRP Ledger mainnet. '+
-      'The raw evidence file holds every reply exactly as received; its SHA-256 is stated above. A section read at a past period end can be re-read at the same ledger index; one read at the latest ledger shows the ledger index it was read at.</p><ul class="meta">'+
+      'The raw evidence file records the requests, replies and failures. The fingerprint above is SHA-256 of JSON.stringify(evidence.sources), not the downloaded wrapper, scope, organization, generation time or PDF. The CSV is a derived summary, not an independently signed report. Treasury and book snapshots can be re-read by exact ledger index where the public node retains it; latest-only issuer checks cannot be replayed through this builder.</p><ul class="meta">'+
       sources.map(function(x){return '<li class="mono">'+esc(x.request)+'</li>';}).join("")+'</ul>';
     h+='<h2>'+(++sec)+'. Limitations</h2><p class="meta">A record of public ledger facts at the stated ledger indexes. Not an audit opinion, an attestation, a valuation, fair-value guidance under any accounting standard, '+
-      'or a legal or compliance determination about any asset or person. Depth counts offers within 10% of each book\\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+
+      'or a legal or compliance determination about any asset or person. Depth counts the available offers within 10% of each book\\'s reference mid (a chosen parameter) and at most 100 offers per side; AMM pools are shown separately and not added. '+
       'NOSHASHI did not hold, sign for or move any of the accounts named.</p>';
     out.innerHTML=h; out.hidden=false;
-    printBtn.disabled=false; rawBtn.disabled=false;
+    printBtn.disabled=false; rawBtn.disabled=false; csvBtn.disabled=false;
     say(status,failed?"Built, with "+failed+" reading(s) missing.":"Built. Print it to PDF and download the raw evidence to go with it.",failed?"bad":"");
   }
 
@@ -552,13 +566,20 @@ async function buildBuilder(write) {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   });
 
+  csvBtn.addEventListener("click",function(){
+    if(!evidence)return;
+    var blob=new Blob([evidenceCsv(evidence)],{type:"text/csv;charset=utf-8"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="noshashi-ledger-evidence-"+evidence.generated_at.slice(0,10)+".csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  });
+
   var q=new URLSearchParams(location.search);
   form.querySelector("#rp-org").value=q.get("org")||"";
   form.querySelector("#rp-issuers").value=items(q.get("issuers")).join("\\n");
   form.querySelector("#rp-wallets").value=items(q.get("wallets")).join("\\n");
   form.querySelector("#rp-books").value=items(q.get("books")).join("\\n");
   if(/^\\d{4}-\\d{2}-\\d{2}$/.test(q.get("at")||""))form.querySelector("#rp-at").value=q.get("at");
-  if(q.get("issuers")||q.get("wallets"))run();
+  if(q.get("issuers")||q.get("wallets")||q.get("books"))run();
 })();
 </script>`;
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, stat } from "node:fs/promises";
+import { memoCandidates } from "./memo-candidates.mjs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
@@ -110,7 +111,7 @@ export async function main(args, env = process.env, fetcher = fetch) {
   const options = {};
   for (let i = 0; i < rest.length; i += 2) {
     if (
-      !["--input", "--output", "--request-id", "--run-id"].includes(rest[i]) ||
+      !["--input", "--output", "--request-id", "--run-id", "--ledger"].includes(rest[i]) ||
       !rest[i + 1] ||
       rest[i + 1].startsWith("--")
     )
@@ -120,9 +121,39 @@ export async function main(args, env = process.env, fetcher = fetch) {
   }
   if (!command || command === "--help" || command === "help") {
     return {
-      help: "noshashi-review review --input payments.json|csv --request-id UNIQUE_ID [--output review.json]\nnoshashi-review usage\nnoshashi-review runs\nnoshashi-review run --run-id UUID\nnoshashi-review verify-receipt --input review.json\nSet NOSHASHI_REVIEW_KEY in your environment. Never pass keys in command arguments.\nOptional NOSHASHI_REVIEW_API overrides the endpoint. No payment or transaction execution.",
+      help: "noshashi-review review --input payments.json|csv --request-id UNIQUE_ID [--output review.json]\nnoshashi-review usage\nnoshashi-review runs\nnoshashi-review run --run-id UUID\nnoshashi-review verify-receipt --input review.json\nnoshashi-review find-candidates --input invoices.json --ledger account-tx.json [--output candidates.json]\nSet NOSHASHI_REVIEW_KEY in your environment. Never pass keys in command arguments.\nOptional NOSHASHI_REVIEW_API overrides the endpoint. No payment or transaction execution.",
     };
   }
+  if (command === "find-candidates") {
+    if (!options["--input"] || !options["--ledger"] || options["--request-id"] || options["--run-id"])
+      throw new Error("Supply --input invoices.json and --ledger account-tx.json.");
+    const readBoundedJson = async (path, cap) => {
+      if ((await stat(path)).size > cap) throw new Error("Local input exceeds size limit.");
+      const data = await readFile(path);
+      if (data.byteLength > cap) throw new Error("Local input exceeds size limit.");
+      return {
+        value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)),
+        sha256: createHash("sha256").update(data).digest("hex").toUpperCase(),
+        bytes: data.byteLength,
+      };
+    };
+    const invoiceFile = await readBoundedJson(options["--input"], 65536);
+    const ledgerFile = await readBoundedJson(options["--ledger"], 4194304);
+    const result = {
+      ...memoCandidates(invoiceFile.value, ledgerFile.value),
+      input_provenance: {
+        invoice_file: { sha256: invoiceFile.sha256, bytes: invoiceFile.bytes },
+        ledger_file: { sha256: ledgerFile.sha256, bytes: ledgerFile.bytes },
+        notice: "Hashes identify exact local input bytes only; they do not authenticate source or establish coverage.",
+      },
+    };
+    if (options["--output"]) {
+      await writeFile(options["--output"], JSON.stringify(result, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+      return { saved: options["--output"] };
+    }
+    return result;
+  }
+  if (options["--ledger"]) throw new Error("--ledger is only supported by find-candidates.");
   if (command === "verify-receipt") {
     if (!options["--input"]) throw new Error("Supply --input review.json.");
     return verifyReceipt(

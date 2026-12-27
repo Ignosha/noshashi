@@ -40,6 +40,7 @@ describe("authority retry and cache policy", () => {
     const failed = await call();
     expect(failed.statusCode).toBe(200); // Existing unreadable-certificate contract.
     expect(failed.body.checks).toMatchObject([{ id: "AUTHORITY_READABLE", passed: false }]);
+    expect(failed.body.verdict).toBe("insufficient-data"); // An outage is not a finding about the issuer.
     expect(failed.headers["cache-control"]).toBe("no-store");
     available = true;
     const retried = await call();
