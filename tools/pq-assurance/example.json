@@ -1,0 +1,4 @@
+[
+  {"network":"XRPL","role":"payment","algorithm":"ECDSA-secp256k1","fallback":true,"recovery_tested":false},
+  {"network":"Stellar","role":"payment","algorithm":"ED25519","fallback":false,"recovery_tested":false}
+]

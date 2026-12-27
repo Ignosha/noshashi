@@ -1,0 +1,21 @@
+name: Publish to the MCP Registry
+
+# Run by hand. Lists server.json in the public registry at
+# registry.modelcontextprotocol.io under this GitHub account. A published
+# version cannot be changed, so raise `version` in server.json first.
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # proves to the registry which repository this is
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

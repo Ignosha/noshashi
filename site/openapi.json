@@ -1,0 +1,1833 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NOSHASHI public reads",
+    "version": "1.0.0",
+    "summary": "Free, keyless checks on issuers, destinations and payments.",
+    "description": "Read-only checks of public ledger data. No key, no account, nothing is signed. A fact that could not be read comes back as an error or as INSUFFICIENT_DATA, never as a pass.\n\nVerdict values are not shared across every endpoint: authority certificates use go, hold, no-go and insufficient-data; the destination preflight uses REVIEW and NO_SETTING_ISSUE_FOUND. The keyed Compliance API is documented separately and is not part of this file.\n\nReports are ledger facts, not a rating, and not legal or financial advice.",
+    "contact": {
+      "name": "NOSHASHI",
+      "url": "https://www.noshashi.app/contact/"
+    }
+  },
+  "externalDocs": {
+    "url": "https://www.noshashi.app/docs/api/",
+    "description": "API reference, including the keyed Compliance API"
+  },
+  "servers": [
+    {
+      "url": "https://www.noshashi.app"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/authority": {
+      "get": {
+        "operationId": "getXrplAuthority",
+        "summary": "What an XRPL issuer can still do to holders",
+        "description": "Freeze, permissioned holding, signer control, transfer fee and, with walk=1, supply concentration. Carries a SHA-256 digest.",
+        "parameters": [
+          {
+            "name": "issuer",
+            "in": "query",
+            "required": true,
+            "description": "The issuing account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            },
+            "example": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+          },
+          {
+            "name": "walk",
+            "in": "query",
+            "required": false,
+            "description": "Pass 1 to measure supply concentration too. Slower.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/XrplAuthorityCertificate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stellar/authority": {
+      "get": {
+        "operationId": "getStellarAuthority",
+        "summary": "What a Stellar issuer can still do to holders",
+        "description": "The same questions for a Stellar issuer, read from Horizon, plus clawback.",
+        "parameters": [
+          {
+            "name": "issuer",
+            "in": "query",
+            "required": true,
+            "description": "The issuing account ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^G[A-Z2-7]{55}$"
+            },
+            "example": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+          },
+          {
+            "name": "asset",
+            "in": "query",
+            "required": false,
+            "description": "Asset code, 1 to 12 letters or digits.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,12}$"
+            },
+            "example": "USDC"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarAuthorityCertificate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on the network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/asset-risk": {
+      "get": {
+        "operationId": "getAssetRisk",
+        "summary": "Issuer controls and fillable depth for one XRPL asset",
+        "description": "Issuer controls plus what the XRP order book could fill, with unknowns and limits listed.",
+        "parameters": [
+          {
+            "name": "issuer",
+            "in": "query",
+            "required": true,
+            "description": "The issuing account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            },
+            "example": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "3-character or 40-hex code. Without it only issuer controls are read.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USD"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Units of the asset to estimate an exit for. Needs currency.",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000000000.0
+            },
+            "example": 1000
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRiskReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/destination-preflight": {
+      "get": {
+        "operationId": "getDestinationPreflight",
+        "summary": "Recipient settings to check before sending XRP",
+        "description": "Whether the destination requires a tag, uses deposit authorization or prefers no XRP.",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": true,
+            "description": "The destination account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            },
+            "example": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "The destination tag you plan to use.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationPreflight"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-receipt": {
+      "get": {
+        "operationId": "getPaymentReceipt",
+        "summary": "What one XRPL payment actually delivered",
+        "description": "Reads delivered_amount from a validated ledger, never the requested amount.",
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "query",
+            "required": true,
+            "description": "The transaction hash.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            },
+            "example": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on the network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not confirmed in a validated ledger.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The transaction is not a Payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delivered": {
+      "get": {
+        "operationId": "getDeliveredHistory",
+        "summary": "Stated against delivered amounts for an account",
+        "description": "Successful payments for one account. When complete is false the history was cut short: narrow the dates. The default format is CSV.",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": true,
+            "description": "The account to read.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            },
+            "example": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First UTC day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last UTC day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "json returns this schema, csv a file, raw the first page as the ledger returned it.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json",
+                "raw"
+              ],
+              "default": "csv"
+            },
+            "example": "json"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "format=json returns DeliveredReport. format=raw returns the ledger's own reply, which is not described here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveredReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/issuer-state": {
+      "get": {
+        "operationId": "getIssuerState",
+        "summary": "The raw account record behind a certificate",
+        "description": "The account_info reply exactly as the ledger returned it.",
+        "parameters": [
+          {
+            "name": "issuer",
+            "in": "query",
+            "required": true,
+            "description": "The issuing account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            },
+            "example": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on the network.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/domain-proof": {
+      "get": {
+        "operationId": "getDomainProof",
+        "summary": "Whether accounts were allowed in a permissioned domain at a past ledger",
+        "description": "Send tx alone to check every account in one permissioned trade or payment, or send domain, account and ledger together. State is read before and after the ledger; UNDETERMINED means access changed inside it.",
+        "parameters": [
+          {
+            "name": "tx",
+            "in": "query",
+            "required": false,
+            "description": "A trade or payment made inside a permissioned domain.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            },
+            "example": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07"
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "description": "The permissioned domain ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "The account to check.",
+            "schema": {
+              "type": "string",
+              "pattern": "^r[1-9A-HJ-NP-Za-km-z]{24,34}$"
+            }
+          },
+          {
+            "name": "ledger",
+            "in": "query",
+            "required": false,
+            "description": "The ledger index to check at.",
+            "schema": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Send tx, or domain, account and ledger together.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The transaction or ledger is not on the nodes read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Use GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not confirmed in a validated ledger.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The transaction did not trade or pay inside a permissioned domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Honour Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The network could not be read, so no finding is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "A message for people. Not a stable code."
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "CodedError": {
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "A stable code to switch on."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "go",
+          "hold",
+          "no-go",
+          "insufficient-data"
+        ],
+        "description": "no-go: a blocking check failed. hold: only advisory checks failed. insufficient-data: something needed could not be read."
+      },
+      "Check": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "severity",
+          "passed",
+          "detail"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "block",
+              "warn"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_DATA",
+              "NOT_APPLICABLE"
+            ]
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "algorithm",
+          "digest"
+        ],
+        "properties": {
+          "algorithm": {
+            "const": "SHA-256"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{64}$"
+          },
+          "covers": {
+            "type": "string"
+          }
+        }
+      },
+      "XrplAuthorityCertificate": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "issuer",
+          "checks",
+          "digest",
+          "ledgerIndex",
+          "evaluatedAt",
+          "source",
+          "rulesVersion",
+          "walk",
+          "disclaimer"
+        ],
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            }
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{64}$"
+          },
+          "ledgerIndex": {
+            "type": "integer"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ledger",
+              "indexer",
+              "none"
+            ],
+            "description": "Where supply was read from."
+          },
+          "rulesVersion": {
+            "type": "integer"
+          },
+          "walk": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disclaimer": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currencyLabel": {
+            "type": "string"
+          },
+          "unreadable": {
+            "type": "array"
+          }
+        }
+      },
+      "StellarAuthorityCertificate": {
+        "type": "object",
+        "required": [
+          "network",
+          "verdict",
+          "issuer",
+          "checks",
+          "digest",
+          "ledgerIndex",
+          "evaluatedAt",
+          "source",
+          "rulesVersion",
+          "disclaimer"
+        ],
+        "properties": {
+          "network": {
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            }
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{64}$"
+          },
+          "ledgerIndex": {
+            "type": "integer"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          },
+          "rulesVersion": {
+            "type": "integer"
+          },
+          "disclaimer": {
+            "type": "string"
+          },
+          "homeDomain": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "object"
+          },
+          "assetsIssued": {
+            "type": "integer"
+          },
+          "ledgerClosedAt": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "AssetRiskReport": {
+        "type": "object",
+        "required": [
+          "schema",
+          "asset",
+          "evaluated_at",
+          "ledgers",
+          "issuer_controls",
+          "liquidity",
+          "unknowns",
+          "limitations",
+          "evidence",
+          "receipt"
+        ],
+        "properties": {
+          "schema": {
+            "const": "noshashi.asset-risk.v1"
+          },
+          "asset": {
+            "type": "object"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ledgers": {
+            "type": "object"
+          },
+          "issuer_controls": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "authority_verdict",
+                  "rules_version",
+                  "certificate_digest",
+                  "checks"
+                ],
+                "properties": {
+                  "authority_verdict": {
+                    "$ref": "#/components/schemas/Verdict"
+                  },
+                  "rules_version": {
+                    "type": "integer"
+                  },
+                  "certificate_digest": {
+                    "type": "string"
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Check"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unknowns": {
+            "type": "array"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "object"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          }
+        }
+      },
+      "DestinationPreflight": {
+        "type": "object",
+        "required": [
+          "schema",
+          "network",
+          "destination",
+          "supplied_tag",
+          "scope",
+          "verdict",
+          "findings",
+          "ledger_index",
+          "receipt"
+        ],
+        "properties": {
+          "schema": {
+            "const": "noshashi.destination-preflight.v1"
+          },
+          "network": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "supplied_tag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "NO_SETTING_ISSUE_FOUND"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DESTINATION_TAG_REQUIRED",
+                "DEPOSIT_AUTHORIZATION_NEEDS_REVIEW",
+                "RECIPIENT_PREFERS_NO_XRP",
+                "ACCOUNT_NOT_FOUND"
+              ]
+            }
+          },
+          "ledger_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          "checks": {
+            "type": "object",
+            "required": [
+              "requires_destination_tag",
+              "deposit_authorization",
+              "prefers_no_xrp"
+            ],
+            "properties": {
+              "requires_destination_tag": {
+                "type": "boolean"
+              },
+              "deposit_authorization": {
+                "type": "boolean"
+              },
+              "prefers_no_xrp": {
+                "type": "boolean"
+              }
+            }
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentReceipt": {
+        "type": "object",
+        "required": [
+          "schema",
+          "network",
+          "transaction_hash",
+          "ledger_index",
+          "source",
+          "sender",
+          "destination",
+          "destination_tag",
+          "transaction_result",
+          "status",
+          "delivered_amount",
+          "receipt"
+        ],
+        "properties": {
+          "schema": {
+            "const": "noshashi.payment-receipt.v1"
+          },
+          "network": {
+            "type": "string"
+          },
+          "transaction_hash": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{64}$"
+          },
+          "ledger_index": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "destination_tag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transaction_result": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DELIVERED",
+              "FAILED",
+              "AMOUNT_UNAVAILABLE"
+            ]
+          },
+          "delivered_amount": {
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "XRP as {currency, drops}; an issued token as {currency, issuer, value}; an MPT as {mpt_issuance_id, value}. Amounts are strings."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          }
+        }
+      },
+      "DeliveredRow": {
+        "type": "object",
+        "required": [
+          "date_utc",
+          "ledger_index",
+          "tx_hash",
+          "direction",
+          "counterparty",
+          "destination_tag",
+          "currency",
+          "currency_code",
+          "issuer",
+          "amount_stated",
+          "amount_delivered",
+          "partial_payment",
+          "delivered_less_than_stated",
+          "fee_xrp"
+        ],
+        "properties": {
+          "date_utc": {
+            "type": "string"
+          },
+          "ledger_index": {
+            "type": "integer"
+          },
+          "tx_hash": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "self"
+            ]
+          },
+          "counterparty": {
+            "type": "string"
+          },
+          "destination_tag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currency_code": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "amount_stated": {
+            "type": "string"
+          },
+          "amount_delivered": {
+            "type": "string",
+            "description": "A decimal string, or unavailable."
+          },
+          "partial_payment": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ]
+          },
+          "delivered_less_than_stated": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ]
+          },
+          "fee_xrp": {
+            "type": "string"
+          }
+        }
+      },
+      "DeliveredReport": {
+        "type": "object",
+        "required": [
+          "account",
+          "from",
+          "to",
+          "complete",
+          "stopped_because",
+          "pages_read",
+          "newest_ledger",
+          "oldest_ledger_reached",
+          "summary",
+          "rows",
+          "note"
+        ],
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "stopped_because": {
+            "type": "string",
+            "enum": [
+              "end_of_history",
+              "reached_from_date",
+              "page_cap",
+              "time_budget"
+            ]
+          },
+          "pages_read": {
+            "type": "integer"
+          },
+          "newest_ledger": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oldest_ledger_reached": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "object",
+            "required": [
+              "payments",
+              "partial_payments",
+              "delivered_less_than_stated",
+              "delivered_unavailable"
+            ],
+            "properties": {
+              "payments": {
+                "type": "integer"
+              },
+              "partial_payments": {
+                "type": "integer"
+              },
+              "delivered_less_than_stated": {
+                "type": "integer"
+              },
+              "delivered_unavailable": {
+                "type": "integer"
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveredRow"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "IssuerState": {
+        "type": "object",
+        "required": [
+          "issuer",
+          "read_at",
+          "method",
+          "result"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "type": "string"
+          },
+          "result": {
+            "type": "object"
+          }
+        }
+      },
+      "DomainProof": {
+        "type": "object",
+        "required": [
+          "schema",
+          "network",
+          "verdict",
+          "domain",
+          "ledger",
+          "transaction",
+          "accounts",
+          "complete",
+          "scope",
+          "receipt",
+          "read_from"
+        ],
+        "properties": {
+          "schema": {
+            "const": "noshashi.domain-proof.v1"
+          },
+          "network": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "IN_DOMAIN",
+              "NOT_IN_DOMAIN",
+              "UNDETERMINED"
+            ]
+          },
+          "domain": {
+            "type": "object",
+            "required": [
+              "id",
+              "existed",
+              "owner",
+              "accepts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "existed": {
+                "type": "boolean"
+              },
+              "owner": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "accepts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "issuer",
+                    "credential_type",
+                    "credential_type_hex"
+                  ],
+                  "properties": {
+                    "issuer": {
+                      "type": "string"
+                    },
+                    "credential_type": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "credential_type_hex": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ledger": {
+            "type": "object",
+            "required": [
+              "index",
+              "hash",
+              "parent_hash",
+              "closed_at",
+              "expiry_judged_at"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "hash": {
+                "type": "string"
+              },
+              "parent_hash": {
+                "type": "string"
+              },
+              "closed_at": {
+                "type": "string"
+              },
+              "expiry_judged_at": {
+                "type": "string"
+              }
+            }
+          },
+          "transaction": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "hash",
+                  "type",
+                  "result",
+                  "accounts_involved"
+                ],
+                "properties": {
+                  "hash": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "accounts_involved": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "account",
+                "verdict",
+                "basis",
+                "credentials"
+              ],
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "verdict": {
+                  "type": "string",
+                  "enum": [
+                    "IN_DOMAIN",
+                    "NOT_IN_DOMAIN",
+                    "UNDETERMINED"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "DOMAIN_OWNER",
+                    "CREDENTIAL",
+                    "NO_VALID_CREDENTIAL",
+                    "NO_SUCH_DOMAIN",
+                    "CHANGED_IN_THIS_LEDGER"
+                  ]
+                },
+                "credentials": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "issuer",
+                      "credential_type",
+                      "credential_type_hex",
+                      "status",
+                      "credential_id",
+                      "expires_at",
+                      "last_changed_by"
+                    ],
+                    "properties": {
+                      "issuer": {
+                        "type": "string"
+                      },
+                      "credential_type": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "credential_type_hex": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "VALID",
+                          "EXPIRED",
+                          "NOT_ACCEPTED",
+                          "NOT_HELD"
+                        ]
+                      },
+                      "credential_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expires_at": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "last_changed_by": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "SENDER",
+                      "RECEIVER",
+                      "FILLED_OFFER_OWNER"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          "read_from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

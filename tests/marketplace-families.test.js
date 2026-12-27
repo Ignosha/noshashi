@@ -30,12 +30,11 @@ describe("API catalogue", () => {
     }
   });
 
-  it("offers the shared-engine Policy Decision endpoint without claiming custom policy adapters", () => {
+  it("marks the Policy Decision API planned, with no endpoint and no price", () => {
     const policy = FAMILIES.find((f) => f.id === "policy-decision");
-    expect(policy.status).toBe("operational");
-    expect(policy.endpoints[0][0]).toBe("POST /api/v1/policy/decide");
-    expect(policy.today).toContain("remain planned");
-    expect(policy.pricing).toContain("Free");
+    expect(policy.status).toBe("planned");
+    expect(policy.endpoints).toEqual([]);
+    expect(policy.pricing).not.toMatch(/\$\d/);
   });
 
   it("states authentication, limits, pricing and documentation for every product", () => {
@@ -68,7 +67,7 @@ describe("recorded API examples", () => {
     for (const [id, ex] of Object.entries(examples)) {
       expect(ex.receipt_digest, id).toMatch(/^[0-9A-F]{64}$/);
       expect(ex.ledger_index, id).toBeGreaterThan(100_000_000);
-      expect(ex.request, id).toMatch(/^(GET|POST) \/api\//);
+      expect(ex.request, id).toMatch(/^GET \/api\//);
     }
   });
 });

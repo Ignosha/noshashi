@@ -74,6 +74,7 @@ import {
 } from "../_shared/issuerPowers.ts";
 import { walletAlertText, walletEvents } from "../_shared/walletAlerts.ts";
 import { alertEmailHtml } from "../_shared/alertEmail.ts";
+import { readValidatedWatchPages, validatedAlertAccount, validatedAlertLedger, advancingAlertLedger } from "../_shared/watchEvidence.ts";
 
 const XRPL_HTTP = ["https://xrplcluster.com/", "https://s2.ripple.com:51234/", "https://s1.ripple.com:51234/"];
 const FREE_ISSUERS_PER_TARGET = 3;
@@ -135,7 +136,7 @@ async function accountInfo(issuer: string): Promise<{ info: Json; ledgerIndex: n
       // The account does not exist: the ledger's answer, not a transport fault.
       if (result.error === "actNotFound") return null;
       if (result.error) throw new Error(String(result.error_message ?? result.error));
-      return { info: result, ledgerIndex: Number(result.ledger_index ?? result.ledger_current_index) || null };
+      return { info: result, ledgerIndex: validatedAlertAccount(result, issuer) };
     } catch (error) {
       last = error;
     }
@@ -479,8 +480,8 @@ async function subscribeWallet(db: Db, wallet: string, channel: "discord" | "tel
   }
   const info = await ledgerCall("account_info", { account: wallet, ledger_index: "validated" });
   if (info.error === "actNotFound") return { ok: false, status: 404, error: "wallet_not_found", message: "No account with that address exists on the ledger." };
-  const ledgerIndex = Number(info.ledger_index);
-  if (!Number.isFinite(ledgerIndex) || ledgerIndex <= 0) return { ok: false, status: 502, error: "unreadable", message: "The wallet could not be read. Try again shortly." };
+  let ledgerIndex: number;
+  try { ledgerIndex = validatedAlertAccount(info, wallet); } catch { return { ok: false, status: 502, error: "unreadable", message: "The wallet could not be read. Try again shortly." }; }
 
   // Alerts start from the ledger the subscription was made at. An existing
   // baseline is kept, so a new subscriber never replays or skips history
@@ -553,25 +554,26 @@ async function walletTick(db: Db): Promise<Json> {
   for (const wallet of order) {
     const from = Number(stateOf.get(wallet)?.last_ledger ?? 0);
     if (!from) { unreadable += 1; continue; }
-    // Up to 200 transactions per round, oldest first. A busier wallet is
-    // caught up over the following rounds, never skipped.
-    let reply: Json;
+    // Pin the upper bound and traverse only complete ledgers. In contrast
+    // to the old single-page cursor, an incomplete/misbound range cannot
+    // advance the cursor or deliver a fabricated empty result.
+    let reviewed;
     try {
-      reply = await ledgerCall("account_tx", { account: wallet, ledger_index_min: from + 1, ledger_index_max: -1, forward: true, limit: 200, api_version: 2 });
+      const latest = validatedAlertLedger(await ledgerCall("ledger", { ledger_index: "validated", transactions: false, expand: false }));
+      if (latest < from || !Number.isSafeInteger(from) || from < 1) throw new Error("Invalid wallet alert cursor");
+      if (latest === from) { read += 1; await db.from("wallet_alert_state").update({ checked_at: new Date().toISOString() }).eq("wallet", wallet); continue; }
+      reviewed = await readValidatedWatchPages({ address: wallet, from: from + 1, to: latest,
+        fetchPage: marker => ledgerCall("account_tx", {
+          account: wallet, ledger_index_min: from + 1, ledger_index_max: latest,
+          forward: true, limit: 200, api_version: 2, ...(marker != null ? { marker } : {})
+        }) });
     } catch {
       unreadable += 1;
       continue;
     }
-    if (reply.error === "actNotFound") { unreadable += 1; continue; }
-    const rows: Json[] = reply.transactions ?? [];
-    const maxLedger = Number(reply.ledger_index_max);
-    if (!Number.isFinite(maxLedger) || maxLedger < from) { unreadable += 1; continue; }
     read += 1;
-    // With a marker, more remain: advance only to the last ledger read in
-    // full. Without one, everything up to ledger_index_max has been seen.
-    const lastRowLedger = rows.length ? Math.max(...rows.map((r) => Number(r.ledger_index ?? r.tx_json?.ledger_index ?? r.tx?.ledger_index ?? 0))) : from;
-    const upTo = reply.marker ? Math.max(from, lastRowLedger - 1) : maxLedger;
-    const events = walletEvents(rows, wallet).filter((e) => e.ledgerIndex > from && e.ledgerIndex <= upTo);
+    const upTo = reviewed.processedTo;
+    const events = walletEvents(reviewed.rows, wallet).filter((e) => e.ledgerIndex > from && e.ledgerIndex <= upTo);
 
     if (events.length) {
       active += 1;
@@ -586,8 +588,9 @@ async function walletTick(db: Db): Promise<Json> {
         }
       }
     }
-    // Advanced only after delivery was attempted: a crash in between sends
-    // the alert again rather than losing it.
+    // Existing delivery-attempt semantics: the cursor is for ledger reads,
+    // not proof of delivery to every subscriber. An acknowledged outbox
+    // is a separate production gate.
     await db.from("wallet_alert_state").update({ last_ledger: upTo, checked_at: new Date().toISOString() }).eq("wallet", wallet);
   }
   return { wallets: byWallet.size, read, active, sent, unreadable };
@@ -622,7 +625,13 @@ async function tick(db: Db): Promise<Json> {
       continue;
     }
     const after = reading ? powersFrom(reading.info) : null;
-    if (!after) { unreadable += 1; continue; }
+    if (!after || !reading || reading.ledgerIndex === null) { unreadable += 1; continue; }
+    const previousIndex = stateOf.get(issuer)?.ledger_index;
+    if (!advancingAlertLedger(previousIndex, reading.ledgerIndex)) {
+      if (previousIndex !== reading.ledgerIndex) unreadable += 1;
+      else await db.from("issuer_alert_state").update({ checked_at: new Date().toISOString() }).eq("issuer", issuer);
+      continue;
+    }
     read += 1;
 
     const before = (stateOf.get(issuer)?.powers ?? null) as Powers | null;
@@ -641,9 +650,7 @@ async function tick(db: Db): Promise<Json> {
         }
       }
     }
-    // The new reading becomes the baseline whether or not anything changed,
-    // and only after delivery was attempted: a crash between the two sends
-    // the alert again rather than losing it.
+    // Existing baseline/delivery-attempt semantics; not a delivery receipt.
     await db.from("issuer_alert_state").upsert({ issuer, powers: after, ledger_index: reading!.ledgerIndex, checked_at: new Date().toISOString() });
   }
   return { issuers: byIssuer.size, read, changed, sent, unreadable };

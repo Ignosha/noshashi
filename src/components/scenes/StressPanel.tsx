@@ -5,7 +5,7 @@ import { Signal } from "@/components/nova/Signal";
 import { NovaVault } from "@/components/nova/NovaIcon";
 import { shortAddress } from "@/lib/xrpl/client";
 import type { AmmPool, OrderBook } from "@/lib/xrpl/types";
-import type { IssuerExposure } from "@/lib/desk/risk";
+import { liquidityPositions, type IssuerExposure } from "@/lib/desk/risk";
 import { key as marketKey } from "@/lib/desk/useLiquidity";
 import {
   DEFAULT_STRESS_CONFIG,
@@ -79,24 +79,10 @@ export function useStressReport(
   );
 
   const inputs = useMemo<StressInput[]>(() => {
-    const out: StressInput[] = [];
-    for (const exposure of exposures) {
-      if (exposure.balance <= 0) continue;
-      for (const currency of exposure.currencies) {
-        const id = marketKey(exposure.issuer, currency);
-        // A market that was not read is passed through as null rather than
-        // skipped. Dropping it would quietly shrink the mark and flatter
-        // the recovery ratio; passing null prices it at no exit, which is
-        // what the ledger currently supports.
-        out.push({
-          exposure,
-          currency,
-          book: books.get(id) ?? null,
-          pool: pools.get(id) ?? null,
-        });
-      }
-    }
-    return out;
+    return liquidityPositions(exposures).map(({ exposure, currency }) => {
+      const id = marketKey(exposure.issuer, currency);
+      return { exposure, currency, book: books.get(id) ?? null, pool: pools.get(id) ?? null };
+    });
   }, [exposures, books, pools]);
 
   const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[1];
@@ -202,7 +188,7 @@ export function StressPanel({
           <span className="text-muted-foreground">
             Depth retention {(scenario.depthRetention * 100).toFixed(0)}% ·
             pool retention {(scenario.poolRetention * 100).toFixed(0)}% ·
-            freeze haircut {((1 - scenario.freezeHaircut) * 100).toFixed(0)}%.
+            individual freeze haircut {((1 - scenario.freezeHaircut) * 100).toFixed(0)}%.
           </span>
           {" "}
           Every one of those is a stated parameter, not a forecast — the
@@ -258,7 +244,7 @@ export function StressPanel({
           </div>
           <div>
             <p className="stencil text-[10px] tracking-[0.14em] text-muted-foreground">
-              DAYS TO EXIT
+              EST. EXIT TRANCHES
             </p>
             <p className="data-font mt-1 text-[20px] leading-none tabular-nums text-foreground">
               {Number.isFinite(report.daysToExit) ? report.daysToExit : "NO EXIT"}
@@ -266,7 +252,7 @@ export function StressPanel({
           </div>
           <div>
             <p className="stencil text-[10px] tracking-[0.14em] text-muted-foreground">
-              FREEZABLE
+              INDIVIDUAL/FROZEN
             </p>
             <p
               className={cn(
@@ -448,7 +434,7 @@ export function StressSidebar({ report }: { report: PortfolioStress | null }) {
               tone={report.scenario.poolRetention < 1 ? "hold" : "default"}
             />
             <DataRow
-              label="FREEZE HAIRCUT"
+              label="INDIVIDUAL FREEZE HAIRCUT"
               value={`${((1 - report.scenario.freezeHaircut) * 100).toFixed(0)}%`}
               tone={report.scenario.freezeHaircut < 1 ? "hold" : "default"}
             />
@@ -488,12 +474,10 @@ export function StressSidebar({ report }: { report: PortfolioStress | null }) {
           is then charged once rather than twice — two lines on one issuer
           are one market, and assessed separately they both look liquid
           against the same offers. What is left is discounted for balances
-          the issuer retains the right to immobilise.
+          the issuer can individually freeze. NoFreeze still permits irreversible GlobalFreeze; that future risk is not priced in this scenario.
         </p>
         <p className="mt-2.5 text-[11px] leading-relaxed text-faint">
-          Nothing here is a forecast of a price. It is what the ledger
-          currently evidences a buyer for, under stated assumptions, at the
-          ledger index the positions were read at.
+          This is a scenario using observed market data and stated assumptions, not promised execution. Exit tranches assume that usable depth replenishes; issuer, transfer-fee and other market changes can affect execution.
         </p>
       </Panel>
     </>

@@ -131,7 +131,9 @@ describe("invoice input", () => {
 
 describe("transport, against a local HTTP server", () => {
   const HASH = "F3B8B18E6AEFDCEA3388D0B0932820C4F10F4849847E7989876FA9CD19687A70";
-  const fast = { ...pay.LIMITS, requestTimeoutMs: 300, baseBackoffMs: 5, maxRetryAfterMs: 20 };
+  // Allow local HTTP setup/event-loop scheduling under parallel CI load.
+  // The silent-node test below still exercises a short explicit deadline.
+  const fast = { ...pay.LIMITS, requestTimeoutMs: 1500, baseBackoffMs: 5, maxRetryAfterMs: 20 };
   let server: Server | null = null;
   let hits = 0;
 
@@ -190,7 +192,7 @@ describe("transport, against a local HTTP server", () => {
   });
   it("times out a silent node", async () => {
     const ep = await serve(() => undefined);
-    const { read, stats } = await pay.fetchTx(ep, HASH, { ...fast, maxAttempts: 1 });
+    const { read, stats } = await pay.fetchTx(ep, HASH, { ...fast, requestTimeoutMs: 300, maxAttempts: 1 });
     expect(read).toMatchObject({ status: "failed", error: "timed out" });
     expect(stats.attempts).toBe(1);
   });

@@ -1,0 +1,91 @@
+/* Evidence-led timeline; scoped so the rest of Progress keeps its layout. */
+.milestone-record,
+.milestone-row,
+.milestone-feedback { scroll-margin-top: 7rem; }
+
+.milestone-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line, #505057);
+}
+
+.milestone-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, .28fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 3rem);
+  padding: 1.35rem 0;
+  border-bottom: 1px solid var(--line, #505057);
+}
+
+.milestone-meta {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding-top: .15rem;
+  font: .78rem/1.45 var(--mono, ui-monospace, monospace);
+  color: var(--muted, inherit);
+}
+
+.milestone-meta time {
+  color: var(--ink, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.milestone-entry h3, .milestone-feedback h3 {
+  margin: 0 0 .35rem;
+  font-size: 1.3rem;
+}
+
+.milestone-entry p, .milestone-feedback p { margin: 0 0 .65rem; }
+.milestone-feedback p:last-child { margin-bottom: 0; }
+
+.milestone-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1.25rem;
+}
+
+.milestone-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--ink, inherit);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+
+.milestone-record a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.milestone-archive { padding: 1rem 0 1.25rem; }
+
+.milestone-feedback {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.milestone-feedback .btn {
+  flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .milestone-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+    padding: 1rem 0;
+  }
+  .milestone-meta {
+    flex-flow: row wrap;
+    gap: .25rem 1rem;
+    padding: 0;
+  }
+  .milestone-feedback { flex-direction: column; align-items: flex-start; }
+}

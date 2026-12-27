@@ -17,6 +17,13 @@ receipt that anyone can re-verify.
 | **Liquidity** | Can this actually exit? | Separates what the order book *quotes* from what its owners can actually *deliver*, simulates the exit against the fillable depth, and joins it to the issuer's freeze rights. |
 | **Evidence** | Can we prove why? | A SHA-256 receipt over the decision, the rules and the policy version, bound to the ledger it was read at; re-verifiable, replayable and exportable. |
 
+## Use it from an AI assistant
+
+Add `https://www.noshashi.app/mcp` to any assistant that supports MCP
+connectors. It is free, needs no key, and only reads: issuer powers on XRPL
+and Stellar, order book depth, destination settings, and what a payment
+actually delivered. [Setup and examples](https://www.noshashi.app/developers/#mcp).
+
 ## How a decision is made
 
 ```

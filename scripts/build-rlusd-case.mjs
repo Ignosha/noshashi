@@ -85,7 +85,10 @@ export async function buildRlusdCase(write) {
         <p><strong>${c.difference} ${c.currency}</strong> over the delivered amount. Keep the case open and investigate the duplicate entry.</p>
         <div class="rc-actions"><button class="btn ghost" type="button" id="rc-export">Export sample evidence</button></div>
       </details>
-      <div class="rc-actions"><button class="btn ghost" id="rc-reset" type="button">Start over</button></div>
+      <div class="rc-actions">
+        <a class="btn" href="/evidence-report/#payout-exception">Request a $1,250 written review</a>
+        <button class="btn ghost" id="rc-reset" type="button">Start over</button>
+      </div>
     </div>
   </div>
   <p class="rc-note">Fictional example. No account, wallet, or live ledger lookup. Choosing an answer does not move funds or change any records.</p>

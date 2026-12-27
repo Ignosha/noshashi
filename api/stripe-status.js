@@ -13,6 +13,8 @@
  * from configuration the operator already knows.
  */
 
+import { selfServeCheckoutEnabled } from "./_lib/checkout-switch.js";
+
 const DEFAULT_PRO_PRICE_ID = "price_1U6U1eGSxPXLjUKIGnORqp43";
 
 export default async function handler(req, res) {
@@ -27,8 +29,10 @@ export default async function handler(req, res) {
   const configured = Boolean(secretKey) && !secretKey.includes("placeholder") && /^sk_(test|live)_/.test(secretKey);
   const keyMode = /^sk_live_/.test(secretKey) ? "live" : /^sk_test_/.test(secretKey) ? "test" : null;
 
+  const selfServe = selfServeCheckoutEnabled();
   const report = {
     checkoutReady: false,
+    selfServeCheckout: selfServe,
     keyPresent: Boolean(secretKey),
     keyLooksValid: configured,
     keyMode,
@@ -70,6 +74,7 @@ export default async function handler(req, res) {
 
     if (!payload.active) report.problem = "The price exists but is archived in Stripe.";
     else if (!payload.recurring) report.problem = "The price is one-off, but checkout is created in subscription mode.";
+    else if (!selfServe) report.problem = "Self-serve card checkout is switched off (SELF_SERVE_CHECKOUT is not \"true\"). Buyers are sent Payment Links or invoices.";
     else report.checkoutReady = true;
 
     return res.status(200).json(report);

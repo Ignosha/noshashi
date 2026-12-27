@@ -1,0 +1,42 @@
+{
+  "profile": "managed-shadow-v1",
+  "shadowOnly": true,
+  "listen": { "host": "0.0.0.0", "port": 8443 },
+  "tls": {
+    "mode": "hybrid-required",
+    "cert": "/etc/noshashi/server.pem",
+    "key": "/etc/noshashi/server.key",
+    "clientCa": "/etc/noshashi/client-ca.pem"
+  },
+  "policy": "/etc/noshashi/policy.json",
+  "check": { "enabled": true },
+  "evaluationAccess": { "database": "/data/access.sqlite", "institution": "trial-a" },
+  "passportMode": "hybrid-required",
+  "managedEvidenceSigner": {
+    "institution": "trial-a",
+    "keyPairRef": "trial-a-pair-1",
+    "socketPath": "/run/broker/agent.sock",
+    "ed25519PublicKey": "/etc/noshashi/ed25519.pem",
+    "mlDsa65PublicKey": "/etc/noshashi/ml-dsa-65.pem"
+  },
+  "auditLog": "/data/audit.jsonl",
+  "auditEncryption": {
+    "context": "trial-a",
+    "keyId": "trial-a-audit-1",
+    "keyFile": "/etc/noshashi/audit.hex",
+    "checkpointArchive": {
+      "directory": "/archive",
+      "keys": [{
+        "ed25519PublicKey": "/etc/noshashi/ed25519.pem",
+        "mlDsa65PublicKey": "/etc/noshashi/ml-dsa-65.pem",
+        "status": "active"
+      }],
+      "minimumCheckpoint": {
+        "schema": "noshashi.protect.audit-checkpoint/1",
+        "context": "trial-a",
+        "count": 0,
+        "headHash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  }
+}

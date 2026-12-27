@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { fetchVerifiedAsset } from "../scripts/build-linux-vm.mjs";
+import { DEPLOYED, fetchVerifiedAsset, withDeployedCopy } from "../scripts/build-linux-vm.mjs";
 
 const bytes = Buffer.from("pinned package bytes");
 const hash = createHash("sha256").update(bytes).digest("hex");
@@ -29,5 +29,16 @@ describe("Linux VM build asset downloads", () => {
       .mockResolvedValueOnce(new Response("different bytes"));
     await expect(fetchVerifiedAsset("asset.tcz", sources, hash, fetchAsset))
       .rejects.toThrow(/asset\.tcz.*primary\.example: HTTP 403.*mirror\.example: SHA-256 mismatch/);
+  });
+
+  it("falls back to the deployed copy last, still under the SHA-256 pin", async () => {
+    const all = withDeployedCopy("asset.tcz", sources);
+    expect(all).toEqual([...sources, DEPLOYED + "asset.tcz"]);
+    const fetchAsset = vi.fn()
+      .mockImplementationOnce(() => { throw new Error("connection reset"); })
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(new Response(bytes));
+    await expect(fetchVerifiedAsset("asset.tcz", all, hash, fetchAsset)).resolves.toEqual(bytes);
+    expect(fetchAsset).toHaveBeenLastCalledWith(DEPLOYED + "asset.tcz", expect.anything());
   });
 });

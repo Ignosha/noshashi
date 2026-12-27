@@ -56,3 +56,6 @@ academy/src-tauri/gen/
 
 # Generated Linux guest and emulator files
 /site/assets/linux-vm/
+
+# Branch preview only, generated with disposable test keys
+/site/protect/sandbox.json

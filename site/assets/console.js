@@ -146,19 +146,6 @@
           facts: [["Requires a destination tag", c.requires_destination_tag ? "Yes" : "No"], ["Deposit authorization", c.deposit_authorization ? "On" : "Off"], ["Asks not to receive XRP", c.prefers_no_xrp ? "Yes" : "No"], ["Tag supplied", b.supplied_tag == null ? "None" : b.supplied_tag], ["Findings", f.join(", ") || "None"], ["Ledger", b.ledger_index ? "#" + num(b.ledger_index) : "—"]],
           meaning: "A missing destination tag is the most common reason an exchange cannot credit a deposit. This reads settings only: it does not confirm the tag belongs to the customer." };
       } },
-    { id: "policy", group: "Before payment", q: "Does this account meet a reference rule profile?", name: "Policy Decision",
-      plan: "Free", who: "Engineers evaluating account-level credential, reserve and transfer rules.",
-      explain: "The shared desktop policy engine reads account, credentials and reserves at one validated ledger. Reference profiles are examples, not legal standards. Payment, issuer-risk and liquidity adapters are not part of this endpoint.",
-      fields: [{ k: "account", addr: true, label: "Subject account", ex: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh" }, { k: "amount_xrp", label: "Proposed amount in XRP (positive, up to six decimal places)", ex: "1" }, { k: "profile", label: "Reference profile ID (see documentation)", ex: "d-retail" }],
-      req: function (v) { return { url: "/api/v1/policy/decide", method: "POST", body: { account: v.account, amount_xrp: Number(v.amount_xrp), profile: v.profile } }; },
-      read: function (b) {
-        var valid = ["GO", "HOLD", "NO-GO", "INSUFFICIENT DATA"].indexOf(b.verdict) !== -1 && Array.isArray(b.missing) && Array.isArray(b.reasons);
-        var verdict = valid && !b.missing.length ? b.verdict : "INSUFFICIENT DATA";
-        return { verdict: verdict, tone: verdict === "GO" ? "good" : verdict === "NO-GO" ? "bad" : "warn",
-          headline: verdict === "INSUFFICIENT DATA" ? "Required evidence is incomplete. No decision was issued." : "Reference profile rules returned " + verdict + ". This is not authorization to send.",
-          facts: [["Profile", b.request && b.request.profile || "—"], ["Missing evidence", (b.missing || []).join(", ") || "None reported"], ["Reasons", (b.reasons || []).map(function (r) { return r.id + ": " + r.detail; }).join("; ") || "No failed rules reported"], ["Validated ledger", b.ledger_index || "Not read"], ["Ledger close", b.ledger_closed_at || "Not read"]],
-          meaning: b.limitation || "A hash receipt is not a digital signature or independent consensus proof." };
-      } },
     { id: "coin-controls", group: "Before payment", q: "What can the RLUSD or USDC issuer do to my balance?", name: "Stablecoin controls",
       plan: "Free", who: "Treasuries, payment providers and exchanges holding or settling in stablecoins.",
       explain: "Reads the stablecoin issuer's own account: clawback, freeze, authorization, and how many signer keys must agree before it can act.",
@@ -230,9 +217,9 @@
           facts: facts,
           meaning: "Your expectation is an assertion you supplied; the ledger side comes from one validated transaction read from a public node, using the delivered amount, not the Amount the sender wrote. A match is not legal settlement, authorization or compliance." };
       } },
-    { id: "verify", group: "Audit", q: "Is this saved answer genuine and unaltered?", name: "Receipt check", custom: "verify", fields: [],
+    { id: "verify", group: "Audit", q: "Does this saved answer match its included digest?", name: "Receipt check", custom: "verify", fields: [],
       plan: "Free · runs in your browser", who: "Auditors, and anyone filing a NOSHASHI answer as evidence.",
-      explain: "Paste a NOSHASHI API response. Its SHA-256 receipt is recomputed in this browser from the response itself. Nothing is sent anywhere." },
+      explain: "Paste an API response. This recomputes its SHA-256 digest locally. A match checks consistency, not authenticity. Compare with a separately trusted digest to detect replacement of both the content and receipt." },
     { id: "noshx", group: "Assistant", q: "Ask NOSH-X about the platform", name: "NOSH-X assistant", custom: "noshx", fields: [],
       plan: "Free", who: "Anyone finding their way around NOSHASHI: APIs, pricing, results and integration.",
       explain: "NOSH-X answers from NOSHASHI's published knowledge base and points you to the right workspace. It explains; it does not read the ledger, run checks or make decisions." },
@@ -335,15 +322,15 @@
       check.textContent = "Checking the receipt in this browser…";
       verifyReceipt(body).then(function (ok) {
         if (version !== renderVersion) return;
-        check.textContent = ok ? "Receipt verified in this browser: the digest matches this exact answer." : "The receipt does not match this answer. Do not rely on it.";
-        check.setAttribute("data-tone", ok ? "good" : "bad");
+        check.textContent = ok === true ? "Included digest matches this answer. This does not authenticate its source." : ok === false ? "The included digest does not match this answer. Do not rely on it." : "The digest could not be checked in this browser. Do not rely on it.";
+        check.setAttribute("data-tone", ok === true ? "good" : "bad");
       });
     }
     lastAnswer = { tool: current.name, verdict: view.verdict, headline: view.headline };
   }
 
   /* ── Receipts ──────────────────────────────────────────────────────
-     The same canonical form the API signs (api/_lib/asset-risk-receipt.js):
+     The same canonical form the API hashes (api/_lib/asset-risk-receipt.js):
      keys sorted, undefined dropped, the receipt itself removed. */
   function canonical(value) {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
@@ -354,12 +341,15 @@
     return JSON.stringify(value == null ? null : value);
   }
   function verifyReceipt(body) {
-    if (!window.crypto || !crypto.subtle || !body || !body.receipt || typeof body.receipt.digest !== "string") return Promise.resolve(false);
-    var rest = {}; Object.keys(body).forEach(function (k) { if (k !== "receipt") rest[k] = body[k]; });
+    if (!body || !body.receipt || body.receipt.algorithm !== "SHA-256" || typeof body.receipt.digest !== "string" || !/^[0-9a-f]{64}$/i.test(body.receipt.digest)) return Promise.resolve(false);
+    if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
+    // A plain object would silently drop an own JSON "__proto__" key.
+    // Include every parsed key except the receipt itself in the digest.
+    var rest = Object.create(null); Object.keys(body).forEach(function (k) { if (k !== "receipt") rest[k] = body[k]; });
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical(rest))).then(function (buf) {
       var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, "0"); }).join("").toUpperCase();
       return hex === body.receipt.digest.toUpperCase();
-    }).catch(function () { return false; });
+    }).catch(function () { return null; });
   }
 
   function renderVerify(root) {
@@ -367,16 +357,18 @@
     var ta = el("textarea"); ta.id = "cx-verify-json"; ta.spellcheck = false; ta.rows = 8; ta.className = "cx-verify";
     var btn = el("button", "btn", "Check the receipt"); btn.type = "button";
     var out = el("p", "pv-note"); out.setAttribute("role", "status");
+    var verifyVersion = 0;
     btn.addEventListener("click", function () {
+      var version = ++verifyVersion;
       var body;
       try { body = JSON.parse(ta.value); } catch (e) { out.textContent = "That is not valid JSON."; out.setAttribute("data-tone", "bad"); return; }
       if (!body || !body.receipt || body.receipt.algorithm !== "SHA-256") { out.textContent = "This answer carries no SHA-256 receipt to check."; out.setAttribute("data-tone", "bad"); return; }
       out.textContent = "Calculating…"; out.removeAttribute("data-tone");
       verifyReceipt(body).then(function (ok) {
-        var ledger = body.ledger_index || (body.ledger && body.ledger.index) || (body.ledgers && body.ledgers.liquidity);
-        out.textContent = ok ? "Genuine and unaltered: the SHA-256 digest matches" + (ledger ? " (read at ledger #" + num(ledger) + ")" : "") + ". To detect someone who rewrote the receipt as well, compare it with a digest you saved separately."
-          : "Does not match. The answer was changed after it was issued, or it is not a NOSHASHI answer.";
-        out.setAttribute("data-tone", ok ? "good" : "bad");
+        if (version !== verifyVersion) return;
+        out.textContent = ok === true ? "The included SHA-256 digest matches this content. That does not establish who issued it or whether both the content and digest were replaced. Compare with a separately trusted digest."
+          : ok === false ? "The included digest does not match this content. Do not rely on the answer." : "The digest could not be checked in this browser. Do not rely on the answer.";
+        out.setAttribute("data-tone", ok === true ? "good" : "bad");
       });
     });
     root.appendChild(lab); root.appendChild(ta); root.appendChild(el("div", "cx-actions")).appendChild(btn); root.appendChild(out);
@@ -528,6 +520,16 @@
     ws.onclose = function () { if (ledgerSocket !== ws) return; ledgerSocket = null; if (!opened || !ledgerIndex) connectLedger(i + 1); else { $("cx-ledger").setAttribute("data-state", "reconnecting"); setTimeout(function () { connectLedger(0); }, 4000); } };
   }
 
+  function consoleApiFetch(path, init) {
+    // Never forward an optional paid key to another origin or a redirect.
+    var url;
+    try { url = new URL(path, window.location.origin); } catch (e) { return Promise.reject(e); }
+    if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/") || url.username || url.password) {
+      return Promise.reject(new Error("Refusing a non-console API destination."));
+    }
+    return fetch(url.href, Object.assign({}, init, { mode: "same-origin", redirect: "error" }));
+  }
+
   function run(e) {
     if (e) e.preventDefault();
     if (current.custom || $("cx-run").disabled) return;
@@ -545,7 +547,7 @@
     $("cx-run").disabled = true;
     say("Reading validated XRP Ledger state…", "");
     var started = Date.now();
-    fetch(r.url, init)
+    consoleApiFetch(r.url, init)
       .then(function (res) { return res.json().catch(function () { return { error: "The answer was not JSON." }; }).then(function (b) { return { s: res.status, b: b }; }); })
       .then(function (x) {
         workspaceState[tool.id] = Object.assign(workspaceState[tool.id] || {}, { inputs: v, result: { r: r, body: x.b, status: x.s } });

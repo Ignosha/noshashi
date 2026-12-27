@@ -340,7 +340,7 @@ export function renderAcademyDownload(release) {
       <div>
         <p class="eyebrow">NOSHASHI ACADEMY · FREE COURSE${version}</p>
         <h3>Learn NOSHASHI and the XRP Ledger</h3>
-        <p>21 short lessons with narrated videos, read-aloud, labs on the real ledger and a certificate of completion. Works offline. A separate app; it reads the public ledger and never touches keys.</p>
+        <p>Short lessons on what NOSHASHI does, which tool to use and how the ledger works, with videos, practice and a certificate of completion. Works offline. A separate app; it reads the public ledger and never touches keys.</p>
       </div>
       <div class="academy-actions">
         <a class="btn" href="/academy/app/">Start in your browser</a>

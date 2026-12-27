@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 import { walkBook, canonical, receiptFor, assemble, LIMITATIONS, SCHEMA } from "../api/_lib/asset-risk.js";
-import handler, { LIMIT_PER_MINUTE } from "../api/_lib/routes/asset-risk.js";
+import handler, { LIMIT_PER_MINUTE, readBook } from "../api/_lib/routes/asset-risk.js";
 import { DISCLOSURES } from "../api/_lib/book.js";
 import { take } from "../api/_lib/rate-limit.js";
 
@@ -44,6 +44,11 @@ describe("walkBook", () => {
 
   it("counts only funded quantity, never the advertised size", () => {
     expect(walkBook(bids, 1000, mid).filled).toBe(150);
+  });
+
+  it("never marks a completely unfilled sub-nanounit order as fillable", () => {
+    expect(walkBook([], 1e-10, mid)).toMatchObject({ filled: 0, fully_fillable: false, unfilled: 1e-10 });
+    expect(walkBook([{ price: 1, quantity: 1e-10 }], 2e-10, mid)).toMatchObject({ filled: 1e-10, fully_fillable: false, unfilled: 1e-10 });
   });
 
   it("returns nothing for no size, and no impact without a mid", () => {
@@ -169,5 +174,31 @@ describe("GET /api/v1/asset-risk contract", () => {
     const res = await call({ issuer: bitstamp.issuer, currency: "@@" });
     expect(res.statusCode).toBe(400);
     expect(res.headers["x-ratelimit-limit"]).toBeUndefined();
+  });
+});
+
+describe("Asset Risk order-book evidence", () => {
+  const index = 107585800, hash = "A".repeat(64);
+  const issued = { issuer: bitstamp.issuer, currency: "USD" };
+  const header = { ledger_index: index, ledger_hash: hash, validated: true, ledger: { close_time: 843321000 } };
+  const page = { ledger_index: index, ledger_hash: hash, validated: true, offers: [] };
+  const rpc = (withHeader = {}, withPage = {}) => vi.fn(async (method) =>
+    method === "ledger" ? { ...header, ...withHeader } : { ...page, ...withPage }
+  );
+  it("accepts an actually empty book only at the pinned validated ledger", async () => {
+    const client = rpc();
+    expect(await readBook(issued, client)).toMatchObject({ ledgerIndex: index, bids: [], asks: [] });
+    expect(client.mock.calls.slice(1).map(([_, args]) => args.ledger_index)).toEqual([index, index]);
+  });
+  it.each([
+    [{ validated: false }, {}],
+    [{ ledger_hash: "broken" }, {}],
+    [{}, { validated: false }],
+    [{}, { ledger_index: index + 1 }],
+    [{}, { ledger_hash: "B".repeat(64) }],
+    [{}, { ledger_current_index: index }],
+    [{}, { offers: undefined }],
+  ])("rejects unbound or missing evidence: %j %j", async (badHeader, badPage) => {
+    await expect(readBook(issued, rpc(badHeader, badPage))).rejects.toThrow();
   });
 });

@@ -8,8 +8,8 @@ import type { IssuerPosture } from "@/lib/xrpl/types";
  * Issuer drift monitoring.
  *
  * An issuer's posture is not a static property. lsfGlobalFreeze can be
- * set in a single transaction, and the moment it is, every issued
- * balance behind that issuer stops being spendable. Nothing on the
+ * set in a single transaction, and the moment it is, peer transfers and
+ * trading of the issued balances are restricted. Nothing on the
  * ledger announces this to a holder — the flag simply changes, and the
  * holder finds out when a payment fails.
  *
@@ -71,18 +71,21 @@ export function diffPosture(
       to: "set",
       headline: "Issuer froze every line",
       detail:
-        "This issuer has set lsfGlobalFreeze. Balances issued by it cannot be sent or redeemed until the flag is cleared. Treat the position as immobilised, not as a holding.",
+        after.noFreeze
+          ? "This issuer has set lsfGlobalFreeze while No Freeze is set. Global Freeze cannot be cleared in that state. Peer transfers and trading are restricted; direct payments to the issuer are not prohibited by Global Freeze."
+          : "This issuer has set lsfGlobalFreeze. Peer transfers and trading are restricted while it is set; direct payments to the issuer are not prohibited by Global Freeze.",
     });
   } else if (before.globalFreeze && !after.globalFreeze) {
     out.push({
       ...base,
-      severity: "info",
+      severity: before.noFreeze ? "critical" : "info",
       field: "lsfGlobalFreeze",
       from: "set",
       to: "clear",
-      headline: "Issuer lifted the global freeze",
-      detail:
-        "lsfGlobalFreeze has been cleared. Balances behind this issuer are transferable again. The freeze remains in the record — the issuer retains the right to set it a second time.",
+      headline: before.noFreeze ? "Irreversible global freeze no longer visible" : "Issuer lifted the global freeze",
+      detail: before.noFreeze
+        ? "A global freeze cannot be cleared after lsfNoFreeze is set. This reading contradicts the baseline; re-verify before relying on it."
+        : "lsfGlobalFreeze has been cleared. The global restriction no longer applies; individual line controls may still apply. The issuer retains the right to set it a second time.",
     });
   }
 
@@ -107,9 +110,9 @@ export function diffPosture(
       field: "lsfNoFreeze",
       from: "clear",
       to: "set",
-      headline: "Issuer permanently surrendered freeze",
+      headline: "Issuer permanently surrendered individual freeze",
       detail:
-        "lsfNoFreeze is now set and cannot be undone. This issuer can no longer freeze individual lines or the whole issuance.",
+        "lsfNoFreeze is now set and cannot be undone. This issuer can no longer freeze individual lines, but can still set a global freeze that cannot be cleared.",
     });
   }
 
@@ -164,8 +167,9 @@ export function diffPosture(
 }
 
 function postureLabel(p: IssuerPosture): string {
+  if (p.unreadable) return "FREEZE STATUS UNKNOWN";
   if (p.globalFreeze) return "FROZEN";
-  if (p.noFreeze) return "FREEZE SURRENDERED";
+  if (p.noFreeze) return "INDIVIDUAL FREEZE SURRENDERED";
   return "FREEZE AVAILABLE";
 }
 

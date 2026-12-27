@@ -1,8 +1,18 @@
-export const PILOT = Object.freeze({
+import { PILOT_TERMS, checkoutText } from "./pilot-terms.js";
+
+// The short terms in use until the full Pilot Terms are approved
+// (api/_lib/pilot-terms.js). Kept verbatim: they are what earlier buyers
+// accepted under this version.
+export const LEGACY_TERMS = Object.freeze({
   version: "pilot-2026-11-28.1",
+  terms: "NOSHASHI LABS will review up to 20 historical public XRPL payment transactions supplied by the buyer and deliver a written comparison with the buyer’s expected payment details. The buyer supplies public transaction hashes and expected payment details only. The fixed fee is USD 1,250 for one pilot, invoiced on acceptance and due in 30 days. Work begins after payment and receipt of the inputs. Both parties will confirm the delivery date by email before work starts. Contact founder@noshashi.app for scope or scheduling changes.",
+});
+
+export const PILOT = Object.freeze({
+  version: PILOT_TERMS.approved ? PILOT_TERMS.version : LEGACY_TERMS.version,
   title: "XRPL payment reconciliation pilot",
   amount: 125000,
-  terms: "NOSHASHI LABS will review up to 20 historical public XRPL payment transactions supplied by the buyer and deliver a written comparison with the buyer’s expected payment details. The buyer supplies public transaction hashes and expected payment details only. The fixed fee is USD 1,250 for one pilot, invoiced on acceptance and due in 30 days. Work begins after payment and receipt of the inputs. Both parties will confirm the delivery date by email before work starts. Contact founder@noshashi.app for scope or scheduling changes.",
+  terms: PILOT_TERMS.approved ? checkoutText() : LEGACY_TERMS.terms,
 });
 
 export function pilotMode(env) {

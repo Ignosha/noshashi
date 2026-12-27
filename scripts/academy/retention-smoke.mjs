@@ -59,12 +59,24 @@ try {
   await p.goto(base + "/academy/");
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: out + "/academy-public.png" });
+  await p.getByRole("button", { name: /Yes, it says successful/ }).click();
+  await p.getByText("That’s the trap.").waitFor();
+  await p.getByRole("button", { name: "3,959", exact: true }).click();
+  await p.getByRole("link", { name: "See the full check" }).waitFor();
+  await p.getByRole("button", { name: "When I need proof" }).click();
+  await p.getByText("Was everyone in this trade allowed?").click();
+  assert.ok(await p.getByRole("link", { name: "Open Domain proof" }).isVisible());
+  assert.equal(await p.getByText("Can someone freeze this token?").isVisible(), false);
+  checks.push("Academy page: the payment question, tool finder and answers work");
+  await p.setViewportSize({ width: 390, height: 900 });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "/academy/ fits a phone");
+  await p.setViewportSize({ width: 1440, height: 1000 });
   await p
     .getByRole("link", { name: /Start the 5-minute lesson/ })
     .first()
     .click();
   await p
-    .getByRole("heading", { name: "One shared record", exact: true })
+    .getByRole("heading", { name: "What NOSHASHI does", exact: true })
     .waitFor();
   assert.equal(
     await p
@@ -76,7 +88,7 @@ try {
   assert.match(await p.locator(".academy").innerText(), /CARD 2 OF/);
   await p.reload();
   await p
-    .getByRole("heading", { name: "One shared record", exact: true })
+    .getByRole("heading", { name: "What NOSHASHI does", exact: true })
     .waitFor();
   assert.match(await p.locator(".academy").innerText(), /CARD 2 OF/);
   checks.push(
@@ -89,7 +101,7 @@ try {
     .getByRole("button", { name: /^BACK TO LEARNING →$/i, exact: true })
     .click();
   await p
-    .getByRole("heading", { name: "One shared record", exact: true })
+    .getByRole("heading", { name: "What NOSHASHI does", exact: true })
     .waitFor();
   assert.ok(await p.locator(".academy-contrast").count());
   await p.screenshot({ path: out + "/lesson-desktop.png" });
@@ -297,7 +309,8 @@ try {
     style: "read",
     access: {},
     lessons: Object.fromEntries(
-      course.lessons.map((l) => [
+      // The 21 lessons that existed when this certificate was earned.
+      course.lessons.filter((l) => +l.id.slice(1) <= 21).map((l) => [
         l.id,
         { cardsSeen: 2, best: 3, tries: 1, passedAt: "2026-11-13T00:00:00Z" },
       ]),
@@ -421,7 +434,7 @@ try {
       throw new DOMException("fixture storage denied", "SecurityError");
     };
   });
-  await l.goto(base + "/academy/app/?lesson=a1");
+  await l.goto(base + "/academy/app/?lesson=a14");
   await l.getByText(/Device storage is unavailable/).waitFor();
   await l.getByRole("button", { name: /^NEXT CARD →$/i, exact: true }).click();
   await l.getByRole("button", { name: "Course map", exact: true }).click();

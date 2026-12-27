@@ -1,0 +1,3185 @@
+{
+ "captured_at": "2026-12-25T18:49:21.910Z",
+ "note": "Real XRPL mainnet replies recorded from public nodes, and what the route answered from them. Key: [method, params].",
+ "rpc": {
+  "[\"tx\",{\"transaction\":\"C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07\",\"binary\":false}]": {
+   "Account": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+   "DomainID": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+   "Fee": "30",
+   "Flags": 2147614720,
+   "Sequence": 105309863,
+   "SigningPubKey": "02728AD941D4D095A8657F20197B719C9B5FE7893A0998B4C3DE708251ED338887",
+   "TakerGets": {
+    "currency": "524C555344000000000000000000000000000000",
+    "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+    "value": "1136.363636363636"
+   },
+   "TakerPays": {
+    "currency": "4555524F50000000000000000000000000000000",
+    "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+    "value": "1000"
+   },
+   "TransactionType": "OfferCreate",
+   "TxnSignature": "3045022100B0477784BB8879EB4EE566083D33CD0C9DE42A6977614B7660D77241A7B3C9CC022032CAAC9DE9A14B8720AA478A151981CD41D53A09D0530CF15B2018D1137B1ACF",
+   "ctid": "C6664B5300590000",
+   "date": 844203140,
+   "hash": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07",
+   "inLedger": 107367251,
+   "ledger_index": 107367251,
+   "meta": {
+    "AffectedNodes": [
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "445800.4928168501"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+         "value": "0"
+        },
+        "HighNode": "e92",
+        "LowLimit": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+         "value": "10000000000"
+        },
+        "LowNode": "1"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "2DE7C6A023569FD79077E9907D39289E2A8FBC2D3D8F24C42F05B1E13F455E7D",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "444800.4928168501"
+        }
+       },
+       "PreviousTxnID": "E733E06CA1E36D4563844EE3A0EF31AD837D23D2C205408F2A88CBC4F4D23149",
+       "PreviousTxnLgrSeq": 107367246
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+        "Balance": "9999351",
+        "Flags": 0,
+        "OwnerCount": 3,
+        "Sequence": 105309864
+       },
+       "LedgerEntryType": "AccountRoot",
+       "LedgerIndex": "314FC3BBB83941AD656D111AB123E376B77FC8BC9A03688D6C8A2E08B5FF00CF",
+       "PreviousFields": {
+        "Balance": "9999381",
+        "Sequence": 105309863
+       },
+       "PreviousTxnID": "AA312E0A68FDF437549DB76930EA25EB9C14F57D38529D33E3DB736F7DF0C21E",
+       "PreviousTxnLgrSeq": 107211418
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "21374.32342110576"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+         "value": "0"
+        },
+        "HighNode": "24",
+        "LowLimit": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+         "value": "10000000000"
+        },
+        "LowNode": "1"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "5B67A8FDDAA800B919ED6D39B1E2ECD9B3239124A5A3295352240452FEA11483",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "22262.89637294511"
+        }
+       },
+       "PreviousTxnID": "7A71A55B45EDC6C3C45449D81EF935B927D0F53C4AFB8F76756CE2B26A746469",
+       "PreviousTxnLgrSeq": 107211158
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "0"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+         "value": "0"
+        },
+        "HighNode": "e47",
+        "LowLimit": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+         "value": "9999999999999999"
+        },
+        "LowNode": "0"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "6DCB64686C19152CDF440BEDC0AE8BDC8A4EDC81E0D85A07F2FD22796B6BC543",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "1000"
+        }
+       },
+       "PreviousTxnID": "55D17151E5F0627F7345F384CA4943DFFBCC61D3EA739B51A2D104F198A4245C",
+       "PreviousTxnLgrSeq": 107346555
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+        "BookDirectory": "EFD55513B555FF9C7BD7512ACA814403B83020A265369A4B5503FF8B9B3AF000",
+        "BookNode": "0",
+        "DomainID": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+        "Flags": 131072,
+        "OwnerNode": "1",
+        "Sequence": 108557695,
+        "TakerGets": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+         "value": "8004.940548160654"
+        },
+        "TakerPays": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+         "value": "9008.7600929"
+        }
+       },
+       "LedgerEntryType": "Offer",
+       "LedgerIndex": "94136D073D46C813245301A706505B2F1B1797F560A19265BB5E446F06045206",
+       "PreviousFields": {
+        "TakerGets": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+         "value": "8893.5135"
+        },
+        "TakerPays": {
+         "currency": "524C555344000000000000000000000000000000",
+         "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+         "value": "10008.7600929"
+        }
+       },
+       "PreviousTxnID": "55741BF1914071301BDD237B1BA1FE0D035459066C1BD47E198C39BBF4A809B3",
+       "PreviousTxnLgrSeq": 107366852
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "929.3192148459795"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+         "value": "0"
+        },
+        "HighNode": "24",
+        "LowLimit": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+         "value": "9999999999999999"
+        },
+        "LowNode": "0"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "DC29DB2235F26780831162B01D25149557850FE5AC9DFCBBFFDC6719490EB6CF",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "4555524F50000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "40.7462630066335"
+        }
+       },
+       "PreviousTxnID": "AA312E0A68FDF437549DB76930EA25EB9C14F57D38529D33E3DB736F7DF0C21E",
+       "PreviousTxnLgrSeq": 107211418
+      }
+     }
+    ],
+    "TransactionIndex": 89,
+    "TransactionResult": "tesSUCCESS"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger\",{\"ledger_index\":107367251}]": {
+   "ledger": {
+    "account_hash": "EE033651A83BBD434EC2B21F704AB9841F9FF6CD352F74AD02B31D7110DE57C9",
+    "close_flags": 0,
+    "close_time": 844203140,
+    "close_time_human": "2026-Oct-01 20:52:20.000000000 UTC",
+    "close_time_iso": "2026-10-01T20:52:20Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+    "ledger_index": "107367251",
+    "parent_close_time": 844203131,
+    "parent_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+    "total_coins": "99985605127471165",
+    "transaction_hash": "1934F77892C7A6811C2BDAD855D4AE3BE2D1A2C510062690067C3C6FCCA261F8"
+   },
+   "ledger_hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+   "ledger_index": 107367251,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A\",\"ledger_hash\":\"3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E\"}]": {
+   "index": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+   "ledger_hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+   "ledger_index": 107367251,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4555524F505F417070726F766564",
+       "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rHgk8sXaXEG4kFDXJgCoKk2WaWPBYXvhWr",
+    "OwnerNode": "0",
+    "PreviousTxnID": "BACE08A8E3F830D2AA2DB4C62D835ABFA2C9A985BAB9D24E0D5BB0AD715E053C",
+    "PreviousTxnLgrSeq": 105641913,
+    "Sequence": 105309837,
+    "index": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A\",\"ledger_hash\":\"0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0\"}]": {
+   "index": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+   "ledger_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+   "ledger_index": 107367250,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4555524F505F417070726F766564",
+       "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rHgk8sXaXEG4kFDXJgCoKk2WaWPBYXvhWr",
+    "OwnerNode": "0",
+    "PreviousTxnID": "BACE08A8E3F830D2AA2DB4C62D835ABFA2C9A985BAB9D24E0D5BB0AD715E053C",
+    "PreviousTxnLgrSeq": 105641913,
+    "Sequence": 105309837,
+    "index": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8\",\"issuer\":\"rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn\",\"credential_type\":\"4555524F505F417070726F766564\"},\"ledger_hash\":\"3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E\"}]": {
+   "index": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3",
+   "ledger_hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+   "ledger_index": 107367251,
+   "node": {
+    "CredentialType": "4555524F505F417070726F766564",
+    "Flags": 65536,
+    "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "C38FA41CA39394BFF3BE7F9911832CDED85CD432516B641D5558A2313853B687",
+    "PreviousTxnLgrSeq": 105641873,
+    "Subject": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F736368756D616E2E696F2F7465726D732D616E642D636F6E646974696F6E732F",
+    "index": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8\",\"issuer\":\"rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn\",\"credential_type\":\"4555524F505F417070726F766564\"},\"ledger_hash\":\"0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0\"}]": {
+   "index": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3",
+   "ledger_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+   "ledger_index": 107367250,
+   "node": {
+    "CredentialType": "4555524F505F417070726F766564",
+    "Flags": 65536,
+    "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "C38FA41CA39394BFF3BE7F9911832CDED85CD432516B641D5558A2313853B687",
+    "PreviousTxnLgrSeq": 105641873,
+    "Subject": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F736368756D616E2E696F2F7465726D732D616E642D636F6E646974696F6E732F",
+    "index": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns\",\"issuer\":\"rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn\",\"credential_type\":\"4555524F505F417070726F766564\"},\"ledger_hash\":\"3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E\"}]": {
+   "index": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573",
+   "ledger_hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+   "ledger_index": 107367251,
+   "node": {
+    "CredentialType": "4555524F505F417070726F766564",
+    "Flags": 65536,
+    "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "4291D4139B8FE46C7A71834A60A4FC316EC50DACF683428B17944B1977FB6AB3",
+    "PreviousTxnLgrSeq": 106021594,
+    "Subject": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F736368756D616E2E696F2F7465726D732D616E642D636F6E646974696F6E732F",
+    "index": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns\",\"issuer\":\"rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn\",\"credential_type\":\"4555524F505F417070726F766564\"},\"ledger_hash\":\"0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0\"}]": {
+   "index": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573",
+   "ledger_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+   "ledger_index": 107367250,
+   "node": {
+    "CredentialType": "4555524F505F417070726F766564",
+    "Flags": 65536,
+    "Issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "4291D4139B8FE46C7A71834A60A4FC316EC50DACF683428B17944B1977FB6AB3",
+    "PreviousTxnLgrSeq": 106021594,
+    "Subject": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F736368756D616E2E696F2F7465726D732D616E642D636F6E646974696F6E732F",
+    "index": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"tx\",{\"transaction\":\"E1EDF1E1598CB9D45CB71A102816C900EBB9844E583A73B3AE695F8D3C32A794\",\"binary\":false}]": {
+   "Account": "rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW",
+   "DomainID": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A",
+   "Fee": "30",
+   "Flags": 2147745792,
+   "Sequence": 103868773,
+   "SigningPubKey": "032192F193AD9FCC5C831EB7EF703DC30B2B29DA7DE156B563ED1390D22E183196",
+   "TakerGets": "20000000",
+   "TakerPays": {
+    "currency": "4555524F50000000000000000000000000000000",
+    "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+    "value": "10"
+   },
+   "TransactionType": "OfferCreate",
+   "TxnSignature": "304402205C52DEBADE0752C7EF196F969694F44B670BF3757571B2DC2E21F98395EB061C02204C157A37D1C9E6901284E83405D4F11B79A3B00F34EB5B4028689ABDB6813C61",
+   "ctid": "C640451100430000",
+   "date": 834590561,
+   "hash": "E1EDF1E1598CB9D45CB71A102816C900EBB9844E583A73B3AE695F8D3C32A794",
+   "inLedger": 104875281,
+   "ledger_index": 104875281,
+   "meta": {
+    "AffectedNodes": [
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW",
+        "Balance": "56351831",
+        "Flags": 0,
+        "OwnerCount": 4,
+        "Sequence": 103868774
+       },
+       "LedgerEntryType": "AccountRoot",
+       "LedgerIndex": "EA9EA86EE77C170B19DDCA3288633ABCAD19C211F81B830D18BC1DCE1254F6CC",
+       "PreviousFields": {
+        "Balance": "56351861",
+        "Sequence": 103868773
+       },
+       "PreviousTxnID": "E60375D8405DECFBDD834B90BA6754439419D6EB392B8F80336F001EBC96FD31",
+       "PreviousTxnLgrSeq": 104875173
+      }
+     }
+    ],
+    "TransactionIndex": 67,
+    "TransactionResult": "tecNO_PERMISSION"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger\",{\"ledger_index\":104875281}]": {
+   "ledger": {
+    "account_hash": "B30E05861E0E17312336681686C7B09AF3A64EE81E2C543D28380822647F1B8E",
+    "close_flags": 0,
+    "close_time": 834590561,
+    "close_time_human": "2026-Jun-12 14:42:41.000000000 UTC",
+    "close_time_iso": "2026-06-12T14:42:41Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22",
+    "ledger_index": "104875281",
+    "parent_close_time": 834590560,
+    "parent_hash": "BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B",
+    "total_coins": "99985648250985700",
+    "transaction_hash": "578890B436440DA54DC6DF11910B7B18B4C3C1E889DAF7C667A1D2115E476310"
+   },
+   "ledger_hash": "0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22",
+   "ledger_index": 104875281,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A\",\"ledger_hash\":\"0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22\"}]": {
+   "index": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A",
+   "ledger_hash": "0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22",
+   "ledger_index": 104875281,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4555524F505F4B5943",
+       "Issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+    "OwnerNode": "0",
+    "PreviousTxnID": "08FFDD73F11FE5C41A273EB5064C519C6866B2550617C18EA560690A6A71A2AE",
+    "PreviousTxnLgrSeq": 104875136,
+    "Sequence": 103868662,
+    "index": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A\",\"ledger_hash\":\"BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B\"}]": {
+   "index": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A",
+   "ledger_hash": "BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B",
+   "ledger_index": 104875280,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4555524F505F4B5943",
+       "Issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+    "OwnerNode": "0",
+    "PreviousTxnID": "08FFDD73F11FE5C41A273EB5064C519C6866B2550617C18EA560690A6A71A2AE",
+    "PreviousTxnLgrSeq": 104875136,
+    "Sequence": 103868662,
+    "index": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW\",\"issuer\":\"rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB\",\"credential_type\":\"4555524F505F4B5943\"},\"ledger_hash\":\"BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B\"}]": {
+   "index": "AFB030D39B04CA1FDD15F94A298F1154007879CAA0ECA70944304B3CFAEC2694",
+   "ledger_hash": "BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B",
+   "ledger_index": 104875280,
+   "node": {
+    "CredentialType": "4555524F505F4B5943",
+    "Flags": 0,
+    "Issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "E87DE68584EBB095FF4807C9F11B0F1F997A1B0185F92C655AFD962B689A75B4",
+    "PreviousTxnLgrSeq": 104875247,
+    "Subject": "rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW",
+    "SubjectNode": "0",
+    "index": "AFB030D39B04CA1FDD15F94A298F1154007879CAA0ECA70944304B3CFAEC2694"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW\",\"issuer\":\"rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB\",\"credential_type\":\"4555524F505F4B5943\"},\"ledger_hash\":\"0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22\"}]": {
+   "index": "AFB030D39B04CA1FDD15F94A298F1154007879CAA0ECA70944304B3CFAEC2694",
+   "ledger_hash": "0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22",
+   "ledger_index": 104875281,
+   "node": {
+    "CredentialType": "4555524F505F4B5943",
+    "Flags": 0,
+    "Issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "E87DE68584EBB095FF4807C9F11B0F1F997A1B0185F92C655AFD962B689A75B4",
+    "PreviousTxnLgrSeq": 104875247,
+    "Subject": "rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW",
+    "SubjectNode": "0",
+    "index": "AFB030D39B04CA1FDD15F94A298F1154007879CAA0ECA70944304B3CFAEC2694"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"tx\",{\"transaction\":\"594EFCE5C01B72F5335BA3CCC2047471694839135E7C1181D18A7104EA54EB08\",\"binary\":false}]": {
+   "Account": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+   "Amount": {
+    "currency": "5553444300000000000000000000000000000000",
+    "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    "value": "1"
+   },
+   "DeliverMax": {
+    "currency": "5553444300000000000000000000000000000000",
+    "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+    "value": "1"
+   },
+   "Destination": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+   "DomainID": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8",
+   "Fee": "12",
+   "LastLedgerSequence": 103499359,
+   "SendMax": {
+    "currency": "474250494F550000000000000000000000000000",
+    "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+    "value": "1"
+   },
+   "Sequence": 103119959,
+   "SigningPubKey": "0382C0CB7CE39261F6C94CCD4AEA1802991C2C3BE62E15BEB85C031857E30DB978",
+   "TransactionType": "Payment",
+   "TxnSignature": "304402206C31D510E12759322995B9CF54DF5FEEE62C14D45D257211CD3E8EBBCB217B7F02207764B959B40FBD6E02E41B84952A217D8FCD931A39267AF293D97720033BAE03",
+   "ctid": "C62B464D003B0000",
+   "date": 829270980,
+   "hash": "594EFCE5C01B72F5335BA3CCC2047471694839135E7C1181D18A7104EA54EB08",
+   "inLedger": 103499341,
+   "ledger_index": 103499341,
+   "meta": {
+    "AffectedNodes": [
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+        "BookDirectory": "A48430262DD4132237560009A524807CECD247E73576790A55038D7EA4C68000",
+        "BookNode": "0",
+        "DomainID": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8",
+        "Flags": 0,
+        "OwnerNode": "0",
+        "Sequence": 103157486,
+        "TakerGets": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+         "value": "4"
+        },
+        "TakerPays": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+         "value": "4"
+        }
+       },
+       "LedgerEntryType": "Offer",
+       "LedgerIndex": "3D9F2336E231EC602DE945A91643F85E5967ED39C10DFC0F907F13C8F60C29F9",
+       "PreviousFields": {
+        "TakerGets": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+         "value": "5"
+        },
+        "TakerPays": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+         "value": "5"
+        }
+       },
+       "PreviousTxnID": "7CA2B3DAF7E1D5178F24608B6DB4BCC3BA4C8EE271F57EE102240B84B3428067",
+       "PreviousTxnLgrSeq": 103497653
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "-8.643379999999999"
+        },
+        "Flags": 2228224,
+        "HighLimit": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+         "value": "100000000"
+        },
+        "HighNode": "0",
+        "LowLimit": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+         "value": "0"
+        },
+        "LowNode": "1c8"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "5375DD8646D937AAAC821D7E7D9D3894A56D673B924581161DBB14A513DE8649",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "-7.643379999999999"
+        }
+       },
+       "PreviousTxnID": "7CA2B3DAF7E1D5178F24608B6DB4BCC3BA4C8EE271F57EE102240B84B3428067",
+       "PreviousTxnLgrSeq": 103497653
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+        "Balance": "3899174",
+        "Domain": "7872702D6C69717569642E636F6D",
+        "EmailHash": "DA9640BFE13722A42F12F5EC3907A690",
+        "Flags": 0,
+        "OwnerCount": 5,
+        "Sequence": 103119960
+       },
+       "LedgerEntryType": "AccountRoot",
+       "LedgerIndex": "5A32EAFAF7C080222F725F839F82DE8D70361FD2C81994BBAFC1D5513E56B8D0",
+       "PreviousFields": {
+        "Balance": "3899186",
+        "Sequence": 103119959
+       },
+       "PreviousTxnID": "7CA2B3DAF7E1D5178F24608B6DB4BCC3BA4C8EE271F57EE102240B84B3428067",
+       "PreviousTxnLgrSeq": 103497653
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "1006"
+        },
+        "Flags": 3211264,
+        "HighLimit": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+         "value": "0"
+        },
+        "HighNode": "0",
+        "LowLimit": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+         "value": "1000000000"
+        },
+        "LowNode": "0"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "C4F492D2998094F69358859932AEDA9B92B7F2462C4607EB7B8FE9CF1EEC36C4",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "474250494F550000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "1005"
+        }
+       },
+       "PreviousTxnID": "7CA2B3DAF7E1D5178F24608B6DB4BCC3BA4C8EE271F57EE102240B84B3428067",
+       "PreviousTxnLgrSeq": 103497653
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "15.180940615"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+         "value": "0"
+        },
+        "HighNode": "1c8",
+        "LowLimit": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+         "value": "100000000"
+        },
+        "LowNode": "0"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "DCFF0EFF1D6B95477666425428386FD8A6DA199E05AE67FF2B0786D3BC850C1C",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "5553444300000000000000000000000000000000",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "16.180940615"
+        }
+       },
+       "PreviousTxnID": "7CA2B3DAF7E1D5178F24608B6DB4BCC3BA4C8EE271F57EE102240B84B3428067",
+       "PreviousTxnLgrSeq": 103497653
+      }
+     }
+    ],
+    "TransactionIndex": 59,
+    "TransactionResult": "tesSUCCESS",
+    "delivered_amount": {
+     "currency": "5553444300000000000000000000000000000000",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "value": "1"
+    }
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger\",{\"ledger_index\":103499341}]": {
+   "ledger": {
+    "account_hash": "9878FF7148E3394A788C7A953E89DC7ED6290FB23F0C0CD8440EFC732AF82A05",
+    "close_flags": 0,
+    "close_time": 829270980,
+    "close_time_human": "2026-Apr-12 01:03:00.000000000 UTC",
+    "close_time_iso": "2026-04-12T01:03:00Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+    "ledger_index": "103499341",
+    "parent_close_time": 829270972,
+    "parent_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+    "total_coins": "99985676376774285",
+    "transaction_hash": "5C250A0836BE66FB424531FAE43590BDD0B8A04E6B0EACC7D12DD7340FC75E7E"
+   },
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8\",\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "index": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "OwnerNode": "0",
+    "PreviousTxnID": "B30B421F0B68DFEA031DFC8F9DCFB917C25B116CF84275CC7D01FBA3EF2CD2C8",
+    "PreviousTxnLgrSeq": 103158959,
+    "Sequence": 102095529,
+    "index": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8\",\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "index": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+      }
+     },
+     {
+      "Credential": {
+       "CredentialType": "4B5943",
+       "Issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "OwnerNode": "0",
+    "PreviousTxnID": "B30B421F0B68DFEA031DFC8F9DCFB917C25B116CF84275CC7D01FBA3EF2CD2C8",
+    "PreviousTxnLgrSeq": 103158959,
+    "Sequence": 102095529,
+    "index": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "16EE91EED8CCFBEE8133B610F99F36D44A5C1C0BE24C9B5A8CCE1437280CDB54",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "63A51D45AF1B4AB14B7988EECE9C7794D72CDC81EA96C3911C5C67CA89229E6C",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "C0C5F19072677DA658157820556E69249DD61F4B3CEE48FAAB4DE044B4249040",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "111B4E3D974304CECBDB609DB1159C90CE9F5CCF8A3D608A07E172DAA9504DD2",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "61F33DD6A64D6DC2E04CBA569CD02D0C674F342F65960B1A23CB8DFEB25B7D21",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "63A51D45AF1B4AB14B7988EECE9C7794D72CDC81EA96C3911C5C67CA89229E6C",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "index": "DCA571D53D3B21FF7DB14FC75B22E52195877D48FE3A976F2AA6B2E9533BECEA",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "05F3345203A2BDD8A18582E248CC589D2917C5A3DD64DF485CD1DB0E09E953B3",
+    "PreviousTxnLgrSeq": 103122540,
+    "Subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+    "SubjectNode": "0",
+    "index": "DCA571D53D3B21FF7DB14FC75B22E52195877D48FE3A976F2AA6B2E9533BECEA"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "index": "DCA571D53D3B21FF7DB14FC75B22E52195877D48FE3A976F2AA6B2E9533BECEA",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "05F3345203A2BDD8A18582E248CC589D2917C5A3DD64DF485CD1DB0E09E953B3",
+    "PreviousTxnLgrSeq": 103122540,
+    "Subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+    "SubjectNode": "0",
+    "index": "DCA571D53D3B21FF7DB14FC75B22E52195877D48FE3A976F2AA6B2E9533BECEA"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "7E806CCEF78E235D0DCC9FD0CFF84C712C6A6A284C681F07CA566DA0DDEC76AE",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "079632E4E139C6DA31B4D3E6E8662380CDA45AB7F9B243B68CEDA0E45FFECF5D",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "B6190FED187E6F840410EB3CF4AF0AEC38457EF5DB614B9508FD938D7FED7AE0",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "7E806CCEF78E235D0DCC9FD0CFF84C712C6A6A284C681F07CA566DA0DDEC76AE",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "16EE91EED8CCFBEE8133B610F99F36D44A5C1C0BE24C9B5A8CCE1437280CDB54",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D54E30173713B91FE3EB8C1D07E314A308F3A356D9858A5D216E3B9E3676896D",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "61F33DD6A64D6DC2E04CBA569CD02D0C674F342F65960B1A23CB8DFEB25B7D21",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "079632E4E139C6DA31B4D3E6E8662380CDA45AB7F9B243B68CEDA0E45FFECF5D",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "111B4E3D974304CECBDB609DB1159C90CE9F5CCF8A3D608A07E172DAA9504DD2",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D54E30173713B91FE3EB8C1D07E314A308F3A356D9858A5D216E3B9E3676896D",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "C0C5F19072677DA658157820556E69249DD61F4B3CEE48FAAB4DE044B4249040",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "B6190FED187E6F840410EB3CF4AF0AEC38457EF5DB614B9508FD938D7FED7AE0",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D26CB8D1B19ED6F9B89326254F0480212C00C41810A872E3ED8A393974F14F6A",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "6B2A1783CB9C49D20B0303FC364C936F384A68CA9ACD52D7D344D06262185995",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "09CEBC4C2ADC11BECBA27B6C979BBC5DBE2BD682DCEDFDD5406A02D88936B953",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "81B8B2CFF4B49CBB64E8EFB5456759D67CD42FAF2E819BD511D22C8984A504E8",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D6C001E0E01047FB4A2202854DFFAC5964FF68A83E5FCA6D7219FA6B3A4D3C94",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "BAEE1993FED3A862B8E38C657FC1B2A5C3DEF886EAE3C3BC525C4C31A64CB224",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "BAEE1993FED3A862B8E38C657FC1B2A5C3DEF886EAE3C3BC525C4C31A64CB224",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D26CB8D1B19ED6F9B89326254F0480212C00C41810A872E3ED8A393974F14F6A",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "3716C59576C553DC95FEA422959280F2ADABC093D1783056154E41BEB37A8E44",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "79712E994243BF6E11EB318E7C6F4B821CA5327B6FA864B70D3313090FA883CD",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "D6C001E0E01047FB4A2202854DFFAC5964FF68A83E5FCA6D7219FA6B3A4D3C94",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "3E2405ABC67FA1253CAAE567050DD4219B89B06570BFFEEC74F5052D01A7950B",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "09CEBC4C2ADC11BECBA27B6C979BBC5DBE2BD682DCEDFDD5406A02D88936B953",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "index": "159EAEE008FB8EE274D6947F8C8B5F398D1F7BCE2201996216D42643C7BE575D",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "E8E51A2DB7ECC09E2A421D9744BBBC01A4C7B34107CD03A5CE07C5CD1671396F",
+    "PreviousTxnLgrSeq": 103122868,
+    "Subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+    "SubjectNode": "0",
+    "index": "159EAEE008FB8EE274D6947F8C8B5F398D1F7BCE2201996216D42643C7BE575D"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "6B2A1783CB9C49D20B0303FC364C936F384A68CA9ACD52D7D344D06262185995",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "81B8B2CFF4B49CBB64E8EFB5456759D67CD42FAF2E819BD511D22C8984A504E8",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "index": "159EAEE008FB8EE274D6947F8C8B5F398D1F7BCE2201996216D42643C7BE575D",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "E8E51A2DB7ECC09E2A421D9744BBBC01A4C7B34107CD03A5CE07C5CD1671396F",
+    "PreviousTxnLgrSeq": 103122868,
+    "Subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+    "SubjectNode": "0",
+    "index": "159EAEE008FB8EE274D6947F8C8B5F398D1F7BCE2201996216D42643C7BE575D"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "3716C59576C553DC95FEA422959280F2ADABC093D1783056154E41BEB37A8E44",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "79712E994243BF6E11EB318E7C6F4B821CA5327B6FA864B70D3313090FA883CD",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "3E2405ABC67FA1253CAAE567050DD4219B89B06570BFFEEC74F5052D01A7950B",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "1304938899B2F4DF9940481EF33211B2D3F1917EF4246FE78657F56FD64E74FB",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "40D4F4A41E096EBC52C50EC66397BFBEFBB1652A31C2C3B01D81538A0834A117",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rMThU2t78UKig5vNzDLid7LKMEnCss3anG\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "40D4F4A41E096EBC52C50EC66397BFBEFBB1652A31C2C3B01D81538A0834A117",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "71FF953149E2C445F691C70B80175530A94398B5B655540C31DBD7946C5D98F6",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "index": "4EB9C3BF6FA2BFA270F89CDD28B5646405A69083924004E323BB1C477C061542",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "31086F842F6B33EBF4513F9F1B785D55E7B4AD9CEDE25F18040917B61757E16D",
+    "PreviousTxnLgrSeq": 103158608,
+    "Subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+    "SubjectNode": "0",
+    "index": "4EB9C3BF6FA2BFA270F89CDD28B5646405A69083924004E323BB1C477C061542"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "9B1942E25AD3DADFD13467B3A7CEC409D78AE1176E0EFF14B01AFE471DC5D05B",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "4BE2EAD98ADFDDE6F76BB4F45F637CFAC255AE64754E83E3F964898A66C90F64",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "FE71756233C96B83FF2F080DE5CAE9F91CE20057943FF5750B39A5FE1D86755D",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "5A91C4FE3C822399DA1B605EA4130C952BCEE2658BC8D3865C858C0094408008",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "86190ED7259FE9E194781BC0CFD9D780C03BEA05071B0B43D1EAAE3B06E48416",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "4BE2EAD98ADFDDE6F76BB4F45F637CFAC255AE64754E83E3F964898A66C90F64",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "91CD514C99C1359F2FA977A021711637DE4A1A614C5F9C4A2546087DD7601B50",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "index": "4EB9C3BF6FA2BFA270F89CDD28B5646405A69083924004E323BB1C477C061542",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "node": {
+    "CredentialType": "4B5943",
+    "Flags": 65536,
+    "Issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "31086F842F6B33EBF4513F9F1B785D55E7B4AD9CEDE25F18040917B61757E16D",
+    "PreviousTxnLgrSeq": 103158608,
+    "Subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+    "SubjectNode": "0",
+    "index": "4EB9C3BF6FA2BFA270F89CDD28B5646405A69083924004E323BB1C477C061542"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "1304938899B2F4DF9940481EF33211B2D3F1917EF4246FE78657F56FD64E74FB",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "9B1942E25AD3DADFD13467B3A7CEC409D78AE1176E0EFF14B01AFE471DC5D05B",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "91CD514C99C1359F2FA977A021711637DE4A1A614C5F9C4A2546087DD7601B50",
+   "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+   "ledger_index": 103499340,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "71FF953149E2C445F691C70B80175530A94398B5B655540C31DBD7946C5D98F6",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "5A91C4FE3C822399DA1B605EA4130C952BCEE2658BC8D3865C858C0094408008",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "FE71756233C96B83FF2F080DE5CAE9F91CE20057943FF5750B39A5FE1D86755D",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj\",\"issuer\":\"rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R\",\"credential_type\":\"4B5943\"},\"ledger_hash\":\"0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "86190ED7259FE9E194781BC0CFD9D780C03BEA05071B0B43D1EAAE3B06E48416",
+   "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+   "ledger_index": 103499341,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+     "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+     "credential_type": "4B5943"
+    },
+    "ledger_hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443"
+   },
+   "status": "error"
+  },
+  "[\"ledger\",{\"ledger_index\":108380992}]": {
+   "ledger": {
+    "account_hash": "DACF093C0872FE66BADE2E3FBFE13782EE28C409DC1816B682430D726C850086",
+    "close_flags": 0,
+    "close_time": 848202071,
+    "close_time_human": "2026-Nov-17 03:41:11.000000000 UTC",
+    "close_time_iso": "2026-11-17T03:41:11Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+    "ledger_index": "108380992",
+    "parent_close_time": 848202070,
+    "parent_hash": "431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D",
+    "total_coins": "99985548492305052",
+    "transaction_hash": "604C5E88498FAC303538AA2CE2BDC6C6A5D7DCF6147602A1177C45C370DF7B1F"
+   },
+   "ledger_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+   "ledger_index": 108380992,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D\",\"ledger_hash\":\"431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D\"}]": {
+   "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+   "ledger_hash": "431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D",
+   "ledger_index": 108380991,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "485649332E434F4D204445582050415353",
+       "Issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+    "OwnerNode": "0",
+    "PreviousTxnID": "C93F2893C219AD500B60F1F90CF1FCAB47900CE18A916E723983385B193BE23D",
+    "PreviousTxnLgrSeq": 108371618,
+    "Sequence": 103301415,
+    "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D\",\"ledger_hash\":\"8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2\"}]": {
+   "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+   "ledger_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+   "ledger_index": 108380992,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "485649332E434F4D204445582050415353",
+       "Issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+    "OwnerNode": "0",
+    "PreviousTxnID": "C93F2893C219AD500B60F1F90CF1FCAB47900CE18A916E723983385B193BE23D",
+    "PreviousTxnLgrSeq": 108371618,
+    "Sequence": 103301415,
+    "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi\",\"issuer\":\"r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo\",\"credential_type\":\"485649332E434F4D204445582050415353\"},\"ledger_hash\":\"8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2\"}]": {
+   "index": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A",
+   "ledger_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+   "ledger_index": 108380992,
+   "node": {
+    "CredentialType": "485649332E434F4D204445582050415353",
+    "Expiration": 879738069,
+    "Flags": 65536,
+    "Issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "1D7DA277774F139BE96BCDEFF817EE1197FCFAC34FD0CA1E24E1E8F49C595E6B",
+    "PreviousTxnLgrSeq": 108380992,
+    "Subject": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F687669332E636F6D2F6E66742D636C61696D2F3845304437413145",
+    "index": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi\",\"issuer\":\"r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo\",\"credential_type\":\"485649332E434F4D204445582050415353\"},\"ledger_hash\":\"431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A",
+   "ledger_hash": "431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D",
+   "ledger_index": 108380991,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "credential": {
+     "subject": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+     "issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+     "credential_type": "485649332E434F4D204445582050415353"
+    },
+    "ledger_hash": "431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D"
+   },
+   "status": "error"
+  },
+  "[\"ledger\",{\"ledger_index\":108380993}]": {
+   "ledger": {
+    "account_hash": "B784370D63A51FFE91189B992B87A31BE2829439139E50428B86BBBF1097A0FD",
+    "close_flags": 0,
+    "close_time": 848202080,
+    "close_time_human": "2026-Nov-17 03:41:20.000000000 UTC",
+    "close_time_iso": "2026-11-17T03:41:20Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F",
+    "ledger_index": "108380993",
+    "parent_close_time": 848202071,
+    "parent_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+    "total_coins": "99985548492292228",
+    "transaction_hash": "32EED3A956C1C1564EF5741C6B02E77048EB95BC1944DE777D24BD9E2311B4D9"
+   },
+   "ledger_hash": "E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F",
+   "ledger_index": 108380993,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D\",\"ledger_hash\":\"E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F\"}]": {
+   "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+   "ledger_hash": "E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F",
+   "ledger_index": 108380993,
+   "node": {
+    "AcceptedCredentials": [
+     {
+      "Credential": {
+       "CredentialType": "485649332E434F4D204445582050415353",
+       "Issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo"
+      }
+     }
+    ],
+    "Flags": 0,
+    "LedgerEntryType": "PermissionedDomain",
+    "Owner": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+    "OwnerNode": "0",
+    "PreviousTxnID": "C93F2893C219AD500B60F1F90CF1FCAB47900CE18A916E723983385B193BE23D",
+    "PreviousTxnLgrSeq": 108371618,
+    "Sequence": 103301415,
+    "index": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"credential\":{\"subject\":\"raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi\",\"issuer\":\"r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo\",\"credential_type\":\"485649332E434F4D204445582050415353\"},\"ledger_hash\":\"E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F\"}]": {
+   "index": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A",
+   "ledger_hash": "E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F",
+   "ledger_index": 108380993,
+   "node": {
+    "CredentialType": "485649332E434F4D204445582050415353",
+    "Expiration": 879738069,
+    "Flags": 65536,
+    "Issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+    "IssuerNode": "0",
+    "LedgerEntryType": "Credential",
+    "PreviousTxnID": "1D7DA277774F139BE96BCDEFF817EE1197FCFAC34FD0CA1E24E1E8F49C595E6B",
+    "PreviousTxnLgrSeq": 108380992,
+    "Subject": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+    "SubjectNode": "0",
+    "URI": "68747470733A2F2F687669332E636F6D2F6E66742D636C61696D2F3845304437413145",
+    "index": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A"
+   },
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger\",{\"ledger_index\":108144620}]": {
+   "ledger": {
+    "account_hash": "D951F2F83103D71D6A64B35C969D9B27BCA21D7BA60A31154F6F14547F80C7BD",
+    "close_flags": 0,
+    "close_time": 847250500,
+    "close_time_human": "2026-Nov-06 03:21:40.000000000 UTC",
+    "close_time_iso": "2026-11-06T03:21:40Z",
+    "close_time_resolution": 10,
+    "closed": true,
+    "ledger_hash": "6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D",
+    "ledger_index": "108144620",
+    "parent_close_time": 847250491,
+    "parent_hash": "019C2735379A448478E5E5C0F7E4363595A54BAE5093B7D63D21A2CA79309459",
+    "total_coins": "99985565450464239",
+    "transaction_hash": "B730935B461E40B2B5D32A690CB2EFB4226FB2FB1F8C31E2CACF6F7096353344"
+   },
+   "ledger_hash": "6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D",
+   "ledger_index": 108144620,
+   "validated": true,
+   "status": "success"
+  },
+  "[\"ledger_entry\",{\"index\":\"DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E\",\"ledger_hash\":\"6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+   "ledger_hash": "6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D",
+   "ledger_index": 108144620,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "index": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+    "ledger_hash": "6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D"
+   },
+   "status": "error"
+  },
+  "[\"ledger_entry\",{\"index\":\"DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E\",\"ledger_hash\":\"019C2735379A448478E5E5C0F7E4363595A54BAE5093B7D63D21A2CA79309459\"}]": {
+   "error": "entryNotFound",
+   "error_code": 98,
+   "error_message": "Entry not found.",
+   "index": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+   "ledger_hash": "019C2735379A448478E5E5C0F7E4363595A54BAE5093B7D63D21A2CA79309459",
+   "ledger_index": 108144619,
+   "validated": true,
+   "request": {
+    "command": "ledger_entry",
+    "index": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+    "ledger_hash": "019C2735379A448478E5E5C0F7E4363595A54BAE5093B7D63D21A2CA79309459"
+   },
+   "status": "error"
+  },
+  "[\"tx\",{\"transaction\":\"B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491\",\"binary\":false}]": {
+   "Account": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+   "Amount": {
+    "currency": "LRC",
+    "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+    "value": "999332.8758813435"
+   },
+   "DeliverMax": {
+    "currency": "LRC",
+    "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+    "value": "999332.8758813435"
+   },
+   "DeliverMin": {
+    "currency": "LRC",
+    "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+    "value": "3500.00546272"
+   },
+   "Destination": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+   "Fee": "12",
+   "Flags": 131072,
+   "LastLedgerSequence": 106582412,
+   "SendMax": "990000",
+   "Sequence": 93260967,
+   "SigningPubKey": "0274489F2093D1C7C16AEAD250353589B884CF6A0C13744313EFABBCDB0181B068",
+   "SourceTag": 74920348,
+   "TransactionType": "Payment",
+   "TxnSignature": "304402202FC9622797EF935E542032A685234AD731DD5BAAAAB5358EB7AB9DF2D7885BFF02201D3CC3468C77152183FE47668A6E9105342FEE29FE45DDD31D7B60F7535377B4",
+   "ctid": "C65A4DA500250000",
+   "date": 841162970,
+   "hash": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491",
+   "inLedger": 106581413,
+   "ledger_index": 106581413,
+   "meta": {
+    "AffectedNodes": [
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Account": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+        "Balance": "55785158",
+        "Flags": 0,
+        "OwnerCount": 47,
+        "Sequence": 93260968
+       },
+       "LedgerEntryType": "AccountRoot",
+       "LedgerIndex": "1370CDD733184492371612EFA5EBF14E8CEFD1364DD843E5CEE1DE0DE6D4EB95",
+       "PreviousFields": {
+        "Balance": "56775170",
+        "Sequence": 93260967
+       },
+       "PreviousTxnID": "886124CBD7B6DC1CE5CBCA1ED935CC45A0F58DF836D0E596EF36A093FAE8359F",
+       "PreviousTxnLgrSeq": 106581405
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "LRC",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "39343.4152494835"
+        },
+        "Flags": 1114112,
+        "HighLimit": {
+         "currency": "LRC",
+         "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+         "value": "0"
+        },
+        "HighNode": "1b",
+        "LowLimit": {
+         "currency": "LRC",
+         "issuer": "rhTsmUJFpiju7syo8V5UbCQoaJjKWSvZju",
+         "value": "999332.8758813435"
+        },
+        "LowNode": "8"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "308989399A5E3F8D342DC9C92CEF53DAD6B5E3073937C576195B958DC4C57898",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "LRC",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "35384.7746274312"
+        }
+       },
+       "PreviousTxnID": "9EC5090B778ACC80F6C4F60D70A1067E2673DE15833BB14A8BB49BF933E7212E",
+       "PreviousTxnLgrSeq": 106581403
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "AMMID": "2B71EB363056E63C908B654B1048AE6951C7D13BF98855E33B33103C71B85404",
+        "Account": "r4wZFRP23NJd41UGJZoay8q4oFjZ4eTQDM",
+        "Balance": "161818599",
+        "Flags": 26214400,
+        "OwnerCount": 1,
+        "Sequence": 93822552
+       },
+       "LedgerEntryType": "AccountRoot",
+       "LedgerIndex": "5D3366269AB36435181F8B1E9704837BC8CD2BBA18A5ED8F6E3A734A2D68F3E0",
+       "PreviousFields": {
+        "Balance": "160828599"
+       },
+       "PreviousTxnID": "953B71F93EF6DACCEFE0EDBDF1E0CBADA648D7CD9B53D140D9051EAACC4A9EB7",
+       "PreviousTxnLgrSeq": 106581403
+      }
+     },
+     {
+      "ModifiedNode": {
+       "FinalFields": {
+        "Balance": {
+         "currency": "LRC",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "-649589.4553507244"
+        },
+        "Flags": 16908288,
+        "HighLimit": {
+         "currency": "LRC",
+         "issuer": "r4wZFRP23NJd41UGJZoay8q4oFjZ4eTQDM",
+         "value": "0"
+        },
+        "HighNode": "0",
+        "LowLimit": {
+         "currency": "LRC",
+         "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+         "value": "0"
+        },
+        "LowNode": "16"
+       },
+       "LedgerEntryType": "RippleState",
+       "LedgerIndex": "86A90DCC77FFA48985DBF9E70FE9354849F9BF9F34BF5AFA147EB88C782BE418",
+       "PreviousFields": {
+        "Balance": {
+         "currency": "LRC",
+         "issuer": "rrrrrrrrrrrrrrrrrrrrBZbvji",
+         "value": "-653548.0959727767"
+        }
+       },
+       "PreviousTxnID": "953B71F93EF6DACCEFE0EDBDF1E0CBADA648D7CD9B53D140D9051EAACC4A9EB7",
+       "PreviousTxnLgrSeq": 106581403
+      }
+     }
+    ],
+    "DeliveredAmount": {
+     "currency": "LRC",
+     "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+     "value": "3958.6406220523"
+    },
+    "TransactionIndex": 37,
+    "TransactionResult": "tesSUCCESS",
+    "delivered_amount": {
+     "currency": "LRC",
+     "issuer": "rE1Sw18N3d2UFu2SmSRrAEgoJsWUjCkaZi",
+     "value": "3958.6406220523"
+    }
+   },
+   "validated": true,
+   "status": "success"
+  }
+ },
+ "cases": {
+  "filled": {
+   "query": {
+    "tx": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "IN_DOMAIN",
+    "domain": {
+     "id": "D94C864FE55B649E33907370D68D4F4776387BBB62814AEE646672F1265B177A",
+     "existed": true,
+     "owner": "rHgk8sXaXEG4kFDXJgCoKk2WaWPBYXvhWr",
+     "accepts": [
+      {
+       "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+       "credential_type": "EUROP_Approved",
+       "credential_type_hex": "4555524F505F417070726F766564"
+      }
+     ]
+    },
+    "ledger": {
+     "index": 107367251,
+     "hash": "3A71CF85A00834D84E1B09DD19C749B6433E988F4B144BE46F148DB82EAF6A5E",
+     "parent_hash": "0FF52CB2D1C69061F16CA6A4D817F8A9561AD1A45D0FECDF126C135C2E8C0DE0",
+     "closed_at": "2026-10-01T20:52:20.000Z",
+     "expiry_judged_at": "2026-10-01T20:52:11.000Z"
+    },
+    "transaction": {
+     "hash": "C5254E2682753C69961B6B71C89BBB6CF14ACE7354B8AAB11C1E6B939EFC7C07",
+     "type": "OfferCreate",
+     "result": "tesSUCCESS",
+     "accounts_involved": 2
+    },
+    "accounts": [
+     {
+      "account": "rwhZFXCcrekKtQ1JBtyzUM5usdX7K5cDo8",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+        "credential_type": "EUROP_Approved",
+        "credential_type_hex": "4555524F505F417070726F766564",
+        "status": "VALID",
+        "credential_id": "9283FA191D074DF57D84072529CF806FF747C995721EF43A16613AF419D0F9A3",
+        "expires_at": null,
+        "last_changed_by": "C38FA41CA39394BFF3BE7F9911832CDED85CD432516B641D5558A2313853B687"
+       }
+      ],
+      "roles": [
+       "SENDER"
+      ]
+     },
+     {
+      "account": "rURtT5MMFzSUR54MAq9MKfzBoezTBZbKns",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rUhvWdQZKAyzVJPa3TiX9fULQswc5iinMn",
+        "credential_type": "EUROP_Approved",
+        "credential_type_hex": "4555524F505F417070726F766564",
+        "status": "VALID",
+        "credential_id": "0DD4CB95CAE443CF942BC50407FE410E14E2D8D3AF9007B8C47A2A69AFA62573",
+        "expires_at": null,
+        "last_changed_by": "4291D4139B8FE46C7A71834A60A4FC316EC50DACF683428B17944B1977FB6AB3"
+       }
+      ],
+      "roles": [
+       "FILLED_OFFER_OWNER"
+      ]
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "D88BC789AD12417B61E1907D6060F3D80C552663EE1AC32444442341B820601F",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "refused": {
+   "query": {
+    "tx": "E1EDF1E1598CB9D45CB71A102816C900EBB9844E583A73B3AE695F8D3C32A794"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "NOT_IN_DOMAIN",
+    "domain": {
+     "id": "6DAD3D38FAAA27FE79DBF0B6473C642526D28E51397BD1EAD038E33CC3A99B2A",
+     "existed": true,
+     "owner": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+     "accepts": [
+      {
+       "issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+       "credential_type": "EUROP_KYC",
+       "credential_type_hex": "4555524F505F4B5943"
+      }
+     ]
+    },
+    "ledger": {
+     "index": 104875281,
+     "hash": "0AEF9E2589C1C596DBCA62FA3B4F3B53937D81173A8B64794D2BB9D83AB40F22",
+     "parent_hash": "BA7B8EDE2FD7C3E451097903689573F7FB1CC203EE4991F591D05B046B57C02B",
+     "closed_at": "2026-06-12T14:42:41.000Z",
+     "expiry_judged_at": "2026-06-12T14:42:40.000Z"
+    },
+    "transaction": {
+     "hash": "E1EDF1E1598CB9D45CB71A102816C900EBB9844E583A73B3AE695F8D3C32A794",
+     "type": "OfferCreate",
+     "result": "tecNO_PERMISSION",
+     "accounts_involved": 1
+    },
+    "accounts": [
+     {
+      "account": "rPKhykD72gzndvTT5oAB3REiyJk6dtn8oW",
+      "verdict": "NOT_IN_DOMAIN",
+      "basis": "NO_VALID_CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rf4ZFGjq2pAbgr55nL6EH9w8XjSp9XvFgB",
+        "credential_type": "EUROP_KYC",
+        "credential_type_hex": "4555524F505F4B5943",
+        "status": "NOT_ACCEPTED",
+        "credential_id": "AFB030D39B04CA1FDD15F94A298F1154007879CAA0ECA70944304B3CFAEC2694",
+        "expires_at": null,
+        "last_changed_by": "E87DE68584EBB095FF4807C9F11B0F1F997A1B0185F92C655AFD962B689A75B4"
+       }
+      ],
+      "roles": [
+       "SENDER"
+      ]
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "A7944CFB06A396057E08DA53E429F7DDB08666ED44825C5AF0063560224B6445",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "payment": {
+   "query": {
+    "tx": "594EFCE5C01B72F5335BA3CCC2047471694839135E7C1181D18A7104EA54EB08"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "IN_DOMAIN",
+    "domain": {
+     "id": "3125689BD765DA18AF4A9250F8BC96D1D5355C73044FD13A5D7682597D3722A8",
+     "existed": true,
+     "owner": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+     "accepts": [
+      {
+       "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      },
+      {
+       "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+       "credential_type": "KYC",
+       "credential_type_hex": "4B5943"
+      }
+     ]
+    },
+    "ledger": {
+     "index": 103499341,
+     "hash": "0279E8838687443D3F1D4DAA99823346A354213DD4A951E7F6C9BC4A94DF2443",
+     "parent_hash": "2D301B74344D8B16F659730E384F45FB6F9951895979F4AE883303E7B0F13614",
+     "closed_at": "2026-04-12T01:03:00.000Z",
+     "expiry_judged_at": "2026-04-12T01:02:52.000Z"
+    },
+    "transaction": {
+     "hash": "594EFCE5C01B72F5335BA3CCC2047471694839135E7C1181D18A7104EA54EB08",
+     "type": "Payment",
+     "result": "tesSUCCESS",
+     "accounts_involved": 3
+    },
+    "accounts": [
+     {
+      "account": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "VALID",
+        "credential_id": "DCA571D53D3B21FF7DB14FC75B22E52195877D48FE3A976F2AA6B2E9533BECEA",
+        "expires_at": null,
+        "last_changed_by": "05F3345203A2BDD8A18582E248CC589D2917C5A3DD64DF485CD1DB0E09E953B3"
+       },
+       {
+        "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       }
+      ],
+      "roles": [
+       "SENDER"
+      ]
+     },
+     {
+      "account": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "VALID",
+        "credential_id": "159EAEE008FB8EE274D6947F8C8B5F398D1F7BCE2201996216D42643C7BE575D",
+        "expires_at": null,
+        "last_changed_by": "E8E51A2DB7ECC09E2A421D9744BBBC01A4C7B34107CD03A5CE07C5CD1671396F"
+       },
+       {
+        "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       }
+      ],
+      "roles": [
+       "RECEIVER"
+      ]
+     },
+     {
+      "account": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "rUujgL52fMEp5zf9bbYH1t5u52RPT1jtWa",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rNEJCPyv6D4BNcqtnWFcNWAai1qJLnDMEj",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rGKMDUdmquUCvoXxhcJSttnVnr2NYc9fYi",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "VALID",
+        "credential_id": "4EB9C3BF6FA2BFA270F89CDD28B5646405A69083924004E323BB1C477C061542",
+        "expires_at": null,
+        "last_changed_by": "31086F842F6B33EBF4513F9F1B785D55E7B4AD9CEDE25F18040917B61757E16D"
+       },
+       {
+        "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rH4M4Ph8tP6u9uaBt6WyjGWPyowCnZvw7R",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rJi1NFyZia2KfY472aQAUiDCr5Ssz5pXqk",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMThU2t78UKig5vNzDLid7LKMEnCss3anG",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       },
+       {
+        "issuer": "rQJG1mRyQzUXqfsFxoFYU5BzDVzPYXMYgh",
+        "credential_type": "KYC",
+        "credential_type_hex": "4B5943",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       }
+      ],
+      "roles": [
+       "FILLED_OFFER_OWNER"
+      ]
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "F54DE90EFE3B5C042621946A9DE1CFF3D3EE9973D51CC3790210938DD0185DB5",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "changed": {
+   "query": {
+    "domain": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+    "account": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+    "ledger": "108380992"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "UNDETERMINED",
+    "domain": {
+     "id": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+     "existed": true,
+     "owner": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+     "accepts": [
+      {
+       "issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+       "credential_type": "HVI3.COM DEX PASS",
+       "credential_type_hex": "485649332E434F4D204445582050415353"
+      }
+     ]
+    },
+    "ledger": {
+     "index": 108380992,
+     "hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+     "parent_hash": "431C30A5A1DF6960E7CA1582F496FC675196F92A79321A3D53421A447980499D",
+     "closed_at": "2026-11-17T03:41:11.000Z",
+     "expiry_judged_at": "2026-11-17T03:41:10.000Z"
+    },
+    "transaction": null,
+    "accounts": [
+     {
+      "account": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+      "verdict": "UNDETERMINED",
+      "basis": "CHANGED_IN_THIS_LEDGER",
+      "credentials": [
+       {
+        "issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+        "credential_type": "HVI3.COM DEX PASS",
+        "credential_type_hex": "485649332E434F4D204445582050415353",
+        "status": "NOT_HELD",
+        "credential_id": null,
+        "expires_at": null,
+        "last_changed_by": null
+       }
+      ]
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "20ED15200402F901008F622C0CDBD938C1C024724A57FEA81A191FBA679F260A",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "after": {
+   "query": {
+    "domain": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+    "account": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+    "ledger": "108380993"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "IN_DOMAIN",
+    "domain": {
+     "id": "D84A09AB93D58BF8CEED001F5D04920CE2F2473EB8D3B0B5BCC7F6FC47D45E2D",
+     "existed": true,
+     "owner": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+     "accepts": [
+      {
+       "issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+       "credential_type": "HVI3.COM DEX PASS",
+       "credential_type_hex": "485649332E434F4D204445582050415353"
+      }
+     ]
+    },
+    "ledger": {
+     "index": 108380993,
+     "hash": "E4C8D0880F3F67F0CEC07630768D61AC5B5240DCA0E36082A1C0D92CD5934D3F",
+     "parent_hash": "8E902DBA4EBE9ECA5E1CA33EADB3395783700668AB9568894AB1C0B55329FED2",
+     "closed_at": "2026-11-17T03:41:20.000Z",
+     "expiry_judged_at": "2026-11-17T03:41:11.000Z"
+    },
+    "transaction": null,
+    "accounts": [
+     {
+      "account": "raEYfu59ZhAF1BmMKyYPz2JNzkt3CwQARi",
+      "verdict": "IN_DOMAIN",
+      "basis": "CREDENTIAL",
+      "credentials": [
+       {
+        "issuer": "r3kP6sdZcTjtfMvkvDTmNDdKpHwAEPTzFo",
+        "credential_type": "HVI3.COM DEX PASS",
+        "credential_type_hex": "485649332E434F4D204445582050415353",
+        "status": "VALID",
+        "credential_id": "820A7E1A704C2FEED0D78FE62CD65C9FD0131BE10973074AE7C1107B26C3346A",
+        "expires_at": "2027-11-17T03:41:09.000Z",
+        "last_changed_by": "1D7DA277774F139BE96BCDEFF817EE1197FCFAC34FD0CA1E24E1E8F49C595E6B"
+       }
+      ]
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "98877C8C4DEE5CB314A758B517E7E2BA4BDD7CF683DFDB5C819CFAF0C40376E2",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "too_early": {
+   "query": {
+    "domain": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+    "account": "rpKh5yG6saV3DUtVqGSJJFauxx1pD1EeZK",
+    "ledger": "108144620"
+   },
+   "status": 200,
+   "body": {
+    "schema": "noshashi.domain-proof.v1",
+    "network": "XRPL Mainnet",
+    "verdict": "NOT_IN_DOMAIN",
+    "domain": {
+     "id": "DBABFD44A80DB623522628550B270FA5E2A845341E137530728E2E3699181A4E",
+     "existed": false,
+     "owner": null,
+     "accepts": []
+    },
+    "ledger": {
+     "index": 108144620,
+     "hash": "6E4940E14EFB426BAC22752762653665BB273807D59BE2BBB05BE1F2C28FA08D",
+     "parent_hash": "019C2735379A448478E5E5C0F7E4363595A54BAE5093B7D63D21A2CA79309459",
+     "closed_at": "2026-11-06T03:21:40.000Z",
+     "expiry_judged_at": "2026-11-06T03:21:31.000Z"
+    },
+    "transaction": null,
+    "accounts": [
+     {
+      "account": "rpKh5yG6saV3DUtVqGSJJFauxx1pD1EeZK",
+      "verdict": "NOT_IN_DOMAIN",
+      "basis": "NO_SUCH_DOMAIN",
+      "credentials": []
+     }
+    ],
+    "complete": true,
+    "scope": "Whether each account met the domain's on-ledger rule when this ledger was built. It does not say who an account belongs to, whether an issuer's off-ledger checks were sound, or whether a trade was lawful. Not legal advice.",
+    "receipt": {
+     "algorithm": "SHA-256",
+     "digest": "A7C9C1A18FA753879C3A9177A50580B124329338174D9697CC9FB6BD4FE48277",
+     "covers": "every field except receipt and read_from"
+    },
+    "read_from": [
+     "https://xrplcluster.com"
+    ]
+   }
+  },
+  "not_domain": {
+   "query": {
+    "tx": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491"
+   },
+   "status": 422,
+   "body": {
+    "error": "This transaction did not trade or pay inside a permissioned domain."
+   }
+  }
+ }
+}
