@@ -91,10 +91,11 @@ receipt) does not transfer directly. The free, realistic bridge:
   built now. Direct FedNow or SWIFT gpi connectivity requires bank
   partnerships and paid access, and should not be promised.
 
-**Next step (code).** One `camt.053` parser plus a matcher against the
-existing `verify-payment` result, behind the same receipt. Pick the network
-pair with an evaluator first, as `docs/CONTINUATION_HANDOFF.md` already
-requires.
+**Built (2026-12-27).** The historical review reads `camt.053`
+statements (`api/_lib/camt053.js`) and matches each payment's asserted bank
+leg by reference (`api/_lib/statement-match.js`), behind the same receipt.
+It has not yet been run on a real bank's export. `pacs.008` and NACHA ACH
+files are not covered.
 
 ## 3. Move to volume-based pricing
 
@@ -176,7 +177,7 @@ consent. It builds the brand the network effect would later sit on.
 | 1 | Dollar-exposure summary in the historical review (**built**) | settlement-exceptions.js | yes | no (code only) |
 | 2 | Ed25519-signed receipts and an offline verifier | asset-risk-receipt.js | yes | public key publication |
 | 3 | Public issuer-drift and book-integrity feed | issuer drift, book.js | yes | publishing |
-| 4 | `camt.053` statement-to-ledger matching | verify-payment | yes | choice of evaluator |
+| 4 | `camt.053` statement-to-ledger matching (**built**, not yet run on a real bank export) | historical review | yes | a real statement to verify with |
 | 5 | Per-verification metering | rate-limit keys | yes (code) | live Stripe change |
 | 6 | Free auditor seats | items 2 and 3 | yes | offer terms |
 | 7 | Opt-in pooled risk data | items 3 and 6 | yes | legal review, contract terms |
@@ -206,8 +207,9 @@ reasons the code supports:
    (`api/_lib/routes/replay-check.js`) uses fictional cases. Its own page
    says bank-sandbox testing is still pending. Do not claim
    "XRPL + Stellar + ACH from day one" until it runs on a real processor's
-   exported records. The `camt.053` matcher in section 2 is the free way to
-   get there.
+   exported records. The `camt.053` statement matcher (section 2) now
+   exists, but it covers bank statements, not NACHA ACH files or returns,
+   and it has not yet been run on a real bank's export.
 2. **Sales-cycle and multiple figures are hypotheses.** "2–4 months" and
    "15–20× ARR" have no source in this repository. State them as
    assumptions or cite them.
@@ -219,10 +221,10 @@ reasons the code supports:
 
 | Months | Goal | Tool already in the repo | Still to build | Owner action |
 |---|---|---|---|---|
-| 1–3 | 3–5 paid reviews or pilots with processors | `historical-review.mjs`, $1,250 pilot order, $25,000 pilot terms | Stellar input for the review (Stellar checks exist in `stellar-withdrawal.js`) | Outreach sends; pilot scope and price per buyer |
+| 1–3 | 3–5 paid reviews or pilots with processors | `historical-review.mjs` (XRPL, Stellar, camt.053 bank legs), $1,250 pilot order, $25,000 pilot terms | Test on a real exported bank statement | Outreach sends; pilot scope and price per buyer |
 | 1–3 | Measure hard results | Exposure summary per review; pilot baseline in `COMMERCIAL_PILOT_STRUCTURE.md` | Analyst-time comparison, recorded with the buyer | Agree the measures with each buyer |
 | 4–6 | Convert to $60k–$120k annual terms | Live Institutional and Enterprise tiers | Per-verification metering | Contract terms; Stripe change approval |
-| 4–6 | Pitch as multi-rail assurance | Seven-network `verify-payment`, Stellar, XRPL | `camt.053` / ACH-export matching on real records | Approve the pitch wording |
+| 4–6 | Pitch as multi-rail assurance | Seven-network `verify-payment`; review over XRPL, Stellar and camt.053 statements | ACH return/NACHA file matching; a real-record test | Approve the pitch wording |
 | 7–9 | Raise an institutional seed | `docs/fundraising/` model and seed package | Signed receipts and an offline verifier (auditor portal) | Choose and contact funds |
 
 The named funds (Ribbit, QED, Haun, Castle Island, Pantera) are a target

@@ -69,6 +69,50 @@ same `DESTINATION_MISMATCH`, `SOURCE_MISMATCH`, `ASSET_MISMATCH`,
 `UNDERPAYMENT`, `OVERPAYMENT`, `PAYMENT_FAILED` and `NOT_A_PAYMENT`.
 Stellar has no partial-payment flag.
 
+### Bank statement legs (camt.053)
+
+A cross-border payment has two legs: the bank leg and the on-chain leg.
+Give the buyer's own ISO 20022 `camt.053` statement files with
+`--statement`, and add a `statement` leg to each entry it applies to:
+
+```bash
+node scripts/historical-review.mjs review-input.json --statement december.xml --statement january.xml > review.json
+```
+
+```json
+"statement": { "reference": "E2E-2026-1042", "currency": "USD", "amount": "1.44", "direction": "CRDT" }
+```
+
+The leg is the buyer's assertion of what the statement should show. The
+reader (`api/_lib/camt053.js`) handles `camt.053.001.02` and later, and
+`api/_lib/statement-match.js` finds the line:
+
+- `reference` must equal `EndToEndId`, `TxId`, `InstrId`, `MsgId`,
+  `AcctSvcrRef`, `PmtInfId`, `UETR` or a structured creditor reference, or
+  be a whole word of the unstructured remittance text;
+- one line found: compare direction, booked status, reversal, currency and
+  amount (`STATEMENT_UNDERPAYMENT`, `STATEMENT_OVERPAYMENT`,
+  `STATEMENT_NOT_BOOKED`, `STATEMENT_REVERSAL`,
+  `STATEMENT_DIRECTION_MISMATCH`, `STATEMENT_CURRENCY_MISMATCH`);
+- several lines: `STATEMENT_REFERENCE_AMBIGUOUS` (unresolved);
+- none: `STATEMENT_ENTRY_NOT_FOUND`, counted apart, since the line may sit
+  outside the statement period;
+- a batch entry whose details carry no individual amounts gives
+  `STATEMENT_AMOUNT_UNAVAILABLE`, not a share of the total.
+
+`statement_match.summary` gives, per currency, asserted, booked, shortfall
+and excess totals; references used by two payments; and statement lines no
+payment in the review accounts for. Fiat and on-chain amounts are never
+compared with each other, since that would need an exchange rate.
+
+The files stay on the machine running the review. A DOCTYPE is refused, so
+a statement cannot pull in external entities. The limit is 5 MB and 10,000
+lines per file.
+
+**Not yet verified against a real bank's export.** The tests use a test
+statement built to the camt.053 structure, labeled TEST throughout. Run one
+real exported statement through the reader before using it in a pilot.
+
 ## Output (`noshashi.historical-review.v1`)
 
 - `payments`: one settlement-check v2 report per entry, with the node it was
@@ -83,6 +127,7 @@ Stellar has no partial-payment flag.
   - `by_finding`, a count and amount for each finding code;
   - `exception_lines`, each tied to its hash, invoice and ledger index.
 - `reused_transactions`: one hash attached to more than one invoice.
+- `statement_match` (`noshashi.statement-match.v1`), when statements are given.
 - `receipt`: SHA-256 over the canonical JSON. The Console's Receipt check
   recomputes it.
 
