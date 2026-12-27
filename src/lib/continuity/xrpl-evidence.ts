@@ -69,8 +69,8 @@ export async function collectSettlementEvidence(intent: ContinuityIntent): Promi
     const estimatedFeeDrops = typeof feeDrops === "string" && /^\d+$/.test(feeDrops)
       ? feeDrops : null;
     // Destination tag requirement flag lsfRequireDestTag = 0x00020000.
-    const destinationFlags = Number(destination?.Flags);
-    const destinationTagRequired = destination && Number.isSafeInteger(destinationFlags)
+    const destinationFlags = destination?.Flags;
+    const destinationTagRequired = typeof destinationFlags === "number" && Number.isInteger(destinationFlags) && destinationFlags >= 0 && destinationFlags <= 0xffffffff
       ? (destinationFlags & 0x00020000) !== 0 : null;
     return {
       ledgerIndex, validated, sourceAccount: intent.sourceAccount,

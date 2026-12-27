@@ -1,6 +1,7 @@
 import { receiptDigest, verdictForChecks, DOMAIN_REGISTRY, checkState, CHECK_STATE_COPY, type PolicyCheck } from "@/lib/policy";
 import type { Status } from "@/lib/xrpl/types";
 import type { LedgerEntry } from "@/lib/desk/ledger";
+import type { LinkedVerdict } from "@/lib/desk/investigations";
 
 /**
  * The evidence chain behind a stored verdict.
@@ -47,6 +48,36 @@ export async function verifyEntry(entry: LedgerEntry): Promise<ReceiptCheck> {
   return recomputed === entry.digest
     ? { state: "verified", digest: recomputed }
     : { state: "mismatch", stored: entry.digest, recomputed };
+}
+
+/** Recompute a receipt from the body frozen into a case-linked verdict. */
+export async function verifyLinkedVerdict(link: LinkedVerdict, ledgerEntry?: LedgerEntry): Promise<ReceiptCheck> {
+  const body = link.receiptBody ?? (ledgerEntry?.id === link.entryId ? ledgerEntry : undefined);
+  if (!body?.domainId || !body.checks) {
+    return {
+      state: "unverifiable",
+      reason: "This verdict was linked before cases preserved the receipt body, so its digest cannot be independently recomputed from the case file.",
+    };
+  }
+  try {
+    const recomputed = await receiptDigest({
+      verdict: link.verdict,
+      domainId: body.domainId,
+      subject: link.subject,
+      amountXrp: link.amountXrp,
+      evaluatedAt: link.at,
+      checks: body.checks,
+      policy: link.policy,
+    });
+    return recomputed === link.digest
+      ? { state: "verified", digest: recomputed }
+      : { state: "mismatch", stored: link.digest, recomputed };
+  } catch {
+    return {
+      state: "unverifiable",
+      reason: "The preserved receipt body is malformed and cannot be recomputed.",
+    };
+  }
 }
 
 /** The verdict the engine's own rule gives for these checks. */

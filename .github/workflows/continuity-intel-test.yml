@@ -1,0 +1,42 @@
+name: Continuity Intel test build
+on:
+  push:
+    branches: [feat/infrastructure-marketplace-blueprint]
+    paths: [.github/workflows/continuity-intel-test.yml]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      TARGET: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: continuity/src-tauri
+      - run: npm ci --no-audit --no-fund
+      - run: npm run continuity:tauri:build -- --bundles app --target "$TARGET" -- --locked
+      - name: Verify and archive Continuity
+        run: |
+          app="continuity/src-tauri/target/$TARGET/release/bundle/macos/NOSHASHI Continuity.app"
+          plist="$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = app.noshashi.continuity
+          binary="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+          test "$(lipo -archs "$binary")" = x86_64
+          xcrun vtool -show-build "$binary"
+          ditto -c -k --keepParent "$app" NOSHASHI-Continuity-Intel.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOSHASHI-Continuity-Intel
+          path: NOSHASHI-Continuity-Intel.zip
+          retention-days: 7
+          if-no-files-found: error

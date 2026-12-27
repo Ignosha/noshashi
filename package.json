@@ -36,7 +36,7 @@
     "test": "vitest run",
     "test:sql": "scripts/test-sql.sh",
     "test:watch": "vitest",
-    "check:functions": "cd supabase/functions && deno check */index.ts",
+    "check:functions": "cd supabase/functions && deno check --frozen */index.ts",
     "check:brand": "node scripts/gen-brand.mjs --check",
     "check:garden": "node scripts/build-garden-field.mjs --check",
     "check:intelligence": "node scripts/build-intelligence.mjs --check",
@@ -59,6 +59,7 @@
     "continuity:test": "vitest run src/lib/continuity",
     "continuity:site:check": "node scripts/check-continuity-site.mjs",
     "continuity:desktop:check": "node scripts/check-continuity-desktop.mjs",
+    "evidence:verify-controls": "node scripts/verify-control-archive.mjs",
     "continuity:tauri:dev": "cd continuity && ../node_modules/.bin/tauri dev",
     "continuity:tauri:build": "cd continuity && ../node_modules/.bin/tauri build"
   },

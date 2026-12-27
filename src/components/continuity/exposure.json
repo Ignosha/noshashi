@@ -1,0 +1,41 @@
+{
+  "hash": "0175E77AEB2C8A0C9F0B5B70AE815FB0F2D4D1C6983472EBAE856B89E90107A6",
+  "rows": [
+    {
+      "symbol": "RLUSD",
+      "asset": {
+        "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+        "currency": "524C555344000000000000000000000000000000"
+      },
+      "offers": 100,
+      "fundedMakers": 53,
+      "depthWithinOnePercentTokens": "75176.2591332185511725",
+      "largestSharePercent": 46.67,
+      "hhi": 4069.85
+    },
+    {
+      "symbol": "USDC",
+      "asset": {
+        "issuer": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+        "currency": "5553444300000000000000000000000000000000"
+      },
+      "offers": 100,
+      "fundedMakers": 45,
+      "depthWithinOnePercentTokens": "52805.88460803084144",
+      "largestSharePercent": 76.02,
+      "hhi": 5865.01
+    },
+    {
+      "symbol": "EUROP",
+      "asset": {
+        "issuer": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+        "currency": "4555524F50000000000000000000000000000000"
+      },
+      "offers": 50,
+      "fundedMakers": 23,
+      "depthWithinOnePercentTokens": "1.2",
+      "largestSharePercent": 81.97,
+      "hhi": 7043.8
+    }
+  ]
+}
