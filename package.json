@@ -9,6 +9,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
+    "postcheck:functions": "cd supabase/functions && deno check --frozen ../sandbox/evidence-report-worker.ts ../sandbox/evidence-report-webhook.ts",
     "vite": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
