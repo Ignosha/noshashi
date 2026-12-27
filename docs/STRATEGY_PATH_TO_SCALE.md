@@ -52,11 +52,13 @@ honest substitutes exist now:
   confirm against their books. That is the only way to get a "prevented
   loss" number that survives a procurement review.
 
-**Next step (code).** Add a dollar-exposure summary to the historical
-review output: total requested vs total delivered, count and sum of
-exceptions by class, each line tied to its ledger hash. Deterministic, read
-from the ledger, no estimate. This turns each review into a case-study draft
-the buyer signs off.
+**Built (2026-12-27).** `scripts/historical-review.mjs` runs the review
+over up to 20 buyer-supplied payments against live mainnet and returns an
+exposure summary (`api/_lib/exposure-summary.js`): expected vs delivered,
+shortfall, excess and misdirected totals per asset, each exception tied to
+its ledger hash, with a canonical receipt. See
+[HISTORICAL_REVIEW.md](HISTORICAL_REVIEW.md). Each review is now a
+case-study draft the buyer can confirm.
 
 **Conversion target.** $1,250 review → $25,000 pilot → $120,000 annual. The
 step that matters is the first: the review must surface a number the buyer
@@ -171,7 +173,7 @@ consent. It builds the brand the network effect would later sit on.
 
 | Order | Move | Builds on | Free to build | Needs owner approval |
 |---|---|---|---|---|
-| 1 | Dollar-exposure summary in the historical review | pilot-order, delivered.js | yes | no (code only) |
+| 1 | Dollar-exposure summary in the historical review (**built**) | settlement-exceptions.js | yes | no (code only) |
 | 2 | Ed25519-signed receipts and an offline verifier | asset-risk-receipt.js | yes | public key publication |
 | 3 | Public issuer-drift and book-integrity feed | issuer drift, book.js | yes | publishing |
 | 4 | `camt.053` statement-to-ledger matching | verify-payment | yes | choice of evaluator |
@@ -181,6 +183,56 @@ consent. It builds the brand the network effect would later sit on.
 
 Items 1–3 are code-only and can start on a branch now. Items 5–7 change
 billing, terms or data handling and wait for an explicit decision.
+
+## Target segment: cross-border processors and stablecoin settlement networks
+
+Owner direction, 2026-12-27: lead with cross-border payment processors,
+Stellar anchors and B2B stablecoin gateways rather than banks or
+exchanges. This is the right segment for the product as built, for three
+reasons the code supports:
+
+- **They sit on the rails NOSHASHI reads.** XRPL and Stellar settlement
+  checks and seven-network USDC verification exist today. Banks need
+  SOC 2 and procurement first; exchanges already buy Chainalysis or TRM.
+- **Their pain is the one the review measures.** Partial payments, wrong
+  tags, frozen or lookalike assets and unfunded exit liquidity show up as
+  shortfall and misdirected totals in the historical review.
+- **Their volume suits a metered unit.** The per-verified-payment unit in
+  section 3 grows with their throughput.
+
+### Three corrections before this goes in a pitch
+
+1. **ACH recovery is a demonstration, not a product.** Replay Check
+   (`api/_lib/routes/replay-check.js`) uses fictional cases. Its own page
+   says bank-sandbox testing is still pending. Do not claim
+   "XRPL + Stellar + ACH from day one" until it runs on a real processor's
+   exported records. The `camt.053` matcher in section 2 is the free way to
+   get there.
+2. **Sales-cycle and multiple figures are hypotheses.** "2–4 months" and
+   "15–20× ARR" have no source in this repository. State them as
+   assumptions or cite them.
+3. **Basis points.** Section 3 still applies: price per verified payment.
+   It scales with volume exactly as basis points would, without asking for
+   a share of money NOSHASHI never touches.
+
+### Nine-month plan, mapped to what exists
+
+| Months | Goal | Tool already in the repo | Still to build | Owner action |
+|---|---|---|---|---|
+| 1–3 | 3–5 paid reviews or pilots with processors | `historical-review.mjs`, $1,250 pilot order, $25,000 pilot terms | Stellar input for the review (Stellar checks exist in `stellar-withdrawal.js`) | Outreach sends; pilot scope and price per buyer |
+| 1–3 | Measure hard results | Exposure summary per review; pilot baseline in `COMMERCIAL_PILOT_STRUCTURE.md` | Analyst-time comparison, recorded with the buyer | Agree the measures with each buyer |
+| 4–6 | Convert to $60k–$120k annual terms | Live Institutional and Enterprise tiers | Per-verification metering | Contract terms; Stripe change approval |
+| 4–6 | Pitch as multi-rail assurance | Seven-network `verify-payment`, Stellar, XRPL | `camt.053` / ACH-export matching on real records | Approve the pitch wording |
+| 7–9 | Raise an institutional seed | `docs/fundraising/` model and seed package | Signed receipts and an offline verifier (auditor portal) | Choose and contact funds |
+
+The named funds (Ribbit, QED, Haun, Castle Island, Pantera) are a target
+list, not relationships. The seed model already budgets SOC 2 Type I and
+Type II ($60,000 and $84,000) and a penetration test, which matches
+spending the round on becoming mandatory infrastructure.
+
+The milestone that matters to investors is **committed ARR from processors
+with measured results**. $180k–$360k from three contracts is the plan's own
+figure: a goal, not a forecast.
 
 ## What this document does not establish
 

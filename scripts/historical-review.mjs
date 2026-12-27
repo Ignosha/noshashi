@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// Historical payment review: the deliverable behind the $1,250 pilot.
+//
+//   node scripts/historical-review.mjs review-input.json > review.json
+//
+// Input: a JSON array of { "transaction_hash": "…", "expectation": { … } },
+// the same expectation the settlement-check API accepts. At most 20
+// entries, the number the pilot terms cover. Each hash is read from public
+// XRPL mainnet nodes (only the hash is sent, never invoice fields), checked
+// with the same rules as POST /api/settlement-check, then summarised by
+// asset with api/_lib/exposure-summary.js. The output carries a canonical
+// SHA-256 receipt that the Console's Receipt check can recompute.
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { rippleRpcWithSource } from '../api/_lib/authority.js';
+import { evaluateSettlement, unresolvedSettlement, validateExpectation, HASH } from '../api/_lib/settlement-exceptions.js';
+import { exposureSummary } from '../api/_lib/exposure-summary.js';
+import { receiptFor, canonical } from '../api/_lib/asset-risk-receipt.js';
+
+export const SCHEMA = 'noshashi.historical-review.v1';
+export const MAX_PAYMENTS = 20;
+const RECEIPT_METHOD = 'SHA-256 of canonical JSON (keys sorted, undefined dropped) of this document without the receipt field';
+
+export function parseInput(entries) {
+  if (!Array.isArray(entries) || !entries.length) throw new Error('Input must be a non-empty JSON array');
+  if (entries.length > MAX_PAYMENTS) throw new Error(`A review covers at most ${MAX_PAYMENTS} payments`);
+  return entries.map((e, i) => {
+    if (typeof e?.transaction_hash !== 'string' || !HASH.test(e.transaction_hash)) throw new Error(`Entry ${i + 1}: a 64-character transaction hash is required`);
+    try { return { transaction_hash: e.transaction_hash.toUpperCase(), expectation: validateExpectation(e.expectation) }; }
+    catch (error) { throw new Error(`Entry ${i + 1}: ${error.message}`); }
+  });
+}
+
+// `read` resolves to { result, endpoint } like rippleRpcWithSource, or
+// throws; a txnNotFound code is recorded as missing evidence.
+export async function review(entries, read = hash => rippleRpcWithSource('tx', { transaction: hash, binary: false }, 6000), now = () => new Date()) {
+  const inputs = parseInput(entries);
+  const payments = [];
+  for (const input of inputs) {
+    let report, source = null, evidence_sha256 = null;
+    try {
+      const r = await read(input.transaction_hash);
+      source = r.endpoint;
+      evidence_sha256 = createHash('sha256').update(canonical(r.result)).digest('hex');
+      report = evaluateSettlement(input.expectation, r.result, input.transaction_hash);
+    } catch (error) {
+      const code = error?.code === 'txnNotFound' ? 'TRANSACTION_NOT_FOUND_ON_QUERIED_NODE' : 'LEDGER_EVIDENCE_UNAVAILABLE';
+      report = unresolvedSettlement(input.expectation, input.transaction_hash, code);
+    }
+    payments.push({ ...report, source, evidence_sha256 });
+  }
+  const body = {
+    schema: SCHEMA,
+    network: 'XRPL Mainnet',
+    observed_at: now().toISOString(),
+    summary: exposureSummary(payments),
+    payments,
+    limitation: 'Expectations are the buyer\'s own assertions; observed fields come from one public node per payment. A match does not establish business authorization, legal settlement or compliance. Receipt is a hash, not a digital signature.',
+  };
+  return { ...body, receipt: { algorithm: 'SHA-256', method: RECEIPT_METHOD, digest: await receiptFor(body) } };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const path = process.argv[2];
+  if (!path) { console.error('Usage: node scripts/historical-review.mjs <input.json>'); process.exit(2); }
+  try {
+    const out = await review(JSON.parse(await readFile(path, 'utf8')));
+    process.stdout.write(JSON.stringify(out, null, 2) + '\n');
+  } catch (error) { console.error(error.message); process.exit(1); }
+}
