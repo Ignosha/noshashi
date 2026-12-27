@@ -17,7 +17,7 @@ function exactFields(value, keys) {
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value,key));
 }
 
-function matchesDelivery(expected, tx, approved, current) {
+export function matchesDelivery(expected, tx, approved, current) {
   if (!exactFields(expected, ["asset","value","destinationTag"]) ||
       tx.disposition !== "SUCCESS" || tx.paymentDestination !== approved.destination ||
       typeof expected.value !== "string" || expected.value.length > 180 ||

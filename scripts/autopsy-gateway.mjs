@@ -15,6 +15,9 @@ export const UPSTREAMS = Object.freeze([
   { name: "InFTF", url: "https://xrplcluster.com/" },
   { name: "Honeycluster", url: "https://honeycluster.io/" },
 ]);
+export const RIPPLE_RPC = Object.freeze({ name: "Ripple", url: "https://s2.ripple.com/" });
+// Control lookups accept only these servers. UPSTREAMS stays the default pair.
+export const TRUSTED_RPC = Object.freeze([...UPSTREAMS, RIPPLE_RPC]);
 const MAX_RPC_RESPONSE_BYTES = 1024 * 1024;
 const MAX_REQUEST_BYTES = 512;
 const MAX_IN_FLIGHT = 4;

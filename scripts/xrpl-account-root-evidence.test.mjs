@@ -103,3 +103,15 @@ test("matching issuer flags cannot override contradictory AccountRoot IDs",()=>{
    assert.equal(result.requireAuth,null);
  }
 });
+
+test("DepositAuth and clawback are read from their own bits and corroborated",()=>{
+ const flags=bits=>{const raw=response();raw.result.account_data.Flags=bits;return raw;};
+ for(const [bits,depositAuth,allowClawback] of [[0,false,false],[0x01000000,true,false],[0x80000000,false,true],[0x81000000,true,true]]){
+  const r=corroboratePinnedAccountRoot(flags(bits),flags(bits),request);
+  assert.equal(r.depositAuth,depositAuth);
+  assert.equal(r.allowClawback,allowClawback);
+ }
+ const split=corroboratePinnedAccountRoot(flags(0x01000000),flags(0),request);
+ assert.equal(split.status,"UNKNOWN");
+ assert.equal(split.depositAuth,null);
+});

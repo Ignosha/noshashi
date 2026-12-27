@@ -1,0 +1,1062 @@
+{
+ "schema": "noshashi.xrpl.coverage-batch.research.v0",
+ "observedAt": "2026-12-26T10:58:28.665Z",
+ "ledgerHash": "5FDFD2CC2102A283753EB272CFA2073B5E873B605A2A8EE2B1DA27A498873E3B",
+ "ledgerIndex": 109249335,
+ "providers": [
+  "InFTF",
+  "Ripple s2"
+ ],
+ "profile": "ripple",
+ "authorizationGranted": false,
+ "status": "CORROBORATED",
+ "rows": [
+  {
+   "account": "r4GN9eEoz9K4BhMQXe4H1eYNtvtkwGdt8g",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99910008",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcXY84C4g14iFp6taFXjjQGVeHqSCh9RX",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99460009",
+    "ownerCount": 1,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rDAN8tzydyNfnNf2bfUQY6iR96UbpvNsze",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "98160000",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rckzVpTnKpP4TJ1puQe827bV3X4oYtdTP",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "198450004",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": true,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcyS4CeCZVYvTiKcxj6Sx32ibKwcDHLds",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99600003",
+    "ownerCount": 1,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcRzGWq6Ng3jeYhqnmM4zcWcUh69hrQ8V",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "111640039",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rctArjqVvTHihekzDeecKo6mkTYTUSBNc",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "107230141",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "1057816095524",
+    "ownerCount": 14,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rf5YPb9y9P3fTjhxNaZqmrwaj5ar8PG1gM",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99780004",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcEGREd8NmkKRE8GE424sksyt1tJVFZwu",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99630079",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcvxE9PS9YBwxtGg1qNeewV6ZB3wGubZq",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "380290213",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rEa5QY8tdbjgitLyfKF1E5Qx3VGgvbUhB3",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "120749452",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcxJwVnftZzXqyH9YheB8TgeiZUhNo1Eu",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "211022702",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rswh1fvyLqHizBS2awu1vs6QcmwTBd9qiv",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99330879",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "ra9g3LAJm9xJu8Awe7oWzR6VXFB1mpFtSe",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99510017",
+    "ownerCount": 0,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rchGBxcD1A1C2tdxF6papQYZ8kjRKMYcL",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "206831050",
+    "ownerCount": 12,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcA8X3TVMST1n3CJeAdGk1RdRCHii7N2h",
+   "operator": "GateHub",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "119834451",
+    "ownerCount": 15,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK",
+   "operator": "Schuman Financial",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "62894338",
+    "ownerCount": 177,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": true
+   }
+  },
+  {
+   "account": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+   "operator": "Ripple",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99290929",
+    "ownerCount": 19,
+    "requireDestinationTag": true,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": true,
+    "allowClawback": true
+   }
+  },
+  {
+   "account": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+   "operator": "Circle",
+   "role": "issuer",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "19998076",
+    "ownerCount": 13,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": true,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rcb6cGT25CcSaLk2NZ4CadU6XddQ5aLq9",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "100013238",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhnjnaUMwe6BxVkszuU6sM6qbNXBAqwQGu",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99804283",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rsXAifedPJ3ESTgSHJ5XzrXw6oYD8Uha7x",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99270868",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhdT3DksUegs6SDztyLRaCNP2ukfbHKy5g",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199369453",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhPGyJfM8bGjfNCiXLL7WRU8VZ5Cw4kHVe",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "304564761",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rh7YWTfjKXi1rbToH6pV9m5f2mHpx28Rbv",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99970177",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhKgFxe7Mp38yeJzvwoNLm46RxMdXotTn6",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "191061566",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhdw8pseC8fpeVLnvZDfJVG3CPuEp426AV",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99977850",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhrFfvzZAytd8UHPH87UHMgHQ18nnLbpgN",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "158310251",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhotcWYdfn6qxhVMbPKGDF3XCKqwXar5J4",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "81829528416",
+    "ownerCount": 2,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rMSEtzTiszpQAMsphtkUfrQYYxVUCi1W5R",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99986893",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rh5MLV7PdpNhgAnLBEWu8AptC5NSrRAihc",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "110002154",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhh2jrhPBFnGZoRdM2wxww979SayUj2En6",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99984879",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhjx4ZWEAhFkrxZLpY1hjHm7B1FwV2nkMR",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99979749",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rhx9UzN1z73EaW5GAUpuHGzMD1SpNH1Tpd",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99882922",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rstyeL9LzmePyVyQBAu3oFFhuVi6rkrAum",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99972809",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "rwjNnsSByRccJ7NtLAtkFLxT9tD62udLMw",
+   "operator": "GateHub",
+   "role": "operational",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "99988871",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": false,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false
+   }
+  },
+  {
+   "account": "r9NpyVfLfUG8hatuCCHKzosyDtKnBdsEN3",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "208052674",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "r9UUEXn3cx2seufBkDa8F86usfjWM6HiYp",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "500000219726595",
+    "ownerCount": 11,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "3500000000000000"
+   }
+  },
+  {
+   "account": "rB3WNZc45gxzW31zxfXdkx8HusAhoqscPn",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "500000235359218",
+    "ownerCount": 11,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "3500000000000000"
+   }
+  },
+  {
+   "account": "rDdXiA3M4mYTQ4cFpWkVXfc2UaAXCFWeCK",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "215496014",
+    "ownerCount": 18,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "5000000000000000"
+   }
+  },
+  {
+   "account": "rKDvgGUsNPZxsgmoemfrgXPS2Not4co2op",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "201634188",
+    "ownerCount": 17,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "5000000000000000"
+   }
+  },
+  {
+   "account": "rKwJaGmB5Hz24Qs2iyCaTdUuL1WsEXUWy5",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "202617863",
+    "ownerCount": 17,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "5000000000000000"
+   }
+  },
+  {
+   "account": "rN8pqRwLYuuvY7pUHurybPC8P6rLqVsu6o",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "197288448",
+    "ownerCount": 17,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "5000000000000000"
+   }
+  },
+  {
+   "account": "rNASJdZjY9dToHnNURi3HAUku3duPwbtD1",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199874720",
+    "ownerCount": 7,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "1800000000000000"
+   }
+  },
+  {
+   "account": "rU9qmGM4Y6WWDhiNzkwVKBwwatcoE7YL1T",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199878909",
+    "ownerCount": 7,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "2000000000000000"
+   }
+  },
+  {
+   "account": "rfWPPQBYqYmoFMdVnjzXCagJbz5uajSBXL",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199859256",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rh2EsAe2xVE71ZBjx7oEL2zpD4zmSs3sY9",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199866800",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rhEwsCWDCVxDiKxGJAKM6VuXC8EFtJP5gQ",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "201856502",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rncKvRcdDq9hVJpdLdTcKoxsS3NSkXsvfM",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199809000",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rp6aTJmW3nq1aKt3Jmuz4DPRxksT5PBjpH",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199954894",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rsjFB8mPWqiZgPUaVh8XYqdfa59PE2d5LG",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "200991999",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rw2hzLZgiQ9q62KCuaTWuFHWfiX7JWg3wY",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "258050424",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rDqGA2GfveHypDguQ1KXrJzYymFZmKxEsF",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "199987439",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rGKHDyj4L6pc7DzRB6LWCR4YfZfzXj2Bdh",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "203080304",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rHGfmgv54kpc3QCZGRXEQKUhLPndbasbQr",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "200874844",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  },
+  {
+   "account": "rMhkqz3DeU7GUUJKGZofusbrTwZe6bDyb1",
+   "operator": "Ripple",
+   "role": "escrow",
+   "status": "CORROBORATED",
+   "reason": null,
+   "metrics": {
+    "balanceDrops": "207224319",
+    "ownerCount": 1,
+    "requireDestinationTag": false,
+    "requireAuth": false,
+    "masterKeyDisabled": true,
+    "noFreeze": false,
+    "globalFreeze": false,
+    "depositAuth": false,
+    "allowClawback": false,
+    "escrowedDrops": "0"
+   }
+  }
+ ],
+ "rowsDigest": "85f27c867d10352fbf34dc7b35a1e090bf0d054e160f7458870ad32e3e9cd342"
+}

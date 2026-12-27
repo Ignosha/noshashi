@@ -1,0 +1,115 @@
+# Pilot delivery without hosting
+
+NOSHASHI reviews the customer's payments on its own computer and hands over a
+signed folder. The customer checks that folder offline. Nothing is deployed, and
+no result authorizes a payment.
+
+## 1. Create the signing key (once)
+
+```sh
+node scripts/pilot-key.mjs NEW_FOLDER
+```
+
+Run this on the operator's computer, in a terminal. It asks for a passphrase of 16
+characters or more and writes two files:
+
+- `signing-key.encrypted.json`: the private key, encrypted with scrypt and
+  AES-256-GCM. Never send it to anyone.
+- `public-key.pem`: safe to share.
+
+It also prints the fingerprint. The command refuses to write inside a Git folder or
+over an existing one. Keep a backup of the encrypted file on a separate drive. A
+lost passphrase cannot be recovered.
+
+## 2. The customer's instructions
+
+```json
+{
+  "schema": "noshashi.pilot-instructions.research.v0",
+  "cases": [{
+    "reference": "INV-1001",
+    "hash": "64 capital hex characters",
+    "destination": "r...",
+    "asset": { "issuer": "r...", "currency": "USD" },
+    "value": "100.5",
+    "destinationTag": null
+  }]
+}
+```
+
+For XRP, `asset` is `null` and `value` is in drops (1 XRP is 1,000,000 drops). Token
+values have no trailing zeros. A file with an invalid case is refused and the case
+is named. The limit is 500 cases.
+
+## 3. Build the delivery
+
+```sh
+node scripts/pilot-delivery.mjs INSTRUCTIONS.json KEY_FOLDER NEW_DELIVERY_FOLDER [standard|ripple]
+```
+
+`standard` reads through InFTF and Honeycluster, `ripple` through InFTF and Ripple.
+Both must agree. The command runs the customer's check before it finishes.
+
+| Outcome | Meaning |
+| --- | --- |
+| `MATCH` | Both providers show the instructed recipient, asset, exact amount and tag |
+| `EXCEPTION` | The payment failed, differs, or its transaction is claimed by more than one case. The reasons are listed |
+| `UNKNOWN` | The evidence was missing or the providers disagreed |
+
+For tokens, `controlStatus` says whether the issuer, recipient and trust-line settings
+were also read at the payment's ledger. A `MATCH` compares the payment only. Read
+`settingsOn` for settings such as a freeze or clawback.
+
+## 4. The customer's check
+
+The customer needs Node.js 20 or later and these items:
+
+1. The delivery folder.
+2. Its own copy of the instructions.
+3. `scripts/pilot-verify.mjs`, a single file with no packages.
+4. The public key, with its fingerprint confirmed by phone or in person.
+
+Items 3 and 4 must arrive separately from the delivery. A delivery cannot vouch for
+its own key.
+
+```sh
+node pilot-verify.mjs DELIVERY_FOLDER INSTRUCTIONS.json PUBLIC_KEY.pem FINGERPRINT
+```
+
+The check needs no network. It confirms the signature, refuses missing, changed or
+extra files, confirms that every instruction is answered, and works out each outcome
+again from the recorded evidence. System files such as `.DS_Store` are ignored.
+
+## Replacing the key
+
+Create a new key folder and confirm the new fingerprint with the customer. Earlier
+deliveries still verify with the old public key. If the old private key may have
+leaked, tell the customer to stop trusting it, including for earlier deliveries:
+the format has no trusted timestamp or revocation list.
+
+## Rehearsal of 26 December 2026
+
+[`docs/evidence/pilot-delivery-rehearsal-2026-12-26.json`](../evidence/pilot-delivery-rehearsal-2026-12-26.json)
+covers 200 consecutive mainnet payments from ledger 109249335 plus five deliberate
+mistakes, signed with a throwaway key and checked in a separate folder with
+networking removed.
+
+- 191 cases matched, 13 were exceptions and one was UNKNOWN, all as expected. Four
+  of the exceptions are correct payments that a deliberate mistake also claimed.
+- Settings were corroborated for all 26 token payments that have them.
+- The untouched delivery was accepted. All nine altered or mismatched versions were
+  refused.
+
+```sh
+node scripts/pilot-rehearsal.mjs OUT.json START_LEDGER_INDEX [COUNT]
+```
+
+## Limits
+
+- Instructions came from the transactions themselves. No customer has used this.
+- The signature shows who produced the files. It does not prove ledger consensus.
+- The creation time comes from the operator's computer.
+- Delivery files contain the customer's instructions in readable form. Agree on how
+  they are sent and deleted.
+- The rehearsal used the `ripple` pair. The `standard` pair was not reachable from
+  the test environment.

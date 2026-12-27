@@ -1,5 +1,17 @@
 import { useState } from "react";
-import { verifyControlArchiveFiles } from "@/lib/desk/control-archive.mjs";
+import { verifyControlArchiveFiles, type ControlName } from "@/lib/desk/control-archive.mjs";
+
+const CONTROL_LABELS: Record<ControlName, string> = {
+  requireDestinationTag: "Destination requires a tag",
+  destinationDepositAuth: "Destination uses deposit authorization",
+  issuerGlobalFreeze: "Issuer global freeze",
+  issuerRequireAuth: "Issuer requires authorization",
+  issuerAllowClawback: "Issuer can claw back tokens",
+  trustLineAuthorized: "Trust line authorized by issuer",
+  trustLineFrozen: "Trust line frozen by issuer",
+  issuerDeepFrozen: "Trust line deep-frozen by issuer",
+  holderDeepFrozen: "Trust line deep-frozen by holder",
+};
 
 export function ControlArchiveReview() {
   const [archive, setArchive] = useState<File>();
@@ -37,6 +49,15 @@ export function ControlArchiveReview() {
           <p>Archive signatures verified against the supplied key</p>
           <p>Transaction {result.transactionHash} · Ledger {result.ledgerIndex}</p>
           <p>Signer fingerprint {result.keyId}</p>
+          <p className="mt-2">Settings recorded at that ledger. They may have changed since.</p>
+          <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+            {(Object.keys(CONTROL_LABELS) as ControlName[]).map((name) => (
+              <div key={name} className="contents">
+                <dt>{CONTROL_LABELS[name]}</dt>
+                <dd>{result.controls[name] === null ? "Not recorded" : result.controls[name] ? "Yes" : "No"}</dd>
+              </div>
+            ))}
+          </dl>
         </>}
       </div>
     </details>

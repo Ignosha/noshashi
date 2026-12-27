@@ -102,3 +102,20 @@ of node or ledger_entry may supply the trust line. Ambiguous responses
 yield UNKNOWN with no freeze or authorization finding. Missing optional
 IDs provide no additional identity proof. This consistency check does
 not recompute the ledger key or authenticate providers.
+
+## Deposit authorization and clawback
+
+Case controls also read two AccountRoot settings at the payment ledger.
+
+| Setting | Source | Case reason when set | Case reason when unread |
+| --- | --- | --- | --- |
+| `destinationDepositAuth` | Destination `lsfDepositAuth` | `DESTINATION_DEPOSIT_AUTH_ENABLED` | `DESTINATION_DEPOSIT_AUTH_UNKNOWN` |
+| `issuerAllowClawback` | Issuer `lsfAllowTrustLineClawback` | `ISSUER_CLAWBACK_ENABLED` | `ISSUER_CLAWBACK_UNKNOWN` |
+
+An enabled deposit authorization does not say whether the sender was preauthorized,
+and clawback being allowed does not say that one happened. Every case stays HOLD.
+
+The control signature covers both settings, and each must equal the value in its
+source observation. Archives signed before this change omit them and still verify.
+Ledger Desk lists the nine signed settings after it verifies an archive. A setting
+the archive lacks reads "Not recorded", never "No".

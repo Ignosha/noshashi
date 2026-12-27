@@ -67,6 +67,12 @@ export function controlEvidencePayload(receipt, controls) {
     [controls.issuerDeepFrozen, source.trustLine.issuerDeepFrozen],
     [controls.holderDeepFrozen, source.trustLine.holderDeepFrozen],
   ];
+  // Archives signed before these settings were recorded have neither side.
+  for (const [summary, observation, name, field] of [
+    [controls, source.destination, "destinationDepositAuth", "depositAuth"],
+    [controls, source.issuer, "issuerAllowClawback", "allowClawback"],
+  ]) if (Object.hasOwn(summary, name) || Object.hasOwn(observation, field))
+    flagPairs.push([summary[name], observation[field]]);
   if (flagPairs.some(([summary, observation]) =>
       typeof summary !== "boolean" || summary !== observation) ||
       typeof controls.issuerAuthorizationConditionMet !== "boolean" ||

@@ -56,6 +56,8 @@ try {
   await verify.click();
   await status.getByText("Archive signatures verified against the supplied key", { exact: true }).waitFor();
   assert.match(await status.innerText(), /Ledger 123/);
+  assert.match(await status.innerText(), /Trust line authorized by issuer\s+Yes/);
+  assert.match(await status.innerText(), /Issuer can claw back tokens\s+Not recorded/);
   assert.ok((await status.innerText()).includes(archive.controlAttestation.keyId));
 
   // Change an internally consistent signed observation so the signature is

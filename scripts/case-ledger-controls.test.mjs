@@ -406,3 +406,15 @@ test("two signatures alone cannot satisfy single-use mode", async () => {
  assert.deepEqual(result.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
  assert.equal(result.controls,null);
 });
+
+test("deposit authorization and clawback are reported, and missing evidence is not clear",async()=>{
+ const review=async()=>({transaction:tx,verdict:"HOLD"});
+ const codes=async extra=>(await reviewCaseWithLedgerControls(input,{review,controls:request=>
+  lookupPinnedPaymentControls(request,{lookup:async r=>({...await lookup(r),...extra})})})).reasonCodes;
+ const on=await codes({depositAuth:true,allowClawback:true});
+ assert.ok(on.includes("DESTINATION_DEPOSIT_AUTH_ENABLED")&&on.includes("ISSUER_CLAWBACK_ENABLED"));
+ const off=await codes({depositAuth:false,allowClawback:false});
+ assert.ok(!off.some(code=>/DEPOSIT_AUTH|CLAWBACK/.test(code)));
+ const missing=await codes({});
+ assert.ok(missing.includes("DESTINATION_DEPOSIT_AUTH_UNKNOWN")&&missing.includes("ISSUER_CLAWBACK_UNKNOWN"));
+});

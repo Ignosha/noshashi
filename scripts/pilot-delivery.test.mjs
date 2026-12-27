@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { EventEmitter } from "node:events";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { PROVIDERS, buildDelivery } from "./pilot-delivery.mjs";
+import { askPassphrase, createKeyFolder, decryptKey, encryptKey } from "./pilot-key.mjs";
+import { INSTRUCTIONS_SCHEMA, fingerprint, readInstructions, readPublicKey, sha256, signedBytes, verifyDelivery } from "./pilot-verify.mjs";
+
+// Real mainnet replies, replayed so that the test needs no network.
+const real = JSON.parse(readFileSync(new URL("./fixtures/pilot-delivery-mainnet.json", import.meta.url), "utf8"));
+const [xrp, token, short, failed, absent] = real.cases;
+const replay = async (url, init) => {
+  const body = real.recorded[url + " " + init.body];
+  return body ? new Response(JSON.stringify(body)) : new Response("", {status:503});
+};
+const options = {servers:PROVIDERS.ripple, fetchFn:replay, pause:0};
+const file = cases => ({schema:INSTRUCTIONS_SCHEMA, cases});
+const pem = key => key.export({type:"spki", format:"pem"});
+
+function workspace(t) {
+  const root = mkdtempSync(join(tmpdir(), "pilot-test-"));
+  t.after(() => rmSync(root, {recursive:true, force:true}));
+  const keys = generateKeyPairSync("ed25519");
+  const folder = join(root, "delivery");
+  return {root, keys, folder,
+    check:(instructions, key = keys.publicKey) => verifyDelivery(folder, instructions, pem(key), fingerprint(key))};
+}
+// Signs an edited delivery with the genuine key, as a careless or dishonest operator could.
+function resign({folder, keys}, change, index = 0) {
+  const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"))), name = join(folder, "cases", `000${index + 1}.json`);
+  const record = JSON.parse(readFileSync(name));
+  change(record, manifest);
+  const body = JSON.stringify(record);
+  writeFileSync(name, body);
+  if (manifest.cases[index]) manifest.cases[index].sha256 = sha256(Buffer.from(body));
+  const bytes = Buffer.from(JSON.stringify(manifest));
+  writeFileSync(join(folder, "manifest.json"), bytes);
+  writeFileSync(join(folder, "manifest.sig"), sign(null, signedBytes(bytes), keys.privateKey).toString("base64url") + "\n");
+}
+
+test("real payments produce the right outcome and a delivery the customer can check", async t => {
+  const space = workspace(t), input = file(real.cases);
+  const built = await buildDelivery(space.folder, input, space.keys.privateKey, options);
+  assert.deepEqual(built.cases.map(c => [c.outcome, c.controlStatus, c.reasonCodes]), [
+    ["MATCH", "NOT_APPLICABLE", []], ["MATCH", "CORROBORATED", []],
+    ["EXCEPTION", "CORROBORATED", ["AMOUNT_DIFFERS"]], ["EXCEPTION", "NOT_APPLICABLE", ["PAYMENT_FAILED"]],
+    ["UNKNOWN", "UNKNOWN", ["LEDGER_EVIDENCE_UNAVAILABLE"]]]);
+  assert.equal(built.authorizationGranted, false);
+  assert.deepEqual(space.check(input), built);
+  await assert.rejects(buildDelivery(space.folder, input, space.keys.privateKey, options), /EEXIST/);
+});
+
+test("altered instructions and reused payments never match", async t => {
+  const space = workspace(t);
+  const {cases} = await buildDelivery(space.folder, file([{...xrp, reference:"amount", value:xrp.value + "1"},
+    {...token, reference:"tag", destinationTag:7}, {...token, reference:"both", destination:token.asset.issuer},
+    {...short, reference:"asset", asset:null, value:"5"}]), space.keys.privateKey, options);
+  assert.deepEqual(cases.map(c => [c.outcome, c.reasonCodes]), [["EXCEPTION", ["AMOUNT_DIFFERS"]],
+    ["EXCEPTION", ["DESTINATION_TAG_DIFFERS", "TRANSACTION_USED_BY_ANOTHER_CASE"]],
+    ["EXCEPTION", ["RECIPIENT_DIFFERS", "TRANSACTION_USED_BY_ANOTHER_CASE"]],
+    ["EXCEPTION", ["ASSET_DIFFERS"]]]);
+});
+
+test("one unavailable provider leaves the case unknown", async t => {
+  const space = workspace(t);
+  const fetchFn = (url, init) => url === PROVIDERS.ripple[1].url ? Promise.reject(Error("down")) : replay(url, init);
+  const {totals} = await buildDelivery(space.folder, file([xrp, token]), space.keys.privateKey, {...options, fetchFn});
+  assert.deepEqual(totals, {MATCH:0, EXCEPTION:0, UNKNOWN:2});
+});
+
+test("missing token controls are reported without changing the payment result", async t => {
+  const space = workspace(t);
+  const fetchFn = (url, init) => init.body.includes("ripple_state") ? Promise.reject(Error("down")) : replay(url, init);
+  const {cases} = await buildDelivery(space.folder, file([token]), space.keys.privateKey, {...options, fetchFn});
+  assert.deepEqual([cases[0].outcome, cases[0].controlStatus], ["MATCH", "UNKNOWN"]);
+});
+
+test("the customer's check refuses a wrong result even when the genuine key signed it", async t => {
+  for (const [change, code] of [
+    [(r, m) => { r.outcome = m.cases[0].outcome = "MATCH"; r.reasonCodes = []; }, /OUTCOME_NOT_SUPPORTED/],
+    [r => { r.receipt.evidence.deliveredAmount.value = r.instruction.value; }, /INVALID_RECEIPT/],
+    [r => { r.instruction.value = r.receipt.evidence.deliveredAmount.value; }, /INSTRUCTION_DIFFERS/],
+    [r => { r.authorizationGranted = true; }, /INVALID_CASE/],
+    [r => { r.controls.ledgerIndex++; }, /INVALID_CONTROLS/],
+    [r => { r.controlStatus = "NOT_APPLICABLE"; r.controls = null; }, /INVALID_CONTROLS/],
+    [r => { r.deliveryId = "0".repeat(32); }, /INVALID_CASE/],
+    [(_, m) => { m.verdict = "GO"; }, /INVALID_MANIFEST/],
+    [(_, m) => { m.providers = ["One", "Two"]; }, /PROVIDERS_DIFFER/],
+    [(_, m) => { m.cases.pop(); }, /CASE_COUNT_DIFFERS/],
+  ]) {
+    const space = workspace(t);
+    await buildDelivery(space.folder, file([short]), space.keys.privateKey, options);
+    resign(space, change);
+    assert.throws(() => space.check(file([short])), code);
+  }
+});
+
+test("changed, missing, extra and linked files are refused", async t => {
+  for (const [change, code] of [
+    [d => writeFileSync(join(d, "cases/0001.json"), "{}"), /CASE_FILE_CHANGED/],
+    [d => rmSync(join(d, "cases/0001.json")), /UNEXPECTED_OR_MISSING_FILE/],
+    [d => writeFileSync(join(d, "notes.txt"), "pay this"), /UNEXPECTED_OR_MISSING_FILE/],
+    [d => { const f = join(d, "cases/0001.json"), body = readFileSync(f); rmSync(f);
+      writeFileSync(join(d, "../moved.json"), body); symlinkSync(join(d, "../moved.json"), f); }, /NOT_A_REGULAR_FILE/],
+  ]) {
+    const space = workspace(t);
+    await buildDelivery(space.folder, file([xrp]), space.keys.privateKey, options);
+    change(space.folder);
+    assert.throws(() => space.check(file([xrp])), code);
+  }
+  const space = workspace(t);
+  await buildDelivery(space.folder, file([xrp]), space.keys.privateKey, options);
+  writeFileSync(join(space.folder, ".DS_Store"), "Finder");
+  assert.equal(space.check(file([xrp])).status, "DELIVERY_VERIFIED");
+});
+
+test("replacing the key leaves old deliveries checkable with the old key only", async t => {
+  const space = workspace(t), next = generateKeyPairSync("ed25519");
+  await buildDelivery(space.folder, file([xrp]), space.keys.privateKey, options);
+  assert.throws(() => space.check(file([xrp]), next.publicKey), /SIGNATURE_INVALID/);
+  assert.throws(() => verifyDelivery(space.folder, file([xrp]), pem(next.publicKey), fingerprint(space.keys.publicKey)), /FINGERPRINT_MISMATCH/);
+  assert.equal(space.check(file([xrp])).status, "DELIVERY_VERIFIED");
+});
+
+test("instructions are refused rather than corrected", () => {
+  for (const bad of [{...xrp, value:"1.5"}, {...token, value:"1.50"}, {...token, value:"0"}, {...xrp, hash:xrp.hash.toLowerCase()},
+    {...xrp, reference:"a b"}, {...xrp, destinationTag:-1}, {...xrp, note:"x"},
+    {...token, asset:{...token.asset, currency:"0000000000000000000000005553440000000000"}}])
+    assert.throws(() => readInstructions(file([bad])), /INVALID_INSTRUCTION case 1/);
+  assert.throws(() => readInstructions(file([xrp, xrp])), /case 2: reference/);
+  assert.throws(() => readInstructions(file([])), /INVALID_INSTRUCTIONS_FILE/);
+});
+
+test("the private key is stored only encrypted, outside Git, and never overwritten", t => {
+  const {root} = workspace(t), folder = join(root, "key"), passphrase = "a long enough passphrase";
+  const id = createKeyFolder(folder, passphrase);
+  assert.deepEqual(readdirSync(folder).sort(), ["public-key.pem", "signing-key.encrypted.json"]);
+  const stored = JSON.parse(readFileSync(join(folder, "signing-key.encrypted.json")));
+  const key = decryptKey(stored, passphrase);
+  assert.equal(JSON.stringify(stored).includes(key.export({type:"pkcs8", format:"der"}).toString("base64")), false);
+  assert.equal(fingerprint(readPublicKey(readFileSync(join(folder, "public-key.pem"), "utf8"))), id);
+  assert.throws(() => decryptKey(stored, passphrase + "x"), /KEY_NOT_OPENED/);
+  assert.throws(() => decryptKey({...stored, tag:stored.iv}, passphrase), /KEY_NOT_OPENED/);
+  assert.throws(() => encryptKey(key, "short"), /PASSPHRASE_TOO_SHORT/);
+  assert.throws(() => createKeyFolder(folder, passphrase), /EEXIST/);
+  assert.throws(() => readPublicKey(key.export({type:"pkcs8", format:"pem"})), /INVALID_PUBLIC_KEY/);
+  mkdirSync(join(root, "repo/.git"), {recursive:true});
+  assert.throws(() => createKeyFolder(join(root, "repo/key"), passphrase), /INSIDE_GIT_FOLDER/);
+});
+
+test("the passphrase is typed unseen and only in a terminal", async () => {
+  const input = Object.assign(new EventEmitter(), {isTTY:true, setRawMode() { return this; },
+    setEncoding() { return this; }, pause() {}, resume() {}});
+  let shown = "";
+  const answer = askPassphrase("Passphrase: ", input, {write:text => { shown += text; }});
+  input.emit("data", "secreX\u007f");
+  input.emit("data", "t\r");
+  assert.equal(await answer, "secret");
+  assert.equal(shown, "Passphrase: \n");
+  assert.throws(() => askPassphrase("Passphrase: ", {isTTY:false}), /TERMINAL_REQUIRED/);
+});

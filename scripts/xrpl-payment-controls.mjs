@@ -15,6 +15,7 @@ export async function lookupPinnedPaymentControls(request,
     status:"UNKNOWN",ledgerHash,ledgerIndex:null,requireDestinationTag:null,
     evidence:{destination:null,issuer:null,trustLine:null},
     issuerGlobalFreeze:null,issuerRequireAuth:null,trustLineFrozen:null,trustLineAuthorized:null,
+    destinationDepositAuth:null,issuerAllowClawback:null,
     issuerAuthorizationConditionMet:null,issuerDeepFrozen:null,holderDeepFrozen:null,
     reasonCodes:[],authorizationGranted:false,independentlyAuthenticated:false};
   const address=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
@@ -44,6 +45,8 @@ export async function lookupPinnedPaymentControls(request,
     requireDestinationTag:d.value.requireDestinationTag,
     issuerGlobalFreeze:i.value.globalFreeze,
     issuerRequireAuth:typeof i.value.requireAuth==="boolean"?i.value.requireAuth:null,
+    destinationDepositAuth:typeof d.value.depositAuth==="boolean"?d.value.depositAuth:null,
+    issuerAllowClawback:typeof i.value.allowClawback==="boolean"?i.value.allowClawback:null,
     reasonCodes:["TRUST_LINE_EVIDENCE_NOT_REQUESTED"]};
   const currencyIdentity=normalizeIssuedCurrency(currency);
   if(!currencyIdentity)
