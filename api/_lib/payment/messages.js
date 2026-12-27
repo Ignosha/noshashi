@@ -1,4 +1,24 @@
 export const messages = {
+  OFAC_ADDRESS_MATCH: [
+    "A payment address matches an OFAC SDN entry on this network.",
+    "Una dirección del pago coincide con la lista SDN de la OFAC en esta red.",
+    "Une adresse du paiement figure sur la liste SDN de l’OFAC pour ce réseau.",
+  ],
+  OFAC_NETWORK_REVIEW: [
+    "An address matches an OFAC entry with a different or ambiguous network label.",
+    "Una dirección coincide con una entrada de la OFAC con una red distinta o ambigua.",
+    "Une adresse correspond à une entrée de l’OFAC dont le réseau diffère ou reste ambigu.",
+  ],
+  OFAC_LIMITED_COVERAGE: [
+    "No exact OFAC SDN address match was found. Broader screening is still required.",
+    "No se encontró una coincidencia exacta en la lista SDN de la OFAC. Se requieren más controles.",
+    "Aucune correspondance exacte dans la liste SDN de l’OFAC. Des contrôles supplémentaires sont nécessaires.",
+  ],
+  OFAC_LIST_ONLY: [
+    "Screened against published OFAC SDN addresses only. No exact match was found.",
+    "Solo se comparó con las direcciones publicadas en la lista SDN de la OFAC. No hubo coincidencia exacta.",
+    "Contrôle limité aux adresses publiées sur la liste SDN de l’OFAC. Aucune correspondance exacte.",
+  ],
   SCREENING_UNAVAILABLE: [
     "Address screening could not be confirmed.",
     "No se pudo verificar la dirección.",
@@ -153,6 +173,11 @@ export const messages = {
     "The recipient requires a memo.",
     "El destinatario exige un memo.",
     "Le destinataire exige un mémo.",
+  ],
+  ACCOUNT_NOT_FOUND: [
+    "The recipient account does not exist on this ledger.",
+    "La cuenta del destinatario no existe en este registro.",
+    "Le compte du destinataire n’existe pas sur ce registre.",
   ],
   NO_TRUST_LINE: [
     "The required trust line is missing.",

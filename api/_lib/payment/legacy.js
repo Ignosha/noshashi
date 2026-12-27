@@ -53,10 +53,29 @@ export class XrplAdapter extends Reader {
       authorization: f.requireAuthorization,
     });
   }
+  // Only a validated reply for the pinned ledger proves an account is absent.
+  async recipient(address) {
+    const body = {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "account_info",
+      params: [{ account: address, ledger_index: this.index }],
+    };
+    const { result: r } = await this.read("recipient", this.url, body);
+    check(r?.validated === true && Number(r.ledger_index) === this.index);
+    if (r.error === "actNotFound") return null;
+    check(
+      !r.error &&
+        r.account_data.Account === address &&
+        Number.isInteger(r.account_data.Flags),
+    );
+    return r;
+  }
   async verifyDestination(address, asset) {
     const { issuer, currency } = coin(asset);
-    const [info, i, lines] = await readGroup([
-      this.account("recipient", address),
+    const info = await this.recipient(address);
+    if (!info) return destination(["ACCOUNT_NOT_FOUND"], [], false);
+    const [i, lines] = await readGroup([
       this.issuer(),
       this.pinned("lines", "account_lines", {
         account: address,
@@ -70,7 +89,7 @@ export class XrplAdapter extends Reader {
     check(line || !lines.marker);
     if (line)
       check(new D(line.balance).isFinite() && new D(line.limit).isFinite());
-    const { sender, amount } = this.intent;
+    const { sender, amount, destination_tag: tag } = this.intent;
     let depositAuthorized;
     if (sender && flagsOf(info).depositAuth)
       depositAuthorized = (
@@ -81,7 +100,7 @@ export class XrplAdapter extends Reader {
       ).deposit_authorized;
     const r = preflightOf(
       { info, line, issuerFlags: flagsOf(i), depositAuthorized },
-      { amount },
+      { amount, tag },
     );
     if (line?.deep_freeze_peer) r.findings.push("DEEP_FROZEN");
     return destination(
@@ -151,7 +170,7 @@ export class StellarAdapter extends Reader {
     const r = stellarCapacity(a, this.intent, this.index, issuer, currency);
     const code = r.reason.toUpperCase().replaceAll("-", "_");
     const review = r.verdict === "HOLD" ? [code] : [];
-    if (a.data?.["config.memo_required"] === "MQ==")
+    if (a.data?.["config.memo_required"] === "MQ==" && !this.intent.memo)
       review.push("MEMO_REQUIRED");
     return destination(r.verdict === "NO-GO" ? [code] : [], review);
   }
