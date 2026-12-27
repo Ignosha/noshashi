@@ -3,7 +3,10 @@
 // ledger-observed delivered amounts and caller-asserted expected amounts,
 // grouped by asset. Amounts in different assets are never added together,
 // and nothing is converted to USD: a price would be an estimate.
-import { RULE_VERSION } from './settlement-exceptions.js';
+import { RULE_VERSION as XRPL_RULES } from './settlement-exceptions.js';
+import { RULE_VERSION as STELLAR_RULES } from './stellar-settlement.js';
+
+const NETWORKS = { [XRPL_RULES]: 'XRPL Mainnet', [STELLAR_RULES]: 'Stellar Pubnet' };
 
 export const SCHEMA = 'noshashi.exposure-summary.v1';
 export const LIMITATION = 'Sums of caller-asserted expected amounts and ledger-observed delivered amounts, per asset. No currency conversion. Unresolved payments are counted separately and contribute nothing to shortfall or excess: missing evidence is not a loss. A shortfall is a difference between an assertion and the ledger, not a determination of fault, fraud or recoverability.';
@@ -25,7 +28,8 @@ function fromUnits(units) {
   return sign + whole + (fraction ? '.' + fraction : '');
 }
 
-const assetKey = a => a.kind === 'xrp' ? 'XRP' : `${a.currency}.${a.issuer}`;
+const assetName = a => a.kind === 'xrp' ? 'XRP' : a.kind === 'native' ? 'XLM' : `${a.currency ?? a.code}.${a.issuer}`;
+const assetKey = (network, a) => `${network}:${assetName(a)}`;
 const AMOUNT_FINDINGS = new Set(['UNDERPAYMENT', 'OVERPAYMENT']);
 // Findings where the delivered funds did not reach the asserted payee or
 // asset: the whole expected amount is unaccounted for, not a difference.
@@ -35,10 +39,10 @@ export function exposureSummary(reports) {
   if (!Array.isArray(reports) || !reports.length) throw new Error('At least one settlement report is required');
   const groups = new Map();
   const seen = new Map();
-  const group = asset => {
-    const key = assetKey(asset);
+  const group = (network, asset) => {
+    const key = assetKey(network, asset);
     if (!groups.has(key)) groups.set(key, {
-      asset, payments: 0, matched: 0, exceptions: 0, unresolved: 0,
+      network, asset, payments: 0, matched: 0, exceptions: 0, unresolved: 0,
       expected: 0n, expected_evaluated: 0n, delivered: 0n, shortfall: 0n, excess: 0n, unaccounted: 0n,
       by_finding: new Map(), lines: [],
     });
@@ -46,13 +50,15 @@ export function exposureSummary(reports) {
   };
 
   for (const r of reports) {
-    if (r?.rule_version !== RULE_VERSION || !r.expectation?.asset) throw new Error(`Each report must come from ${RULE_VERSION}`);
-    const g = group(r.expectation.asset);
+    const network = NETWORKS[r?.rule_version];
+    if (!network || !r.expectation?.asset) throw new Error(`Each report must come from ${Object.keys(NETWORKS).join(' or ')}`);
+    const g = group(network, r.expectation.asset);
     const expected = toUnits(r.expectation.expected_amount);
     g.payments += 1;
     g.expected += expected;
-    const hash = String(r.transaction_hash).toUpperCase();
-    seen.set(hash, (seen.get(hash) ?? 0) + 1);
+    const hash = network === 'XRPL Mainnet' ? String(r.transaction_hash).toUpperCase() : String(r.transaction_hash).toLowerCase();
+    const seenKey = `${network}:${hash}`;
+    seen.set(seenKey, (seen.get(seenKey) ?? 0) + 1);
 
     if (r.status === 'UNRESOLVED') { g.unresolved += 1; continue; }
     g.expected_evaluated += expected;
@@ -92,6 +98,7 @@ export function exposureSummary(reports) {
   }
 
   const assets = [...groups.values()].map(g => ({
+    network: g.network,
     asset: g.asset,
     payments: g.payments,
     matched: g.matched,
@@ -106,12 +113,12 @@ export function exposureSummary(reports) {
     by_finding: Object.fromEntries([...g.by_finding].sort(([a], [b]) => a.localeCompare(b))
       .map(([f, row]) => [f, { count: row.count, amount: AMOUNT_FINDINGS.has(f) || MISDIRECTED.has(f) ? fromUnits(row.amount) : null }])),
     exception_lines: g.lines,
-  })).sort((a, b) => assetKey(a.asset).localeCompare(assetKey(b.asset)));
+  })).sort((a, b) => assetKey(a.network, a.asset).localeCompare(assetKey(b.network, b.asset)));
 
-  const reused = [...seen].filter(([, n]) => n > 1).map(([transaction_hash, n]) => ({ transaction_hash, invoices: n }));
+  const reused = [...seen].filter(([, n]) => n > 1).map(([key, n]) => { const i = key.lastIndexOf(':'); return { network: key.slice(0, i), transaction_hash: key.slice(i + 1), invoices: n }; });
   return {
     schema: SCHEMA,
-    rule_version: RULE_VERSION,
+    rule_versions: [...new Set(reports.map(r => r.rule_version))].sort(),
     payments: reports.length,
     assets,
     reused_transactions: reused,

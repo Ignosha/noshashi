@@ -48,7 +48,7 @@ it('keeps assets apart, counts unresolved payments without calling them losses, 
   expect(csc).toMatchObject({ payments: 2, exceptions: 1, unresolved: 1, shortfall_total: '1.538957443523', unaccounted_total: '0' });
   expect(csc.expected_total).toBe('325.3989980026204');
   expect(csc.expected_total_evaluated).toBe('162.6994990013102');
-  expect(s.reused_transactions).toEqual(expect.arrayContaining([{ transaction_hash: full.tx.hash, invoices: 2 }]));
+  expect(s.reused_transactions).toEqual(expect.arrayContaining([{ network: 'XRPL Mainnet', transaction_hash: full.tx.hash, invoices: 2 }]));
   if (full.meta.delivered_amount.currency !== 'CSC') expect(s.assets.length).toBe(2);
 });
 
@@ -77,7 +77,7 @@ it('runs a review end to end and issues a receipt that recomputes', async () => 
   const out = await review([
     { transaction_hash: partial.tx.hash.toLowerCase(), expectation: stated(partial) },
     { transaction_hash: absent, expectation: stated(partial) },
-  ], read, () => new Date('2026-12-27T00:00:00Z'));
+  ], { xrpl: read }, () => new Date('2026-12-27T00:00:00Z'));
   expect(out.schema).toBe('noshashi.historical-review.v1');
   expect(out.payments.map(p => p.status)).toEqual(['EXCEPTION', 'UNRESOLVED']);
   expect(out.payments[1].findings).toEqual(['TRANSACTION_NOT_FOUND_ON_QUERIED_NODE']);

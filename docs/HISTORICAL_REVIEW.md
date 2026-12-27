@@ -30,11 +30,50 @@ entry uses the same expectation as `POST /api/settlement-check`:
 The buyer supplies the expectations. They are the buyer's assertions, not
 ledger facts.
 
+### Stellar entries
+
+Add `"network": "stellar"` to read the payment from Horizon
+(horizon.stellar.org) instead. The rules are in
+`api/_lib/stellar-settlement.js` (`stellar-settlement.v1`).
+
+```json
+{
+  "network": "stellar",
+  "transaction_hash": "dcc3481d8328342677c1fd3f0770370b95f7cc1cd0c2631242c57e9811efc5e9",
+  "operation_id": "284405806559121410",
+  "expectation": {
+    "invoice_id": "STELLAR-USDC",
+    "destination": "GCAQSQVXUJZPDND4EUWQYRCJ64IGQ3REQK2CVSXHUQQ26GCTEMIGJDSC",
+    "memo": { "type": "id", "value": "42" },
+    "expected_amount": "1.44",
+    "asset": { "kind": "issued", "code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" }
+  }
+}
+```
+
+- `asset` is `{"kind": "native"}` for XLM or `{"kind": "issued", "code", "issuer"}`.
+- `memo` is optional, and leaving it out asserts the payment carries none,
+  the same way an absent XRPL destination tag does. Types are `id`, `text`
+  (up to 28 bytes), `hash` and `return` (64 hex characters).
+- `operation_id` is optional. Without it the review picks the one payment
+  to the destination. If the transaction has several, it returns
+  `MULTIPLE_PAYMENTS_TO_DESTINATION` (unresolved) rather than guess.
+- `payment`, `path_payment_strict_receive` and `path_payment_strict_send`
+  are read. For path payments the delivered amount is what the destination
+  received.
+- If the operation list Horizon returns is shorter than the transaction's
+  `operation_count`, the result is `OPERATIONS_INCOMPLETE` (unresolved).
+
+Stellar findings: `MEMO_MISMATCH` in place of the XRPL tag finding, plus the
+same `DESTINATION_MISMATCH`, `SOURCE_MISMATCH`, `ASSET_MISMATCH`,
+`UNDERPAYMENT`, `OVERPAYMENT`, `PAYMENT_FAILED` and `NOT_A_PAYMENT`.
+Stellar has no partial-payment flag.
+
 ## Output (`noshashi.historical-review.v1`)
 
 - `payments`: one settlement-check v2 report per entry, with the node it was
   read from and a SHA-256 of the ledger response.
-- `summary` (`noshashi.exposure-summary.v1`), per asset:
+- `summary` (`noshashi.exposure-summary.v1`), per network and asset:
   - `expected_total`, `expected_total_evaluated` and `delivered_total`;
   - `shortfall_total` and `excess_total` (delivered minus expected, for the
     right payee and asset);
@@ -63,4 +102,10 @@ the ledger, not a finding of fault, fraud or recoverability.
   delivered).
 - `63A0B9FB…11F3` (ledger 108,700,562): MATCHED, 90.64648 XRP.
 
-Both were read from xrplcluster.com. Tests: `tests/exposure-summary.test.js`.
+- Stellar `dcc3481d…c5e9` (ledger 66,218,387), second operation: MATCHED,
+  1.44 USDC.
+
+The XRPL payments were read from xrplcluster.com, the Stellar one from
+horizon.stellar.org, in one review. Tests: `tests/exposure-summary.test.js`
+and `tests/stellar-settlement.test.js`. The Stellar fixture is a set of live
+Horizon records captured 2026-12-27.
