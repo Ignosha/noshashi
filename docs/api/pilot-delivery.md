@@ -133,3 +133,15 @@ It checks holder, issuer, currency, freeze settings, deposit authorization,
 clawback and the issuer authorization condition against the nested records.
 A mismatch refuses the delivery even if the signing key is trusted. This
 checks internal consistency only. Independent ledger replay remains separate.
+
+## Recheck a public token payment
+
+Run `node --test scripts/pilot-replay.test.mjs` for recorded evidence only.
+For a read-only historical check against InFTF and Ripple, run
+`NOSHASHI_LIVE_PILOT_REPLAY=1 node --test scripts/pilot-replay.test.mjs`.
+This sends public fixture identifiers only. PAY-0043 at ledger 109249335
+must match the recorded payment and nested controls. Unavailable evidence
+fails the live test. The changed-sender case reuses the responses locally.
+The key is temporary and no payment is authorized. Both tests passed
+December 27, 2026. This checks one historical payment, not operator identity
+or the present state of the accounts.
