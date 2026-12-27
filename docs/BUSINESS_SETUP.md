@@ -42,7 +42,8 @@ skip it and form the Delaware C-Corp directly once the first payment
 lands. Ask counsel which fits.
 
 Changing `pilot-order.js` changes live checkout terms. That needs your
-approval and counsel's wording, so it has not been done.
+approval and counsel's wording, so it has not been done. Draft clauses for
+counsel are in [legal/PILOT_TERMS_DRAFT.md](legal/PILOT_TERMS_DRAFT.md).
 
 ## 3. Path to a C-Corp and investors
 
