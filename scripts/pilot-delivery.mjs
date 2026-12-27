@@ -17,7 +17,8 @@ import { lookupPinnedAccountRoot } from "./xrpl-account-root-lookup.mjs";
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
 import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
 
-export const PROVIDERS = Object.freeze({standard:UPSTREAMS, ripple:Object.freeze([UPSTREAMS[0], RIPPLE_RPC])});
+const profile = servers => Object.freeze(servers.map(({name, url}) => Object.freeze({name, url})));
+export const PROVIDERS = Object.freeze({standard:profile(UPSTREAMS), ripple:profile([UPSTREAMS[0], RIPPLE_RPC])});
 const pauseFor = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function attempt(run, good, pause) {
@@ -58,6 +59,11 @@ async function reviewCase(instruction, repeated, {servers, fetchFn, pause}) {
 export async function buildDelivery(folder, instructions, privateKey,
     {servers = PROVIDERS.standard, fetchFn = fetch, pause = 2000} = {}) {
   refuseGitFolder(folder);
+  const selected = Object.values(PROVIDERS).find(pair => Array.isArray(servers) &&
+    servers.length === pair.length && pair.every(({name, url}, index) =>
+      servers[index]?.name === name && servers[index]?.url === url));
+  if (!selected) throw Error("INVALID_PROVIDER_PROFILE");
+  servers = selected;
   const cases = readInstructions(instructions), repeated = repeatedHashes(cases);
   const publicKey = createPublicKey(privateKey), deliveryId = randomBytes(16).toString("hex");
   const reviewed = [];

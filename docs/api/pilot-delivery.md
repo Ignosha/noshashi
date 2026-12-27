@@ -145,3 +145,12 @@ fails the live test. The changed-sender case reuses the responses locally.
 The key is temporary and no payment is authorized. Both tests passed
 December 27, 2026. This checks one historical payment, not operator identity
 or the present state of the accounts.
+
+## Provider profiles
+
+The builder accepts only the configured standard and ripple endpoint pairs.
+It refuses substituted endpoints before any lookup. The offline verifier
+checks the ordered profile labels even for an entirely UNKNOWN delivery.
+Corroborated issuer and destination account roots must each report two
+sources. Signed labels alone cannot establish which servers were contacted.
+Use the separate live replay for that check.

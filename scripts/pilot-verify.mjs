@@ -137,6 +137,7 @@ function consistentControls(c, tx) {
   const pinned = (row, schema) => row?.schema === schema && row.status === "CORROBORATED" &&
     row.ledgerHash === tx.ledgerHash && row.ledgerIndex === tx.ledgerIndex;
   return c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
+    d?.sourceCount === 2 && i?.sourceCount === 2 &&
     pinned(d, root) && pinned(i, root) && pinned(l, "noshashi.xrpl.trustline.corroborated.v1") &&
     d.account === tx.paymentDestination && i.account === tx.paymentAsset.issuer &&
     l.holder === d.account && l.issuer === i.account && l.currency === tx.paymentAsset.currency &&
@@ -157,7 +158,7 @@ function evidence(record) {
       tx.network !== "xrpl-mainnet" || tx.status !== "VERIFIED_FACT" || tx.validated !== true ||
       tx.simulated !== false || tx.provenance !== "two-rpc-providers" ||
       !Array.isArray(tx.evidenceSources) || new Set(tx.evidenceSources).size !== 2 ||
-      !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) ||
+      !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) || tx.ledgerIndex <= 0 ||
       tx.hash !== record.instruction.hash) throw Error("INVALID_RECEIPT");
   return tx;
 }
@@ -180,6 +181,9 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
       manifest.schema !== MANIFEST_SCHEMA || manifest.keyId !== keyId || manifest.verdict !== "HOLD" ||
       manifest.authorizationGranted !== false || !/^[0-9a-f]{32}$/.test(manifest.deliveryId) ||
       !Number.isFinite(Date.parse(manifest.createdAt)) || !Array.isArray(manifest.cases)) throw Error("INVALID_MANIFEST");
+  // Check even when no transaction was available for comparison.
+  if (!same(manifest.providers, ["InFTF", "Ripple"]) &&
+      !same(manifest.providers, ["InFTF", "Honeycluster"])) throw Error("PROVIDERS_DIFFER");
   if (manifest.cases.length !== wanted.length) throw Error("CASE_COUNT_DIFFERS");
 
   const names = wanted.map((_, index) => caseFile(index));
