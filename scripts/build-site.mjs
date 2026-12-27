@@ -61,6 +61,7 @@ import { buildAcademy, ACADEMY_PAGES } from "./build-academy.mjs";
 import { externalizeSite } from "./inline-scripts.mjs";
 import { buildTools, TOOL_PAGES } from "./build-tools.mjs";
 import { buildReport, REPORT_PAGES } from "./build-report.mjs";
+import { buildPilotTerms } from "./build-pilot-terms.mjs";
 import { buildGuides, GUIDE_PAGES } from "./build-guides.mjs";
 import { buildPress, PRESS_PAGES } from "./build-press.mjs";
 import { buildReplayCheck, REPLAY_CHECK_PAGES } from "./build-replay-check.mjs";
@@ -2137,6 +2138,7 @@ async function main() {
   await buildPartners(write);
   await buildProducts(write);
   await buildReport(write);
+  await buildPilotTerms(write);
   await buildGuides(write);
   await buildPress(write);
   await buildReplayCheck(write);
