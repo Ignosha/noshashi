@@ -1,0 +1,189 @@
+# Path to scale: the four strategic moves checked against the codebase
+
+Prepared 2026-12-27 for the owner. This is a planning document. It changes
+no price, plan, Stripe object, deployment or database, and it sends nothing.
+It does not claim any customer, pilot, revenue, partner or prevented loss
+exists. Where a figure appears, its source is named; where none exists, the
+document says so.
+
+## The arithmetic first
+
+At a 10–12× ARR multiple, a $1B valuation needs roughly $85M–$100M ARR.
+
+| Average contract value | Contracts needed for ~$90M ARR |
+|---|---|
+| $40,000 (Institutional) | ~2,250 |
+| $120,000 (Enterprise) | ~750 |
+| $250,000 (Strategic Infrastructure) | ~360 |
+| $360,000 (owner's $30k/month hypothesis, unvalidated) | ~250 |
+
+The fundraising model (`docs/fundraising/model.md`) puts the **upside**
+scenario at $6M ARR by month 24. The gap from there to $90M is the whole
+problem, and no single move below closes it. They compound only in order:
+proof → breadth → pricing → standard → network data.
+
+Today's commercial facts: live tiers run $40,000–$250,000 a year
+(`docs/PRICING_EVALUATION.md` §1); the design-partner page offers a $1,250
+historical payment review and a $25,000 XRPL deposit pilot. No paid pilot
+has been recorded in this repository.
+
+---
+
+## 1. Close pilots and prove ROI
+
+**Where the code stands.** The pilot path exists: `api/_lib/pilot-order.js`
+($1,250), `docs/COMMERCIAL_PILOT_STRUCTURE.md` (scope, baseline, success
+measures, go/no-go). The structure already requires a *buyer-measured
+baseline* before success targets are set. That is the right foundation for
+an ROI case.
+
+**What has to change in the plan.** "Document exact dollar amounts saved"
+cannot be done yet, because there are no pilot customers to measure. Two
+honest substitutes exist now:
+
+- **Measured mainnet incidence**, already in `PRODUCT.md`: 3 of 223
+  consecutive payments carried the partial-payment flag, one delivering
+  0.4% of the stated amount; over 90% of visible order-book depth on measured
+  books could not fill. These are rates, not losses avoided. Present them
+  as rates.
+- **The $1,250 historical review as the loss-measurement instrument.** Run
+  it over a prospect's own past deposits. Any underpayment, wrong tag or
+  unfunded-liquidity finding it returns is a dollar figure the *buyer* can
+  confirm against their books. That is the only way to get a "prevented
+  loss" number that survives a procurement review.
+
+**Next step (code).** Add a dollar-exposure summary to the historical
+review output: total requested vs total delivered, count and sum of
+exceptions by class, each line tied to its ledger hash. Deterministic, read
+from the ledger, no estimate. This turns each review into a case-study draft
+the buyer signs off.
+
+**Conversion target.** $1,250 review → $25,000 pilot → $120,000 annual. The
+step that matters is the first: the review must surface a number the buyer
+did not already know.
+
+## 2. Go beyond XRPL
+
+**Further along than the plan assumes.** `api/_lib/payment/adapters.js`
+already registers seven networks behind one adapter contract
+(`ChainAdapter.ts`): XRPL, Stellar, Solana, Ethereum, Base, Arbitrum,
+Polygon. Native USDC is recognised on all seven. On Ethereum, Base and
+Arbitrum the reviewed Circle contract code hashes are pinned, and an
+upgrade returns HOLD (`docs/verify-payment.md`). Local OFAC address checks
+are opt-in (`api/_lib/payment/ofac.js`).
+
+So the stablecoin-issuer and EVM side of "chain-agnostic" exists as payment
+verification. It does not yet exist for the deeper XRPL products (issuer
+freeze rights, book integrity, provenance), which stay XRPL-only.
+
+**SWIFT, FedNow and ACH are a different product.** They have no public
+ledger to read. NOSHASHI's method (read validated public state, issue a
+receipt) does not transfer directly. The free, realistic bridge:
+
+- **Statement-to-ledger reconciliation.** Accept a customer-supplied
+  ISO 20022 statement (`camt.053`) or payment message (`pacs.008`), parse it
+  locally, and match each entry against the on-chain leg it claims to
+  settle. Same verdict and receipt format. No bank connection, no
+  credentials, no paid data feed.
+- This is the "single source of truth across rails" in a form that can be
+  built now. Direct FedNow or SWIFT gpi connectivity requires bank
+  partnerships and paid access, and should not be promised.
+
+**Next step (code).** One `camt.053` parser plus a matcher against the
+existing `verify-payment` result, behind the same receipt. Pick the network
+pair with an evaluator first, as `docs/CONTINUATION_HANDOFF.md` already
+requires.
+
+## 3. Move to volume-based pricing
+
+**Agree with the direction, disagree with basis points.**
+
+- NOSHASHI is not in the flow of funds. A basis-point fee on settlement
+  volume asks a bank to pay a share of money NOSHASHI never touches.
+  Treasury and procurement teams resist that, and it invites comparison
+  with payment processors on terms NOSHASHI cannot match.
+- The natural metered unit is the **verified payment** (one
+  `verify-payment` or `settlement-check` call that returns a verdict and
+  receipt). It scales with the client's volume, is auditable on both sides,
+  and maps to what the software actually does.
+
+**Proposed shape** (for owner review, not live): annual platform fee as
+today, an included allowance of verified payments, then a per-verification
+overage with a monthly cap that needs the buyer's approval to exceed.
+`docs/COMMERCIAL_PILOT_STRUCTURE.md` already lists this as "base
+subscription plus usage".
+
+**What is missing.** There is no metering or usage-based billing in the
+code. API keys enforce per-minute rate limits only
+(`api/_lib/rippling-keys.js`, `stablecoin-keys.js`). Metering needs a usage
+counter per key, a monthly rollup and a Stripe metered price. All three
+touch live billing and need explicit approval before any change.
+
+**Embedding.** `site/embed/v1.js`, the MCP server (`mcp-server/`) and the
+OpenAPI spec already exist. These are the integration surfaces for cores,
+custodians and exchanges. The plan is right that embedded placement is what
+drives churn down; no such placement exists yet.
+
+## 4. Build a regulatory and data moat
+
+### Auditor and regulator seats
+
+Cheap to offer, and the right move. One correction must come first.
+
+**Exports today are hashed, not signed.** The receipt is a canonical SHA-256
+digest (`api/_lib/asset-risk-receipt.js`). The pilot doc already says a
+receipt "demonstrates record integrity, not an independent consensus
+verification or digital signature". An examiner can check that a file was
+not altered after a hash was published. They cannot check *who* issued it.
+For an auditor standard, that is the gap.
+
+**Next step (code).** Sign receipts with a NOSHASHI Ed25519 key, publish the
+public key at a stable URL, and ship a free offline verifier (a single HTML
+page or CLI) that needs no account. That is free to build and run, and it
+is what makes a free auditor seat meaningful.
+
+The "Asset Passport" today is built for **issuer authority only**
+(`docs/AUDIT.md` §11). It should not be pitched to regulators as a full
+asset assessment until it covers liquidity and holder concentration too.
+
+"Regulators expect it during bank exams" is an outcome, not a step. It
+follows years of adoption by examined institutions. Do not put it in
+outreach.
+
+### Network risk intelligence
+
+**Conflict to resolve first.** The current product is built around
+on-device adjudication and minimal disclosure (`PRODUCT.md`;
+`docs/verify-payment.md` asks for consent before addresses go to
+providers). Aggregating client checks into a shared feed reverses that
+promise. It needs opt-in contract terms, a stated retention policy, and
+anonymisation reviewed by counsel before any data is pooled.
+
+**What can start now without client data.** The issuer drift monitor and
+the book-integrity reads already work on public ledger state. Running them
+across every XRPL issuer and publishing flag transitions and unfunded-depth
+changes is a public-data intelligence feed that needs no customer and no
+consent. It builds the brand the network effect would later sit on.
+
+---
+
+## Sequenced plan
+
+| Order | Move | Builds on | Free to build | Needs owner approval |
+|---|---|---|---|---|
+| 1 | Dollar-exposure summary in the historical review | pilot-order, delivered.js | yes | no (code only) |
+| 2 | Ed25519-signed receipts and an offline verifier | asset-risk-receipt.js | yes | public key publication |
+| 3 | Public issuer-drift and book-integrity feed | issuer drift, book.js | yes | publishing |
+| 4 | `camt.053` statement-to-ledger matching | verify-payment | yes | choice of evaluator |
+| 5 | Per-verification metering | rate-limit keys | yes (code) | live Stripe change |
+| 6 | Free auditor seats | items 2 and 3 | yes | offer terms |
+| 7 | Opt-in pooled risk data | items 3 and 6 | yes | legal review, contract terms |
+
+Items 1–3 are code-only and can start on a branch now. Items 5–7 change
+billing, terms or data handling and wait for an explicit decision.
+
+## What this document does not establish
+
+No buyer has agreed to any price here. No regulator or auditor has asked
+for NOSHASHI exports. No prevented-loss figure exists yet. The valuation
+arithmetic is a target, not a forecast.
