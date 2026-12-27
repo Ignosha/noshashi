@@ -162,3 +162,25 @@ test("the passphrase is typed unseen and only in a terminal", async () => {
   assert.equal(shown, "Passphrase: \n");
   assert.throws(() => askPassphrase("Passphrase: ", {isTTY:false}), /TERMINAL_REQUIRED/);
 });
+
+
+test("v1 binds the expected sender through signing and offline verification", async t => {
+  const {SOURCE_SCHEMA, decide} = await import("./pilot-verify.mjs");
+  const source = "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv";
+  const input = {schema:SOURCE_SCHEMA, cases:[{...xrp, source}]};
+  const other = {schema:SOURCE_SCHEMA, cases:[{...xrp, source:xrp.destination}]};
+  for (const [instructions, expected] of [[input,"MATCH"], [other,"EXCEPTION"]]) {
+    const space = workspace(t);
+    await buildDelivery(space.folder, instructions, space.keys.privateKey, options);
+    const result = space.check(instructions);
+    assert.equal(result.authorizationGranted, false);
+    assert.equal(result.cases[0].sourceRequired, true);
+    assert.equal(result.cases[0].outcome, expected);
+    if (expected === "EXCEPTION") assert.deepEqual(result.cases[0].reasonCodes, ["SOURCE_DIFFERS"]);
+    assert.throws(() => space.check(file([xrp])), /INSTRUCTION_DIFFERS/);
+    assert.throws(() => space.check(instructions === input ? other : input), /INSTRUCTION_DIFFERS/);
+  }
+  assert.throws(() => readInstructions({schema:SOURCE_SCHEMA,cases:[xrp]}));
+  assert.throws(() => readInstructions({schema:SOURCE_SCHEMA,cases:[{...xrp,source:null}]}));
+  assert.equal(decide(input.cases[0], {paymentDestination:xrp.destination}, false).outcome,"UNKNOWN");
+});

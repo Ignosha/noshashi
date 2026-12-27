@@ -113,3 +113,14 @@ node scripts/pilot-rehearsal.mjs OUT.json START_LEDGER_INDEX [COUNT]
   they are sent and deleted.
 - The rehearsal used the `ripple` pair. The `standard` pair was not reachable from
   the test environment.
+
+## Sender-specific reconciliation
+
+Use schema `noshashi.pilot-instructions.research.v1` and add a required
+`source` classic XRPL address to every case when the expected payer account
+matters. Supply the original instructions independently to the verifier.
+A different sending account returns SOURCE_DIFFERS on successful payments.
+Missing source evidence on an observed payment yields UNKNOWN. The v0 format
+remains readable with sourceRequired false and cannot establish the sender.
+An account match establishes neither the identity of its controller nor
+permission to release funds. All deliveries remain on HOLD.

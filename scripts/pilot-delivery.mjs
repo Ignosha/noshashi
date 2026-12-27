@@ -37,7 +37,8 @@ async function reviewCase(instruction, repeated, {servers, fetchFn, pause}) {
   const decision = decide(instruction, tx, repeated);
   // Two separately written comparisons must agree before anything is called a match.
   const {destination, asset, value, destinationTag} = instruction;
-  const agreed = tx !== null && matchesDelivery({asset, value, destinationTag}, tx,
+  const agreed = tx !== null && (!Object.hasOwn(instruction, "source") ||
+    tx.paymentSource === instruction.source) && matchesDelivery({asset, value, destinationTag}, tx,
     {destination, destinationTagRequired:false}, {destinationTagRequired:false});
   if (tx && agreed !== decision.reasonCodes.every(code => code === "TRANSACTION_USED_BY_ANOTHER_CASE"))
     throw Error("COMPARISONS_DISAGREE: " + instruction.reference);
