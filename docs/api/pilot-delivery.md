@@ -113,3 +113,44 @@ node scripts/pilot-rehearsal.mjs OUT.json START_LEDGER_INDEX [COUNT]
   they are sent and deleted.
 - The rehearsal used the `ripple` pair. The `standard` pair was not reachable from
   the test environment.
+
+## Sender-specific reconciliation
+
+Use schema `noshashi.pilot-instructions.research.v1` and add a required
+`source` classic XRPL address to every case when the expected payer account
+matters. Supply the original instructions independently to the verifier.
+A different sending account returns SOURCE_DIFFERS on successful payments.
+Missing source evidence on an observed payment yields UNKNOWN. The v0 format
+remains readable with sourceRequired false and cannot establish the sender.
+An account match establishes neither the identity of its controller nor
+permission to release funds. All deliveries remain on HOLD.
+
+## Consistency of signed controls
+
+For corroborated token controls, the offline verifier requires both account
+roots and the trust line to agree with the payment ledger hash and index.
+It checks holder, issuer, currency, freeze settings, deposit authorization,
+clawback and the issuer authorization condition against the nested records.
+A mismatch refuses the delivery even if the signing key is trusted. This
+checks internal consistency only. Independent ledger replay remains separate.
+
+## Recheck a public token payment
+
+Run `node --test scripts/pilot-replay.test.mjs` for recorded evidence only.
+For a read-only historical check against InFTF and Ripple, run
+`NOSHASHI_LIVE_PILOT_REPLAY=1 node --test scripts/pilot-replay.test.mjs`.
+This sends public fixture identifiers only. PAY-0043 at ledger 109249335
+must match the recorded payment and nested controls. Unavailable evidence
+fails the live test. The changed-sender case reuses the responses locally.
+The key is temporary and no payment is authorized. Both tests passed
+December 27, 2026. This checks one historical payment, not operator identity
+or the present state of the accounts.
+
+## Provider profiles
+
+The builder accepts only the configured standard and ripple endpoint pairs.
+It refuses substituted endpoints before any lookup. The offline verifier
+checks the ordered profile labels even for an entirely UNKNOWN delivery.
+Corroborated issuer and destination account roots must each report two
+sources. Signed labels alone cannot establish which servers were contacted.
+Use the separate live replay for that check.

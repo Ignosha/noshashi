@@ -84,7 +84,19 @@ test("the customer's check refuses a wrong result even when the genuine key sign
     [r => { r.receipt.evidence.deliveredAmount.value = r.instruction.value; }, /INVALID_RECEIPT/],
     [r => { r.instruction.value = r.receipt.evidence.deliveredAmount.value; }, /INSTRUCTION_DIFFERS/],
     [r => { r.authorizationGranted = true; }, /INVALID_CASE/],
+    [r => { r.controls.evidence.issuer.sourceCount = 1; }, /INVALID_CONTROLS/],
+    [r => { delete r.controls.evidence.destination.sourceCount; }, /INVALID_CONTROLS/],
     [r => { r.controls.ledgerIndex++; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.destination.ledgerIndex++; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.issuer.ledgerHash = "F".repeat(64); }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.trustLine.currency = "OTHER"; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.trustLine.holder = xrp.destination; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.trustLine.status = "UNKNOWN"; }, /INVALID_CONTROLS/],
+    [r => { delete r.controls.evidence.trustLine; }, /INVALID_CONTROLS/],
+    [r => { r.controls.issuerGlobalFreeze = !r.controls.issuerGlobalFreeze; }, /INVALID_CONTROLS/],
+    [r => { r.controls.holderDeepFrozen = !r.controls.holderDeepFrozen; }, /INVALID_CONTROLS/],
+    [r => { r.controls.trustLineAuthorized = !r.controls.trustLineAuthorized; }, /INVALID_CONTROLS/],
+    [r => { r.controls.issuerAuthorizationConditionMet = !r.controls.issuerAuthorizationConditionMet; }, /INVALID_CONTROLS/],
     [r => { r.controlStatus = "NOT_APPLICABLE"; r.controls = null; }, /INVALID_CONTROLS/],
     [r => { r.deliveryId = "0".repeat(32); }, /INVALID_CASE/],
     [(_, m) => { m.verdict = "GO"; }, /INVALID_MANIFEST/],
@@ -161,4 +173,48 @@ test("the passphrase is typed unseen and only in a terminal", async () => {
   assert.equal(await answer, "secret");
   assert.equal(shown, "Passphrase: \n");
   assert.throws(() => askPassphrase("Passphrase: ", {isTTY:false}), /TERMINAL_REQUIRED/);
+});
+
+
+test("v1 binds the expected sender through signing and offline verification", async t => {
+  const {SOURCE_SCHEMA, decide} = await import("./pilot-verify.mjs");
+  const source = "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv";
+  const input = {schema:SOURCE_SCHEMA, cases:[{...xrp, source}]};
+  const other = {schema:SOURCE_SCHEMA, cases:[{...xrp, source:xrp.destination}]};
+  for (const [instructions, expected] of [[input,"MATCH"], [other,"EXCEPTION"]]) {
+    const space = workspace(t);
+    await buildDelivery(space.folder, instructions, space.keys.privateKey, options);
+    const result = space.check(instructions);
+    assert.equal(result.authorizationGranted, false);
+    assert.equal(result.cases[0].sourceRequired, true);
+    assert.equal(result.cases[0].outcome, expected);
+    if (expected === "EXCEPTION") assert.deepEqual(result.cases[0].reasonCodes, ["SOURCE_DIFFERS"]);
+    assert.throws(() => space.check(file([xrp])), /INSTRUCTION_DIFFERS/);
+    assert.throws(() => space.check(instructions === input ? other : input), /INSTRUCTION_DIFFERS/);
+  }
+  assert.throws(() => readInstructions({schema:SOURCE_SCHEMA,cases:[xrp]}));
+  assert.throws(() => readInstructions({schema:SOURCE_SCHEMA,cases:[{...xrp,source:null}]}));
+  assert.equal(decide(input.cases[0], {paymentDestination:xrp.destination}, false).outcome,"UNKNOWN");
+});
+
+test("pilot rejects unlisted endpoints before fetching or writing", async t => {
+  const space = workspace(t);
+  let calls = 0;
+  const servers = [PROVIDERS.ripple[0], {name:"Ripple", url:"https://example.invalid/"}];
+  await assert.rejects(buildDelivery(space.folder, file([xrp]), space.keys.privateKey,
+    {servers, fetchFn:async () => { calls++; }}), /INVALID_PROVIDER_PROFILE/);
+  assert.equal(calls, 0);
+  assert.deepEqual(readdirSync(space.root), []);
+});
+
+test("unknown deliveries still require a signed provider profile", async t => {
+  for (const pair of [null, ["Ripple","Ripple"], ["InFTF","Other"]]) {
+    const space = workspace(t);
+    const input = file([absent]);
+    const built = await buildDelivery(space.folder, input, space.keys.privateKey,
+      {...options, servers:PROVIDERS.standard, fetchFn:async () => new Response("", {status:503})});
+    assert.equal(built.totals.UNKNOWN, 1);
+    resign(space, (_, m) => { m.providers = pair; });
+    assert.throws(() => space.check(input), /PROVIDERS_DIFFER/);
+  }
 });

@@ -11,6 +11,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, rea
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+export const SOURCE_SCHEMA = "noshashi.pilot-instructions.research.v1";
 export const INSTRUCTIONS_SCHEMA = "noshashi.pilot-instructions.research.v0";
 export const MANIFEST_SCHEMA = "noshashi.pilot-delivery.research.v0";
 export const CASE_SCHEMA = "noshashi.pilot-case.research.v0";
@@ -42,13 +43,17 @@ const same = (a, b) => stable(a) === stable(b);
 
 /** Returns the cases, or throws naming the first bad one. Nothing is corrected silently. */
 export function readInstructions(input) {
-  if (!fields(input, ["schema", "cases"]) || input.schema !== INSTRUCTIONS_SCHEMA ||
+  if (!fields(input, ["schema", "cases"]) || ![INSTRUCTIONS_SCHEMA, SOURCE_SCHEMA].includes(input.schema) ||
       !Array.isArray(input.cases) || !input.cases.length || input.cases.length > MAX_CASES)
     throw Error("INVALID_INSTRUCTIONS_FILE");
   const seen = new Set();
   input.cases.forEach((item, index) => {
     const bad = field => { throw Error(`INVALID_INSTRUCTION case ${index + 1}: ${field}`); };
-    if (!fields(item, ["reference", "hash", "destination", "asset", "value", "destinationTag"])) bad("fields");
+    const names = ["reference", "hash", "destination", "asset", "value", "destinationTag"];
+    if (input.schema === SOURCE_SCHEMA) names.push("source");
+    if (!fields(item, names)) bad("fields");
+    if (input.schema === SOURCE_SCHEMA && (typeof item.source !== "string" || !ADDRESS.test(item.source)))
+      bad("source");
     const {reference, hash, destination, asset, value, destinationTag:tag} = item;
     if (typeof reference !== "string" || !REFERENCE.test(reference) || seen.has(reference)) bad("reference");
     seen.add(reference);
@@ -74,6 +79,7 @@ export function differences(wanted, tx) {
   if (tx.disposition !== "SUCCESS") return ["PAYMENT_FAILED"];
   if (!tx.paymentDestination) return ["NOT_A_PAYMENT"];
   const found = [];
+  if (Object.hasOwn(wanted, "source") && wanted.source !== tx.paymentSource) found.push("SOURCE_DIFFERS");
   if (tx.paymentDestination !== wanted.destination) found.push("RECIPIENT_DIFFERS");
   if (tx.paymentDestinationTag !== wanted.destinationTag) found.push("DESTINATION_TAG_DIFFERS");
   const unit = wanted.asset === null ? "drops" : "issued";
@@ -85,6 +91,9 @@ export function differences(wanted, tx) {
 /** The outcome that the evidence supports, recomputed by the customer. */
 export function decide(wanted, tx, repeated) {
   if (tx === null) return {outcome:"UNKNOWN", reasonCodes:["LEDGER_EVIDENCE_UNAVAILABLE"]};
+  if (Object.hasOwn(wanted, "source") && tx.paymentDestination &&
+      (typeof tx.paymentSource !== "string" || !ADDRESS.test(tx.paymentSource)))
+    return {outcome:"UNKNOWN", reasonCodes:["SOURCE_UNAVAILABLE"]};
   const reasonCodes = differences(wanted, tx);
   if (repeated) reasonCodes.push("TRANSACTION_USED_BY_ANOTHER_CASE");
   return {outcome:reasonCodes.length ? "EXCEPTION" : "MATCH", reasonCodes};
@@ -121,6 +130,25 @@ export function readPublicKey(pem) {
 }
 export const fingerprint = key => sha256(key.export({type:"spki", format:"der"}));
 
+// A valid signature alone does not establish consistency of the nested observations.
+function consistentControls(c, tx) {
+  const {destination:d, issuer:i, trustLine:l} = c.evidence ?? {};
+  const root = "noshashi.xrpl.account-root.corroborated.v0";
+  const pinned = (row, schema) => row?.schema === schema && row.status === "CORROBORATED" &&
+    row.ledgerHash === tx.ledgerHash && row.ledgerIndex === tx.ledgerIndex;
+  return c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
+    d?.sourceCount === 2 && i?.sourceCount === 2 &&
+    pinned(d, root) && pinned(i, root) && pinned(l, "noshashi.xrpl.trustline.corroborated.v1") &&
+    d.account === tx.paymentDestination && i.account === tx.paymentAsset.issuer &&
+    l.holder === d.account && l.issuer === i.account && l.currency === tx.paymentAsset.currency &&
+    d.requireDestinationTag === c.requireDestinationTag && d.depositAuth === c.destinationDepositAuth &&
+    i.globalFreeze === c.issuerGlobalFreeze && i.requireAuth === c.issuerRequireAuth &&
+    i.allowClawback === c.issuerAllowClawback && typeof l.trustLineAuthorized === "boolean" &&
+    ["trustLineFrozen", "issuerDeepFrozen", "holderDeepFrozen", "trustLineAuthorized"]
+      .every(key => l[key] === c[key]) &&
+    c.issuerAuthorizationConditionMet === (!i.requireAuth || l.trustLineAuthorized);
+}
+
 function evidence(record) {
   const {receipt} = record;
   if (receipt === null) return null;
@@ -130,7 +158,7 @@ function evidence(record) {
       tx.network !== "xrpl-mainnet" || tx.status !== "VERIFIED_FACT" || tx.validated !== true ||
       tx.simulated !== false || tx.provenance !== "two-rpc-providers" ||
       !Array.isArray(tx.evidenceSources) || new Set(tx.evidenceSources).size !== 2 ||
-      !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) ||
+      !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) || tx.ledgerIndex <= 0 ||
       tx.hash !== record.instruction.hash) throw Error("INVALID_RECEIPT");
   return tx;
 }
@@ -153,6 +181,9 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
       manifest.schema !== MANIFEST_SCHEMA || manifest.keyId !== keyId || manifest.verdict !== "HOLD" ||
       manifest.authorizationGranted !== false || !/^[0-9a-f]{32}$/.test(manifest.deliveryId) ||
       !Number.isFinite(Date.parse(manifest.createdAt)) || !Array.isArray(manifest.cases)) throw Error("INVALID_MANIFEST");
+  // Check even when no transaction was available for comparison.
+  if (!same(manifest.providers, ["InFTF", "Ripple"]) &&
+      !same(manifest.providers, ["InFTF", "Honeycluster"])) throw Error("PROVIDERS_DIFFER");
   if (manifest.cases.length !== wanted.length) throw Error("CASE_COUNT_DIFFERS");
 
   const names = wanted.map((_, index) => caseFile(index));
@@ -184,9 +215,8 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
         (!tx || controls.status !== "CORROBORATED" || controls.ledgerHash !== tx.ledgerHash ||
          controls.ledgerIndex !== tx.ledgerIndex || controls.authorizationGranted !== false ||
          SETTINGS.some(name => typeof controls[name] !== "boolean") ||
-         controls.evidence?.destination?.account !== tx.paymentDestination ||
-         controls.evidence?.issuer?.account !== tx.paymentAsset?.issuer))) throw Error("INVALID_CONTROLS");
-    return {reference:instruction.reference, ...expected, controlStatus:status,
+         !consistentControls(controls, tx)))) throw Error("INVALID_CONTROLS");
+    return {reference:instruction.reference, sourceRequired:instructions.schema === SOURCE_SCHEMA, ...expected, controlStatus:status,
       settingsOn:SETTINGS.filter(name => controls?.[name] === true), ledgerIndex:tx?.ledgerIndex ?? null};
   });
   const count = outcome => cases.filter(c => c.outcome === outcome).length;
