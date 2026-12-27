@@ -110,22 +110,34 @@ written agreement for each pilot:
 
 ## Putting it live (needs owner approval)
 
-Once counsel approves the wording:
+Built 2026-12-27 and switched off. The pieces:
 
-1. **Do not paste the full clauses into `PILOT.terms`.** The order flow
-   stores the terms on the Stripe customer as two metadata fields, the
-   first 400 characters and the rest (`api/_lib/pilot-order.js`, line 74).
-   Stripe limits each metadata value to 500 characters, so terms longer
-   than about 900 characters would make checkout fail. Keep `PILOT.terms`
-   short. Have it state that the full pilot terms at the published URL
-   (step 4) apply, and record the SHA-256 of that full text in the terms
-   or the metadata.
-2. Bump `PILOT.version`. The order flow refuses acceptance of an outdated
-   version, and it records the version on the Stripe customer and
-   invoice.
-3. Update `tests/pilot-order.test.js` and `scripts/build-marketplace.mjs`,
-   which reference the version.
-4. Publish the full text at a stable URL, for example
-   `/legal/pilot-terms/`, so the short checkout text can link to it.
-5. Fill in [owner's legal name] once the DBA is registered, and replace it
-   with the corporation's name after incorporation.
+- `api/_lib/pilot-terms.js` holds the full terms (clauses 1–9 above, with
+  the bracketed choices filled as proposed defaults: deletion within 30
+  days, and correction or refund notified within 14 days). It also holds
+  `approved: false`, a draft version, and `checkoutText()`: 540
+  characters, which fit the two Stripe metadata fields. The text names the
+  version and URL and carries the SHA-256 of the full terms.
+- `scripts/build-pilot-terms.mjs` builds `/legal/pilot-terms/` only when
+  `approved` is true. For counsel, run
+  `node scripts/build-pilot-terms.mjs --preview preview.html`, which writes
+  a local file and publishes nothing.
+- `api/_lib/pilot-order.js` uses the full terms only when `approved` is
+  true. Until then it uses the existing short terms and version
+  `pilot-2026-11-28.1`, unchanged (kept as `LEGACY_TERMS`).
+- `tests/pilot-terms.test.js` checks four things: the live order is
+  unchanged while off; a draft version cannot ship as approved; the
+  checkout text fits Stripe's limit; and the page's fingerprint can be
+  recomputed from what it shows.
+
+To switch on, after counsel approves:
+
+1. Put counsel's final wording into `PILOT_TERMS.sections`. Section 1
+   reuses the seller line from the published report terms. Update it once
+   the DBA or corporation exists.
+2. Set `version` to a dated version (for example `pilot-2027-01-15.1`) and
+   `approved: true`.
+3. Run the tests and the site build, merge, and check that
+   `/legal/pilot-terms/` shows the same SHA-256 that checkout records.
+4. Orders already accepted under `pilot-2026-11-28.1` stay under those
+   terms. Their Stripe records carry that version.
