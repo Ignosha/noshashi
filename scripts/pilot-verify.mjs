@@ -130,6 +130,24 @@ export function readPublicKey(pem) {
 }
 export const fingerprint = key => sha256(key.export({type:"spki", format:"der"}));
 
+// A valid signature alone does not establish consistency of the nested observations.
+function consistentControls(c, tx) {
+  const {destination:d, issuer:i, trustLine:l} = c.evidence ?? {};
+  const root = "noshashi.xrpl.account-root.corroborated.v0";
+  const pinned = (row, schema) => row?.schema === schema && row.status === "CORROBORATED" &&
+    row.ledgerHash === tx.ledgerHash && row.ledgerIndex === tx.ledgerIndex;
+  return c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
+    pinned(d, root) && pinned(i, root) && pinned(l, "noshashi.xrpl.trustline.corroborated.v1") &&
+    d.account === tx.paymentDestination && i.account === tx.paymentAsset.issuer &&
+    l.holder === d.account && l.issuer === i.account && l.currency === tx.paymentAsset.currency &&
+    d.requireDestinationTag === c.requireDestinationTag && d.depositAuth === c.destinationDepositAuth &&
+    i.globalFreeze === c.issuerGlobalFreeze && i.requireAuth === c.issuerRequireAuth &&
+    i.allowClawback === c.issuerAllowClawback && typeof l.trustLineAuthorized === "boolean" &&
+    ["trustLineFrozen", "issuerDeepFrozen", "holderDeepFrozen", "trustLineAuthorized"]
+      .every(key => l[key] === c[key]) &&
+    c.issuerAuthorizationConditionMet === (!i.requireAuth || l.trustLineAuthorized);
+}
+
 function evidence(record) {
   const {receipt} = record;
   if (receipt === null) return null;
@@ -193,8 +211,7 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
         (!tx || controls.status !== "CORROBORATED" || controls.ledgerHash !== tx.ledgerHash ||
          controls.ledgerIndex !== tx.ledgerIndex || controls.authorizationGranted !== false ||
          SETTINGS.some(name => typeof controls[name] !== "boolean") ||
-         controls.evidence?.destination?.account !== tx.paymentDestination ||
-         controls.evidence?.issuer?.account !== tx.paymentAsset?.issuer))) throw Error("INVALID_CONTROLS");
+         !consistentControls(controls, tx)))) throw Error("INVALID_CONTROLS");
     return {reference:instruction.reference, sourceRequired:instructions.schema === SOURCE_SCHEMA, ...expected, controlStatus:status,
       settingsOn:SETTINGS.filter(name => controls?.[name] === true), ledgerIndex:tx?.ledgerIndex ?? null};
   });

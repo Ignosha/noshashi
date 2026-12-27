@@ -124,3 +124,12 @@ Missing source evidence on an observed payment yields UNKNOWN. The v0 format
 remains readable with sourceRequired false and cannot establish the sender.
 An account match establishes neither the identity of its controller nor
 permission to release funds. All deliveries remain on HOLD.
+
+## Consistency of signed controls
+
+For corroborated token controls, the offline verifier requires both account
+roots and the trust line to agree with the payment ledger hash and index.
+It checks holder, issuer, currency, freeze settings, deposit authorization,
+clawback and the issuer authorization condition against the nested records.
+A mismatch refuses the delivery even if the signing key is trusted. This
+checks internal consistency only. Independent ledger replay remains separate.
