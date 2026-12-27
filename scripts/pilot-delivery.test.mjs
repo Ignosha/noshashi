@@ -218,3 +218,20 @@ test("unknown deliveries still require a signed provider profile", async t => {
     assert.throws(() => space.check(input), /PROVIDERS_DIFFER/);
   }
 });
+
+test("history checks verify every folder and flag reuse across different references", async t => {
+  const {verifyDeliveryHistory} = await import("./pilot-verify.mjs");
+  const {keys, root} = workspace(t);
+  const entries = [];
+  for (const [index, item] of [xrp, token, {...xrp, reference:"ANOTHER-CASE"}].entries()) {
+    const folder = join(root, String(index)), instructions = file([item]);
+    await buildDelivery(folder, instructions, keys.privateKey, options);
+    entries.push({folder, instructions});
+  }
+  const check = list => verifyDeliveryHistory(list, pem(keys.publicKey), fingerprint(keys.publicKey));
+  assert.throws(() => check(entries.slice(0,1)), /HISTORY_REQUIRED/);
+  assert.equal(check(entries.slice(0,2)).status, "NO_REPEAT_IN_SUPPLIED_HISTORY");
+  assert.deepEqual(check(entries), {status:"EXCEPTION", repeatedHashes:[xrp.hash], authorizationGranted:false});
+  writeFileSync(join(entries[2].folder, "manifest.sig"), "invalid");
+  assert.throws(() => check(entries), /SIGNATURE_INVALID/);
+});

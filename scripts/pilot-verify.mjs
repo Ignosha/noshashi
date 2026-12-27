@@ -240,3 +240,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+// Verify a supplied history under one independently trusted key before comparing hashes.
+export function verifyDeliveryHistory(entries, publicKeyPem, expectedFingerprint) {
+  if (!Array.isArray(entries) || entries.length < 2) throw Error("HISTORY_REQUIRED");
+  const seen = new Set(), repeated = new Set();
+  for (const {folder, instructions} of entries) {
+    verifyDelivery(folder, instructions, publicKeyPem, expectedFingerprint);
+    for (const {hash} of instructions.cases) {
+      if (seen.has(hash)) repeated.add(hash);
+      seen.add(hash);
+    }
+  }
+  return {status:repeated.size ? "EXCEPTION" : "NO_REPEAT_IN_SUPPLIED_HISTORY",
+    repeatedHashes:[...repeated].sort(), authorizationGranted:false};
+}

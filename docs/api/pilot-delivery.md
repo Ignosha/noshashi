@@ -154,3 +154,12 @@ checks the ordered profile labels even for an entirely UNKNOWN delivery.
 Corroborated issuer and destination account roots must each report two
 sources. Signed labels alone cannot establish which servers were contacted.
 Use the separate live replay for that check.
+
+## Cross-delivery review
+
+Call `verifyDeliveryHistory(entries, publicKeyPem, expectedFingerprint)` from
+pilot-verify.mjs with at least two {folder, instructions} entries under one
+trusted key. Supply independently retained instructions for each folder.
+Invalid deliveries throw. Repeated transaction hashes, including retries
+and unknown results, require review. NO_REPEAT_IN_SUPPLIED_HISTORY covers
+only the supplied set. This does not reserve transactions or authorize release.
