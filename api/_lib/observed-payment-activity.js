@@ -81,3 +81,27 @@ export function observedPaymentFlow(account, rows) {
     unresolved_edges: edges.filter(edge => edge.delivered_amount === null).length,
   };
 }
+
+// Counts describe distinct records returned by account_tx in the requested
+// bounded scan. Non-Payment and failed records are included, even when
+// the subject is affected but not the sender. Never fill unobserved days.
+export function observedAccountActivity(transactions, dateOf) {
+  const types = new Map(), days = new Map();
+  for (const entry of transactions) {
+    const tx = entry.tx_json ?? entry.tx;
+    const meta = entry.meta ?? entry.metaData;
+    const day = new Date(dateOf(entry)).toISOString().slice(0, 10);
+    const type = tx.TransactionType;
+    types.set(type, (types.get(type) ?? 0) + 1);
+    const tally = days.get(day) ?? { date_utc: day, observed_records: 0, successful_records: 0 };
+    tally.observed_records++;
+    if (meta.TransactionResult === "tesSUCCESS") tally.successful_records++;
+    days.set(day, tally);
+  }
+  return {
+    scope: "Observed distinct account_tx records, including failed and non-Payment records and transactions that merely affected this account. Missing days are not zero activity. Coverage is the enclosing bounded scan.",
+    observed_records: transactions.length,
+    transaction_types: [...types.entries()].sort(([a], [b]) => compareText(a,b)).map(([transaction_type, observed_records]) => ({ transaction_type, observed_records })),
+    observed_days: [...days.values()].sort((a,b) => compareText(a.date_utc,b.date_utc)),
+  };
+}

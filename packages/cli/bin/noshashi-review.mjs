@@ -129,14 +129,24 @@ export async function main(args, env = process.env, fetcher = fetch) {
       throw new Error("Supply --input invoices.json and --ledger account-tx.json.");
     const readBoundedJson = async (path, cap) => {
       if ((await stat(path)).size > cap) throw new Error("Local input exceeds size limit.");
-      const data = await readFile(path, "utf8");
-      if (Buffer.byteLength(data) > cap) throw new Error("Local input exceeds size limit.");
-      return JSON.parse(data);
+      const data = await readFile(path);
+      if (data.byteLength > cap) throw new Error("Local input exceeds size limit.");
+      return {
+        value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)),
+        sha256: createHash("sha256").update(data).digest("hex").toUpperCase(),
+        bytes: data.byteLength,
+      };
     };
-    const result = memoCandidates(
-      await readBoundedJson(options["--input"], 65536),
-      await readBoundedJson(options["--ledger"], 4194304),
-    );
+    const invoiceFile = await readBoundedJson(options["--input"], 65536);
+    const ledgerFile = await readBoundedJson(options["--ledger"], 4194304);
+    const result = {
+      ...memoCandidates(invoiceFile.value, ledgerFile.value),
+      input_provenance: {
+        invoice_file: { sha256: invoiceFile.sha256, bytes: invoiceFile.bytes },
+        ledger_file: { sha256: ledgerFile.sha256, bytes: ledgerFile.bytes },
+        notice: "Hashes identify exact local input bytes only; they do not authenticate source or establish coverage.",
+      },
+    };
     if (options["--output"]) {
       await writeFile(options["--output"], JSON.stringify(result, null, 2) + "\n", { mode: 0o600, flag: "wx" });
       return { saved: options["--output"] };

@@ -219,3 +219,18 @@ describe("authority evidence exports and corroboration", () => {
     expect(res.body.split("\r\n").filter(Boolean)).toHaveLength(2);
   });
 });
+
+describe("history pagination cannot certify malformed order or nonprogressing pages",()=>{
+  const page=(transactions,marker)=>({account:ISSUER,transactions,ledger_index_min:1,ledger_index_max:1000000,validated:true,...(marker===undefined?{}:{marker})});
+  it("rejects ascending-page inversions",async()=>{
+    await expect(readIssuerHistory(ISSUER,{rpc:async()=>page([entry({TransactionType:"Payment"},"tesSUCCESS",30),entry({TransactionType:"Payment"},"tesSUCCESS",29)])})).rejects.toThrow(/Out-of-order/);
+  });
+  it("rejects a later descending page moving forward", async()=>{
+    let i=0;
+    const rpc=async()=>[page([entry({TransactionType:"Payment"},"tesSUCCESS",5)],"a"),page([entry({TransactionType:"Payment"},"tesSUCCESS",100)],"b"),page([entry({TransactionType:"Payment"},"tesSUCCESS",120)])][i++];
+    await expect(readIssuerHistory(ISSUER,{rpc})).rejects.toThrow(/Out-of-order/);
+  });
+  it("rejects empty pages with a marker, including zero", async()=>{
+    await expect(readIssuerHistory(ISSUER,{rpc:async()=>page([],0)})).rejects.toThrow(/nonprogressing/);
+  });
+});

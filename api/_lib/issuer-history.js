@@ -22,7 +22,9 @@
  * Pure except readIssuerHistory(), which does the ledger reads.
  */
 
-import { rippleRpc, ADDRESS_RE, decodeCurrency } from "./authority.js";
+import { rippleRpc, rippleRpcWithSource, ADDRESS_RE, decodeCurrency } from "./authority.js";
+import { isValidClassicAddress } from "./classic-address.js";
+import { requireLedgerHeader, requirePinnedEvidence } from "./treasury.js";
 import { canonical } from "./asset-risk-receipt.js";
 
 export const HISTORY_SCHEMA = "noshashi.issuer-history.v1";
@@ -213,7 +215,7 @@ function transactionHash(entry) {
 }
 
 /** Validate evidence before an empty/malformed page can certify history. */
-function historyPage(reply, issuer, expectedRange) {
+function historyPage(reply, issuer, expectedRange, forward, previousIndex) {
   if (reply?.account !== issuer) throw new Error("account_tx account mismatch");
   if (!reply || !Array.isArray(reply.transactions)) throw new Error("Invalid account_tx transactions");
   if (reply.validated === false) throw new Error("Unvalidated account_tx response");
@@ -225,7 +227,8 @@ function historyPage(reply, issuer, expectedRange) {
   if (expectedRange && (min !== expectedRange.ledger_index_min || max !== expectedRange.ledger_index_max)) {
     throw new Error("account_tx ledger range changed during pagination");
   }
-  if (!reply.transactions.length && reply.validated !== true) throw new Error("Unvalidated empty account_tx response");
+  if (!reply.transactions.length && (reply.validated !== true || reply.marker != null)) throw new Error("Unvalidated or nonprogressing empty account_tx response");
+  let lastIndex = previousIndex;
   for (const entry of reply.transactions) {
     if (!entry || entry.validated === false || (entry.validated !== true && reply.validated !== true)) {
       throw new Error("Unvalidated account_tx transaction");
@@ -241,8 +244,10 @@ function historyPage(reply, issuer, expectedRange) {
         typeof meta?.TransactionResult !== "string" || !Number.isSafeInteger(index) || index < min || index > max) {
       throw new Error("Malformed account_tx transaction evidence");
     }
+    if (lastIndex !== undefined && (forward ? index < lastIndex : index > lastIndex)) throw new Error("Out-of-order account_tx history");
+    lastIndex = index;
   }
-  return { transactions: reply.transactions, range: { ledger_index_min: min, ledger_index_max: max } };
+  return { transactions: reply.transactions, range: { ledger_index_min: min, ledger_index_max: max }, lastIndex };
 }
 
 /**
@@ -257,7 +262,7 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
   const params = { account: issuer, limit: PAGE, api_version: 2 };
 
   const first = await rpc("account_tx", { ...params, ledger_index_min: -1, ledger_index_max: -1, forward: true }, 15000);
-  const { transactions: earliest, range } = historyPage(first, issuer);
+  const { transactions: earliest, range } = historyPage(first, issuer, undefined, true);
   const entries = [];
   const seenEntries = new Map();
   // Identical overlapping transactions are normal, contradictory ones are not.
@@ -276,15 +281,17 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
     }
   };
   add(earliest);
-  let complete = !first.marker;
+  let complete = first.marker == null;
   let read = earliest.length;
   if (!complete) {
     const earliestHashes = new Set(earliest.map((e) => transactionHash(e).toUpperCase()));
     let marker;
+    let previousIndex;
     const seenMarkers = new Set();
     for (let page = 0; page < recentPages; page += 1) {
-      const reply = await rpc("account_tx", { ...params, ledger_index_min: range.ledger_index_min, ledger_index_max: range.ledger_index_max, forward: false, ...(marker ? { marker } : {}) }, 15000);
-      const { transactions: txs } = historyPage(reply, issuer, range);
+      const reply = await rpc("account_tx", { ...params, ledger_index_min: range.ledger_index_min, ledger_index_max: range.ledger_index_max, forward: false, ...(marker != null ? { marker } : {}) }, 15000);
+      const { transactions: txs, lastIndex } = historyPage(reply, issuer, range, false, previousIndex);
+      previousIndex = lastIndex;
       read += txs.length;
       add(txs);
       if (txs.some((e) => earliestHashes.has(transactionHash(e).toUpperCase()))) {
@@ -293,7 +300,7 @@ export async function readIssuerHistory(issuer, { recentPages = 4, rpc = rippleR
       }
       // Exhaustion without overlap contradicts the forward page. Do not
       // certify complete history using an inconsistent server response.
-      if (!reply.marker) break;
+      if (reply.marker == null) break;
       marker = reply.marker;
       const markerKey = JSON.stringify(marker);
       if (seenMarkers.has(markerKey)) break;
@@ -333,5 +340,76 @@ export function issuerHistoryCsv(history) {
   const columns = ["schema", "issuer", "read_at", "range_min", "range_max", "coverage_complete", "transactions_read", "scope", "hash", "ledger_index", "date", "type", "severity", "holder", "currency", "actions", "summary"];
   const prefix = [history.schema, history.issuer, history.read_at, history.coverage.ledger_index_min, history.coverage.ledger_index_max, history.coverage.complete, history.coverage.transactions_read, history.coverage.note];
   const rows = history.events.length ? history.events.map(e => [...prefix, e.hash, e.ledger_index, e.date, e.type, e.severity, e.holder, e.currency, e.actions?.join("|"), e.summary]) : [[...prefix, ...Array(9).fill("")]];
+  if (history.filter) {
+    columns.push("filter_holder", "filter_currency", "filter_scope");
+    for (const row of rows) row.push(history.filter.holder, history.filter.currency, history.filter.scope);
+  }
   return [columns, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// Restrict a state review to one exact issued asset and one counterparty.
+// A TrustSet action in bounded history is not itself current ledger state.
+export const rawCurrency = value => /^[a-f0-9]{40}$/i.test(value ?? "") ? value.toUpperCase() : value;
+export function validTrustlineScope(issuer, holder, currency) {
+  return isValidClassicAddress(issuer) && isValidClassicAddress(holder) && issuer !== holder &&
+    typeof currency === "string" && /^(?:[A-Za-z0-9?!@#$%^&*<>(){}\[\]|]{3}|[0-9A-Fa-f]{40})$/.test(currency) &&
+    currency.toUpperCase() !== "XRP" && !/^0{40}$/.test(currency);
+}
+const hash64 = value => typeof value === "string" && /^[A-Fa-f0-9]{64}$/.test(value);
+const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+export async function readTrustlineState(issuer, holder, currency, rpc = rippleRpcWithSource) {
+  if (!validTrustlineScope(issuer, holder, currency)) throw new Error("Invalid trustline scope");
+  const code = rawCurrency(currency);
+  const header = await rpc("ledger", { ledger_index: "validated", transactions: false, expand: false }, 4000);
+  const anchor = requireLedgerHeader(header.result);
+  // A missing line, unavailable provider or malformed response is unknown,
+  // rather than a declaration that the account has no freeze.
+  const read = await rpc("ledger_entry", { ledger_hash: anchor.hash, ripple_state: {accounts: [issuer, holder], currency: code} }, 6000);
+  const r = read.result;
+  requirePinnedEvidence(r, anchor);
+  const n = r?.node;
+  const low = n?.LowLimit;
+  const high = n?.HighLimit;
+  if (!hash64(r?.ledger_hash) || !hash64(r?.index) ||
+      n?.LedgerEntryType !== "RippleState" || !uint32(n?.Flags) ||
+      rawCurrency(low?.currency) !== code || rawCurrency(high?.currency) !== code ||
+      !((low?.issuer === issuer && high?.issuer === holder) || (high?.issuer === issuer && low?.issuer === holder)) ||
+      (n.index !== undefined && (!hash64(n.index) || n.index.toUpperCase() !== r.index.toUpperCase()))) {
+    throw new Error("Malformed or misbound trustline state");
+  }
+  const issuerLow = low.issuer === issuer;
+  const issuerFreeze = Boolean(n.Flags & (issuerLow ? 0x00400000 : 0x00800000));
+  const issuerDeep = Boolean(n.Flags & (issuerLow ? 0x02000000 : 0x04000000));
+  const holderFreeze = Boolean(n.Flags & (issuerLow ? 0x00800000 : 0x00400000));
+  const holderDeep = Boolean(n.Flags & (issuerLow ? 0x04000000 : 0x02000000));
+  if ((issuerDeep && !issuerFreeze) || (holderDeep && !holderFreeze)) throw new Error("Conflicting deep-freeze flags");
+  // Corroborate the pair's freeze bits via account_lines from the issuer's own
+  // perspective on that exact validated ledger (not the opposite side).
+  const linesRead = await rpc("account_lines", { ledger_hash: anchor.hash, account: issuer, peer: holder, limit: 200, api_version: 2 }, 6000);
+  const lineResult = linesRead.result;
+  requirePinnedEvidence(lineResult, anchor);
+  if (!hash64(lineResult?.ledger_hash) || lineResult?.account !== issuer ||
+      !Array.isArray(lineResult.lines) || lineResult.marker != null ||
+      lineResult.lines.some(line => line?.account !== holder)) {
+    throw new Error("Incomplete or misbound trustline corroboration");
+  }
+  const matches = lineResult.lines.filter(line => rawCurrency(line.currency) === code);
+  if (matches.length !== 1) throw new Error("The selected trustline was not uniquely corroborated");
+  const line = matches[0];
+  const flags = [["freeze", issuerFreeze], ["freeze_peer", holderFreeze]];
+  for (const pair of [["deep_freeze", issuerDeep], ["deep_freeze_peer", holderDeep]]) if (line[pair[0]] !== undefined) flags.push(pair);
+  for (const [key, expected] of flags) {
+    // Some servers omit false; an omitted true flag cannot corroborate the
+    // state. Reject other types rather than coercing strings or numbers.
+    if ((line[key] !== undefined && typeof line[key] !== "boolean") || (line[key] === true) !== expected) throw new Error("Conflicting trustline freeze evidence");
+  }
+  return { scope: "Only the selected bilateral RippleState line; neither global freeze, payment eligibility, beneficiary identity nor full regulatory clearance. Ordinary freeze flags corroborated across two ledger methods; deep-freeze flags read from RippleState (account_lines deep fields optional). Not independent consensus proof.", issuer, holder, currency: code,
+    ledger_index: anchor.index, ledger_hash: anchor.hash, entry_index: r.index.toUpperCase(),
+    issuer_freeze: issuerFreeze, issuer_deep_freeze: issuerDeep, holder_freeze: holderFreeze, holder_deep_freeze: holderDeep,
+    sources: { ledger: header.endpoint, ledger_entry: read.endpoint, account_lines: linesRead.endpoint } };
+}
+
+export function selectTrustlineHistory(history, holder, currency) {
+  const events = history.events.filter(e => e.type === "TrustSet" && e.holder === holder && rawCurrency(e.currency) === rawCurrency(currency));
+  return { ...history, filter: { holder, currency: rawCurrency(currency), scope: "Successful issuer-signed TrustSet actions for this exact line in the bounded history; not current state." }, tally: tally(events), events };
 }

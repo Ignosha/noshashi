@@ -472,7 +472,7 @@ export function reportModel(input: ReportInput): ReportModel {
   blocks.push({ type: "heading", text: `${++n}. How to check this report` });
   blocks.push({
     type: "para",
-    text: `This report comes with an evidence file holding the NOSHASHI endpoint requests and replies. Its fingerprint (SHA-256) is below. Anyone, your auditor included, can confirm the report was issued by NOSHASHI and has not been changed: go to noshashi.app/evidence-report/verify and enter the fingerprint. Ledger references identify the evidence; replay depends on source retention and supported history.`,
+    text: `This report comes with an evidence file holding the NOSHASHI endpoint requests and replies. Its fingerprint (SHA-256) is below. Look up recorded issuance at noshashi.app/evidence-report/verify and separately compare SHA-256 of the exact attached evidence file to the stated fingerprint. Neither action proves the PDF was unchanged nor independently verifies the ledger. Ledger references identify the evidence; replay depends on source retention and supported history.`,
   });
   blocks.push({ type: "facts", rows: [["Fingerprint (SHA-256)", input.digest], ["Report reference", input.reference]] });
 

@@ -74,3 +74,24 @@ describe("watch page orchestration and API version compatibility", () => {
     await expect(scan(duplicate)).rejects.toThrow(/Duplicate/);
   });
 });
+
+describe("legacy account alert evidence",()=>{
+  it("never mistakes malformed or mismatched flags for a clear validated account",async()=>{
+    const {validatedAlertAccount}=await import("../supabase/functions/_shared/watchEvidence.ts");
+    const data={Account:account,LedgerEntryType:"AccountRoot",Flags:0};
+    const result={account_data:data,ledger_index:20,validated:true};
+    expect(validatedAlertAccount(result,account)).toBe(20);
+    for(const bad of [{...result,validated:false},{...result,ledger_current_index:20},{...result,account_data:{...data,Account:"wrong"}},{...result,account_data:{...data,Flags:null}},{...result,account_data:{...data,Flags:"0"}},{...result,signer_lists:[{SignerQuorum:0,SignerEntries:[]}]}]) expect(()=>validatedAlertAccount(bad,account)).toThrow();
+  });
+  it("checks anchor and rejects stale/rollback issuer baselines",async()=>{
+    const {validatedAlertLedger,advancingAlertLedger}=await import("../supabase/functions/_shared/watchEvidence.ts");
+    const header={ledger_index:20,validated:true,ledger_hash:"a".repeat(64)};
+    expect(validatedAlertLedger(header)).toBe(20);
+    expect(()=>validatedAlertLedger({...header,ledger_hash:""})).toThrow();
+    expect(()=>validatedAlertLedger({...header,ledger:{ledger_index:"19"}})).toThrow();
+    expect(advancingAlertLedger(19,20)).toBe(true);
+    expect(advancingAlertLedger(null,20)).toBe(true);
+    expect(advancingAlertLedger(20,20)).toBe(false);
+    expect(advancingAlertLedger(21,20)).toBe(false);
+  });
+});

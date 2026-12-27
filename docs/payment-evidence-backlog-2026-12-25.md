@@ -28,3 +28,29 @@ scan and local Payment Review CLI, keeping their existing guardrails.
 
 These tests use fixtures and an offline CLI; passing them does not establish a
 customer integration or production readiness.
+
+## Second bounded implementation increment
+
+- The raw payment export now uses the same validated account/range/hash/order
+  checks as the derived JSON responses, carries the source and declared
+  ledger range, and explicitly never claims complete history or applies
+  requested date filters to the raw first page. Original rows remain intact.
+  This closes an evidence-handoff gap affecting #115, #104 and #91.
+- Profile responses add observed all-type account_tx counts and daily record
+  counts in the scanned interval (including unsuccessful/non-payment
+  records). No missing day is invented as zero. This advances #105 without
+  a global index or commercial archive.
+- Offline candidate output adds byte-level SHA-256 provenance for both input
+  files and caller-supplied coverage claims. Explicit false validation or
+  malformed range is rejected; records outside a supplied range are ignored,
+  and a page-validation claim cannot override explicitly unvalidated rows.
+  A candidate still requires independent Payment Review and accounting checks.
+
+Existing account-history tools include the [XRPL transaction exporter](https://github.com/WietseWind/xrpl-tx-exporter-csv)
+and [XRPSCAN](https://github.com/xrpscan/platform); we do not claim an uncovered
+generic export market. [XRPL public server guidance](https://xrpl.org/docs/tutorials/public-servers)
+limits public infrastructure capacity; commercial continuous monitoring needs
+a suitable customer-controlled archive or contractual data provider.
+Historical fiat valuation is not inferred from present-day market prices or
+the existence of a historical price-oracle dataset. No global graph,
+production monitoring, billing, or hosted accounting service is enabled.

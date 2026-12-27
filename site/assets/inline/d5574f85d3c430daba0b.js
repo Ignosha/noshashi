@@ -12,8 +12,8 @@
     if(!/^[0-9A-Fa-f]{64}$/.test(d)){say(status,"A SHA-256 is 64 hexadecimal characters.","bad");return;}
     say(status,"Checking…",""); out.innerHTML="";
     fetch("https://xiurbiwuwcfowqnpmwki.supabase.co/functions/v1/noshashi-evidence-report/verify?digest="+d).then(function(r){return r.json();}).then(function(b){
-      if(!b.found){say(status,"No report with this digest was issued by NOSHASHI.","bad");return;}
-      say(status,"Issued by NOSHASHI.","");
+      if(!b.found){say(status,"No recorded issuance matches this digest.","bad");return;}
+      say(status,"A recorded issuance matches this evidence digest.","");
       var rows=[["Report",b.reference],["Prepared for",b.organization||"—"],["Tier",b.tier],["Period end",b.period_end||"None (latest ledger)"],["Generated",b.generated_at],["Sent",b.sent_at]];
       var h='<table class="tool-table" style="width:100%;max-width:680px;border-collapse:collapse;font-size:13px"><tbody>';
       rows.forEach(function(r){h+='<tr><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[0])+'</th><td style="padding:6px 8px;border-bottom:1px solid var(--rule)">'+esc(r[1])+'</td></tr>';});

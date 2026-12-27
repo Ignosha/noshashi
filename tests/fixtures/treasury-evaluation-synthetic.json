@@ -1,0 +1,21 @@
+{
+  "schema": "noshashi.treasury-evaluation.v1",
+  "mode": "caller-supplied",
+  "as_of": "2026-12-25T00:00:00.000Z",
+  "assets": [{
+    "asset": {"currency":"USD","issuer":"rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq"},
+    "position":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-position","units":"100"},
+    "reference":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-price","xrp_per_unit":"0.5"},
+    "book":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-book","min_xrp_per_unit":"0.49","shared_funding_deduplicated":true,"frozen":false,"bids":[
+      {"offer_id":"a","xrp_per_unit":"0.51","listed_units":"1000","funded_units":"20"},
+      {"offer_id":"b","xrp_per_unit":"0.49","listed_units":"40","funded_units":"40"},
+      {"offer_id":"c","xrp_per_unit":"0.01","listed_units":"1000","funded_units":"1000"}
+    ]},
+    "liability":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-liabilities","units":"100","denomination":"USD"},
+    "holders":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-holders","complete":true,"rows":[{"holder_ref":"h1","units":"70"},{"holder_ref":"h2","units":"30"}]},
+    "reserve":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-reserve","declared_reserve_units":"75","declared_nominal_liability_units":"100","denomination":"USD","liability_denomination":"USD","same_unit_basis_attested":true,"liability_evidence_id":"synthetic-liabilities"}
+  },{
+    "asset":{"currency":"EUR","issuer":"rhub8VRN55s94qWKDv6jmDy1pUykJzF3wq"},
+    "position":{"as_of":"2026-12-25T00:00:00.000Z","evidence_id":"synthetic-other-position","units":"30"}
+  }]
+}

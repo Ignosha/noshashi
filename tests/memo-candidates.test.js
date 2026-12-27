@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -55,7 +56,34 @@ it("exposes offline CLI entry point without requiring credentials or calling fet
     await writeFile(ledger, JSON.stringify({ account: destination, transactions: [tx(1, ["A"])] }));
     const noFetch = () => { throw new Error("Network must not be called"); };
     expect(await main(["find-candidates", "--input", input, "--ledger", ledger, "--output", result], {}, noFetch)).toEqual({saved: result});
-    expect(JSON.parse(await readFile(result, "utf8")).invoices[0].status).toBe("CANDIDATE_REQUIRES_REVIEW");
+    const report = JSON.parse(await readFile(result, "utf8"));
+    expect(report.invoices[0].status).toBe("CANDIDATE_REQUIRES_REVIEW");
+    for (const [file, key] of [[input, "invoice_file"], [ledger, "ledger_file"]]) {
+      const bytes = await readFile(file);
+      expect(report.input_provenance[key]).toEqual({
+        bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex").toUpperCase()
+      });
+    }
     await expect(main(["find-candidates", "--input", input, "--ledger", ledger, "--output", result], {}, noFetch)).rejects.toThrow();
   } finally { await rm(dir, {recursive: true}); }
+});
+
+it("treats saved page-level validation as a claim, not a guarantee, and rejects explicit false", () => {
+  const a = { ...tx(1, ["A"]), ledger_index: 15 };
+  delete a.validated;
+  const ledger = {account:destination, validated:true, ledger_index_min:10, ledger_index_max:20,
+    has_more_pages:true, complete:true, transactions:[a]};
+  const input = {invoices:[invoice("A")]};
+  const result = memoCandidates(input, ledger);
+  expect(result.invoices[0].status).toBe("CANDIDATE_REQUIRES_REVIEW");
+  expect(result.supplied_coverage).toMatchObject({ledger_index_min:10, ledger_index_max:20,
+    completeness:"NOT_INDEPENDENTLY_VERIFIED", page_claims_validation:true, has_more_pages:true});
+  expect(() => memoCandidates(input, {...ledger, validated:false})).toThrow();
+  expect(memoCandidates(input, {...ledger, transactions:[{...a, validated:false}]}).invoices[0].status)
+    .toBe("NOT_OBSERVED_IN_EXPORT");
+  expect(memoCandidates(input, {...ledger, transactions:[{...a, ledger_index:21}]}).invoices[0].status)
+    .toBe("NOT_OBSERVED_IN_EXPORT");
+  expect(memoCandidates(input, {...ledger, transactions:[{...a, tx_json:{...a.tx_json, ledger_index:16}}]}).invoices[0].status)
+    .toBe("NOT_OBSERVED_IN_EXPORT");
+  expect(() => memoCandidates(input, {...ledger, ledger_index_min:21})).toThrow();
 });
