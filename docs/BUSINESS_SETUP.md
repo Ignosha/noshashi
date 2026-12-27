@@ -78,3 +78,5 @@ pilots or partners that do not exist.
 The historical review is a natural grant deliverable: open-source,
 read-only reconciliation across XRPL, Stellar and bank statements. It's
 already in this repository and was checked against live mainnet payments.
+The Stellar application is drafted in
+[grants/STELLAR_SCF_PROPOSAL.md](grants/STELLAR_SCF_PROPOSAL.md).
