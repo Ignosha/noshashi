@@ -163,3 +163,21 @@ trusted key. Supply independently retained instructions for each folder.
 Invalid deliveries throw. Repeated transaction hashes, including retries
 and unknown results, require review. NO_REPEAT_IN_SUPPLIED_HISTORY covers
 only the supplied set. This does not reserve transactions or authorize release.
+
+## Optional persistent duplicate check (Node 24)
+
+Use one private local directory outside Git per institution. Initialize once
+and retain the printed ID separately. Use the same database across key rotations.
+
+    node scripts/pilot-register.mjs init /private/claims.db
+    node scripts/pilot-register.mjs record /private/claims.db ID FOLDER INSTRUCTIONS.json PUBLIC.pem FINGERPRINT
+
+Use independently retained instructions and trusted public key and fingerprint.
+Only signed v1 matches with known or inapplicable controls are recorded.
+A single duplicate, even with a changed reference, rolls back the entire batch.
+Treat any error as HOLD. Never initialize a replacement to work around a missing
+registry. Restore and reconcile the original before resuming. Back up the
+database securely. It retains transaction hashes, delivery IDs and key IDs.
+RECORDED means local deduplication only. It does not clear freeze or policy
+checks, authorize payment or prevent rollback of the database by its owner.
+Separate copies cannot coordinate. No hosted API or payment path invokes this CLI.

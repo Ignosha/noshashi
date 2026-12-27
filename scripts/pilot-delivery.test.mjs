@@ -235,3 +235,44 @@ test("history checks verify every folder and flag reuse across different referen
   writeFileSync(join(entries[2].folder, "manifest.sig"), "invalid");
   assert.throws(() => check(entries), /SIGNATURE_INVALID/);
 });
+
+
+test("private registry survives process restart and rolls back a mixed replay", async t => {
+  const {spawnSync} = await import("node:child_process");
+  const {fileURLToPath} = await import("node:url");
+  const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
+  const {root, keys} = workspace(t);
+  const db = join(root, "claims.db"), key = join(root, "public.pem");
+  writeFileSync(key, pem(keys.publicKey));
+  function call(ok, ...args) {
+    const child = spawnSync(process.execPath, ["--no-warnings",
+      fileURLToPath(new URL("./pilot-register.mjs", import.meta.url)), ...args], {encoding:"utf8"});
+    assert.equal(child.status, ok ? 0 : 1, child.stderr);
+    const result = JSON.parse(ok ? child.stdout : child.stderr);
+    assert.equal(result.authorizationGranted, false);
+    return result;
+  }
+  const {id} = call(true, "init", db);
+  call(false, "init", db);
+  const a = {...xrp, source:"r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv"};
+  const b = {...token, source:"rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2"};
+  async function prepare(name, cases) {
+    const folder = join(root, name), input = {schema:SOURCE_SCHEMA, cases};
+    await buildDelivery(folder, input, keys.privateKey, options);
+    writeFileSync(folder+".json", JSON.stringify(input));
+    return [folder, folder+".json", key, fingerprint(keys.publicKey)];
+  }
+  const first = await prepare("first", [a]);
+  assert.equal(call(false, "record", db, "wrong", ...first).reason, "REGISTRY_MISMATCH");
+  assert.equal(call(true, "record", db, id, ...first).count, 1);
+  assert.equal(call(false, "record", db, id, ...first).reason, "PAYMENT_ALREADY_RECORDED");
+  const mixed = await prepare("mixed", [b, {...a, reference:"NEW-REF"}]);
+  assert.equal(call(false, "record", db, id, ...mixed).reason, "PAYMENT_ALREADY_RECORDED");
+  assert.equal(call(true, "record", db, id, ...await prepare("second", [b])).count, 1);
+  const bad = await prepare("bad", [{...a, source:a.destination}]);
+  assert.equal(call(false, "record", db, id, ...bad).reason, "REVIEW_REQUIRED");
+  const missing = await prepare("missing", [{...a, hash:"A".repeat(64)}]);
+  assert.equal(call(false, "record", db, id, ...missing).reason, "REVIEW_REQUIRED");
+  rmSync(db);
+  assert.equal(call(false, "record", db, id, ...first).reason, "ENOENT");
+});
