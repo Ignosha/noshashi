@@ -13,7 +13,7 @@ trap '"$bin/pg_ctl" -D "$data" stop; rm -rf "$data"' EXIT
 export PGHOST=127.0.0.1 PGPORT=56439 PGUSER=agent PGDATABASE=postgres
 node --input-type=module <<'JS'
 import pg from 'pg';import fs from 'node:fs'
-const c=new pg.Client();await c.connect();await c.query(fs.readFileSync('docs/evaluation/pilot-claims.sql','utf8'));await c.query("CREATE ROLE pilot_a LOGIN IN ROLE pilot_recorder; CREATE ROLE pilot_b LOGIN IN ROLE pilot_recorder");await c.end()
+const c=new pg.Client();await c.connect();await c.query(fs.readFileSync('docs/evaluation/pilot-claims.sql','utf8'));await c.query("CREATE ROLE pilot_a LOGIN");await c.end()
 JS
 node --input-type=module <<'JS'
 import pg from 'pg';const c=new pg.Client();await c.connect();await c.query("create schema auth; create role authenticated; create role anon; create role postgres; create role service_role");await c.end()
@@ -47,6 +47,8 @@ create policy policy_exceptions_select_member on noshashi.policy_exceptions for 
 `);
 import fs from 'node:fs';
 await c.query(fs.readFileSync('docs/evaluation/pilot-reader.sql','utf8'));
+await c.query(fs.readFileSync('docs/evaluation/pilot-reviewed-write.sql','utf8'));
+await c.query('grant pilot_review_host to pilot_a');
 await c.end()
 JS
 PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=59997 PGRST_DB_URI='postgres://agent@127.0.0.1:56439/postgres?sslmode=disable' PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$GOTRUE_JWT_SECRET" scratch/postgrest >"$data/rest.log" 2>&1 &

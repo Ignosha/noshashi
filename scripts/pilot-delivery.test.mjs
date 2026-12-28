@@ -379,9 +379,9 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     pem:pem(keys.publicKey),fingerprint:fingerprint(keys.publicKey),
     evidencePem:pem(evidence.publicKey),instructionPem:pem(instruction.publicKey),
     loadDelivery:async()=>({folder,instructions}),
-    pool:{query:async (_,[[hash],delivery,key_id,institution])=>{
+    pool:{query:async (_,[hash,delivery,key_id,institution])=>{
       writes++;
-      return {command:"INSERT",rowCount:1,rows:[{hash,delivery,key_id,institution}]};
+      return {command:"SELECT",rowCount:1,rows:[{hash,delivery,key_id,institution}]};
     }}};
   const submit = patch => recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>({...grant,...patch})});
   for (const requester of [undefined, null, actor, org]) {
@@ -424,19 +424,21 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     t.after(async()=>{await pool.end();await owner.end()});
     await owner.query("insert into noshashi.policy_exceptions values ($1,$2,$3,$4,$5,$6,$7)",
       [id,org,row.requested_by,row.case_id,digest,row.subject,row.evidence]);
+    await assert.rejects(pool.query("insert into pilot_review.claims default values"),{code:"42501"});
+    await owner.query("insert into pilot_review.bindings values ('pilot_a',$1)",[org]);
     const membership = role => owner.query(
       "insert into noshashi.organization_members values ($1,$2,$3) on conflict (organization_id,account_id) do update set role=excluded.role",
       [org,reviewer,role]);
     await membership("compliance");
     let grants = 0;
     let reads = 0;
-    const check = async (loadDelivery=grant.loadDelivery) => {
+    const check = async (loadDelivery=grant.loadDelivery, writer=pool) => {
       const token = (await auth.getSession()).data.session.access_token;
       const rest = new PostgrestClient("http://127.0.0.1:59997",{headers:{Authorization:"Bearer "+token}});
       return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
         resolveReviewer:async({organizationId})=>{
           grants++;
-          return {...grant,loadDelivery,actor:reviewer,pool,canRecord:organizationId === org};
+          return {...grant,loadDelivery,actor:reviewer,pool:writer,canRecord:organizationId === org};
         }});
     };
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
@@ -460,23 +462,51 @@ test("case review binds a second-factor reviewer and signed case to the shared c
       return grant.loadDelivery();
     });
     assert.equal(revoked.reason,"REVIEW_UNVERIFIED");
-    assert.equal((await pool.query("select hash from pilot_review.claims")).rowCount,0);
     await membership("compliance");
+    const duringWrite = async change => check(grant.loadDelivery,{query:async(...args)=>{
+      await change();
+      return pool.query(...args);
+    }});
+    assert.equal((await duringWrite(()=>membership("viewer"))).reason,"REVIEW_UNVERIFIED");
+    await membership("compliance");
+    assert.equal((await duringWrite(()=>owner.query("update noshashi.policy_exceptions set case_id='changed'"))).reason,"REVIEW_UNVERIFIED");
+    await owner.query("update noshashi.policy_exceptions set case_id=$1",[row.case_id]);
+    assert.equal((await duringWrite(()=>owner.query("update pilot_review.bindings set organization_id=$1",[actor]))).reason,"REVIEW_UNVERIFIED");
+    await owner.query("update pilot_review.bindings set organization_id=$1",[org]);
+    assert.equal((await owner.query("select hash from pilot_review.claims")).rowCount,0);
+    await membership("compliance");
+    // A competing revocation cannot commit while a successful statement holds its locks.
+    const client = await pool.connect();
+    const competitor = await owner.connect();
+    try {
+      await client.query("begin");
+      await competitor.query("begin");
+      await competitor.query("set local lock_timeout='200ms'");
+      assert.equal((await check(grant.loadDelivery,client)).status,"RECORDED");
+      await assert.rejects(competitor.query(
+        "update noshashi.organization_members set role='viewer' where organization_id=$1 and account_id=$2",
+        [org,reviewer]),{code:"55P03"});
+    } finally {
+      await competitor.query("rollback");
+      await client.query("rollback");
+      competitor.release();
+      client.release();
+    }
     assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
     assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
     await membership("viewer");
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,3);
+    assert.equal(grants,7);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
     const pool = new pg.Pool({host:"127.0.0.1",port:56439,database:"postgres",user:"pilot_a",max:1});
     t.after(() => pool.end());
     assert.equal((await submit({pool, requester:actor})).status,"HOLD");
-    assert.equal((await submit({pool})).status,"RECORDED");
-    assert.equal((await submit({pool})).reason,"PAYMENT_ALREADY_RECORDED");
+    // A plain claims database has no reviewed writer. Never fall back to direct insert.
+    assert.equal((await submit({pool})).status,"HOLD");
   }
 
 });

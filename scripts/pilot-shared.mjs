@@ -8,7 +8,7 @@ export async function recordShared(entry, trust) {
   return record(entry, trust, null);
 }
 
-async function record({folder, instructions}, {pool, institution, pem, fingerprint}, verified, recheck) {
+async function record({folder, instructions}, {pool, institution, pem, fingerprint}, verified, recheck, review) {
   const hold = reason => ({status:"HOLD", reason, authorizationGranted:false});
   try {
     const report = verifyDelivery(folder, instructions, pem, fingerprint);
@@ -27,13 +27,17 @@ async function record({folder, instructions}, {pool, institution, pem, fingerpri
       }
     }
     // A unique violation aborts the entire statement, including earlier rows.
-    const result = await pool.query(`
+    const result = verified ? await pool.query(
+      "SELECT * FROM pilot_review.record_case($1,$2,$3,$4,$5,$6)",
+      [hashes[0], report.deliveryId, report.keyId, institution, review.actor, review.snapshot]
+    ) : await pool.query(`
       INSERT INTO pilot_review.claims (hash, delivery, key_id)
       SELECT h, $2, $3 FROM unnest($1::text[]) AS t(h)
       WHERE current_user::text = $4 ORDER BY h
       RETURNING institution, hash, delivery, key_id`,
       [hashes, report.deliveryId, report.keyId, institution]);
-    if (result?.command !== "INSERT" || result.rowCount !== hashes.length ||
+    if (verified && result?.rowCount === 0) return hold("REVIEW_UNVERIFIED");
+    if (result?.command !== (verified ? "SELECT" : "INSERT") || result.rowCount !== hashes.length ||
         !Array.isArray(result.rows) || result.rows.length !== hashes.length ||
         result.rows.some(r => r.institution !== institution || r.delivery !== report.deliveryId ||
           r.key_id !== report.keyId) ||
@@ -80,7 +84,7 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
         .rpc("pilot_review_case", {exception_id:exceptionId});
       return !latest.error && isDeepStrictEqual(snapshot, latest.data);
     };
-    return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified, recheck);
+    return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified, recheck, {actor,snapshot});
   } catch {
     return denied;
   }
