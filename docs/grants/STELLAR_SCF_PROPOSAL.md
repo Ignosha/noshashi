@@ -6,18 +6,25 @@ after it are for the owner only.
 
 ## Before you submit
 
-- **Route:** the interest form at <https://communityfund.stellar.org/awards>
-  comes first. A full proposal is by invitation to an open round. Round #46
-  closed on 2026-11-08; check the page for the next date.
-- **Track:** Open Track. It asks for traction or proven domain knowledge.
-  NOSHASHI has working software and no recorded revenue, so this is a
-  stretch. Ask about an Instaward as well.
-- **Source of the rules:** the SCF pages could not be opened from the
-  drafting environment. The rules here come from search summaries of the
-  handbook. Check the exact form fields, limits and tranche percentages.
-- **You need to supply:** a short bio, a contact address, a demo video
-  (optional, but it helps), and confirmation of the rate and total below.
-- **Identity check:** an individual applicant completes it personally.
+Checked against the official SCF site and handbook on 2026-12-27.
+
+- **Applications are closed for now.** The interest form button on
+  <https://communityfund.stellar.org/> is disabled and reads "2027 updates
+  coming soon". Rules may change when it reopens, so check them again.
+- **Route:** interest form first. A full proposal is by invitation.
+- **Referral:** optional, but the handbook says SCF "relies heavily" on
+  referrals. Only approved referrers count.
+- **Track:** Open Track. It asks for traction or proven domain knowledge, so
+  this is a stretch. The Integration Track needs a listed building block and
+  an onchain volume target, and the RFP Track needs a matching open RFP. The
+  RFP seen on this date, for web analytics, does not match.
+- **Instawards** go through a local Ambassador Chapter. The program lists
+  none in the United States, so ask SCF which one could take a US builder.
+- **You need to supply:** a bio showing relevant past work, a contact address,
+  a team video, and evidence of demand.
+- **If you win:** you complete an identity check. Each tranche must be
+  submitted within 90 days of the last payment, or the rest is forfeited
+  unless SCF confirms a delay.
 
 ---
 
@@ -76,13 +83,15 @@ The code is public under the MIT license at
 | Check a USDC destination before sending, and reconcile it afterwards | `api/_lib/routes/stellar-withdrawal.js` |
 | Show whether an issuer can freeze, claw back or restrict an asset | `api/_lib/stellar.js` |
 | Match bank statement lines (ISO 20022 camt.053) to payments | `api/_lib/statement-match.js` |
+| Reconcile one classic payment only when two independent Horizon servers agree (evaluation software) | `tools/presign-guard/STELLAR.md` |
 
 The payment check has been run against live Horizon data, and its tests use
 real captured transactions. The bank statement reader has been tested only
 on constructed files, not on a real bank export.
 
 **Not covered today:** contract transfers, claimable balances, muxed account
-matching, SEP transaction records and testnet. This award would fund those.
+matching and SEP transaction records. Testnet support is limited to native
+XLM in the evaluation software. This award would fund the rest.
 
 ## Why this is useful to Stellar
 
@@ -92,8 +101,34 @@ matching, SEP transaction records and testnet. This award would fund those.
 - The rules, test cases and library are open source, so other teams can use
   them without the hosted API.
 
-It complements block explorers, which show what happened. This compares what
-happened with what a business expected.
+## How it differs from existing tools
+
+Matching a classic payment by memo, amount and destination is not new. Public
+open-source projects already do it, including LedgerParity,
+stellar-reconcile, nostro, Stellar Merchant Reconcile, PayMemo and OrbitTab.
+This award would not pay for that part, which NOSHASHI already has.
+
+| | Block explorers | Existing matching tools | This proposal |
+|---|---|---|---|
+| Shows what happened | Yes | Yes | Yes |
+| Compares it with what was expected | No | Yes, for classic payments | Yes |
+| Contract transfers, with the token's origin verified | Shown, not compared | Not found in their descriptions | Yes |
+| Reads an anchor's SEP-24/31 records | No | Not found in their descriptions | Yes |
+| Published test set of real transactions with expected results | No | Not found in their descriptions | Yes |
+
+The test set is useful to those projects too: any of them can run it.
+
+## Demand
+
+There is no verified demand yet: no customers, no committed testers and no
+revenue. [Owner: replace this with named teams and what they said. Do not
+submit without it. This is the weakest part of the application.]
+
+## Measuring growth on Stellar
+
+Reported publicly each month, without collecting payment details: mainnet
+transactions checked, share that were contract transfers, and number of teams
+using the package or API.
 
 ## Technical architecture
 
@@ -130,55 +165,52 @@ Transaction hash --------+--> Ledger reader --+
 
 ## Deliverables and budget
 
-Four months of full-time work by the founder. **Total: $48,000**, paid in XLM
-under the program's terms.
+Sixteen weeks of full-time work by the founder at $3,000 a week. **Total:
+$48,000**, paid in XLM under the program's terms.
 
-| Tranche | Timing | Share | Amount |
+### Tranche 1: MVP (weeks 1 to 4)
+
+| Deliverable | Cost | How to check it |
+|---|---|---|
+| 1.1 Extractor for payments, path payments, muxed accounts and claimable balances | $6,000 | Run the public command on a mainnet hash of each type |
+| 1.2 Contract transfers of classic assets through the Stellar Asset Contract | $3,000 | A real transfer is matched; a token with a copied name is rejected |
+| 1.3 Public test set of at least 30 real mainnet transactions with expected results | $3,000 | Every case passes in public CI |
+
+### Tranche 2: Testnet (weeks 5 to 9)
+
+| Deliverable | Cost | How to check it |
+|---|---|---|
+| 2.1 Stellar RPC reader and network selection | $4,500 | The same payment gives the same result from RPC and Horizon |
+| 2.2 SEP-24 and SEP-31 transaction record importer | $4,500 | Sample records import and match testnet payments |
+| 2.3 Beta npm package and testnet API | $3,000 | A public script sends short, wrong-memo and wrong-asset testnet payments, and all are classified correctly |
+| 2.4 Threat model and monitoring plan, using Stellar's templates | $3,000 | Both documents are published in the repository |
+
+### Tranche 3: Mainnet (weeks 10 to 16)
+
+| Deliverable | Cost | How to check it |
+|---|---|---|
+| 3.1 Mainnet API with the monitoring from 2.4 running | $7,500 | It answers for hashes the reviewer picks; the status page is public |
+| 3.2 Stable npm release, API reference and anchor integration guide | $6,000 | A developer can follow the guide from install to first result |
+| 3.3 Batch reviews of up to 100 payments with per-asset totals | $4,500 | A 100-payment mainnet batch completes and its totals reconcile |
+| 3.4 Trials by at least two outside teams, and a published error rate | $3,000 | Written feedback and the report are public, with the teams' permission |
+
+No outside team has committed yet.
+
+### Payment schedule
+
+The deliverables cost $12,000, $15,000 and $21,000. SCF pays on its own
+schedule:
+
+| Payment | When | Share | Amount |
 |---|---|---|---|
-| 0: Award accepted | Start | 10% | $4,800 |
-| 1: MVP | End of month 1 | 20% | $9,600 |
-| 2: Testnet | End of month 2 | 30% | $14,400 |
-| 3: Mainnet | End of month 4 | 40% | $19,200 |
+| 0 | Award accepted | 10% | $4,800 |
+| 1 | Tranche 1 approved | 20% | $9,600 |
+| 2 | Tranche 2 approved | 30% | $14,400 |
+| 3 | Tranche 3 approved | 40% | $19,200 |
 
-### Tranche 1: MVP
-
-- Transfer extractor for payments, path payments, muxed accounts and
-  claimable balances.
-- Contract transfers of classic assets through the Stellar Asset Contract.
-- **Check it:** a public test suite containing at least 30 real mainnet
-  transactions, each listed by hash with its expected result, passing in
-  public CI.
-
-### Tranche 2: Testnet
-
-- Stellar RPC reader and network selection (testnet or mainnet).
-- SEP-24 and SEP-31 transaction record importer.
-- Beta package on npm and a testnet API.
-- **Check it:** a public script creates testnet payments, including short,
-  wrong-memo and wrong-asset cases, and the API classifies every one
-  correctly.
-
-### Tranche 3: Mainnet
-
-- Mainnet API, stable npm release, API reference and an anchor integration
-  guide.
-- Batch reviews of up to 100 payments with per-asset totals.
-- Public security notes and a report of the measured error rate on the test
-  suite.
-- **Check it:** the API answers for mainnet hashes the reviewer chooses, and
-  at least two outside teams have run it on their own transactions and given
-  written feedback. No outside team has committed yet.
-
-### Cost basis
-
-| Item | Cost |
-|---|---|
-| Founder engineering: 4 months at $12,000 | $48,000 |
-| Hosting and ledger access on free public tiers | $0 |
-| **Total** | **$48,000** |
-
-No marketing, token incentives, business development or legal costs are
-included.
+Hosting and ledger access use free public tiers at $0. No audit, marketing,
+token incentive, business development or legal costs are included, and none of
+the budget covers past work.
 
 ## After the award
 
@@ -204,11 +236,14 @@ product come from fixed rules, not from an AI model.
 1. **"No revenue to date"** is from the production database reading of
    2026-10-26 recorded in `docs/fundraising/model.py`. Update it if that has
    changed.
-2. **The $12,000 monthly rate** is the founder salary assumption in the same
-   file, not a market quote. The total must also fit your remaining SCF
-   limit, reported as $150,000 across all awards.
-3. **Four months full time** is an estimate. Lower the scope before you lower
-   the time.
+2. **The $3,000 weekly rate** is the $12,000 founder salary assumption in the
+   same file spread over four weeks, not a market quote.
+3. **Sixteen weeks** is an estimate. Lower the scope before you lower the time.
 4. **The two outside teams** are the hardest deliverable. Contact anchors
    before you submit; a named, willing tester would strengthen the
    application more than any other change.
+5. **The comparison table** comes from search summaries of those projects, not
+   from testing them. Open each repository before you submit, because a
+   reviewer may know them.
+6. **Existing Stellar work in `tools/presign-guard`** overlaps with deliverable
+   2.1. Keep the application to new work only.
