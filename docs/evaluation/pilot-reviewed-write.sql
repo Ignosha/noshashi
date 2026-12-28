@@ -1,5 +1,12 @@
 -- Disposable same-database evaluation only. Install after pilot-claims.sql.
 BEGIN;
+DO $guard$
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='noshashi.organization_members'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='noshashi.policy_exceptions'::regclass) THEN
+    RAISE EXCEPTION 'Reviewer tables require row security';
+  END IF;
+END $guard$;
 CREATE ROLE pilot_review_writer NOLOGIN;
 CREATE ROLE pilot_review_host NOLOGIN;
 CREATE TABLE pilot_review.bindings (
@@ -12,8 +19,18 @@ GRANT USAGE ON SCHEMA noshashi TO pilot_review_writer;
 GRANT SELECT, UPDATE(login) ON pilot_review.bindings TO pilot_review_writer;
 GRANT SELECT, UPDATE(account_id) ON noshashi.organization_members TO pilot_review_writer;
 GRANT SELECT, UPDATE(id) ON noshashi.policy_exceptions TO pilot_review_writer;
-CREATE POLICY locked_review_read ON noshashi.policy_exceptions FOR SELECT TO pilot_review_writer USING (true);
-CREATE POLICY locked_review_share ON noshashi.policy_exceptions FOR UPDATE TO pilot_review_writer USING (true) WITH CHECK (false);
+-- Lock only the tenant selected by the original database login.
+-- The UPDATE policies permit FOR SHARE but reject new row versions.
+CREATE POLICY locked_review_read ON noshashi.policy_exceptions FOR SELECT TO pilot_review_writer
+  USING (organization_id = (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user));
+CREATE POLICY locked_review_share ON noshashi.policy_exceptions FOR UPDATE TO pilot_review_writer
+  USING (organization_id = (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user))
+  WITH CHECK (false);
+CREATE POLICY locked_member_read ON noshashi.organization_members FOR SELECT TO pilot_review_writer
+  USING (role = 'compliance' AND organization_id = (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user));
+CREATE POLICY locked_member_share ON noshashi.organization_members FOR UPDATE TO pilot_review_writer
+  USING (role = 'compliance' AND organization_id = (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user))
+  WITH CHECK (false);
 GRANT SELECT, INSERT ON pilot_review.claims TO pilot_review_writer;
 CREATE POLICY reviewed_claim ON pilot_review.claims TO pilot_review_writer
   USING (institution = session_user) WITH CHECK (institution = session_user);

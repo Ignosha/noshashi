@@ -33,6 +33,7 @@ grant usage on schema noshashi,auth to authenticated;
 grant select on noshashi.policy_exceptions to authenticated;
 create type noshashi.member_role as enum ('owner','admin','analyst','compliance','risk','viewer','api');
 create table noshashi.organization_members(organization_id uuid, account_id uuid, role noshashi.member_role, primary key(organization_id,account_id));
+alter table noshashi.organization_members enable row level security;
 create function noshashi.is_org_member(org uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists(select 1 from noshashi.organization_members m

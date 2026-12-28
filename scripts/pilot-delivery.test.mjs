@@ -430,6 +430,22 @@ test("case review binds a second-factor reviewer and signed case to the shared c
       "insert into noshashi.organization_members values ($1,$2,$3) on conflict (organization_id,account_id) do update set role=excluded.role",
       [org,reviewer,role]);
     await membership("compliance");
+    // Probe RLS independently of the function's explicit tenant joins.
+    const probe = await owner.connect();
+    try {
+      await probe.query("begin");
+      await probe.query("insert into pilot_review.bindings values (session_user,$1)",[actor]);
+      await probe.query("insert into noshashi.organization_members values ($1,$2,'compliance'),($1,$3,'viewer')",[actor,reviewer,id]);
+      await probe.query("insert into noshashi.policy_exceptions(id,organization_id) values ($1,$2)",[actor,actor]);
+      await probe.query("set local role pilot_review_writer");
+      assert.deepEqual((await probe.query("select id from noshashi.policy_exceptions for share")).rows,[{id:actor}]);
+      assert.deepEqual((await probe.query("select organization_id,role from noshashi.organization_members for share")).rows,
+        [{organization_id:actor,role:"compliance"}]);
+      await assert.rejects(probe.query("update noshashi.organization_members set account_id=account_id"),{code:"42501"});
+    } finally {
+      await probe.query("rollback");
+      probe.release();
+    }
     let grants = 0;
     let reads = 0;
     const check = async (loadDelivery=grant.loadDelivery, writer=pool) => {
