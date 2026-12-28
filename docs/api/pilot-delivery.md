@@ -192,3 +192,25 @@ CLAIMS_CONFIRMED covers these fields only. It cannot prove that the original
 files were retained. Missing or conflicting claims return HOLD. Investigate
 before retrying. Concurrent writers wait up to three seconds for a lock
 and fail closed on timeout. A duplicate remains an error even after a check.
+
+## Shared claims evaluation
+
+The optional scripts/pilot-shared.mjs adapter verifies signed v1 deliveries
+before one atomic insert. Use one dedicated non-owner login per institution
+across all its reviewers, with membership in pilot_recorder only. Supply the
+expected role name, trusted key, fingerprint and dedicated autocommit pool
+from trusted server configuration. Never accept a pool, file path, login or
+trust anchor from an untrusted request. Use a private, immutable input snapshot.
+A duplicate aborts the batch. Treat HOLD as unresolved, including a lost
+commit response. Reconcile before retrying. RECORDED never authorizes payment.
+
+For the opt-in test use a disposable, empty local PostgreSQL cluster on
+127.0.0.1 port 56439, database postgres, with pg 8.23.1 available to Node 24.
+As the scratch owner run docs/evaluation/pilot-claims.sql once, then
+CREATE ROLE pilot_a LOGIN IN ROLE pilot_recorder and likewise for pilot_b.
+Run NOSHASHI_SCRATCH_CLAIMS=1 node --test scripts/pilot-delivery.test.mjs
+with isolated test authentication, then discard the cluster.
+The script is outside migrations. No hosted endpoint, production grants,
+replication, independent retention or synchronization with SQLite are provided.
+Direct database writers remain trusted. Verify institution identity and
+authorization separately before any integration.

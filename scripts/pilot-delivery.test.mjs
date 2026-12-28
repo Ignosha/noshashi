@@ -292,3 +292,55 @@ test("private registry survives process restart and rolls back a mixed replay", 
   rmSync(db);
   assert.equal(call(false, "record", db, id, ...first).reason, "ENOENT");
 });
+
+
+test("shared claims fail closed without confirmed rows", async t => {
+  const {recordShared} = await import("./pilot-shared.mjs");
+  const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
+  const {folder, keys} = workspace(t);
+  const instructions = {schema:SOURCE_SCHEMA, cases:[{...xrp, source:"r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv"}]};
+  await buildDelivery(folder, instructions, keys.privateKey, options);
+  const trust = {institution:"pilot_a", pem:pem(keys.publicKey), fingerprint:fingerprint(keys.publicKey)};
+  const submit = query => recordShared({folder,instructions}, {...trust,pool:{query}});
+  for (const query of [async () => null, async () => {throw Error("offline");},
+    async () => ({command:"INSERT",rowCount:1,rows:[{institution:"pilot_b"}]})]) {
+    assert.equal((await submit(query)).status, "HOLD");
+  }
+  const result = await submit(async (_, [[hash], delivery, key_id, institution]) =>
+    ({command:"INSERT",rowCount:1,rows:[{hash,delivery,key_id,institution}]}));
+  assert.deepEqual(result, {status:"RECORDED",count:1,authorizationGranted:false});
+});
+
+test("two independent writers and isolated institutions in scratch Postgres", {
+  skip:process.env.NOSHASHI_SCRATCH_CLAIMS !== "1"
+}, async t => {
+  const {default:pg} = await import("pg");
+  const {recordShared} = await import("./pilot-shared.mjs");
+  const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
+  const {root, keys} = workspace(t);
+  const connect = user => {
+    const pool = new pg.Pool({host:"127.0.0.1", port:56439, user, database:"postgres", max:1});
+    t.after(() => pool.end());
+    return pool;
+  };
+  const a = connect("pilot_a"), other = connect("pilot_a"), b = connect("pilot_b");
+  const submit = (pool, institution, entry) => recordShared(entry, {pool, institution,
+    pem:pem(keys.publicKey), fingerprint:fingerprint(keys.publicKey)});
+  const first = {...xrp, source:"r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv"};
+  const second = {...token, source:"rpYsu1HffY4odooKh5JVzqNAUhtz4jS4S2"};
+  async function prepare(name, cases) {
+    const folder = join(root,name), instructions = {schema:SOURCE_SCHEMA,cases};
+    await buildDelivery(folder, instructions, keys.privateKey, options);
+    return {folder,instructions};
+  }
+  const one = await prepare("one", [second]);
+  const race = await Promise.all([a,other].map(pool => submit(pool,"pilot_a",one)));
+  assert.deepEqual(race.map(r => r.reason ?? r.status).sort(), ["PAYMENT_ALREADY_RECORDED","RECORDED"]);
+  const mixed = await prepare("mixed", [first,second]);
+  assert.equal((await submit(a,"pilot_a",mixed)).reason,"PAYMENT_ALREADY_RECORDED");
+  assert.equal((await a.query("SELECT * FROM pilot_review.claims")).rowCount,1);
+  assert.equal((await submit(b,"pilot_a",one)).status,"HOLD");
+  assert.equal((await b.query("SELECT * FROM pilot_review.claims")).rowCount,0);
+  assert.equal((await submit(b,"pilot_b",one)).status,"RECORDED");
+  await assert.rejects(b.query("DELETE FROM pilot_review.claims WHERE false"), {code:"42501"});
+});
