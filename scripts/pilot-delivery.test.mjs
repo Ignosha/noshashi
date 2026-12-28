@@ -379,6 +379,11 @@ test("case review binds a second-factor reviewer and signed case to the shared c
       return {command:"INSERT",rowCount:1,rows:[{hash,delivery,key_id,institution}]};
     }}};
   const submit = patch => recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>({...grant,...patch})});
+  for (const requester of [undefined, null, actor, org]) {
+    row.requested_by = requester;
+    assert.equal((await submit()).reason,"REVIEW_UNVERIFIED");
+  }
+  row.requested_by = grant.requester;
   level="aal1"; assert.equal((await submit()).status,"HOLD"); level="aal2";
   visible=false; assert.equal((await submit()).status,"HOLD"); visible=true;
   for (const patch of [{actor:id},{requester:actor},{canRecord:false},{organizationId:id},

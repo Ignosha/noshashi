@@ -50,14 +50,16 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     const level = await asCaller.auth.mfa.getAuthenticatorAssuranceLevel();
     if (level.error || level.data?.currentLevel !== "aal2") return denied;
     const {data:row, error} = await asCaller.schema("noshashi").from("policy_exceptions")
-      .select("id,organization_id,case_id,receipt_digest,subject,evidence")
+      .select("id,organization_id,requested_by,case_id,receipt_digest,subject,evidence")
       .eq("id", exceptionId).maybeSingle();
-    if (error || row?.id !== exceptionId || !uuid.test(row.organization_id)) return denied;
+    if (error || row?.id !== exceptionId || !uuid.test(row.organization_id) ||
+        typeof row.requested_by !== "string" || !uuid.test(row.requested_by) ||
+        row.requested_by === actor) return denied;
+    const requester = row.requested_by;
     const grant = await resolveReviewer({actor, organizationId:row.organization_id, exceptionId});
     if (!grant || grant.canRecord !== true || grant.actor !== actor ||
         grant.organizationId !== row.organization_id || grant.exceptionId !== exceptionId ||
-        grant.requester === actor || typeof grant.requester !== "string" ||
-        !uuid.test(grant.requester)) return denied;
+        grant.requester !== requester) return denied;
     const verified = reconcileCasePayment(row, grant.evidencePem, grant.instructionPem);
     if (!verified) return denied;
     const entry = await grant.loadDelivery();

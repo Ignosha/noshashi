@@ -237,3 +237,7 @@ Recording is separate from the approval RPC and does not approve a payment.
 The host must handle authorization changes between the read and write.
 The session and grant resolver are mocked in tests. The scratch test uses
 real database roles. No live identity provider, route or migration is enabled.
+
+### Independent reviewer identity
+
+The caller-visible exception must include requested_by. Missing or malformed requester UUIDs, self-review, and disagreement with the trusted reviewer grant all return HOLD before any claim is written. Staging schema inspection confirmed the UUID column and insert policy binding it to auth.uid(). This inspection does not establish a successful MFA session or a deployed claims store.
