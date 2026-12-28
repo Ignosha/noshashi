@@ -5,6 +5,9 @@ It runs on your machine against free public XRPL mainnet nodes. Nothing is
 stored, billed or sent anywhere except the transaction hashes, which go to
 the public nodes.
 
+Run `npm ci` once first. To try it on Stellar payments, start with
+[STELLAR_TRY_IT.md](STELLAR_TRY_IT.md).
+
 ```bash
 node scripts/historical-review.mjs review-input.json > review.json
 ```
@@ -34,7 +37,7 @@ ledger facts.
 
 Add `"network": "stellar"` to read the payment from Horizon
 (horizon.stellar.org) instead. The rules are in
-`api/_lib/stellar-settlement.js` (`stellar-settlement.v1`).
+`api/_lib/stellar-settlement.js` (`stellar-settlement.v2`).
 
 ```json
 {
@@ -44,7 +47,6 @@ Add `"network": "stellar"` to read the payment from Horizon
   "expectation": {
     "invoice_id": "STELLAR-USDC",
     "destination": "GCAQSQVXUJZPDND4EUWQYRCJ64IGQ3REQK2CVSXHUQQ26GCTEMIGJDSC",
-    "memo": { "type": "id", "value": "42" },
     "expected_amount": "1.44",
     "asset": { "kind": "issued", "code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" }
   }
@@ -52,7 +54,8 @@ Add `"network": "stellar"` to read the payment from Horizon
 ```
 
 - `asset` is `{"kind": "native"}` for XLM or `{"kind": "issued", "code", "issuer"}`.
-- `memo` is optional, and leaving it out asserts the payment carries none,
+- `memo` is optional, for example `{"type": "id", "value": "42"}`. Leaving it
+  out asserts the payment carries none,
   the same way an absent XRPL destination tag does. Types are `id`, `text`
   (up to 28 bytes), `hash` and `return` (64 hex characters).
 - `operation_id` is optional. Without it the review picks the one payment
@@ -68,6 +71,9 @@ Stellar findings: `MEMO_MISMATCH` in place of the XRPL tag finding, plus the
 same `DESTINATION_MISMATCH`, `SOURCE_MISMATCH`, `ASSET_MISMATCH`,
 `UNDERPAYMENT`, `OVERPAYMENT`, `PAYMENT_FAILED` and `NOT_A_PAYMENT`.
 Stellar has no partial-payment flag.
+`TRANSFER_TYPE_NOT_READ` (unresolved) means the money may have moved through a
+contract call, claimable balance, account creation or account merge, which
+the review doesn't read yet.
 
 ### Bank statement legs (camt.053)
 

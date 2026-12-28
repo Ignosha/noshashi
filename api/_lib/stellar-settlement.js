@@ -4,7 +4,7 @@
 // transaction and operation records; Horizon serves closed ledgers only.
 import { isStellarAccountId } from './stellar.js';
 
-export const RULE_VERSION = 'stellar-settlement.v1';
+export const RULE_VERSION = 'stellar-settlement.v2';
 export const HASH = /^[A-Fa-f0-9]{64}$/;
 const PAYMENT_TYPES = new Set(['payment', 'path_payment_strict_receive', 'path_payment_strict_send']);
 const CODE = /^[A-Za-z0-9]{1,12}$/;
@@ -47,6 +47,11 @@ export function validateStellarExpectation(input) {
   const m = validateMemo(memo);
   return { invoice_id: invoice_id.trim(), destination, ...(m ? { memo: m } : {}), ...(source === undefined ? {} : { source }), expected_amount, asset: validateStellarAsset(asset) };
 }
+
+// Operations that can move value to an account in a form this module does not
+// read. When one could explain the payment, the answer is "cannot tell", not
+// "not paid".
+const UNREAD_TRANSFERS = new Set(['invoke_host_function', 'create_claimable_balance', 'claim_claimable_balance', 'create_account', 'account_merge']);
 
 const assetOf = op => op.asset_type === 'native' ? { kind: 'native' } : { kind: 'issued', code: op.asset_code, issuer: op.asset_issuer };
 const sameAsset = (a, b) => a.kind === b.kind && (a.kind === 'native' || (a.code === b.code && a.issuer === b.issuer));
@@ -115,6 +120,9 @@ export function evaluateStellarSettlement(expectation, record, hash, operationId
     ledger_close_time: typeof tx.created_at === 'string' ? new Date(tx.created_at).toISOString() : null,
   };
   if (!tx.successful) return outcome('EXCEPTION', 'PAYMENT_FAILED', 'stopped');
+  const reachedPayee = PAYMENT_TYPES.has(op?.type) && op.to === invoice.destination;
+  const candidates = operationId === undefined ? ops : [op];
+  if (!reachedPayee && candidates.some(o => UNREAD_TRANSFERS.has(o.type))) return outcome('UNRESOLVED', 'TRANSFER_TYPE_NOT_READ', 'unresolved');
   if (!op) return outcome('EXCEPTION', payments.length ? 'DESTINATION_MISMATCH' : 'NOT_A_PAYMENT', 'stopped');
   if (!PAYMENT_TYPES.has(op.type)) return outcome('EXCEPTION', 'NOT_A_PAYMENT', 'stopped');
   if (op.to !== invoice.destination) base.findings.push('DESTINATION_MISMATCH');

@@ -1,0 +1,168 @@
+{
+ "source": "Horizon (horizon.stellar.org), public mainnet records, captured 2026-12-28",
+ "cases": [
+  {
+   "expectation": {
+    "invoice_id": "C",
+    "destination": "GDYBTC4ZZ7EADHRQU3URIWETLW7EPTJCKJGJIJLQDNBNDNPLEKB5GNBP",
+    "expected_amount": "6.2640877",
+    "asset": {
+     "kind": "native"
+    }
+   },
+   "record": {
+    "transaction": {
+     "hash": "758bbdb3c154cbaaa03047ec41c33d36f538c70f2f2681a44ebcc055ae1012f9",
+     "ledger": 66218387,
+     "created_at": "2026-12-27T14:56:52Z",
+     "successful": true,
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "operations": [
+     {
+      "id": "284405806559617025",
+      "type": "invoke_host_function",
+      "transaction_hash": "758bbdb3c154cbaaa03047ec41c33d36f538c70f2f2681a44ebcc055ae1012f9",
+      "source_account": "GDYBTC4ZZ7EADHRQU3URIWETLW7EPTJCKJGJIJLQDNBNDNPLEKB5GNBP",
+      "asset_balance_changes": [
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "AQUA",
+        "asset_issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+        "type": "transfer",
+        "from": "GDYBTC4ZZ7EADHRQU3URIWETLW7EPTJCKJGJIJLQDNBNDNPLEKB5GNBP",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "3831.7017423"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "AQUA",
+        "asset_issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "CC7DVVEUOQDASEXFVZZJYP5BUS2S3CYBQOSFO7USFYLUZDVCFFZ3QUMA",
+        "amount": "957.9254355"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "XAU",
+        "asset_issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU",
+        "type": "transfer",
+        "from": "CC7DVVEUOQDASEXFVZZJYP5BUS2S3CYBQOSFO7USFYLUZDVCFFZ3QUMA",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "107143.9633624"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "XAU",
+        "asset_issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "CD2UBY4DOGL3FETXUNMSSEGKQAL35ABFG6WMO4P24GK2SH3GULFRCKFA",
+        "amount": "107143.9633624"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "XRF",
+        "asset_issuer": "GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
+        "type": "transfer",
+        "from": "CD2UBY4DOGL3FETXUNMSSEGKQAL35ABFG6WMO4P24GK2SH3GULFRCKFA",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "2.4350109"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "XRF",
+        "asset_issuer": "GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "CB7FKGSTHP75ORTIZGGMVUTQLEMVTSEOI4QORQPCABJSGTAATDFCE2YV",
+        "amount": "2.4350109"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "type": "transfer",
+        "from": "CB7FKGSTHP75ORTIZGGMVUTQLEMVTSEOI4QORQPCABJSGTAATDFCE2YV",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "0.1807084"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "USDC",
+        "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "CBBMQBNHB2FYVZYV7VNHOJHUMTFJLR4PUMRVQYNW6RHIKZO2NQMIBUCV",
+        "amount": "0.1807084"
+       },
+       {
+        "asset_type": "native",
+        "type": "transfer",
+        "from": "CBBMQBNHB2FYVZYV7VNHOJHUMTFJLR4PUMRVQYNW6RHIKZO2NQMIBUCV",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "1.5663177"
+       },
+       {
+        "asset_type": "credit_alphanum4",
+        "asset_code": "AQUA",
+        "asset_issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "CDE57N6XTUPBKYYDGQMXX7E7SLNOLFY3JEQB4MULSMR2AKTSAENGX2HC",
+        "amount": "2873.7763068"
+       },
+       {
+        "asset_type": "native",
+        "type": "transfer",
+        "from": "CDE57N6XTUPBKYYDGQMXX7E7SLNOLFY3JEQB4MULSMR2AKTSAENGX2HC",
+        "to": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "amount": "4.6977700"
+       },
+       {
+        "asset_type": "native",
+        "type": "transfer",
+        "from": "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+        "to": "GDYBTC4ZZ7EADHRQU3URIWETLW7EPTJCKJGJIJLQDNBNDNPLEKB5GNBP",
+        "amount": "6.2640877"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "expectation": {
+    "invoice_id": "CREATE",
+    "destination": "GBDEM3HINEWZQPIQZPO2CH4AZNF7FQARUNXX7OEUMQ3FWMROE5VGOLQ7",
+    "expected_amount": "1.0100000",
+    "asset": {
+     "kind": "native"
+    }
+   },
+   "record": {
+    "transaction": {
+     "hash": "1f49f126b03801e8f72f7f3fa72fc48151eac33ee5b5e71a1ee5646a62a33081",
+     "ledger": 66218387,
+     "created_at": "2026-12-27T14:56:52Z",
+     "successful": true,
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "operations": [
+     {
+      "id": "284405806559186945",
+      "type": "create_account",
+      "transaction_hash": "1f49f126b03801e8f72f7f3fa72fc48151eac33ee5b5e71a1ee5646a62a33081",
+      "source_account": "GBEUNVZPMNT4VI3KKIWE3IEFEJU2WRNBIW5VM3EHMQN7WC6QPVIWRPWV",
+      "account": "GBDEM3HINEWZQPIQZPO2CH4AZNF7FQARUNXX7OEUMQ3FWMROE5VGOLQ7",
+      "funder": "GBEUNVZPMNT4VI3KKIWE3IEFEJU2WRNBIW5VM3EHMQN7WC6QPVIWRPWV",
+      "starting_balance": "1.0100000"
+     }
+    ]
+   }
+  }
+ ]
+}
