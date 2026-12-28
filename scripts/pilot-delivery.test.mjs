@@ -381,7 +381,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     loadDelivery:async()=>({folder,instructions}),
     pool:{query:async (_,[hash,delivery,key_id,institution])=>{
       writes++;
-      return {command:"SELECT",rowCount:1,rows:[{hash,delivery,key_id,institution}]};
+      return {command:"SELECT",rowCount:1,rows:[{hash,delivery,key_id,institution,organization_id:org}]};
     }}};
   const submit = patch => recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>({...grant,...patch})});
   for (const requester of [undefined, null, actor, org]) {
@@ -406,8 +406,17 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal(writes,0);
     visible=true; level="aal2"; row.receipt_digest=digest;
   }
+  for (const organization_id of [undefined,id]) {
+    const wrong = await submit({pool:{query:async(...args)=>{
+      const result = await grant.pool.query(...args);
+      result.rows[0].organization_id = organization_id;
+      return result;
+    }}});
+    assert.equal(wrong.reason,"CLAIMS_UNCONFIRMED");
+  }
+  assert.equal(writes,2);
   assert.deepEqual(await submit(),{status:"RECORDED",count:1,authorizationGranted:false});
-  assert.equal(writes,1);
+  assert.equal(writes,3);
   if (process.env.NOSHASHI_LOCAL_MFA === "1") {
     const {GoTrueClient} = await import("@supabase/auth-js");
     const {PostgrestClient} = await import("@supabase/postgrest-js");
@@ -425,6 +434,10 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     await owner.query("insert into noshashi.policy_exceptions values ($1,$2,$3,$4,$5,$6,$7)",
       [id,org,row.requested_by,row.case_id,digest,row.subject,row.evidence]);
     await assert.rejects(pool.query("insert into pilot_review.claims default values"),{code:"42501"});
+    const legacy = await owner.query(`select
+      has_table_privilege('pilot_recorder','pilot_review.claims','select') as can_read,
+      has_any_column_privilege('pilot_recorder','pilot_review.claims','insert') as can_insert`);
+    assert.deepEqual(legacy.rows,[{can_read:false,can_insert:false}]);
     await owner.query("insert into pilot_review.bindings values ('pilot_a',$1)",[org]);
     const membership = role => owner.query(
       "insert into noshashi.organization_members values ($1,$2,$3) on conflict (organization_id,account_id) do update set role=excluded.role",
@@ -448,13 +461,13 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     }
     let grants = 0;
     let reads = 0;
-    const check = async (loadDelivery=grant.loadDelivery, writer=pool) => {
+    const check = async (loadDelivery=grant.loadDelivery, writer=pool, institution=grant.institution) => {
       const token = (await auth.getSession()).data.session.access_token;
       const rest = new PostgrestClient("http://127.0.0.1:59997",{headers:{Authorization:"Bearer "+token}});
       return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
         resolveReviewer:async({organizationId})=>{
           grants++;
-          return {...grant,loadDelivery,actor:reviewer,pool:writer,canRecord:organizationId === org};
+          return {...grant,loadDelivery,institution,actor:reviewer,pool:writer,canRecord:organizationId === org};
         }});
     };
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
@@ -510,11 +523,22 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     }
     assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
     assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
+    // Credentials may rotate while an institution retains its payment history.
+    await owner.query("create role pilot_next login in role pilot_review_host");
+    const replacement = new pg.Pool({...db,user:"pilot_next"});
+    t.after(()=>replacement.end());
+    await owner.query("update pilot_review.bindings set login='pilot_next' where organization_id=$1",[org]);
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    const replay = await check(grant.loadDelivery,replacement,"pilot_next");
+    assert.equal(replay.status,"HOLD");
+    assert.equal(replay.reason,"PAYMENT_ALREADY_RECORDED");
+    assert.deepEqual((await owner.query("select organization_id,institution from pilot_review.claims")).rows,
+      [{organization_id:org,institution:"pilot_a"}]);
     await membership("viewer");
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,7);
+    assert.equal(grants,9);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");

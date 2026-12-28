@@ -7,6 +7,12 @@ BEGIN
     RAISE EXCEPTION 'Reviewer tables require row security';
   END IF;
 END $guard$;
+-- Convert only an empty fixture. Never infer historical ownership from today's login.
+ALTER TABLE pilot_review.claims
+  ADD COLUMN organization_id uuid NOT NULL,
+  ADD CONSTRAINT reviewed_payment_once UNIQUE (organization_id, hash);
+REVOKE ALL ON pilot_review.claims FROM pilot_recorder;
+REVOKE INSERT(hash,delivery,key_id) ON pilot_review.claims FROM pilot_recorder;
 CREATE ROLE pilot_review_writer NOLOGIN;
 CREATE ROLE pilot_review_host NOLOGIN;
 CREATE TABLE pilot_review.bindings (
@@ -33,7 +39,10 @@ CREATE POLICY locked_member_share ON noshashi.organization_members FOR UPDATE TO
   WITH CHECK (false);
 GRANT SELECT, INSERT ON pilot_review.claims TO pilot_review_writer;
 CREATE POLICY reviewed_claim ON pilot_review.claims TO pilot_review_writer
-  USING (institution = session_user) WITH CHECK (institution = session_user);
+  USING (institution = session_user AND organization_id =
+    (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user))
+  WITH CHECK (institution = session_user AND organization_id =
+    (SELECT b.organization_id FROM pilot_review.bindings b WHERE b.login = session_user));
 
 CREATE FUNCTION pilot_review.record_case(
   payment text, delivery_id text, signing_key text, expected_login text,
@@ -41,7 +50,7 @@ CREATE FUNCTION pilot_review.record_case(
 ) RETURNS SETOF pilot_review.claims
 LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
   WITH authorized AS MATERIALIZED (
-    SELECT e.id
+    SELECT b.organization_id
     FROM pilot_review.bindings b
     JOIN noshashi.organization_members m ON m.organization_id=b.organization_id
     JOIN noshashi.policy_exceptions e ON e.organization_id=b.organization_id
@@ -54,8 +63,8 @@ LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
         'subject',e.subject,'evidence',e.evidence) = snapshot
     FOR SHARE OF b,m,e
   )
-  INSERT INTO pilot_review.claims (institution,hash,delivery,key_id)
-  SELECT session_user,payment,delivery_id,signing_key FROM authorized
+  INSERT INTO pilot_review.claims (institution,hash,delivery,key_id,organization_id)
+  SELECT session_user,payment,delivery_id,signing_key,organization_id FROM authorized
   RETURNING *
 $$;
 ALTER FUNCTION pilot_review.record_case(text,text,text,text,uuid,jsonb) OWNER TO pilot_review_writer;

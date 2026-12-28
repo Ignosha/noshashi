@@ -39,7 +39,8 @@ async function record({folder, instructions}, {pool, institution, pem, fingerpri
     if (verified && result?.rowCount === 0) return hold("REVIEW_UNVERIFIED");
     if (result?.command !== (verified ? "SELECT" : "INSERT") || result.rowCount !== hashes.length ||
         !Array.isArray(result.rows) || result.rows.length !== hashes.length ||
-        result.rows.some(r => r.institution !== institution || r.delivery !== report.deliveryId ||
+        result.rows.some(r => r.institution !== institution ||
+          (verified && r.organization_id !== review.snapshot.organization_id) || r.delivery !== report.deliveryId ||
           r.key_id !== report.keyId) ||
         result.rows.map(r => r.hash).sort().some((hash, i) => hash !== hashes[i]))
       return hold("CLAIMS_UNCONFIRMED");

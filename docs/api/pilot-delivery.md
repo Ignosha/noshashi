@@ -267,3 +267,9 @@ This is a same-database evaluation fixture only. The trusted host still supplies
 ### Writer row isolation
 
 The evaluation writer requires row security on both organization_members and policy_exceptions. Its policies use the original database login's organization binding for case and membership locks, and limit membership reads to compliance reviewers. The lock policies reject updated row versions. The loopback harness probes the writer role independently of the function joins with a second organization and a viewer. Keep the writer role NOLOGIN and never grant it to the host. Before any hosted use, review inherited grants and overlapping policies separately. This fixture does not install hosted permissions.
+
+### Replay protection during login rotation
+
+The reviewed writer converts a fresh, empty claims fixture to reviewed-only use. It removes direct recorder access and requires a non-null organization UUID from the locked binding. The unique organization and transaction hash pair survives a change of database login. The original login remains on the claim and its existing uniqueness check still applies. Never reuse logins across organizations. The adapter requires the returned organization to match the case before reporting RECORDED.
+
+The loopback test moves the binding to a second login, checks that the former login loses access and verifies that the replacement receives PAYMENT_ALREADY_RECORDED with exactly one original claim remaining. This is not an upgrade script for populated databases. Historical claims require independently verified ownership mapping and reconciliation before any migration. Never clear history to enable installation.
