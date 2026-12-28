@@ -1,5 +1,6 @@
 // Server-side evaluation only. Supply a dedicated autocommit pool and trusted
 // identity/key configuration, never a request-selected role or public key.
+import {isDeepStrictEqual} from "node:util";
 import {reconcileCasePayment} from "../supabase/functions/_shared/verified-case-payment.mjs";
 import {verifyDelivery} from "./pilot-verify.mjs";
 
@@ -7,7 +8,7 @@ export async function recordShared(entry, trust) {
   return record(entry, trust, null);
 }
 
-async function record({folder, instructions}, {pool, institution, pem, fingerprint}, verified) {
+async function record({folder, instructions}, {pool, institution, pem, fingerprint}, verified, recheck) {
   const hold = reason => ({status:"HOLD", reason, authorizationGranted:false});
   try {
     const report = verifyDelivery(folder, instructions, pem, fingerprint);
@@ -18,6 +19,13 @@ async function record({folder, instructions}, {pool, institution, pem, fingerpri
         report.cases[0].evidenceDigest !== verified.evidenceDigest ||
         instructions.cases[0].hash !== verified.transactionHash)) return hold("CASE_MISMATCH");
     const hashes = instructions.cases.map(row => row.hash).sort();
+    if (verified) {
+      try {
+        if (await recheck() !== true) return hold("REVIEW_UNVERIFIED");
+      } catch {
+        return hold("REVIEW_UNVERIFIED");
+      }
+    }
     // A unique violation aborts the entire statement, including earlier rows.
     const result = await pool.query(`
       INSERT INTO pilot_review.claims (hash, delivery, key_id)
@@ -54,6 +62,7 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     if (error || row?.id !== exceptionId || !uuid.test(row.organization_id) ||
         typeof row.requested_by !== "string" || !uuid.test(row.requested_by) ||
         row.requested_by === actor) return denied;
+    const snapshot = structuredClone(row);
     const requester = row.requested_by;
     const grant = await resolveReviewer({actor, organizationId:row.organization_id, exceptionId});
     if (!grant || grant.canRecord !== true || grant.actor !== actor ||
@@ -62,7 +71,16 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     const verified = reconcileCasePayment(row, grant.evidencePem, grant.instructionPem);
     if (!verified) return denied;
     const entry = await grant.loadDelivery();
-    return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified);
+    const recheck = async () => {
+      const current = await asCaller.auth.getUser();
+      if (current.error || current.data?.user?.id !== actor) return false;
+      const assurance = await asCaller.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance.error || assurance.data?.currentLevel !== "aal2") return false;
+      const latest = await asCaller.schema("public")
+        .rpc("pilot_review_case", {exception_id:exceptionId});
+      return !latest.error && isDeepStrictEqual(snapshot, latest.data);
+    };
+    return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified, recheck);
   } catch {
     return denied;
   }

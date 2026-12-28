@@ -400,6 +400,12 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   assert.equal((await submit()).status,"HOLD");
   assert.equal(writes,0);
   payment.instructionAttestation=proof(xrp.reference);
+  for (const change of [()=>{visible=false},()=>{level="aal1"},()=>{row.receipt_digest="A".repeat(64)}]) {
+    const result = await submit({loadDelivery:async()=>{change();return {folder,instructions}}});
+    assert.equal(result.reason,"REVIEW_UNVERIFIED");
+    assert.equal(writes,0);
+    visible=true; level="aal2"; row.receipt_digest=digest;
+  }
   assert.deepEqual(await submit(),{status:"RECORDED",count:1,authorizationGranted:false});
   assert.equal(writes,1);
   if (process.env.NOSHASHI_LOCAL_MFA === "1") {
@@ -424,13 +430,13 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     await membership("compliance");
     let grants = 0;
     let reads = 0;
-    const check = async () => {
+    const check = async (loadDelivery=grant.loadDelivery) => {
       const token = (await auth.getSession()).data.session.access_token;
       const rest = new PostgrestClient("http://127.0.0.1:59997",{headers:{Authorization:"Bearer "+token}});
       return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
         resolveReviewer:async({organizationId})=>{
           grants++;
-          return {...grant,actor:reviewer,pool,canRecord:organizationId === org};
+          return {...grant,loadDelivery,actor:reviewer,pool,canRecord:organizationId === org};
         }});
     };
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
@@ -449,13 +455,20 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     assert.equal(grants,0);
     await membership("compliance");
+    const revoked = await check(async()=>{
+      await membership("viewer");
+      return grant.loadDelivery();
+    });
+    assert.equal(revoked.reason,"REVIEW_UNVERIFIED");
+    assert.equal((await pool.query("select hash from pilot_review.claims")).rowCount,0);
+    await membership("compliance");
     assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
     assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
     await membership("viewer");
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,2);
+    assert.equal(grants,3);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
