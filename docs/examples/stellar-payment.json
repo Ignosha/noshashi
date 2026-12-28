@@ -1,0 +1,17 @@
+[
+  {
+    "network": "stellar",
+    "transaction_hash": "dcc3481d8328342677c1fd3f0770370b95f7cc1cd0c2631242c57e9811efc5e9",
+    "operation_id": "284405806559121410",
+    "expectation": {
+      "invoice_id": "SAMPLE-1",
+      "destination": "GCAQSQVXUJZPDND4EUWQYRCJ64IGQ3REQK2CVSXHUQQ26GCTEMIGJDSC",
+      "expected_amount": "1.44",
+      "asset": {
+        "kind": "issued",
+        "code": "USDC",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      }
+    }
+  }
+]
