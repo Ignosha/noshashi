@@ -17,18 +17,31 @@ function run([command, path, ...args]) {
       return {status:"INITIALIZED", id};
     } finally { db.close(); }
   }
-  if (command !== "record" || !path || args.length !== 5) throw Error("INVALID_ARGUMENTS");
+  const checking = command === "check";
+  if ((!checking && command !== "record") || !path || args.length !== 5) throw Error("INVALID_ARGUMENTS");
   const [id, folder, input, pem, fingerprint] = args;
   const instructions = JSON.parse(readFileSync(input, "utf8"));
   const report = verifyDelivery(folder, instructions, readFileSync(pem, "utf8"), fingerprint);
   if (report.cases.some(c => !c.sourceRequired || c.outcome !== "MATCH" ||
       c.controlStatus === "UNKNOWN")) throw Error("REVIEW_REQUIRED");
   if (!lstatSync(path).isFile()) throw Error("INVALID_REGISTRY");
-  const db = new DatabaseSync(path);
+  const db = new DatabaseSync(path, {readOnly:checking});
   try {
-    db.exec("PRAGMA synchronous=FULL; BEGIN IMMEDIATE");
+    db.exec("PRAGMA busy_timeout=3000");
+    db.exec(checking ? "BEGIN" : "PRAGMA synchronous=FULL; BEGIN IMMEDIATE");
     const ids = db.prepare("SELECT id FROM registry").all();
     if (ids.length !== 1 || ids[0].id !== id) throw Error("REGISTRY_MISMATCH");
+    if (checking) {
+      const find = db.prepare("SELECT delivery, key_id FROM claims WHERE hash = ?");
+      for (const row of instructions.cases) {
+        const claim = find.get(row.hash);
+        if (!claim) throw Error("CLAIM_MISSING");
+        if (claim.delivery !== report.deliveryId || claim.key_id !== report.keyId)
+          throw Error("CLAIM_CONFLICT");
+      }
+      db.exec("COMMIT");
+      return {status:"CLAIMS_CONFIRMED", count:report.cases.length};
+    }
     const insert = db.prepare("INSERT INTO claims VALUES (?, ?, ?) ON CONFLICT(hash) DO NOTHING");
     for (const row of instructions.cases) {
       if (insert.run(row.hash, report.deliveryId, report.keyId).changes !== 1)

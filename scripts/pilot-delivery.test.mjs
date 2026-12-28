@@ -264,10 +264,26 @@ test("private registry survives process restart and rolls back a mixed replay", 
   }
   const first = await prepare("first", [a]);
   assert.equal(call(false, "record", db, "wrong", ...first).reason, "REGISTRY_MISMATCH");
-  assert.equal(call(true, "record", db, id, ...first).count, 1);
+  assert.equal(call(false, "check", db, id, ...first).reason, "CLAIM_MISSING");
+  const {execFile} = await import("node:child_process");
+  const invoke = () => new Promise((resolve, reject) => {
+    execFile(process.execPath, ["--no-warnings", fileURLToPath(new URL("./pilot-register.mjs", import.meta.url)),
+      "record", db, id, ...first], (err, stdout, stderr) => {
+      try {
+        const result = JSON.parse(err ? stderr : stdout);
+        assert.equal(result.authorizationGranted, false);
+        resolve(result.reason ?? result.status);
+      } catch (error) { reject(error); }
+    });
+  });
+  assert.deepEqual((await Promise.all([invoke(), invoke()])).sort(), ["PAYMENT_ALREADY_RECORDED", "RECORDED"]);
+  assert.equal(call(true, "check", db, id, ...first).status, "CLAIMS_CONFIRMED");
+  const other = await prepare("other", [{...a, reference:"OTHER"}]);
+  assert.equal(call(false, "check", db, id, ...other).reason, "CLAIM_CONFLICT");
   assert.equal(call(false, "record", db, id, ...first).reason, "PAYMENT_ALREADY_RECORDED");
   const mixed = await prepare("mixed", [b, {...a, reference:"NEW-REF"}]);
   assert.equal(call(false, "record", db, id, ...mixed).reason, "PAYMENT_ALREADY_RECORDED");
+  assert.equal(call(false, "check", db, id, ...mixed).reason, "CLAIM_MISSING");
   assert.equal(call(true, "record", db, id, ...await prepare("second", [b])).count, 1);
   const bad = await prepare("bad", [{...a, source:a.destination}]);
   assert.equal(call(false, "record", db, id, ...bad).reason, "REVIEW_REQUIRED");

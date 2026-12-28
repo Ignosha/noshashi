@@ -181,3 +181,14 @@ database securely. It retains transaction hashes, delivery IDs and key IDs.
 RECORDED means local deduplication only. It does not clear freeze or policy
 checks, authorize payment or prevent rollback of the database by its owner.
 Separate copies cannot coordinate. No hosted API or payment path invokes this CLI.
+
+### Check after an interrupted recording
+
+    node scripts/pilot-register.mjs check /private/claims.db ID FOLDER INSTRUCTIONS.json PUBLIC.pem FINGERPRINT
+
+This read-only check verifies the signed delivery again, then compares every
+transaction hash, delivery ID and signing key ID in one database snapshot.
+CLAIMS_CONFIRMED covers these fields only. It cannot prove that the original
+files were retained. Missing or conflicting claims return HOLD. Investigate
+before retrying. Concurrent writers wait up to three seconds for a lock
+and fail closed on timeout. A duplicate remains an error even after a check.
