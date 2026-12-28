@@ -1,13 +1,22 @@
 // Server-side evaluation only. Supply a dedicated autocommit pool and trusted
 // identity/key configuration, never a request-selected role or public key.
+import {reconcileCasePayment} from "../supabase/functions/_shared/verified-case-payment.mjs";
 import {verifyDelivery} from "./pilot-verify.mjs";
 
-export async function recordShared({folder, instructions}, {pool, institution, pem, fingerprint}) {
+export async function recordShared(entry, trust) {
+  return record(entry, trust, null);
+}
+
+async function record({folder, instructions}, {pool, institution, pem, fingerprint}, verified) {
   const hold = reason => ({status:"HOLD", reason, authorizationGranted:false});
   try {
     const report = verifyDelivery(folder, instructions, pem, fingerprint);
     if (!institution || report.cases.some(c => !c.sourceRequired || c.outcome !== "MATCH" ||
         !["CORROBORATED", "NOT_APPLICABLE"].includes(c.controlStatus))) return hold("REVIEW_REQUIRED");
+    if (verified && (report.cases.length !== 1 ||
+        report.cases[0].reference !== verified.caseId ||
+        report.cases[0].evidenceDigest !== verified.evidenceDigest ||
+        instructions.cases[0].hash !== verified.transactionHash)) return hold("CASE_MISMATCH");
     const hashes = instructions.cases.map(row => row.hash).sort();
     // A unique violation aborts the entire statement, including earlier rows.
     const result = await pool.query(`
@@ -25,5 +34,35 @@ export async function recordShared({folder, instructions}, {pool, institution, p
     return {status:"RECORDED", count:hashes.length, authorizationGranted:false};
   } catch (error) {
     return hold(error?.code === "23505" ? "PAYMENT_ALREADY_RECORDED" : "CLAIMS_UNCONFIRMED");
+  }
+}
+
+// Only exceptionId comes from the request. The host constructs a request-scoped
+// caller client and resolves membership, keys and local files independently.
+export async function recordReviewedPayment(exceptionId, {asCaller, resolveReviewer}) {
+  const denied = {status:"HOLD", reason:"REVIEW_UNVERIFIED", authorizationGranted:false};
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  try {
+    if (typeof exceptionId !== "string" || !uuid.test(exceptionId)) return denied;
+    const user = await asCaller.auth.getUser();
+    const actor = user.data?.user?.id;
+    if (user.error || typeof actor !== "string" || !uuid.test(actor)) return denied;
+    const level = await asCaller.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level.error || level.data?.currentLevel !== "aal2") return denied;
+    const {data:row, error} = await asCaller.schema("noshashi").from("policy_exceptions")
+      .select("id,organization_id,case_id,receipt_digest,subject,evidence")
+      .eq("id", exceptionId).maybeSingle();
+    if (error || row?.id !== exceptionId || !uuid.test(row.organization_id)) return denied;
+    const grant = await resolveReviewer({actor, organizationId:row.organization_id, exceptionId});
+    if (!grant || grant.canRecord !== true || grant.actor !== actor ||
+        grant.organizationId !== row.organization_id || grant.exceptionId !== exceptionId ||
+        grant.requester === actor || typeof grant.requester !== "string" ||
+        !uuid.test(grant.requester)) return denied;
+    const verified = reconcileCasePayment(row, grant.evidencePem, grant.instructionPem);
+    if (!verified) return denied;
+    const entry = await grant.loadDelivery();
+    return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified);
+  } catch {
+    return denied;
   }
 }

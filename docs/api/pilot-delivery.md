@@ -214,3 +214,26 @@ The script is outside migrations. No hosted endpoint, production grants,
 replication, independent retention or synchronization with SQLite are provided.
 Direct database writers remain trusted. Verify institution identity and
 authorization separately before any integration.
+
+## Authenticated case-review adapter (evaluation only)
+
+Call recordReviewedPayment(exceptionId, {asCaller, resolveReviewer}) in
+scripts/pilot-shared.mjs from a trusted server. Only the exception UUID may
+come from the request. Use a fresh caller-scoped Supabase client with the
+same immutable session for getUser, current aal2 and the row-level-security
+read of noshashi.policy_exceptions. Never use a service client for this read.
+
+resolveReviewer receives actor, organizationId and exceptionId. Independently
+verify current membership and recording permission and return these identifiers,
+canRecord true, the original requester UUID, evidencePem and instructionPem,
+the trusted delivery pem and fingerprint, the institution role and its pool,
+and loadDelivery() returning a private immutable folder and independent
+instructions. Deny on missing data. Never expose recordShared as a route.
+
+Only one v1 case per delivery is supported. Its reference must equal case_id.
+The transaction hash and signed evidence digest must match the stored payment
+verified by reconcileCasePayment. Requesters cannot record their own case.
+Recording is separate from the approval RPC and does not approve a payment.
+The host must handle authorization changes between the read and write.
+The session and grant resolver are mocked in tests. The scratch test uses
+real database roles. No live identity provider, route or migration is enabled.

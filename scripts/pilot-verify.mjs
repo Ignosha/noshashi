@@ -216,7 +216,8 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
          controls.ledgerIndex !== tx.ledgerIndex || controls.authorizationGranted !== false ||
          SETTINGS.some(name => typeof controls[name] !== "boolean") ||
          !consistentControls(controls, tx)))) throw Error("INVALID_CONTROLS");
-    return {reference:instruction.reference, sourceRequired:instructions.schema === SOURCE_SCHEMA, ...expected, controlStatus:status,
+    return {reference:instruction.reference, evidenceDigest:record.receipt?.evidenceDigest ?? null,
+      sourceRequired:instructions.schema === SOURCE_SCHEMA, ...expected, controlStatus:status,
       settingsOn:SETTINGS.filter(name => controls?.[name] === true), ledgerIndex:tx?.ledgerIndex ?? null};
   });
   const count = outcome => cases.filter(c => c.outcome === outcome).length;
@@ -255,3 +256,4 @@ export function verifyDeliveryHistory(entries, publicKeyPem, expectedFingerprint
   return {status:repeated.size ? "EXCEPTION" : "NO_REPEAT_IN_SUPPLIED_HISTORY",
     repeatedHashes:[...repeated].sort(), authorizationGranted:false};
 }
+

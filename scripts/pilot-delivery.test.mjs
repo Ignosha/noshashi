@@ -344,3 +344,61 @@ test("two independent writers and isolated institutions in scratch Postgres", {
   assert.equal((await submit(b,"pilot_b",one)).status,"RECORDED");
   await assert.rejects(b.query("DELETE FROM pilot_review.claims WHERE false"), {code:"42501"});
 });
+
+test("case review binds a second-factor reviewer and signed case to the shared claim", async t => {
+  const {recordReviewedPayment} = await import("./pilot-shared.mjs");
+  const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
+  const {canonicalEvidence, signAttestation, attestEvidenceReceipt} = await import("../supabase/functions/_shared/evidence-receipt.mjs");
+  const {folder,keys} = workspace(t);
+  const source = "r4D1JmzMJLqe4oXk4LhukfAQN8f2fcSDhv";
+  const instructions = {schema:SOURCE_SCHEMA,cases:[{...xrp,source}]};
+  await buildDelivery(folder,instructions,keys.privateKey,options);
+  const {receipt} = JSON.parse(readFileSync(join(folder,"cases","0001.json")));
+  const evidence = generateKeyPairSync("ed25519"), instruction = generateKeyPairSync("ed25519");
+  const actor = "11111111-1111-4111-8111-111111111111", id = "22222222-2222-4222-8222-222222222222";
+  const org = "33333333-3333-4333-8333-333333333333", digest = "D".repeat(64);
+  const proof = caseId => signAttestation("noshashi.case-payment-instruction.research.v2",
+    sha256(canonicalEvidence({source,caseId,organizationId:org,policyReceiptDigest:digest,
+      network:"xrpl-mainnet",transactionHash:xrp.hash,destination:xrp.destination,
+      destinationTag:xrp.destinationTag,asset:null,value:xrp.value})), instruction.privateKey);
+  const payment = {transactionHash:xrp.hash,receipt,attestation:attestEvidenceReceipt(receipt,evidence.privateKey),
+    instructionAttestation:proof(xrp.reference)};
+  const row = {id,organization_id:org,case_id:xrp.reference,receipt_digest:digest,
+    subject:xrp.destination,evidence:{xrplPayment:payment}};
+  let writes = 0, level = "aal2", visible = true;
+  const asCaller = {auth:{getUser:async()=>({data:{user:{id:actor}}}),
+    mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:level}})}},
+    schema:()=>({from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:visible?row:null})})})})})};
+  const grant = {actor,organizationId:org,exceptionId:id,canRecord:true,
+    requester:"44444444-4444-4444-8444-444444444444",institution:"pilot_a",
+    pem:pem(keys.publicKey),fingerprint:fingerprint(keys.publicKey),
+    evidencePem:pem(evidence.publicKey),instructionPem:pem(instruction.publicKey),
+    loadDelivery:async()=>({folder,instructions}),
+    pool:{query:async (_,[[hash],delivery,key_id,institution])=>{
+      writes++;
+      return {command:"INSERT",rowCount:1,rows:[{hash,delivery,key_id,institution}]};
+    }}};
+  const submit = patch => recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>({...grant,...patch})});
+  level="aal1"; assert.equal((await submit()).status,"HOLD"); level="aal2";
+  visible=false; assert.equal((await submit()).status,"HOLD"); visible=true;
+  for (const patch of [{actor:id},{requester:actor},{canRecord:false},{organizationId:id},
+      {exceptionId:org},{instructionPem:grant.evidencePem}])
+    assert.equal((await submit(patch)).status,"HOLD");
+  row.case_id="OTHER"; payment.instructionAttestation=proof("OTHER");
+  assert.equal((await submit()).reason,"CASE_MISMATCH");
+  row.case_id=xrp.reference;
+  assert.equal((await submit()).status,"HOLD");
+  assert.equal(writes,0);
+  payment.instructionAttestation=proof(xrp.reference);
+  assert.deepEqual(await submit(),{status:"RECORDED",count:1,authorizationGranted:false});
+  assert.equal(writes,1);
+  if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
+    const {default:pg} = await import("pg");
+    const pool = new pg.Pool({host:"127.0.0.1",port:56439,database:"postgres",user:"pilot_a",max:1});
+    t.after(() => pool.end());
+    assert.equal((await submit({pool, requester:actor})).status,"HOLD");
+    assert.equal((await submit({pool})).status,"RECORDED");
+    assert.equal((await submit({pool})).reason,"PAYMENT_ALREADY_RECORDED");
+  }
+
+});
