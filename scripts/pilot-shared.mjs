@@ -49,9 +49,8 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     if (user.error || typeof actor !== "string" || !uuid.test(actor)) return denied;
     const level = await asCaller.auth.mfa.getAuthenticatorAssuranceLevel();
     if (level.error || level.data?.currentLevel !== "aal2") return denied;
-    const {data:row, error} = await asCaller.schema("noshashi").from("policy_exceptions")
-      .select("id,organization_id,requested_by,case_id,receipt_digest,subject,evidence")
-      .eq("id", exceptionId).maybeSingle();
+    const {data:row, error} = await asCaller.schema("public")
+      .rpc("pilot_review_case", {exception_id:exceptionId});
     if (error || row?.id !== exceptionId || !uuid.test(row.organization_id) ||
         typeof row.requested_by !== "string" || !uuid.test(row.requested_by) ||
         row.requested_by === actor) return denied;

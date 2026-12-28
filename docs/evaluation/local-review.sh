@@ -44,9 +44,12 @@ language sql stable security definer set search_path = '' as $$
     where m.organization_id=org and m.account_id=(select auth.uid()) and m.role=any(roles));
 $$;
 create policy policy_exceptions_select_member on noshashi.policy_exceptions for select to authenticated using (noshashi.is_org_member(organization_id));
-`);await c.end()
+`);
+import fs from 'node:fs';
+await c.query(fs.readFileSync('docs/evaluation/pilot-reader.sql','utf8'));
+await c.end()
 JS
-PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=59997 PGRST_DB_URI='postgres://agent@127.0.0.1:56439/postgres?sslmode=disable' PGRST_DB_SCHEMAS=noshashi PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$GOTRUE_JWT_SECRET" scratch/postgrest >"$data/rest.log" 2>&1 &
+PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=59997 PGRST_DB_URI='postgres://agent@127.0.0.1:56439/postgres?sslmode=disable' PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$GOTRUE_JWT_SECRET" scratch/postgrest >"$data/rest.log" 2>&1 &
 rest=$!
 unset GOTRUE_JWT_SECRET
 sleep 1

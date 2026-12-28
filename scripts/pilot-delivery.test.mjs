@@ -368,7 +368,12 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   let writes = 0, level = "aal2", visible = true;
   const asCaller = {auth:{getUser:async()=>({data:{user:{id:actor}}}),
     mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:level}})}},
-    schema:()=>({from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:visible?row:null})})})})})};
+    schema:name=>({rpc:async(fn,args)=>{
+      assert.equal(name,"public");
+      assert.equal(fn,"pilot_review_case");
+      assert.deepEqual(args,{exception_id:id});
+      return {data:visible?row:null};
+    }})};
   const grant = {actor,organizationId:org,exceptionId:id,canRecord:true,
     requester:"44444444-4444-4444-8444-444444444444",institution:"pilot_a",
     pem:pem(keys.publicKey),fingerprint:fingerprint(keys.publicKey),
@@ -425,9 +430,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
       return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
         resolveReviewer:async({organizationId})=>{
           grants++;
-          const {data,error} = await rest.schema("noshashi").rpc("has_org_role",
-            {org:organizationId,roles:["compliance"]});
-          return {...grant,actor:reviewer,pool,canRecord:!error && data === true};
+          return {...grant,actor:reviewer,pool,canRecord:organizationId === org};
         }});
     };
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
@@ -444,7 +447,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal(grants,0);
     await membership("viewer");
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,1);
+    assert.equal(grants,0);
     await membership("compliance");
     assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
     assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
@@ -452,7 +455,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,4);
+    assert.equal(grants,2);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
