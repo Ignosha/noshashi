@@ -241,3 +241,11 @@ real database roles. No live identity provider, route or migration is enabled.
 ### Independent reviewer identity
 
 The caller-visible exception must include requested_by. Missing or malformed requester UUIDs, self-review, and disagreement with the trusted reviewer grant all return HOLD before any claim is written. Staging schema inspection confirmed the UUID column and insert policy binding it to auth.uid(). This inspection does not establish a successful MFA session or a deployed claims store.
+
+### Loopback MFA integration
+
+Use only a clean, disposable, single-user Linux x64 checkout with Node 24, curl, openssl, and unused loopback ports 56439, 59997 and 59998. The temporary PostgreSQL cluster trusts local connections. Run unprivileged. Never use a shared runner or existing database.
+
+Install pg@8.23.1, @embedded-postgres/linux-x64@19.0.0-beta.20, @supabase/auth-js@2.121.0, @supabase/postgrest-js@2.121.0 and otpauth@9.6.0 locally without saving or updating the lockfile. Extract the verified upstream Supabase Auth v2.200.0 amd64 archive (including migrations) and PostgREST v18.0 linux-static-x86-64 archive into an empty scratch/ directory. Run `bash docs/evaluation/local-review.sh` from the root. The harness starts local services, generates an ephemeral JWT secret and removes the cluster on exit.
+
+The synthetic account must stop before case lookup at AAL1, complete a TOTP challenge, see no unrelated case through PostgREST, record the assigned signed fixture once and reject replay. This uses a minimal reviewer RLS fixture and a synthetic grant resolver. It does not validate hosted organization membership, staging schema exposure or payment authorization. Run separately from the scratch claims suite.

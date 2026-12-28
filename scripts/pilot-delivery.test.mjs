@@ -397,6 +397,44 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   payment.instructionAttestation=proof(xrp.reference);
   assert.deepEqual(await submit(),{status:"RECORDED",count:1,authorizationGranted:false});
   assert.equal(writes,1);
+  if (process.env.NOSHASHI_LOCAL_MFA === "1") {
+    const {GoTrueClient} = await import("@supabase/auth-js");
+    const {PostgrestClient} = await import("@supabase/postgrest-js");
+    const {TOTP, Secret} = await import("otpauth");
+    const {default:pg} = await import("pg");
+    const auth = new GoTrueClient({url:"http://127.0.0.1:59998",persistSession:false,
+      detectSessionInUrl:false,autoRefreshToken:false});
+    const signup = await auth.signUp({email:"reviewer@example.invalid",password:crypto.randomUUID()});
+    assert.ifError(signup.error);
+    const reviewer = signup.data.user.id;
+    const db = {host:"127.0.0.1",port:56439,database:"postgres"};
+    const pool = new pg.Pool({...db,user:"pilot_a"});
+    const owner = new pg.Pool({...db,user:"agent"});
+    t.after(async()=>{await pool.end();await owner.end()});
+    await owner.query("insert into noshashi.policy_exceptions values ($1,$2,$3,$4,$5,$6,$7,$8)",
+      [id,org,row.requested_by,row.case_id,digest,row.subject,row.evidence,reviewer]);
+    let reads = 0;
+    const check = async () => {
+      const token = (await auth.getSession()).data.session.access_token;
+      const rest = new PostgrestClient("http://127.0.0.1:59997",{headers:{Authorization:"Bearer "+token}});
+      return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
+        resolveReviewer:async()=>({...grant,actor:reviewer,pool})});
+    };
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(reads,0);
+    const enrolled = await auth.mfa.enroll({factorType:"totp"});
+    assert.ifError(enrolled.error);
+    const totp = new TOTP({secret:Secret.fromBase32(enrolled.data.totp.secret)});
+    const verified = await auth.mfa.challengeAndVerify({factorId:enrolled.data.id,code:totp.generate()});
+    assert.ifError(verified.error);
+    assert.equal((await auth.mfa.getAuthenticatorAssuranceLevel()).data.currentLevel,"aal2");
+    await owner.query("update noshashi.policy_exceptions set reviewer=$1 where id=$2",[actor,id]);
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(reads,1);
+    await owner.query("update noshashi.policy_exceptions set reviewer=$1 where id=$2",[reviewer,id]);
+    assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
+    assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
+  }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
     const pool = new pg.Pool({host:"127.0.0.1",port:56439,database:"postgres",user:"pilot_a",max:1});
