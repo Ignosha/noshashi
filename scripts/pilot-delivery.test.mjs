@@ -411,14 +411,24 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     const pool = new pg.Pool({...db,user:"pilot_a"});
     const owner = new pg.Pool({...db,user:"agent"});
     t.after(async()=>{await pool.end();await owner.end()});
-    await owner.query("insert into noshashi.policy_exceptions values ($1,$2,$3,$4,$5,$6,$7,$8)",
-      [id,org,row.requested_by,row.case_id,digest,row.subject,row.evidence,reviewer]);
+    await owner.query("insert into noshashi.policy_exceptions values ($1,$2,$3,$4,$5,$6,$7)",
+      [id,org,row.requested_by,row.case_id,digest,row.subject,row.evidence]);
+    const membership = role => owner.query(
+      "insert into noshashi.organization_members values ($1,$2,$3) on conflict (organization_id,account_id) do update set role=excluded.role",
+      [org,reviewer,role]);
+    await membership("compliance");
+    let grants = 0;
     let reads = 0;
     const check = async () => {
       const token = (await auth.getSession()).data.session.access_token;
       const rest = new PostgrestClient("http://127.0.0.1:59997",{headers:{Authorization:"Bearer "+token}});
       return recordReviewedPayment(id,{asCaller:{auth,schema:name=>{reads++;return rest.schema(name)}},
-        resolveReviewer:async()=>({...grant,actor:reviewer,pool})});
+        resolveReviewer:async({organizationId})=>{
+          grants++;
+          const {data,error} = await rest.schema("noshashi").rpc("has_org_role",
+            {org:organizationId,roles:["compliance"]});
+          return {...grant,actor:reviewer,pool,canRecord:!error && data === true};
+        }});
     };
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     assert.equal(reads,0);
@@ -428,12 +438,21 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     const verified = await auth.mfa.challengeAndVerify({factorId:enrolled.data.id,code:totp.generate()});
     assert.ifError(verified.error);
     assert.equal((await auth.mfa.getAuthenticatorAssuranceLevel()).data.currentLevel,"aal2");
-    await owner.query("update noshashi.policy_exceptions set reviewer=$1 where id=$2",[actor,id]);
+    await owner.query("update noshashi.organization_members set organization_id=$1 where account_id=$2",[actor,reviewer]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     assert.equal(reads,1);
-    await owner.query("update noshashi.policy_exceptions set reviewer=$1 where id=$2",[reviewer,id]);
+    assert.equal(grants,0);
+    await membership("viewer");
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(grants,1);
+    await membership("compliance");
     assert.deepEqual(await check(),{status:"RECORDED",count:1,authorizationGranted:false});
     assert.equal((await check()).reason,"PAYMENT_ALREADY_RECORDED");
+    await membership("viewer");
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
+    assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(grants,4);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");

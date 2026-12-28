@@ -27,11 +27,23 @@ kill -0 "$pid"
 node --input-type=module <<'JS'
 import pg from 'pg';const c=new pg.Client();await c.connect();await c.query(`
 create schema noshashi;
-create table noshashi.policy_exceptions(id uuid primary key, organization_id uuid, requested_by uuid, case_id text, receipt_digest text, subject text, evidence jsonb, reviewer uuid);
+create table noshashi.policy_exceptions(id uuid primary key, organization_id uuid, requested_by uuid, case_id text, receipt_digest text, subject text, evidence jsonb);
 alter table noshashi.policy_exceptions enable row level security;
 grant usage on schema noshashi,auth to authenticated;
 grant select on noshashi.policy_exceptions to authenticated;
-create policy fixture on noshashi.policy_exceptions for select to authenticated using (reviewer=auth.uid());
+create type noshashi.member_role as enum ('owner','admin','analyst','compliance','risk','viewer','api');
+create table noshashi.organization_members(organization_id uuid, account_id uuid, role noshashi.member_role, primary key(organization_id,account_id));
+create function noshashi.is_org_member(org uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from noshashi.organization_members m
+    where m.organization_id=org and m.account_id=(select auth.uid()));
+$$;
+create function noshashi.has_org_role(org uuid, roles noshashi.member_role[]) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from noshashi.organization_members m
+    where m.organization_id=org and m.account_id=(select auth.uid()) and m.role=any(roles));
+$$;
+create policy policy_exceptions_select_member on noshashi.policy_exceptions for select to authenticated using (noshashi.is_org_member(organization_id));
 `);await c.end()
 JS
 PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=59997 PGRST_DB_URI='postgres://agent@127.0.0.1:56439/postgres?sslmode=disable' PGRST_DB_SCHEMAS=noshashi PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$GOTRUE_JWT_SECRET" scratch/postgrest >"$data/rest.log" 2>&1 &
