@@ -163,6 +163,8 @@ function evidence(record) {
       receipt.signed !== false || receipt.independentlyAuthenticated !== false ||
       receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
       !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
+      (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
+      (tx.paymentAsset !== null && !fields(tx.paymentAsset, ["issuer","currency"])) ||
       tx.disposition !== (tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
       receipt.schema !== "noshashi.evidence-receipt.research.v0" || receipt.digestAlgorithm !== "sha256" ||
       receipt.evidenceDigest !== sha256(stable(tx)) || tx.schema !== "noshashi.autopsy.v1" ||

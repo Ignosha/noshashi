@@ -78,6 +78,22 @@ test("missing token controls are reported without changing the payment result", 
   assert.deepEqual([cases[0].outcome, cases[0].controlStatus], ["MATCH", "UNKNOWN"]);
 });
 
+test("a signed receipt cannot add a second delivered asset identity",async t=>{
+  const {createEvidenceReceipt,attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const space=workspace(t);
+  await buildDelivery(space.folder,file([token]),space.keys.privateKey,options);
+  resign(space,r=>{
+    r.receipt.evidence.deliveredAmount.mpt_issuance_id="A".repeat(48);
+    r.receipt=createEvidenceReceipt(r.receipt.evidence);
+  });
+  const {receipt}=JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  const attachment={transactionHash:token.hash,receipt,
+    attestation:attestEvidenceReceipt(receipt,space.keys.privateKey)};
+  assert.equal(verifiedCasePayment(attachment,token.destination,pem(space.keys.publicKey)),null);
+  assert.throws(()=>space.check(file([token])),/INVALID_RECEIPT/);
+});
+
 test("the customer's check refuses a wrong result even when the genuine key signed it", async t => {
   for (const [change, code] of [
     [(r, m) => { r.outcome = m.cases[0].outcome = "MATCH"; r.reasonCodes = []; }, /OUTCOME_NOT_SUPPORTED/],

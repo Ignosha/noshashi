@@ -4,9 +4,13 @@ import { canonicalEvidence, verifyAttestation, verifyEvidenceAttestation } from 
 function hasDelivery(tx) {
   const {paymentDestinationTag:tag, paymentAsset:asset, deliveredAmount:amount} = tx;
   if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
+  if (!amount || Array.isArray(amount) || Object.keys(amount).length !== 2 ||
+      !Object.hasOwn(amount,"unit") || !Object.hasOwn(amount,"value")) return false;
   if (typeof amount?.value !== "string" || amount.value.length > 180) return false;
   if (asset === null) return amount.unit === "drops" && /^[1-9]\d{0,17}$/.test(amount.value);
-  return amount.unit === "issued" && amount.value !== "0" &&
+  return asset && !Array.isArray(asset) && Object.keys(asset).length === 2 &&
+    Object.hasOwn(asset,"issuer") && Object.hasOwn(asset,"currency") &&
+    amount.unit === "issued" && amount.value !== "0" &&
     /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(amount.value) &&
     typeof asset?.issuer === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
     typeof asset.currency === "string" && asset.currency !== "XRP" &&

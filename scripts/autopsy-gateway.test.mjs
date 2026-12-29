@@ -304,6 +304,10 @@ test("conflicting delivery metadata fails even when both providers repeat it",as
       meta:{TransactionResult:"tesSUCCESS",delivered_amount,DeliveredAmount}
     }))
   });
+  const mixed={...asset,mpt_issuance_id:"A".repeat(48)};
+  assert.equal((await read(mixed,asset)).status,"UNKNOWN");
+  assert.equal((await read(asset,mixed)).status,"UNKNOWN");
+  assert.equal((await read(mixed,mixed)).status,"UNKNOWN");
   assert.equal((await read("42","42")).status,"VERIFIED_FACT");
   assert.equal((await read(asset,{...asset,value:"15e-1"})).status,"VERIFIED_FACT");
   for(const [a,b] of [["42","43"],["42",null],["42",asset],[asset,"42"],

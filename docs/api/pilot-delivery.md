@@ -289,3 +289,7 @@ For account_info, the pinned AccountRoot Flags field remains mandatory. If the p
 ### Legacy payment review preflight
 
 Before testing a hosted write, confirm the reviewer is distinct from the requester and has an active MFA session. Check that a fresh case includes a nonblank case ID, a corroborated sender in the receipt and a separately signed v2 instruction binding that sender to the case, organization and policy digest. Presence alone does not verify signatures. If any element is missing, leave the case on HOLD. Never infer the sender, assign an ID retroactively or sign on behalf of the institution. Use a newly issued evaluation case and confirm one claim on first submission and no additional claim on replay.
+
+### Unambiguous delivered assets
+
+The pilot accepts XRP drops or an issued amount with exactly currency, issuer and value. An MPT issuance ID mixed into an issued amount invalidates that observation, including when it appears only in the duplicate DeliveredAmount metadata. Two identical malformed replies still produce UNKNOWN. The offline verifier and institutional case reader also reject extra fields in normalized amount and asset objects, even with a valid signature. Multi-Purpose Token payments remain outside this evaluation.

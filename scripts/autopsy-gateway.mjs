@@ -53,6 +53,13 @@ function positiveDecimal(value) {
   return (padded.slice(0, -scale) + "." + padded.slice(-scale)).replace(/0+$/, "").replace(/\.$/, "");
 }
 
+// Issued amounts must not silently discard another asset identity.
+function issuedAmount(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === 3 &&
+    ["currency","issuer","value"].every(key => Object.hasOwn(value,key));
+}
+
 export function parseValidatedTx(raw, expectedHash) {
   const data = evidenceResult(raw);
   if (!data || data.validated !== true || typeof expectedHash !== "string" ||
@@ -89,7 +96,7 @@ export function parseValidatedTx(raw, expectedHash) {
   }
   // Delivered asset, not requested Amount/DeliverMax (partial payments can differ).
   const delivered = data.meta?.delivered_amount;
-  const currency = normalizeIssuedCurrency(delivered?.currency);
+  const currency = issuedAmount(delivered) ? normalizeIssuedCurrency(delivered.currency) : null;
   const issuer = delivered?.issuer;
   const paymentAsset = paymentDestination && code === "tesSUCCESS" && currency &&
     typeof issuer === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(issuer)
@@ -110,7 +117,7 @@ export function parseValidatedTx(raw, expectedHash) {
       const other = data.meta.DeliveredAmount;
       if (paymentAsset === null) {
         if (other !== deliveredAmount.value) return null;
-      } else if (other?.issuer !== paymentAsset.issuer ||
+      } else if (!issuedAmount(other) || other.issuer !== paymentAsset.issuer ||
           normalizeIssuedCurrency(other.currency) !== paymentAsset.currency ||
           positiveDecimal(other.value) !== deliveredAmount.value) return null;
     }
