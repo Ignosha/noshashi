@@ -161,7 +161,7 @@ async function buildHome({ news, market, feed, status, release }) {
         // Monthly list prices, as on /pricing/ (annual billing is discounted there).
         offers: [
           { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-          ...[["Pro", "749"], ["Institutional", "4000"], ["Enterprise", "10000"], ["Strategic Infrastructure", "20833"]].map(([name, price]) => ({
+          ...[["Pro", "749"], ["Institutional", "4000"]].map(([name, price]) => ({
             "@type": "Offer", name, price, priceCurrency: "USD",
             priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "USD", unitCode: "MON" },
           })),
@@ -1551,14 +1551,13 @@ async function buildPricingEnhancement() {
   const css = `<style id="noshashi-tier-comparison">
     html[data-theme="light"]{--ground:#F3F6FB;--surface:#FFF;--elevated:#E6ECF6;--ink:#0B1424;--muted:#3E4D66;--faint:#55637C;--rule:#C6D1E3;--brand:#1D5FD6;--tele:#0B6E8C;--on-brand:#FFFFFF;--go:#1E7A45}
     .hero::before{content:"";position:absolute;inset:24px -8vw auto auto;width:220px;height:150px;opacity:.28;pointer-events:none;background:radial-gradient(ellipse at 68% 36%,color-mix(in srgb,var(--brand) 42%,transparent) 0 18%,transparent 19%),radial-gradient(ellipse at 42% 65%,color-mix(in srgb,var(--tele) 30%,transparent) 0 15%,transparent 16%),radial-gradient(ellipse at 78% 76%,color-mix(in srgb,var(--brand) 24%,transparent) 0 12%,transparent 13%);border:1px solid color-mix(in srgb,var(--brand) 32%,transparent);border-radius:58% 42% 64% 36%;transform:rotate(-12deg)}
-    .price{grid-template-columns:repeat(5,minmax(220px,1fr));overflow-x:auto;padding-bottom:8px}
     .price .tier{min-width:220px}
     .tier.enterprise{border-color:color-mix(in srgb,var(--tele) 55%,var(--rule))}
     .tier.enterprise .name{color:var(--tele)}
     .tier.strategic{border-color:color-mix(in srgb,var(--brand) 55%,var(--rule))}
     .tier.strategic .name{color:var(--brand)}
     .tier-compare{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);overflow-x:auto;background:color-mix(in srgb,var(--surface) 55%,transparent)}
-    .tier-compare table{min-width:1080px;width:100%;border-collapse:collapse;table-layout:fixed}
+    .tier-compare table{min-width:680px;width:100%;border-collapse:collapse;table-layout:fixed}
     .tier-compare th,.tier-compare td{padding:13px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;font-size:12px}
     .tier-compare thead th{padding-top:17px;padding-bottom:15px;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
     .tier-compare thead th:not(:first-child){border-left:1px solid var(--rule)}
@@ -1597,51 +1596,12 @@ async function buildPricingEnhancement() {
   // prior generated copies so repeated site builds remain idempotent.
   html = html.replace(/\s*<!-- NOSHASHI-TIER-COMPARISON -->[\s\S]*?(?=\s*<\/main>)/g, "");
 
-  const cards = `<!-- NOSHASHI-TIER-CARDS -->
-      <article class="tier enterprise gauge">
-        <div class="bezel"><span class="id">04</span><span class="name">ENTERPRISE</span></div>
-        <div class="body">
-          <p class="fig" data-monthly="$10,000" data-annual="$120,000">$10,000</p>
-          <p class="per" data-monthly="per month · $120,000 / year" data-annual="per year · $10,000 / month">per month · $120,000 / year</p>
-          <p class="who">For regulated teams screening customer deposits and withdrawals.</p>
-          <p class="role">Annual contract · scoped with you first</p>
-          <ul class="spec">
-            <li>Everything in Institutional</li>
-            <li>Deposit screening before you credit: fake tokens, phishing dust, sanctioned senders</li>
-            <li>Withdrawal screening before you sign: new or lookalike destinations</li>
-            <li>Market surveillance</li>
-            <li>Public page proving your customer protection fund</li>
-            <li>Investigation cases with five-hop tracing</li>
-            <li>Screening widget for your own site</li>
-          </ul>
-          <div class="act"><a class="ibtn tele" href="/enterprise/">Explore Enterprise</a><p class="terms">We agree the scope before you sign.</p></div>
-        </div>
-      </article>
-      <article class="tier strategic gauge">
-        <div class="bezel"><span class="id">05</span><span class="name">STRATEGIC INFRASTRUCTURE</span></div>
-        <div class="body">
-          <p class="fig" data-monthly="$20,833" data-annual="$250,000">$20,833</p>
-          <p class="per" data-monthly="per month · $250,000 / year" data-annual="per year · $20,833 / month">per month · $250,000 / year</p>
-          <p class="who">For platforms building their own products on NOSHASHI data.</p>
-          <p class="role">Annual contract · architecture review first</p>
-          <ul class="spec">
-            <li>Everything in Enterprise</li>
-            <li>High-volume API</li>
-            <li>Live event feeds and signed webhooks</li>
-            <li>Custom export formats and data retention</li>
-            <li>Alerts when a watched account's keys change</li>
-            <li>Alerts when reserves fall below customer balances</li>
-          </ul>
-          <div class="act"><a class="ibtn" href="/strategic-infrastructure/">Build with NOSHASHI</a><p class="terms">Capacity and scope are written into the contract.</p></div>
-        </div>
-      </article>`;
-  // Remove generated Enterprise/Strategic blocks independently of the
-  // surrounding section so repeated builds cannot accumulate duplicates.
+  // Enterprise and Strategic Infrastructure keep their own pages but are not
+  // sold from this one until a customer asks: remove cards an older build added.
   html = html
     .replace(/\s*<!-- NOSHASHI-TIER-CARDS -->/g, "")
     .replace(/\s*<article class="tier enterprise gauge">[\s\S]*?<\/article>/g, "")
     .replace(/\s*<article class="tier strategic gauge">[\s\S]*?<\/article>/g, "");
-  html = html.replace(/(<article class="tier inst[\s\S]*?<\/article>)(\s*<\/div>\s*<\/section>)/, (_match, institutional, closing) => `${institutional}${cards}${closing}`);
 
   let section = `${marker}
   <section id="compare" class="tier-comparison">
@@ -1656,59 +1616,52 @@ async function buildPricingEnhancement() {
     <div class="tier-compare">
       <table>
         <caption>Commercial, intelligence and infrastructure entitlements. Contracted scope is confirmed during architecture review; no live integration or certification is implied.</caption>
-        <thead><tr><th scope="col">Capability</th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Institutional</th><th scope="col">Enterprise</th><th scope="col">Strategic Infrastructure</th></tr></thead>
+        <thead><tr><th scope="col">Capability</th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Institutional</th></tr></thead>
         <tbody>
-          <tr class="group"><th scope="rowgroup" colspan="6">Commercial</th></tr>
-          <tr><th scope="row">Price</th><td class="tier-price">$0<small>forever</small></td><td class="tier-price">$749<small>/ seat / month · $7,490 / year</small></td><td class="tier-price">$4,000<small>/ month · $40,000 / year</small></td><td class="tier-price">$10,000<small>/ month · $120,000 / year</small></td><td class="tier-price">$20,833<small>/ month · $250,000 / year</small></td></tr>
-          <tr><th scope="row">Purchase route</th><td>Download</td><td>Request access, then a Stripe payment link</td><td>Contact sales</td><td><a class="tier-link" href="/enterprise/">Explore Enterprise ↗</a></td><td><a class="tier-link" href="/strategic-infrastructure/">Build with NOSHASHI ↗</a></td></tr>
-          <tr><th scope="row">Commercial status</th><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td><td class="contracted">Contracted</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Asset intelligence &amp; controls</th></tr>
-          <tr><th scope="row">Asset passports</th><td class="limited">Limited</td><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Included</td></tr>
-          <tr><th scope="row">Issuer controls &amp; freeze-rights</th><td class="limited">Single address</td><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Included</td></tr>
-          <tr><th scope="row">Liquidity &amp; redemption stress</th><td class="no">Unavailable</td><td class="yes">On demand</td><td class="yes">Scheduled</td><td class="contracted">Contracted scope</td><td class="contracted">Contracted scope</td></tr>
-          <tr><th scope="row">Counterparty intelligence</th><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Included</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Account security &amp; incident response</th></tr>
-          <tr><th scope="row">Account security check &amp; hardening plan</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Safe send (lookalike &amp; sanctions check)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Incident response (fund trace, recovery paths, dossier)</th><td class="no">Unavailable</td><td class="yes">2 hops</td><td class="yes">2 hops</td><td class="yes">5 hops + case</td><td class="yes">5 hops + case</td></tr>
-          <tr><th scope="row">Security Guardian (takeover alerts)</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Recovery &amp; cybersecurity analysis</th></tr>
-          <tr><th scope="row">Pre-sign transaction explainer</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Stuck funds &amp; reserve recovery</th><td class="limited">1 address</td><td class="yes">25 at once</td><td class="yes">500 at once</td><td class="yes">500 at once</td><td class="yes">500 at once</td></tr>
-          <tr><th scope="row">Exposure audit (revoke checks, offers, channels, keys)</th><td class="limited">1 address</td><td class="yes">25 at once</td><td class="yes">500 at once</td><td class="yes">500 at once</td><td class="yes">500 at once</td></tr>
-          <tr><th scope="row">Wrong-deposit helper &amp; exchange letter</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Domain impersonation check (xrp-ledger.toml)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Forgotten-asset inventory</th><td class="limited">Listed</td><td class="yes">Valued in XRP</td><td class="yes">Valued in XRP</td><td class="yes">Valued in XRP</td><td class="yes">Valued in XRP</td></tr>
-          <tr><th scope="row">Personal Guardian (on-device alerts)</th><td class="limited">3 addresses</td><td class="yes">50 addresses</td><td class="yes">50 addresses</td><td class="yes">50 addresses</td><td class="yes">50 + server-side</td></tr>
-          <tr><th scope="row">Scam cluster mapper</th><td class="no">Unavailable</td><td class="yes">2 hops, 40 accounts</td><td class="yes">2 hops, 40 accounts</td><td class="yes">4 hops, 200 + case</td><td class="yes">4 hops, 200 + watch</td></tr>
-          <tr><th scope="row">Emergency kit &amp; drainer check</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Exchange attribution (who is this?)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Phishing link check</th><td class="yes">Lookup</td><td class="yes">Lookup</td><td class="yes">Lookup</td><td class="yes">Lookup</td><td class="yes">Lookup + feed API</td></tr>
-          <tr><th scope="row">Shared scam registry</th><td class="limited">Lookup</td><td class="limited">Lookup</td><td class="yes">Lookup + report</td><td class="yes">Lookup + report</td><td class="yes">Lookup + report</td></tr>
-          <tr><th scope="row">Withdrawal screening</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Market surveillance</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Customer Asset Protection · verification, not insurance</th></tr>
-          <tr><th scope="row">Proof of reserves &amp; customer inclusion proofs</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Attested daily</td><td class="yes">Attested daily</td><td class="yes">Attested daily</td></tr>
-          <tr><th scope="row">Protection fund &amp; public page</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Protection alerts (signed webhook)</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Policy, adjudication &amp; evidence</th></tr>
-          <tr><th scope="row">Policy engine &amp; adjudication</th><td class="limited">Session only</td><td class="yes">10,000 verdicts</td><td class="yes">Unlimited</td><td class="contracted">Contracted scope</td><td class="contracted">Contracted scope</td></tr>
-          <tr><th scope="row">Monitoring &amp; alerting</th><td class="no">Unavailable</td><td class="limited">Issuer drift</td><td class="yes">Custom logic</td><td class="contracted">Portfolio monitoring</td><td class="contracted">Event delivery</td></tr>
-          <tr><th scope="row">Sanctioned-address screening (OFAC SDN)</th><td class="yes">Address check</td><td class="yes">Address check</td><td class="yes">Address check</td><td class="yes">Deposits &amp; funders</td><td class="yes">Deposits &amp; funders</td></tr>
-          <tr><th scope="row">Deposit screening</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td></tr>
-          <tr><th scope="row">Evidence &amp; audit export</th><td class="yes">CSV</td><td class="yes">CSV</td><td class="yes">SHA-256 export</td><td class="contracted">Append-only audit</td><td class="contracted">Data delivery</td></tr>
-          <tr><th scope="row">Custom schemas</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="optional">Optional</td><td class="optional">Optional</td><td class="contracted">Included in scope</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">API &amp; delivery</th></tr>
-          <tr><th scope="row">API access</th><td class="no">Unavailable</td><td>5,000 / month</td><td>100,000 / month</td><td class="contracted">Institutional API</td><td class="contracted">High-volume API</td></tr>
-          <tr><th scope="row">Webhooks &amp; event feeds</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Webhooks</td><td class="contracted">Webhooks</td><td class="contracted">Event feeds</td></tr>
-          <tr><th scope="row">Embedded / white-label</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Console &amp; reports</td><td class="yes">Screening widget</td><td class="yes">Screening widget</td></tr>
-          <tr><th scope="row">Architecture review</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="optional">Optional</td><td class="yes">Included</td><td class="contracted">Included</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Governance</th></tr>
-          <tr><th scope="row">Regulator access</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td><td class="contracted">Included</td><td class="contracted">Contracted scope</td></tr>
-          <tr class="group"><th scope="rowgroup" colspan="6">Coming soon · not offered yet</th></tr>
-          <tr><th scope="row">Uptime SLA with service credits</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="soon">Coming soon</td><td class="soon">Coming soon</td><td class="soon">Coming soon</td></tr>
-          <tr><th scope="row">Dedicated environment</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="soon">Coming soon</td><td class="soon">Coming soon</td></tr>
-          <tr><th scope="row">Single sign-on (SAML / OIDC, SCIM)</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="soon">Coming soon</td><td class="soon">Coming soon</td><td class="soon">Coming soon</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Commercial</th></tr>
+          <tr><th scope="row">Price</th><td class="tier-price">$0<small>forever</small></td><td class="tier-price">$749<small>/ seat / month · $7,490 / year</small></td><td class="tier-price">$4,000<small>/ month · $40,000 / year</small></td></tr>
+          <tr><th scope="row">Purchase route</th><td>Download</td><td>Request access, then a Stripe payment link</td><td>Contact sales</td></tr>
+          <tr><th scope="row">Commercial status</th><td class="yes">Included</td><td class="yes">Included</td><td class="contracted">Contracted</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Asset intelligence &amp; controls</th></tr>
+          <tr><th scope="row">Asset passports</th><td class="limited">Limited</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Issuer controls &amp; freeze-rights</th><td class="limited">Single address</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Liquidity &amp; redemption stress</th><td class="no">Unavailable</td><td class="yes">On demand</td><td class="yes">Scheduled</td></tr>
+          <tr><th scope="row">Counterparty intelligence</th><td class="no">Unavailable</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Account security &amp; incident response</th></tr>
+          <tr><th scope="row">Account security check &amp; hardening plan</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Safe send (lookalike &amp; sanctions check)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Incident response (fund trace, recovery paths, dossier)</th><td class="no">Unavailable</td><td class="yes">2 hops</td><td class="yes">2 hops</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Recovery &amp; cybersecurity analysis</th></tr>
+          <tr><th scope="row">Pre-sign transaction explainer</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Stuck funds &amp; reserve recovery</th><td class="limited">1 address</td><td class="yes">25 at once</td><td class="yes">500 at once</td></tr>
+          <tr><th scope="row">Exposure audit (revoke checks, offers, channels, keys)</th><td class="limited">1 address</td><td class="yes">25 at once</td><td class="yes">500 at once</td></tr>
+          <tr><th scope="row">Wrong-deposit helper &amp; exchange letter</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Domain impersonation check (xrp-ledger.toml)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Forgotten-asset inventory</th><td class="limited">Listed</td><td class="yes">Valued in XRP</td><td class="yes">Valued in XRP</td></tr>
+          <tr><th scope="row">Personal Guardian (on-device alerts)</th><td class="limited">3 addresses</td><td class="yes">50 addresses</td><td class="yes">50 addresses</td></tr>
+          <tr><th scope="row">Scam cluster mapper</th><td class="no">Unavailable</td><td class="yes">2 hops, 40 accounts</td><td class="yes">2 hops, 40 accounts</td></tr>
+          <tr><th scope="row">Emergency kit &amp; drainer check</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Exchange attribution (who is this?)</th><td class="yes">Included</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+          <tr><th scope="row">Phishing link check</th><td class="yes">Lookup</td><td class="yes">Lookup</td><td class="yes">Lookup</td></tr>
+          <tr><th scope="row">Shared scam registry</th><td class="limited">Lookup</td><td class="limited">Lookup</td><td class="yes">Lookup + report</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Customer Asset Protection · verification, not insurance</th></tr>
+          <tr><th scope="row">Proof of reserves &amp; customer inclusion proofs</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Attested daily</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Policy, adjudication &amp; evidence</th></tr>
+          <tr><th scope="row">Policy engine &amp; adjudication</th><td class="limited">Session only</td><td class="yes">10,000 verdicts</td><td class="yes">Unlimited</td></tr>
+          <tr><th scope="row">Monitoring &amp; alerting</th><td class="no">Unavailable</td><td class="limited">Issuer drift</td><td class="yes">Custom logic</td></tr>
+          <tr><th scope="row">Sanctioned-address screening (OFAC SDN)</th><td class="yes">Address check</td><td class="yes">Address check</td><td class="yes">Address check</td></tr>
+          <tr><th scope="row">Evidence &amp; audit export</th><td class="yes">CSV</td><td class="yes">CSV</td><td class="yes">SHA-256 export</td></tr>
+          <tr><th scope="row">Custom schemas</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="optional">Optional</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">API &amp; delivery</th></tr>
+          <tr><th scope="row">API access</th><td class="no">Unavailable</td><td>5,000 / month</td><td>100,000 / month</td></tr>
+          <tr><th scope="row">Webhooks &amp; event feeds</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Webhooks</td></tr>
+          <tr><th scope="row">Embedded / white-label</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Console &amp; reports</td></tr>
+          <tr><th scope="row">Architecture review</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="optional">Optional</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Governance</th></tr>
+          <tr><th scope="row">Regulator access</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="yes">Included</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4">Coming soon · not offered yet</th></tr>
+          <tr><th scope="row">Uptime SLA with service credits</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="soon">Coming soon</td></tr>
+          <tr><th scope="row">Single sign-on (SAML / OIDC, SCIM)</th><td class="no">Unavailable</td><td class="no">Unavailable</td><td class="soon">Coming soon</td></tr>
         </tbody>
       </table>
     </div>
@@ -1716,12 +1669,6 @@ async function buildPricingEnhancement() {
   const pricingTranslations = {
     "02 / Comparison": "pricing.comparison.eyebrow",
     "Commercial, intelligence and infrastructure entitlements. Contracted scope is confirmed during architecture review; no live integration or certification is implied.": "pricing.comparison.caption",
-    "ENTERPRISE": "pricing.enterprise.name",
-    "STRATEGIC INFRASTRUCTURE": "pricing.strategic.name",
-    "Explore Enterprise": "pricing.enterprise.cta",
-    "Build with NOSHASHI": "pricing.strategic.cta",
-    "Everything in Institutional": "pricing.enterprise.institutional",
-    "Everything in Enterprise": "pricing.strategic.enterprise",
   };
   for (const [text, key] of Object.entries(pricingTranslations)) {
     section = section.replaceAll(`>${text}<`, `><span data-i18n="${key}">${text}</span><`);
@@ -1733,9 +1680,8 @@ async function buildPricingEnhancement() {
   if (compareStart >= 0 && stressStart > compareStart) html = html.slice(0, compareStart) + section + "\n\n  " + html.slice(stressStart);
   else html = html.replace("</main>", `${section}</main>`);
   html = html.replace(/<!-- NOSHASHI-INSTITUTIONAL-PRICING -->[\s\S]*?<\/section><\/main>/, "</main>");
-  html = html.replace("Three tiers, and one of them is not a product", "Five operating layers, and one of them is not a product");
   html = html.replace("The free tier exists so you can check our arithmetic against an address you\n        already know the answer for, before any money changes hands. It is not a\n        starter plan and we do not pretend it scales into one. Pro is the working\n        tool for a desk. Institutional is the contract, the controls and the API.",
-    "Free is the proof surface. Pro is the working tool for a desk. Institutional is the contract, controls and API. Enterprise adds operational evidence; Strategic Infrastructure is the contracted data plane for teams building on NOSHASHI.");
+    "Free is the proof surface. Pro is the working tool for a desk. Institutional is the contract, controls and API.");
   // The pricing page predates the shared shell and never loaded the
   // translation script, so it was the one page with no language switch
   // and nothing translated. It loads it before nav.js like every other page.
@@ -1744,7 +1690,7 @@ async function buildPricingEnhancement() {
       '<script src="/assets/i18n.js" defer></script>\n<script src="/assets/nav.js" defer></script>');
   }
   html = html.replace(/\s*<!-- NOSHASHI-EVALUATION-STATUS -->[\s\S]*?<!-- \/NOSHASHI-EVALUATION-STATUS -->/g, "");
-  html = html.replace('<section id="plans">', `<!-- NOSHASHI-EVALUATION-STATUS -->${EVALUATION_STATUS}<!-- /NOSHASHI-EVALUATION-STATUS --><section id="plans">`);
+  html = html.replace('<section id="plans">', `<!-- NOSHASHI-EVALUATION-STATUS -->${EVALUATION_STATUS.replace("Institutional, Enterprise and Strategic Infrastructure require", "Institutional requires")}<!-- /NOSHASHI-EVALUATION-STATUS --><section id="plans">`);
   html = html.replaceAll("Tamper-proof audit log and signed exports", "Append-only audit log and SHA-256 exports");
 
   // Same six destinations and the same footer map as every other page.

@@ -45,8 +45,8 @@ try {
     await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.lx-hero'), '::before').getPropertyValue('--ft-pointer-x')) < -5, null, { timeout: 5000 });
     await page.mouse.move(10, 20);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.lx-hero'), '::before').getPropertyValue('--ft-pointer-x') === '0.00px', null, { timeout: 5000 });
-    await page.locator('.lx-hero a[href="#explore"]').click();
-    assert.equal(new URL(page.url()).hash, '#explore');
+    await page.locator('.lx-hero a[href="#lx-investigate"]').click();
+    assert.equal(new URL(page.url()).hash, '#lx-investigate');
     await page.evaluate(() => window.scrollTo({ top: document.querySelector('.lx-hero').getBoundingClientRect().bottom + scrollY + 100, behavior: 'instant' }));
     await page.waitForFunction(() => document.querySelector('.lx-hero').hasAttribute('data-halo-paused'), null, { timeout: 5000 });
     assert.ok((await motionState(page)).every(a => a.state === 'paused'), 'off-screen waves pause');

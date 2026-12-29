@@ -370,7 +370,8 @@ async function buildDesignPartners(write) {
 </section>
 
 <section id="apply">
-  <div class="sec-head"><p class="eyebrow">Enterprise intake</p><h2>Request a scoped pilot.</h2>
+  <div class="sec-head"><p class="eyebrow">Request a review or pilot</p><h2>Tell us what you want checked.</h2>
+    <p><strong>Deposit review:</strong> free for the first five small teams, for one deposit problem each. After that, $1,250 one time for up to 20 past public XRPL payments (<a href="/marketplace/pilot/">read the terms</a>).</p>
     <p>Tell us what you want to test. Use public or redacted examples, not customer records or secrets. Want to see it first? <a href="/institutional-demo/">Try the interactive demo</a>.</p></div>
   <form class="form-grid" id="partner-form" novalidate style="max-width:760px">
     <div class="form-row split">
