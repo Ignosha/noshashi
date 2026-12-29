@@ -17,9 +17,10 @@ Every analysis produces evidence that can be reviewed and verified.
 
 ## How a decision is made
 
-Ledger → validate (several independent public servers must agree) →
-deterministic rules → your policy version → decision → receipt → a person
-approves.
+Ledger → read validated state → deterministic rules → your policy version →
+decision → receipt → a person approves. The desktop app withholds a GO unless
+at least two public servers agree; the hosted payment check reads one provider
+per chain.
 
 The AI assistant (NOSHX) explains results and answers questions about the
 evidence. It never issues a decision and never signs anything.

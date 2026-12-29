@@ -14,15 +14,24 @@ const download = "/downloads/noshashi-continuity-browser.zip";
 for (const page of [template, html]) {
   assert.match(page, /class="rh-title lx-hero"/);
   assert.match(page, /class="lx-headline rf-headline"/);
-  // Keep deposit reconciliation as the primary action under the broader assurance mission.
+  // One paid offer (the deposit review) and one free check lead the page.
   assert.match(page, /<h1 class="lx-headline rf-headline">Verify payments\.<br><em>Keep the evidence\.<\/em><\/h1>/);
-  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/continuity\/">Try a deposit check/);
-  assert.match(page, /href="\/replay-check\/">Explore payment recovery/);
+  assert.match(page, /<p class="rh-title-cta"><a class="rh-btn lg" href="\/design-partners\/\?workflow=continuity#apply">Get a deposit reviewed/);
+  assert.match(page, /href="#lx-investigate">Check an issuer free/);
+  const offer = page.slice(page.indexOf('id="pilot"'), page.indexOf('class="rh-mast"'));
+  assert.match(offer, /Free for the first five small teams/);
+  assert.match(offer, /\$1,250, one time, for up to 20 past payments/);
+  assert.match(offer, /href="\/marketplace\/pilot\/"/);
+  assert.match(offer, /href="\/continuity\/"/);
+  const order = ['class="rh-title lx-hero"', 'id="pilot"', 'id="lx-investigate"', 'id="cases"', 'id="how-it-works"', 'id="all-tools"', 'id="feature-introduction"'].map((mark) => page.indexOf(mark));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), "offer, free check and cases come before the folded product list");
+  // The larger contracts keep their own pages and are not sold here.
+  assert.doesNotMatch(page, /Strategic Infrastructure"|"price":"(10000|20833)"|Enterprise pilot/);
   // The register is the homepage's one product list; the separate payment-assurance cards repeated it.
   assert.doesNotMatch(page, /id="payment-assurance"/);
   assert.match(page, /class="fi-note[^"]*">[\s\S]*?href="\/stellar\/"/);
   assert.match(page, /id="feature-introduction" aria-labelledby="fi-title"/);
-  const register = page.slice(page.indexOf('id="feature-introduction"'), page.indexOf('id="buyer-paths"'));
+  const register = page.slice(page.indexOf('id="feature-introduction"'), page.indexOf('id="vx-featured"'));
   assert.equal((register.match(/class="fi-entry"/g) ?? []).length, 9);
   for (const label of ["Ledger Desk", "Continuity", "Protect", "Replay Check", "Quantum Shield", "APIs &amp; evidence", "NOSHX AI", "Academy", "Research"]) {
     assert.ok(register.includes('<span class="fi-name">' + label + '</span>'));
@@ -33,7 +42,7 @@ for (const page of [template, html]) {
   assert.match(register, /Live checks read the XRP Ledger\. ACH runs on fictional cases today/);
   // Technical depth is folded, not removed, and the live check stays in view.
   assert.equal((page.match(/<details class="fi-more"/g) ?? []).length, 2);
-  assert.match(page, /<\/details>\s*<section class="lx-investigation" id="lx-investigate"/);
+  assert.doesNotMatch(page.slice(0, page.indexOf('id="lx-investigate"')), /<details class="fi-more"/);
   // Ledger readings must never read as customer stories.
   assert.match(page, /id="cases"[\s\S]*?on the dates shown, not customer stories/);
   // One playback on entry, no replay control; one short access label per row.

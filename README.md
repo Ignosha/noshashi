@@ -27,11 +27,17 @@ actually delivered. [Setup and examples](https://www.noshashi.app/developers/#mc
 ## How a decision is made
 
 ```
-XRPL ledger → validate (several public servers must agree)
+XRPL ledger → read validated state
             → deterministic rules → your policy version
             → GO / HOLD / NO-GO → SHA-256 receipt
             → an authorized person decides
 ```
+
+How many servers are read depends on the product. The desktop app asks
+several public servers for the same ledger and withholds a GO when fewer than
+two answer or they disagree. The hosted payment check
+(`POST /v1/verify-payment`) reads one provider per chain, so its result is
+only as good as that provider's reply.
 
 The AI assistant (NOSHX) explains results and cites the readings it rests on.
 It never issues a decision, never signs, and the deterministic engine wins

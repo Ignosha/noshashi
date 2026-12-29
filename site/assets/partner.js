@@ -12,9 +12,9 @@
   var button = document.getElementById("p-send");
   var opened = Date.now();
 
+  var depositReview = new URLSearchParams(window.location.search).get("workflow") === "continuity";
   var problemInput = document.getElementById("p-problem");
-  if (problemInput && !problemInput.value &&
-      new URLSearchParams(window.location.search).get("workflow") === "continuity") {
+  if (problemInput && !problemInput.value && depositReview) {
     problemInput.value = "Continuity deposit reconciliation: I’d like to review one XRPL issued-token payment and its credit evidence.";
   }
 
@@ -37,7 +37,7 @@
         name: name,
         email: email,
         org: org,
-        subject: "Enterprise pilot · " + role,
+        subject: (depositReview ? "Deposit review · " : "Enterprise pilot · ") + role,
         message: "Role: " + role + "\nOrganization: " + org + "\n\nProblem to solve:\n" + problem,
         elapsed: Date.now() - opened,
         company_website: document.getElementById("p_company").value,

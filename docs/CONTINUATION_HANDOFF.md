@@ -2,6 +2,14 @@
 
 Updated 2026-12-02 (after PR #245 merged as `1b1d0dc`). This document is for the next coding session, including a different assistant if usage runs out. Inspect the actual checkout and PRs before acting. Status lines below are dated; treat them as history, not authorization.
 
+## Feature freeze (owner's plan of 2026-12-08, in force until the 2027-03-08 review)
+
+No new products, chains or page families until three partners use NOSHASHI every week. Allowed: bug fixes, security fixes, and changes that make the one offer clearer or easier to buy.
+
+- **The one offer** is the deposit review: free for the first five small teams, then $1,250 (`/marketplace/pilot/`). The free issuer check is the way in.
+- **Enterprise, Strategic Infrastructure and private deployment** keep their pages but are not advertised on the homepage or `/pricing/`. Bring them back when a customer asks.
+- If a request would add a product, say so and ask the owner before building it.
+
 ## Latest task: payment intent check (draft PR on `claude/feature-pricing-recommendation-dp8xke`)
 
 Scope and evidence are in [docs/PAYMENT_INTENT_CHECK.md](PAYMENT_INTENT_CHECK.md).

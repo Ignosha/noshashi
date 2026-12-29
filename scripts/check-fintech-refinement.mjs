@@ -43,29 +43,34 @@ try {
           assert.equal(await page.locator('main form').count(), 0, 'beta uses existing feedback flow without new data collection');
         }
         if (route === '/pricing/') {
-          const privateOffer = page.locator('#private-vpc');
-          assert.match(await privateOffer.innerText(), /Private deployment · proposed/i);
-          assert.match(await privateOffer.innerText(), /\$75,000\/year/);
-          assert.match(await privateOffer.innerText(), /Enterprise platform plan.*\$120,000\/year/);
-          assert.equal(await privateOffer.getByRole('link', { name: 'Request a private deployment evaluation' }).getAttribute('href'), '/design-partners/#apply');
+          const text = await page.locator('main').innerText();
+          assert.doesNotMatch(text, /\$75,000|\$120,000|\$250,000|\$20,833/, 'enterprise contracts are not sold on the pricing page');
+          assert.match(text, /\$749/);
+          assert.match(text, /\$4,000/);
+          assert.equal(await page.locator('.price > .tier').count(), 4);
+          assert.equal(await page.locator('.tier-compare thead th').count(), 4);
+          assert.equal(await page.locator('main a[href="/#pilot"]').count(), 1, 'the deposit review is offered beside the plans');
         }
         if (route === '/') {
-          await page.locator('#buyer-paths').getByRole('link', { name: 'Start free' }).click();
+          assert.equal(await page.locator('#feature-introduction').isVisible(), false, 'the product list starts folded');
+          await page.evaluate(() => { location.hash = '#public'; });
+          await page.locator('#public').waitFor({ state: 'visible' });
           assert.equal(new URL(page.url()).hash, '#public');
           assert.equal(await page.locator('#public').isVisible(), true);
           assert.equal(await page.locator('.lx-hero').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'hero remains unboxed');
           assert.equal(await page.locator('.lx-headline').evaluate(el => getComputedStyle(el).textAlign), 'center');
           assert.equal(await page.locator('.lx-hero img').count(), 0, 'ripple visual is removed');
-          const depositCta = page.getByRole('link', { name: 'Try a deposit check' });
+          const depositCta = page.getByRole('link', { name: 'Get a deposit reviewed' });
           assert.equal(await depositCta.evaluate(el => getComputedStyle(el).borderRadius), '999px', 'deposit CTA is pill-shaped');
-          assert.equal(await depositCta.getAttribute('href'), '/continuity/');
+          assert.equal(await depositCta.getAttribute('href'), '/design-partners/?workflow=continuity#apply');
           assert.equal(await page.evaluate(() => {
             const hero = document.querySelector('.lx-hero');
             return ['.rh-mast', '#explore'].every(selector => !!(hero.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING));
           }), true, 'status and detailed content follow the hero');
-          await page.locator('.lx-hero a[href="#pilot"]').click();
-          assert.equal(new URL(page.url()).hash, '#pilot');
-          assert.match(await page.locator('#pilot').innerText(), /minutes per case/);
+          await page.locator('.lx-hero a[href="#lx-investigate"]').click();
+          assert.equal(new URL(page.url()).hash, '#lx-investigate');
+          assert.match(await page.locator('#pilot').innerText(), /first five small teams[\s\S]*\$1,250/);
+          await page.locator('#how-it-works > summary').click();
           assert.equal(await page.locator('#explore a[href="/marketplace/"]').innerText(), 'Explore the APIs');
           assert.equal(await page.locator('.lx-machine').isVisible(), true, 'reading paths remain available on phones');
           assert.equal(await page.locator('.lx-machine image').count(), 0, 'hero illustration does not embed the emblem');
@@ -76,7 +81,7 @@ try {
             assert.equal(await page.locator('[data-lx-plane][data-active]').getAttribute('data-lx-plane'), String(index));
             assert.equal(await page.locator('[data-lx-layer-link]').getAttribute('href'), href);
           }
-          await depositCta.click();
+          await page.locator('#pilot a[href="/continuity/"]').click();
           assert.equal(new URL(page.url()).pathname, '/continuity/');
           const advanced = page.locator('.ct-advanced');
           assert.equal(await advanced.evaluate(el => el.open), false);
@@ -106,8 +111,11 @@ try {
           assert.equal(await page.getByRole('link', { name: 'Try free tools' }).getAttribute('href'), '/#public');
           assert.equal(await page.getByRole('link', { name: 'Explore developer APIs' }).getAttribute('href'), '/marketplace/#for-teams');
           await page.goto(base + '/');
-          await page.locator('#buyer-paths').getByRole('link', { name: 'Enterprise pilot' }).click();
-          assert.equal(new URL(page.url()).pathname, '/enterprise/');
+          await page.getByRole('link', { name: 'Get a deposit reviewed' }).click();
+          assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/design-partners/#apply');
+          assert.match(await page.locator('#p-problem').inputValue(), /deposit reconciliation/);
+          assert.match(await page.locator('#apply').innerText(), /free for the first five small teams[\s\S]*\$1,250/);
+          await page.goto(base + '/enterprise/');
           assert.match(await page.locator('main').innerText(), /Enterprise platform plan starts at \$120,000/);
           await page.getByRole('link', { name: 'Request an enterprise pilot' }).click();
           assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/design-partners/#apply');
@@ -132,7 +140,7 @@ try {
         if (route === '/research/') {
           assert.equal(await page.locator('[data-reporting-citation]').count(), 1);
           assert.match(await page.locator('[data-reporting-citation]').innerText(), /CryptoSlate cited NOSHASHI/);
-          assert.equal(await page.locator('[data-reporting-citation] a').getAttribute('href'), 'https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/');
+          assert.equal(await page.locator('[data-reporting-citation] a[href^="https://cryptoslate.com/"]').getAttribute('href'), 'https://cryptoslate.com/xrp-volume-surges-99-to-62m-yet-small-sellers-lose-out/');
         }
         if (route === '/console/') {
           await page.locator('#themeToggle').click();

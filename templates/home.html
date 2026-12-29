@@ -1719,9 +1719,38 @@
         <p class="rh-title-k">NOSHASHI Labs / Payment assurance</p>
         <h1 class="lx-headline rf-headline">Verify payments.<br><em>Keep the evidence.</em></h1>
         <p class="rh-title-dek">When money moves by bank or by blockchain, three records should agree: what you approved, what arrived, and what your books say. NOSHASHI shows you where they don’t.</p>
-        <p class="rh-title-cta"><a class="rh-btn lg" href="/continuity/">Try a deposit check <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="/replay-check/">Explore payment recovery</a></p>
+        <p class="rh-title-cta"><a class="rh-btn lg" href="/design-partners/?workflow=continuity#apply">Get a deposit reviewed <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="rh-btn lg ghost" href="#lx-investigate">Check an issuer free</a></p>
       </div>
     </div>
+
+    <section class="lx-invitation" id="pilot" aria-labelledby="lx-invite-title"><div><p class="ed-kicker">The deposit review</p><h2 id="lx-invite-title">Bring one deposit problem.<br><em>Get a written answer.</em></h2></div><div><p>For payment and treasury teams that credit customers from XRP Ledger deposits. We compare what the ledger delivered with what you expected, and write down every difference.</p><ol><li>Send public transaction hashes and the payment details you expected. No keys, wallet or customer data.</li><li>We check each payment’s delivered amount, token, issuer and recipient on the validated ledger.</li><li>You get a written comparison, with the ledger reference behind every finding.</li></ol><p><strong>Free for the first five small teams, for one deposit problem each.</strong> If you agree, we publish what we learned as a case study. The standard review is $1,250, one time, for up to 20 past payments.</p><a class="rh-btn" style="margin-top:20px" href="/design-partners/?workflow=continuity#apply">Ask for a free review <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="lx-inline-link" href="/marketplace/pilot/">Read the $1,250 terms →</a><p class="lx-micro">Historical public XRPL payments only. No promised savings or outcomes. Want to see the check first? <a href="/continuity/">Try it on sample data</a>.</p></div></section>
+
+    <div class="rh-mast">
+      <span class="rh-mast-l"><svg class="rh-mastmark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="4" class="f"/></svg>The Ledger Desk</span>
+      <span class="rh-mast-c">Ledger connection / <span data-sys-field data-state="connecting">Connecting</span></span>
+      <span class="rh-mast-r">Ledger <b data-sys-ledger translate="no">—</b> · <span id="rh-date">—</span></span>
+    </div>
+
+    <section class="lx-investigation" id="lx-investigate" aria-labelledby="lx-investigate-title">
+      <div class="lx-section-heading"><div><p class="ed-kicker">01 / Try the instrument</p><h2 id="lx-investigate-title">Start with one issuer.<br><em>Keep the evidence.</em></h2></div><p>Choose a public issuer. Read its controls.<br>Verify the record in your browser.</p></div>
+      <div class="lx-lab-grid">
+        <div class="lx-lab-input"><div class="lx-lab-label"><span>Input / Issuer account</span><span>Read only</span></div><h3>Start with an issuer<br>you recognize.</h3><p>Inspect the powers it retains. The answer comes from the ledger, not from the name on the token.</p>
+          <div class="lx-presets" role="group" aria-label="Example public issuers"><button type="button" data-lx-issuer="rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De" aria-pressed="true">RLUSD <span>Ripple</span></button><button type="button" data-lx-issuer="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B" aria-pressed="false">USD <span>Bitstamp</span></button><button type="button" data-lx-issuer="rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz" aria-pressed="false">SOLO <span>Sologenic</span></button></div>
+          <form id="lx-issuer-form" action="/certificate/" method="get"><label for="lx-issuer">Public issuer address</label><input id="lx-issuer" name="issuer" value="rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De" autocomplete="off" spellcheck="false" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" aria-describedby="lx-input-note"><button class="rh-btn" type="submit" id="lx-read">Read issuer controls <span aria-hidden="true">→</span></button></form>
+          <p class="lx-micro" id="lx-input-note">A public address only. Never enter a secret or recovery phrase. Issuer labels identify the examples; no affiliation or endorsement.</p>
+          <noscript><p class="lx-micro">Use the <a href="/certificate/">standalone issuer certificate</a> to run this investigation with JavaScript enabled.</p></noscript>
+          <ol class="lx-journey" aria-label="Investigation progress"><li data-lx-step="choose" data-complete><span>01</span>Choose the subject</li><li data-lx-step="read"><span>02</span>Read the ledger</li><li data-lx-step="verify"><span>03</span>Verify the fingerprint</li><li data-lx-step="keep"><span>04</span>Keep the evidence</li></ol>
+        </div>
+        <article class="lx-lab-record" id="lx-result" data-state="idle" aria-labelledby="lx-result-title"><div class="lx-lab-label"><span>Output / Authority record</span><span data-lx-record-ref>Awaiting your investigation</span></div><div class="lx-record-heading"><div><p class="ed-kicker">A record you can inspect</p><h3 id="lx-result-title">Issuer authority.</h3></div><span class="lx-verdict" data-lx-verdict>Not read</span></div>
+          <p class="lx-record-status" data-lx-status role="status">Press “Read issuer controls” to retrieve a validated reading.</p>
+          <dl class="lx-record-facts"><div class="lx-record-subject"><dt>Issuer account</dt><dd data-lx-subject>—</dd></div><div><dt>Validated ledger</dt><dd data-lx-ledger>—</dd></div><div><dt>Rules version</dt><dd data-lx-rules>—</dd></div></dl>
+          <p class="lx-micro" data-lx-provenance>No reading has been retrieved.</p><ul class="lx-control-list"><li><span>Freeze permanently surrendered</span><b data-lx-check="FREEZE_SURRENDERED">Not read</b></li><li><span>Issuance not globally frozen</span><b data-lx-check="NOT_GLOBALLY_FROZEN">Not read</b></li><li><span>Holding needs no issuer permission</span><b data-lx-check="OPEN_HOLDING">Not read</b></li><li><span>No single controlling key</span><b data-lx-check="NO_UNILATERAL_SIGNER">Not read</b></li></ul>
+          <details class="lx-findings"><summary>All findings and coverage limits</summary><ul data-lx-findings><li>Run an investigation to inspect the findings.</li></ul></details><div class="lx-record-fingerprint"><span class="ed-kicker">SHA-256 / Record integrity</span><code data-lx-digest>No fingerprint until a complete reply is verified.</code><p data-lx-verified>The record remains empty until verification succeeds.</p></div>
+          <div class="lx-record-actions"><button type="button" class="rh-btn ghost" id="lx-download" disabled>Download the record <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg></button><a class="lx-inline-link" href="/certificate/" id="lx-full-certificate">Full certificate <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
+          <p class="lx-micro">A verdict concerns issuer controls, not investment quality or legal compliance. Backing, redemption and legal identity are outside this reading. Supply is not walked. Recomputing a hash checks the record’s integrity; it is not a digital signature or independent proof of ledger state.</p>
+        </article>
+      </div>
+    </section>
 
     <section class="rh-sec" id="cases" aria-labelledby="cases-title">
       <p class="ed-kicker">Real cases from the public ledger</p>
@@ -1733,74 +1762,6 @@
       </div>
       <p class="fi-note mono">These are our own readings of public ledger data on the dates shown, not customer stories. Names identify the examples; no affiliation or endorsement.</p>
     </section>
-
-    <section class="rh-sec fi-ledger" id="feature-introduction" aria-labelledby="fi-title">
-      <div class="fi-heading">
-        <div><p class="ed-kicker">Product register</p>
-          <h2 class="rh-h2 rh-h2-plain" id="fi-title">One payment, checked at every stage.</h2>
-          <p>For teams that move money by bank transfer and on-chain. Compare what was approved, what settled, and what reached your books.</p>
-        </div>
-      </div>
-      <div class="fi-stages">
-        <section class="fi-stage" aria-labelledby="fi-stage-1">
-          <div class="fi-stage-head"><h3 id="fi-stage-1">Before it moves</h3><p>Is this payment safe to send?</p></div>
-          <ol class="fi-rows" start="1">
-            <li class="fi-entry"><a href="/console/"><span class="fi-num mono" aria-hidden="true">01</span><span class="fi-name">Ledger Desk</span><span class="fi-desc">See who can freeze a token, and how much of it you could really sell.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-            <li class="fi-entry"><a href="/enterprise/#written-scope"><span class="fi-num mono" aria-hidden="true">02</span><span class="fi-name">Protect</span><span class="fi-desc">A second look at a payment before anyone signs it. We never sign for you.</span><span class="fi-meta"><span class="fi-status mono">Evaluation</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-          </ol>
-        </section>
-        <section class="fi-stage" aria-labelledby="fi-stage-2">
-          <div class="fi-stage-head"><h3 id="fi-stage-2">After it settles</h3><p>Did it arrive, and was it credited once?</p></div>
-          <ol class="fi-rows" start="3">
-            <li class="fi-entry"><a href="/continuity/"><span class="fi-num mono" aria-hidden="true">03</span><span class="fi-name">Continuity</span><span class="fi-desc">Check that a deposit reached your books once, for the right amount.</span><span class="fi-meta"><span class="fi-status mono">Demo</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-            <li class="fi-entry"><a href="/replay-check/"><span class="fi-num mono" aria-hidden="true">04</span><span class="fi-name">Replay Check</span><span class="fi-desc">After an outage, see which payments are safe to send again. Uses sample ACH and XRPL cases.</span><span class="fi-meta"><span class="fi-status mono">Demo</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-          </ol>
-        </section>
-        <section class="fi-stage" aria-labelledby="fi-stage-3">
-          <div class="fi-stage-head"><h3 id="fi-stage-3">At month-end</h3><p>Can you prove it to a reviewer?</p></div>
-          <ol class="fi-rows" start="5">
-            <li class="fi-entry"><a href="/guides/"><span class="fi-num mono" aria-hidden="true">05</span><span class="fi-name">APIs &amp; evidence</span><span class="fi-desc">Get a written record a reviewer can check, or connect the checks to your own system.</span><span class="fi-meta"><span class="fi-status mono">Free tier</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-            <li class="fi-entry"><a href="/enterprise/#pq-assurance"><span class="fi-num mono" aria-hidden="true">06</span><span class="fi-name">Quantum Shield</span><span class="fi-desc">An added layer of newer signatures for saved records. XRPL signing is unchanged.</span><span class="fi-meta"><span class="fi-status mono">Evaluation</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-            <li class="fi-entry"><a href="/tutorial/#screen-noshx"><span class="fi-num mono" aria-hidden="true">07</span><span class="fi-name">NOSHX AI</span><span class="fi-desc">Explains a result in plain words. It cannot change the result.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-          </ol>
-        </section>
-        <section class="fi-stage" aria-labelledby="fi-stage-4">
-          <div class="fi-stage-head"><h3 id="fi-stage-4">Learn the method</h3><p>See how the checks work.</p></div>
-          <ol class="fi-rows" start="8">
-            <li class="fi-entry"><a href="/academy/"><span class="fi-num mono" aria-hidden="true">08</span><span class="fi-name">Academy</span><span class="fi-desc">Short lessons on how payments and ledgers work.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-            <li class="fi-entry"><a href="/research/"><span class="fi-num mono" aria-hidden="true">09</span><span class="fi-name">Research</span><span class="fi-desc">What we found, how we measured it, and what it does not show.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
-          </ol>
-        </section>
-      </div>
-      <p class="fi-note mono">Live checks read the XRP Ledger. ACH runs on fictional cases today; using your own bank records needs an agreed scope. NOSHASHI only reads: it never holds, signs or sends money. Issuer controls on Stellar: <a href="/stellar/">check a Stellar issuer</a>.</p>
-    </section>
-
-    <section class="rh-sec lx-commercial" id="buyer-paths" aria-labelledby="buyer-paths-title">
-      <p class="ed-kicker">Choose your path</p>
-      <h2 class="rh-h2 rh-h2-plain" id="buyer-paths-title">Start with the work you do.</h2>
-      <div class="lx-case-grid lx-two-col">
-        <article>
-          <h3>Small teams</h3>
-          <p>No big finance team? Start with the free checks. No account or wallet needed.</p>
-          <p>Or bring one deposit problem. The first five small teams get one review free. If you agree, we publish what we learned as a case study.</p>
-          <a class="rh-btn" href="#lx-investigate">Start free</a>
-          <a class="rh-btn ghost" href="/design-partners/#apply">Ask for a free review</a>
-          <a class="lx-inline-link" href="/guides/">Browse guides</a>
-        </article>
-        <article>
-          <h3>Larger and regulated teams</h3>
-          <p>Try it on one real workflow, with success measures we agree on first. See what works today and what is still planned.</p>
-          <a class="rh-btn ghost" href="/enterprise/">Enterprise pilot</a>
-        </article>
-      </div>
-    </section>
-
-
-    <div class="rh-mast">
-      <span class="rh-mast-l"><svg class="rh-mastmark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="4" class="f"/></svg>The Ledger Desk</span>
-      <span class="rh-mast-c">Ledger connection / <span data-sys-field data-state="connecting">Connecting</span></span>
-      <span class="rh-mast-r">Ledger <b data-sys-ledger translate="no">—</b> · <span id="rh-date">—</span></span>
-    </div>
 
     <details class="fi-more" id="how-it-works"><summary><span class="fi-more-t">See how a payment review works</span><span class="fi-more-s">A walkthrough video, a demo, and the four questions we answer</span></summary>
     <section class="ft-assurance-overview" id="explore" aria-labelledby="ft-explore-title">
@@ -1903,30 +1864,50 @@
     <!--SLOT:PILLARS-->
 
     </details>
-
-    <section class="lx-investigation" id="lx-investigate" aria-labelledby="lx-investigate-title">
-      <div class="lx-section-heading"><div><p class="ed-kicker">01 / Try the instrument</p><h2 id="lx-investigate-title">Start with one issuer.<br><em>Keep the evidence.</em></h2></div><p>Choose a public issuer. Read its controls.<br>Verify the record in your browser.</p></div>
-      <div class="lx-lab-grid">
-        <div class="lx-lab-input"><div class="lx-lab-label"><span>Input / Issuer account</span><span>Read only</span></div><h3>Start with an issuer<br>you recognize.</h3><p>Inspect the powers it retains. The answer comes from the ledger, not from the name on the token.</p>
-          <div class="lx-presets" role="group" aria-label="Example public issuers"><button type="button" data-lx-issuer="rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De" aria-pressed="true">RLUSD <span>Ripple</span></button><button type="button" data-lx-issuer="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B" aria-pressed="false">USD <span>Bitstamp</span></button><button type="button" data-lx-issuer="rsoLo2S1kiGeCcn6hCUXVrCpGMWLrRrLZz" aria-pressed="false">SOLO <span>Sologenic</span></button></div>
-          <form id="lx-issuer-form" action="/certificate/" method="get"><label for="lx-issuer">Public issuer address</label><input id="lx-issuer" name="issuer" value="rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De" autocomplete="off" spellcheck="false" required pattern="r[1-9A-HJ-NP-Za-km-z]{24,34}" aria-describedby="lx-input-note"><button class="rh-btn" type="submit" id="lx-read">Read issuer controls <span aria-hidden="true">→</span></button></form>
-          <p class="lx-micro" id="lx-input-note">A public address only. Never enter a secret or recovery phrase. Issuer labels identify the examples; no affiliation or endorsement.</p>
-          <noscript><p class="lx-micro">Use the <a href="/certificate/">standalone issuer certificate</a> to run this investigation with JavaScript enabled.</p></noscript>
-          <ol class="lx-journey" aria-label="Investigation progress"><li data-lx-step="choose" data-complete><span>01</span>Choose the subject</li><li data-lx-step="read"><span>02</span>Read the ledger</li><li data-lx-step="verify"><span>03</span>Verify the fingerprint</li><li data-lx-step="keep"><span>04</span>Keep the evidence</li></ol>
-        </div>
-        <article class="lx-lab-record" id="lx-result" data-state="idle" aria-labelledby="lx-result-title"><div class="lx-lab-label"><span>Output / Authority record</span><span data-lx-record-ref>Awaiting your investigation</span></div><div class="lx-record-heading"><div><p class="ed-kicker">A record you can inspect</p><h3 id="lx-result-title">Issuer authority.</h3></div><span class="lx-verdict" data-lx-verdict>Not read</span></div>
-          <p class="lx-record-status" data-lx-status role="status">Press “Read issuer controls” to retrieve a validated reading.</p>
-          <dl class="lx-record-facts"><div class="lx-record-subject"><dt>Issuer account</dt><dd data-lx-subject>—</dd></div><div><dt>Validated ledger</dt><dd data-lx-ledger>—</dd></div><div><dt>Rules version</dt><dd data-lx-rules>—</dd></div></dl>
-          <p class="lx-micro" data-lx-provenance>No reading has been retrieved.</p><ul class="lx-control-list"><li><span>Freeze permanently surrendered</span><b data-lx-check="FREEZE_SURRENDERED">Not read</b></li><li><span>Issuance not globally frozen</span><b data-lx-check="NOT_GLOBALLY_FROZEN">Not read</b></li><li><span>Holding needs no issuer permission</span><b data-lx-check="OPEN_HOLDING">Not read</b></li><li><span>No single controlling key</span><b data-lx-check="NO_UNILATERAL_SIGNER">Not read</b></li></ul>
-          <details class="lx-findings"><summary>All findings and coverage limits</summary><ul data-lx-findings><li>Run an investigation to inspect the findings.</li></ul></details><div class="lx-record-fingerprint"><span class="ed-kicker">SHA-256 / Record integrity</span><code data-lx-digest>No fingerprint until a complete reply is verified.</code><p data-lx-verified>The record remains empty until verification succeeds.</p></div>
-          <div class="lx-record-actions"><button type="button" class="rh-btn ghost" id="lx-download" disabled>Download the record <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg></button><a class="lx-inline-link" href="/certificate/" id="lx-full-certificate">Full certificate <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a></div>
-          <p class="lx-micro">A verdict concerns issuer controls, not investment quality or legal compliance. Backing, redemption and legal identity are outside this reading. Supply is not walked. Recomputing a hash checks the record’s integrity; it is not a digital signature or independent proof of ledger state.</p>
-        </article>
-      </div>
-    </section>
   </section>
 
   <details class="fi-more" id="all-tools"><summary><span class="fi-more-t">See every tool, method and finding</span><span class="fi-more-s">Product list, live issuer comparison, research and desktop views</span></summary>
+    <section class="rh-sec fi-ledger" id="feature-introduction" aria-labelledby="fi-title">
+      <div class="fi-heading">
+        <div><p class="ed-kicker">Product register</p>
+          <h2 class="rh-h2 rh-h2-plain" id="fi-title">One payment, checked at every stage.</h2>
+          <p>For teams that move money by bank transfer and on-chain. Compare what was approved, what settled, and what reached your books.</p>
+        </div>
+      </div>
+      <div class="fi-stages">
+        <section class="fi-stage" aria-labelledby="fi-stage-1">
+          <div class="fi-stage-head"><h3 id="fi-stage-1">Before it moves</h3><p>Is this payment safe to send?</p></div>
+          <ol class="fi-rows" start="1">
+            <li class="fi-entry"><a href="/console/"><span class="fi-num mono" aria-hidden="true">01</span><span class="fi-name">Ledger Desk</span><span class="fi-desc">See who can freeze a token, and how much of it you could really sell.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+            <li class="fi-entry"><a href="/enterprise/#written-scope"><span class="fi-num mono" aria-hidden="true">02</span><span class="fi-name">Protect</span><span class="fi-desc">A second look at a payment before anyone signs it. We never sign for you.</span><span class="fi-meta"><span class="fi-status mono">Evaluation</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+          </ol>
+        </section>
+        <section class="fi-stage" aria-labelledby="fi-stage-2">
+          <div class="fi-stage-head"><h3 id="fi-stage-2">After it settles</h3><p>Did it arrive, and was it credited once?</p></div>
+          <ol class="fi-rows" start="3">
+            <li class="fi-entry"><a href="/continuity/"><span class="fi-num mono" aria-hidden="true">03</span><span class="fi-name">Continuity</span><span class="fi-desc">Check that a deposit reached your books once, for the right amount.</span><span class="fi-meta"><span class="fi-status mono">Demo</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+            <li class="fi-entry"><a href="/replay-check/"><span class="fi-num mono" aria-hidden="true">04</span><span class="fi-name">Replay Check</span><span class="fi-desc">After an outage, see which payments are safe to send again. Uses sample ACH and XRPL cases.</span><span class="fi-meta"><span class="fi-status mono">Demo</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+          </ol>
+        </section>
+        <section class="fi-stage" aria-labelledby="fi-stage-3">
+          <div class="fi-stage-head"><h3 id="fi-stage-3">At month-end</h3><p>Can you prove it to a reviewer?</p></div>
+          <ol class="fi-rows" start="5">
+            <li class="fi-entry"><a href="/guides/"><span class="fi-num mono" aria-hidden="true">05</span><span class="fi-name">APIs &amp; evidence</span><span class="fi-desc">Get a written record a reviewer can check, or connect the checks to your own system.</span><span class="fi-meta"><span class="fi-status mono">Free tier</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+            <li class="fi-entry"><a href="/enterprise/#pq-assurance"><span class="fi-num mono" aria-hidden="true">06</span><span class="fi-name">Quantum Shield</span><span class="fi-desc">An added layer of newer signatures for saved records. XRPL signing is unchanged.</span><span class="fi-meta"><span class="fi-status mono">Evaluation</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+            <li class="fi-entry"><a href="/tutorial/#screen-noshx"><span class="fi-num mono" aria-hidden="true">07</span><span class="fi-name">NOSHX AI</span><span class="fi-desc">Explains a result in plain words. It cannot change the result.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+          </ol>
+        </section>
+        <section class="fi-stage" aria-labelledby="fi-stage-4">
+          <div class="fi-stage-head"><h3 id="fi-stage-4">Learn the method</h3><p>See how the checks work.</p></div>
+          <ol class="fi-rows" start="8">
+            <li class="fi-entry"><a href="/academy/"><span class="fi-num mono" aria-hidden="true">08</span><span class="fi-name">Academy</span><span class="fi-desc">Short lessons on how payments and ledgers work.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+            <li class="fi-entry"><a href="/research/"><span class="fi-num mono" aria-hidden="true">09</span><span class="fi-name">Research</span><span class="fi-desc">What we found, how we measured it, and what it does not show.</span><span class="fi-meta"><span class="fi-status mono">Free</span><span class="fi-arrow" aria-hidden="true">↗</span></span></a></li>
+          </ol>
+        </section>
+      </div>
+      <p class="fi-note mono">Live checks read the XRP Ledger. ACH runs on fictional cases today; using your own bank records needs an agreed scope. NOSHASHI only reads: it never holds, signs or sends money. Issuer controls on Stellar: <a href="/stellar/">check a Stellar issuer</a>.</p>
+    </section>
+
   <section class="rh-sec vx-feature" id="vx-featured" aria-labelledby="vx-feature-t">
     <div class="lx-section-heading"><div><p class="ed-kicker">Continuity / Deposit reconciliation</p><h2 id="vx-feature-t">Was that deposit<br><em>credited exactly once?</em></h2></div><p>Continuity checks one issued-token deposit against the credits your system posted for it. Two Mainnet servers on one side, your own books on the other, and a plain answer in the middle.</p></div>
     <ol class="vx-flow">
@@ -2023,33 +2004,19 @@
 
   </details>
 
-  <section class="rh-sec lx-commercial" aria-labelledby="lx-plans-title">
-    <p class="ed-kicker">From a first check to a recurring review</p><h2 class="rh-h2 rh-h2-plain" id="lx-plans-title">Try the facts. Pay for the workflow.</h2>
-    <div class="lx-case-grid lx-two-col">
-      <article><h3>Free public investigations</h3><p>One-off issuer, payment and liquidity checks without an account. Inspect the readings and keep the public authority record. The free desktop plan also includes session-based gate checks and CSV export.</p><a class="lx-inline-link" href="/institutional-demo/">Try the workflows →</a></article>
-      <article><h3>Paid review capabilities</h3><p>Pro adds portfolios, drift monitoring, policy, verdict history and API allowances. Institutional team governance and higher volumes require a contract. Prices, allowances and the limits of each plan are listed together.</p><a class="lx-inline-link" href="/pricing/">Compare plans and current prices →</a></article>
-    </div>
-  </section>
   <section class="rh-sec lx-trust" aria-labelledby="lx-trust-title">
     <p class="ed-kicker">Trust / Scope and limits</p><h2 class="rh-h2 rh-h2-plain" id="lx-trust-title">Evidence you can inspect. Limits you can see.</h2>
     <!--SLOT:OPERATIONAL-->
     <div class="lx-case-grid">
       <article><h3>Read-only beta</h3><p>NOSHASHI reads public ledger replies. It does not hold keys or submit transactions. Findings name the ledger and rules; public nodes are trusted data sources, not independently verified validator proofs. Reserves, redemption and legal identity require separate diligence.</p></article>
       <article><h3>Integrity is specific</h3><p>A SHA-256 hash detects changes to a record; it does not authenticate its author. An audit trail records activity; it is not a security assessment. Updater signature assets are published separately from OS code signing. The repository documents unsigned beta installers; signing and notarization of each release need independent verification.</p></article>
-      <article><h3>Enterprise scope is agreed</h3><p>SSO, uptime SLAs and dedicated environments remain planned, not currently available. No completed independent security assessment or certification is established by the reviewed repository. Confirm requirements and available scope before starting a pilot.</p><a class="lx-inline-link" href="/trust/">Read the trust and beta details →</a></article>
+      <article><h3>What is not offered yet</h3><p>SSO, uptime SLAs and dedicated environments remain planned, not currently available. No completed independent security assessment or certification is established by the reviewed repository. Confirm requirements and available scope before starting a pilot.</p><a class="lx-inline-link" href="/trust/">Read the trust and beta details →</a></article>
     </div>
   </section>
-  <section class="lx-invitation" id="pilot" aria-labelledby="lx-invite-title"><div><p class="ed-kicker">Evaluation / A scoped pilot</p><h2 id="lx-invite-title">Bring one deposit workflow.<br><em>Measure the review.</em></h2></div><div><p>Start with a small batch of issued-token deposit cases. Compare NOSHASHI with how your team reviews them today.</p><ol><li>Agree on the sample and what a reviewer needs to see.</li><li>Compare validated ledger deliveries with posted credits and review the exceptions together.</li><li>Measure minutes per case and whether the evidence is enough for a second reviewer.</li></ol><a class="rh-btn" href="/design-partners/#apply">Request a scoped pilot <svg class="lx-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></a><a class="lx-inline-link" href="/trust/">Read security &amp; beta limits →</a><p class="lx-micro">No promised savings or outcomes. Scope, fees and any contract terms are agreed separately. <a href="/institutional-demo/#feedback">Already testing? Send feedback</a>.</p></div></section>
-  <nav class="lx-supporting" aria-label="Explore NOSHASHI resources"><a href="/academy/">Academy</a><a href="/docs/">Documentation</a><a href="/research/">Research</a><a href="/partners/">Partnerships</a><a href="/tutorial/">Getting started</a><a href="/misread/">Common reading mistakes</a></nav>
+  <nav class="lx-supporting" aria-label="Explore NOSHASHI resources"><a href="/academy/">Academy</a><a href="/docs/">Documentation</a><a href="/research/">Research</a><a href="/partners/">Partnerships</a><a href="/tutorial/">Getting started</a><a href="/misread/">Common reading mistakes</a><a href="/guides/">Browse guides</a><a href="/intelligence/">Intelligence desk</a><a href="/progress/">Product updates</a><a href="/pricing/">Plans and prices</a></nav>
   <details class="lx-support-details" id="download"><summary>Download the desktop app · macOS, Windows &amp; Linux</summary><div><p class="lx-micro">Read-only beta. Installers are not OS code-signed or notarised; your operating system may warn. Updater signatures and record hashes serve different purposes. <a href="/trust/">Read the limitations</a>.</p><!--SLOT:DOWNLOADS--></div></details>
   <details class="lx-support-details" id="questions"><summary>Common questions</summary><div><!--SLOT:FAQ--></div></details>
   <section class="ed-newsletter" aria-label="Optional product updates"><!--SLOT:SUBSCRIBE--></section>
-<section class="shell" style="padding:40px 0;border-top:1px solid var(--rule)">
-<p class="eyebrow">NOSHASHI Intelligence</p>
-<h2 style="font:400 clamp(32px,4vw,48px)/1.15 'Instrument Serif',Georgia,serif;margin:14px 0">From news to risk. From data to decisions.</h2>
-<p style="max-width:62ch;color:var(--muted)">A source-first editorial desk for institutional developments, public XRPL evidence and clear limits. Articles require review before publication.</p>
-<p style="margin-top:18px"><a href="/intelligence/">Explore the Intelligence desk ↗</a> · <a href="/progress/">Follow product updates ↗</a></p>
-</section>
 </main>
 
 <!--SLOT:FOOTER-->
