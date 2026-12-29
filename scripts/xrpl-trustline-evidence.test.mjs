@@ -162,3 +162,11 @@ test("a wrapper cannot supply a second RippleState",()=>{
  const mixed={...observation(0),node:observation(0x00440000).result.node};
  assert.equal(corroboratePinnedTrustLine(observation(0),mixed,request).status,"UNKNOWN");
 });
+
+test("RippleState cannot combine competing aliases or binary and JSON entries",()=>{
+ const outer={...observation(0),ledger_entry:observation(0x00400000).result.node};
+ const binary=observation(0);
+ binary.result.node_binary="00";
+ for(const mixed of [outer,binary])
+  assert.equal(corroboratePinnedTrustLine(mixed,observation(0),request).status,"UNKNOWN");
+});

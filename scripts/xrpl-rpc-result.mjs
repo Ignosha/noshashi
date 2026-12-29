@@ -13,7 +13,7 @@ export function evidenceResult(raw) {
   // ledger evidence. Never choose between two competing representations.
   if (["validated", "ledger_index", "ledger_hash", "hash", "tx_json", "meta",
        "TransactionType", "Account", "Destination", "DestinationTag",
-       "account_data", "node", "node_binary", "index"].some(key => Object.hasOwn(raw, key)))
+       "account_data", "account_flags", "ledger_entry", "node", "node_binary", "index"].some(key => Object.hasOwn(raw, key)))
     return null;
   return usable(raw.result) && !Object.hasOwn(raw.result, "result") ? raw.result : null;
 }

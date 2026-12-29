@@ -22,7 +22,8 @@ export function normalizeIssuedCurrency(currency) {
 }
 function trustLineEntry(raw) {
  const result = evidenceResult(raw);
- if (!result || Object.hasOwn(result,"node") === Object.hasOwn(result,"ledger_entry")) return null;
+ if (!result || Object.hasOwn(result,"node_binary") ||
+     Object.hasOwn(result,"node") === Object.hasOwn(result,"ledger_entry")) return null;
  return result?.node ?? result?.ledger_entry;
 }
 export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={}){

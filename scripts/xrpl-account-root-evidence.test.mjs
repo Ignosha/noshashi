@@ -120,3 +120,28 @@ test("a wrapper cannot supply a second issuer AccountRoot",()=>{
  const mixed={...response(),account_data:response(0x00400000).result.account_data};
  assert.equal(corroboratePinnedAccountRoot(mixed,response(),request).status,"UNKNOWN");
 });
+
+test("decoded account flags must agree with pinned AccountRoot bits when supplied",()=>{
+ for(const [name,mask] of Object.entries({requireDestinationTag:0x00020000,
+   requireAuthorization:0x00040000,globalFreeze:0x00400000,depositAuth:0x01000000,
+   allowTrustLineClawback:0x80000000})){
+  for(const enabled of [false,true]){
+   const a=response(enabled?mask:0), b=response(enabled?mask:0);
+   a.result.account_flags={[name]:enabled};
+   assert.equal(corroboratePinnedAccountRoot(a,b,request).status,"CORROBORATED");
+   for(const value of [!enabled,null,Number(enabled),String(enabled)]){
+    a.result.account_flags[name]=value;
+    const result=corroboratePinnedAccountRoot(a,b,request);
+    assert.equal(result.status,"UNKNOWN");
+    assert.equal(result.globalFreeze,null);
+    assert.equal(result.requireAuth,null);
+   }
+  }
+ }
+ for(const account_flags of [null,[],false,"invalid"]){
+  const a=response();
+  a.result.account_flags=account_flags;
+  assert.equal(parsePinnedAccountRoot(a,request).status,"UNKNOWN");
+ }
+ assert.equal(parsePinnedAccountRoot({...response(),account_flags:{globalFreeze:true}},request).status,"UNKNOWN");
+});

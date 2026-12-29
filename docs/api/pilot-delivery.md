@@ -281,3 +281,7 @@ The standalone verifier requires the issuer, destination and RippleState observa
 ### RPC response boundaries
 
 Payment, AccountRoot and RippleState lookups accept a direct result or a single RPC wrapper. When a result is nested, the outer object may carry transport metadata such as the request ID. Repeating ledger identity, validation, transaction or ledger entry fields outside the result makes the observation ambiguous even when values agree. The lookup discards it. Without two usable observations the affected fact stays UNKNOWN and cannot support a reviewed claim.
+
+### Conflicting control representations
+
+For account_info, the pinned AccountRoot Flags field remains mandatory. If the provider includes account_flags, any supplied destination tag, authorization, global freeze, deposit authorization and trust-line clawback booleans must agree with the corresponding bits. Missing optional summaries do not supply defaults. A malformed summary or a contradiction invalidates that provider observation. A RippleState reply must supply one JSON entry, without a competing binary entry or an outer ledger_entry. In either failure case, the affected controls remain UNKNOWN until two usable observations agree.
