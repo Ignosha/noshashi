@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Ignosha/noshashi",
   "title": "NOSHASHI",
-  "description": "Free read-only XRP Ledger checks: issuer freeze powers, order book depth, delivered payment amounts.",
-  "version": "1.0.0",
+  "description": "Free read-only XRP Ledger and Stellar checks: issuer controls, XRPL payments and order books.",
+  "version": "1.0.1",
   "websiteUrl": "https://www.noshashi.app/developers/#mcp",
   "repository": {
     "url": "https://github.com/Ignosha/noshashi",
