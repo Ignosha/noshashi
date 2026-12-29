@@ -410,7 +410,8 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     loadDelivery:async()=>({folder,instructions}),
     pool:{query:async (_,[hash,delivery,key_id,institution])=>{
       writes++;
-      return {command:"SELECT",rowCount:1,rows:[{hash,delivery,key_id,institution,organization_id:org}]};
+      return {command:"SELECT",rowCount:1,rows:[{hash,delivery,key_id,institution,
+        organization_id:org,reviewer_id:actor,exception_id:id,evidence_digest:receipt.evidenceDigest}]};
     }}};
   const submit = patch => recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>({...grant,...patch})});
   for (const requester of [undefined, null, actor, org]) {
@@ -476,17 +477,20 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   assert.equal((await recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>reused})).reason,
     "REVIEW_UNVERIFIED");
   assert.equal(writes,0);
-  for (const organization_id of [undefined,id]) {
-    const wrong = await submit({pool:{query:async(...args)=>{
-      const result = await grant.pool.query(...args);
-      result.rows[0].organization_id = organization_id;
-      return result;
-    }}});
-    assert.equal(wrong.reason,"CLAIMS_UNCONFIRMED");
+  const fields = {organization_id:id,reviewer_id:org,exception_id:actor,evidence_digest:"0".repeat(64)};
+  for (const [field, mismatch] of Object.entries(fields)) {
+    for (const value of [undefined,mismatch]) {
+      const wrong = await submit({pool:{query:async(...args)=>{
+        const result = await grant.pool.query(...args);
+        result.rows[0][field] = value;
+        return result;
+      }}});
+      assert.equal(wrong.reason,"CLAIMS_UNCONFIRMED");
+    }
   }
-  assert.equal(writes,2);
+  assert.equal(writes,8);
   assert.deepEqual(await submit(),{status:"RECORDED",count:1,authorizationGranted:false});
-  assert.equal(writes,3);
+  assert.equal(writes,9);
   if (process.env.NOSHASHI_LOCAL_MFA === "1") {
     const {GoTrueClient} = await import("@supabase/auth-js");
     const {PostgrestClient} = await import("@supabase/postgrest-js");
@@ -602,8 +606,8 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     const replay = await check(grant.loadDelivery,replacement,"pilot_next");
     assert.equal(replay.status,"HOLD");
     assert.equal(replay.reason,"PAYMENT_ALREADY_RECORDED");
-    assert.deepEqual((await owner.query("select organization_id,institution from pilot_review.claims")).rows,
-      [{organization_id:org,institution:"pilot_a"}]);
+    assert.deepEqual((await owner.query("select organization_id,institution,reviewer_id,exception_id,evidence_digest from pilot_review.claims")).rows,
+      [{organization_id:org,institution:"pilot_a",reviewer_id:reviewer,exception_id:id,evidence_digest:receipt.evidenceDigest}]);
     await membership("viewer");
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);

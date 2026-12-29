@@ -10,6 +10,9 @@ END $guard$;
 -- Convert only an empty fixture. Never infer historical ownership from today's login.
 ALTER TABLE pilot_review.claims
   ADD COLUMN organization_id uuid NOT NULL,
+  ADD COLUMN reviewer_id uuid NOT NULL,
+  ADD COLUMN exception_id uuid NOT NULL,
+  ADD COLUMN evidence_digest text NOT NULL CHECK (evidence_digest ~ '^[0-9a-f]{64}$'),
   ADD CONSTRAINT reviewed_payment_once UNIQUE (organization_id, hash);
 REVOKE ALL ON pilot_review.claims FROM pilot_recorder;
 REVOKE INSERT(hash,delivery,key_id) ON pilot_review.claims FROM pilot_recorder;
@@ -50,7 +53,8 @@ CREATE FUNCTION pilot_review.record_case(
 ) RETURNS SETOF pilot_review.claims
 LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
   WITH authorized AS MATERIALIZED (
-    SELECT b.organization_id
+    SELECT b.organization_id, m.account_id AS reviewer_id, e.id AS exception_id,
+      e.evidence #>> '{xrplPayment,receipt,evidenceDigest}' AS evidence_digest
     FROM pilot_review.bindings b
     JOIN noshashi.organization_members m ON m.organization_id=b.organization_id
     JOIN noshashi.policy_exceptions e ON e.organization_id=b.organization_id
@@ -63,8 +67,10 @@ LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
         'subject',e.subject,'evidence',e.evidence) = snapshot
     FOR SHARE OF b,m,e
   )
-  INSERT INTO pilot_review.claims (institution,hash,delivery,key_id,organization_id)
-  SELECT session_user,payment,delivery_id,signing_key,organization_id FROM authorized
+  INSERT INTO pilot_review.claims
+    (institution,hash,delivery,key_id,organization_id,reviewer_id,exception_id,evidence_digest)
+  SELECT session_user,payment,delivery_id,signing_key,organization_id,
+    reviewer_id,exception_id,evidence_digest FROM authorized
   RETURNING *
 $$;
 ALTER FUNCTION pilot_review.record_case(text,text,text,text,uuid,jsonb) OWNER TO pilot_review_writer;

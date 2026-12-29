@@ -299,3 +299,11 @@ Before testing a hosted write, confirm the reviewer is distinct from the request
 ### Unambiguous delivered assets
 
 The pilot accepts XRP drops or an issued amount with exactly currency, issuer and value. An MPT issuance ID mixed into an issued amount invalidates that observation, including when it appears only in the duplicate DeliveredAmount metadata. Two identical malformed replies still produce UNKNOWN. The offline verifier and institutional case reader also reject extra fields in normalized amount and asset objects, even with a valid signature. Multi-Purpose Token payments remain outside this evaluation.
+
+### Tracing a reviewed claim
+
+In a fresh disposable reviewed database, the insert copies the reviewer account ID from the locked compliance membership and the exception ID and payment evidence digest from the locked case. Retain these identifiers as sensitive review data. The digest identifies the payment evidence, separate from the policy receipt digest. Login rotation and duplicate submissions leave the original attribution intact.
+
+The host confirms all three fields against the authenticated actor, requested exception and verified receipt before reporting RECORDED. Missing or inconsistent fields mean HOLD with CLAIMS_UNCONFIRMED. An autocommit write may already have succeeded. Reconcile the original claim with the database owner before retrying.
+
+The host supplies the reviewer identity. The row alone cannot prove who used the session or establish that an external grant remained active after the final check. This fixture grants no hosted access or payment authority. Do not backfill old claims from current membership.
