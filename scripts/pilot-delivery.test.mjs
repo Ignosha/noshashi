@@ -407,6 +407,25 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   for (const patch of [{actor:id},{requester:actor},{canRecord:false},{organizationId:id},
       {exceptionId:org},{instructionPem:grant.evidencePem}])
     assert.equal((await submit(patch)).status,"HOLD");
+  // Legacy cases may have a receipt but no independently signed sender instruction.
+  const legacy = structuredClone(payment.receipt.evidence);
+  delete legacy.paymentSource;
+  const {createEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const oldReceipt = createEvidenceReceipt(legacy);
+  const oldPayment = {...payment,receipt:oldReceipt,
+    attestation:attestEvidenceReceipt(oldReceipt,evidence.privateKey)};
+  for (const [caseId,attachment] of [
+    [null,payment],
+    [xrp.reference,{...payment,instructionAttestation:undefined}],
+    [xrp.reference,oldPayment],
+    [null,{...oldPayment,instructionAttestation:undefined}],
+  ]) {
+    row.case_id=caseId;
+    row.evidence.xrplPayment=attachment;
+    assert.equal((await submit()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(writes,0);
+  }
+  row.evidence.xrplPayment=payment;
   row.case_id="OTHER"; payment.instructionAttestation=proof("OTHER");
   assert.equal((await submit()).reason,"CASE_MISMATCH");
   row.case_id=xrp.reference;

@@ -285,3 +285,7 @@ Payment, AccountRoot and RippleState lookups accept a direct result or a single 
 ### Conflicting control representations
 
 For account_info, the pinned AccountRoot Flags field remains mandatory. If the provider includes account_flags, any supplied destination tag, authorization, global freeze, deposit authorization and trust-line clawback booleans must agree with the corresponding bits. Missing optional summaries do not supply defaults. A malformed summary or a contradiction invalidates that provider observation. A RippleState reply must supply one JSON entry, without a competing binary entry or an outer ledger_entry. In either failure case, the affected controls remain UNKNOWN until two usable observations agree.
+
+### Legacy payment review preflight
+
+Before testing a hosted write, confirm the reviewer is distinct from the requester and has an active MFA session. Check that a fresh case includes a nonblank case ID, a corroborated sender in the receipt and a separately signed v2 instruction binding that sender to the case, organization and policy digest. Presence alone does not verify signatures. If any element is missing, leave the case on HOLD. Never infer the sender, assign an ID retroactively or sign on behalf of the institution. Use a newly issued evaluation case and confirm one claim on first submission and no additional claim on replay.
