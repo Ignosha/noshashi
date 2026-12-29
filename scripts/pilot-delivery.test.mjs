@@ -84,6 +84,19 @@ test("the customer's check refuses a wrong result even when the genuine key sign
     [r => { r.receipt.evidence.deliveredAmount.value = r.instruction.value; }, /INVALID_RECEIPT/],
     [r => { r.instruction.value = r.receipt.evidence.deliveredAmount.value; }, /INSTRUCTION_DIFFERS/],
     [r => { r.authorizationGranted = true; }, /INVALID_CASE/],
+    [r => { r.controls.evidence.trustLine.evidenceSources = ["InFTF", "Honeycluster"]; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.issuer.evidenceSources = ["Ripple", "Ripple"]; }, /INVALID_CONTROLS/],
+    [r => { delete r.controls.evidence.destination.evidenceSources; }, /INVALID_CONTROLS/],
+    [r => { r.controls.evidence.trustLine.reasonCodes = ["TRUSTLINE_PROVIDER_DISAGREEMENT"]; }, /INVALID_CONTROLS/],
+    [r => { r.controls.independentlyAuthenticated = true; }, /INVALID_CONTROLS/],
+    [r => { r.receipt.signed = true; }, /INVALID_RECEIPT/],
+    [r => { r.receipt.independentlyAuthenticated = true; }, /INVALID_RECEIPT/],
+    [r => { r.receipt.authorizationGranted = true; }, /INVALID_RECEIPT/],
+    [r => { r.receipt.disclaimer = ""; }, /INVALID_RECEIPT/],
+    [r => {
+      r.receipt.evidence.resultCode = "tecUNFUNDED_PAYMENT";
+      r.receipt.evidenceDigest = sha256(JSON.stringify(r.receipt.evidence));
+    }, /INVALID_RECEIPT/],
     [r => { r.controls.evidence.issuer.sourceCount = 1; }, /INVALID_CONTROLS/],
     [r => { delete r.controls.evidence.destination.sourceCount; }, /INVALID_CONTROLS/],
     [r => { r.controls.ledgerIndex++; }, /INVALID_CONTROLS/],

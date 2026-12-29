@@ -134,9 +134,13 @@ export const fingerprint = key => sha256(key.export({type:"spki", format:"der"})
 function consistentControls(c, tx) {
   const {destination:d, issuer:i, trustLine:l} = c.evidence ?? {};
   const root = "noshashi.xrpl.account-root.corroborated.v0";
-  const pinned = (row, schema) => row?.schema === schema && row.status === "CORROBORATED" &&
+  const providers = [...tx.evidenceSources].sort();
+  const corroborated = row => row?.status === "CORROBORATED" &&
+    row.independentlyAuthenticated === false && same(row.reasonCodes, []);
+  const pinned = (row, schema) => row?.schema === schema && corroborated(row) &&
+    Array.isArray(row.evidenceSources) && same([...row.evidenceSources].sort(), providers) &&
     row.ledgerHash === tx.ledgerHash && row.ledgerIndex === tx.ledgerIndex;
-  return c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
+  return corroborated(c) && c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
     d?.sourceCount === 2 && i?.sourceCount === 2 &&
     pinned(d, root) && pinned(i, root) && pinned(l, "noshashi.xrpl.trustline.corroborated.v1") &&
     d.account === tx.paymentDestination && i.account === tx.paymentAsset.issuer &&
@@ -153,12 +157,19 @@ function evidence(record) {
   const {receipt} = record;
   if (receipt === null) return null;
   const tx = receipt?.evidence;
-  if (receipt.schema !== "noshashi.evidence-receipt.research.v0" || receipt.digestAlgorithm !== "sha256" ||
+  // The outer signature does not turn the embedded digest into a signed receipt.
+  if (!fields(receipt, ["schema", "evidence", "digestAlgorithm", "evidenceDigest",
+        "signed", "independentlyAuthenticated", "disclaimer"]) ||
+      receipt.signed !== false || receipt.independentlyAuthenticated !== false ||
+      receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
+      !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
+      tx.disposition !== (tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
+      receipt.schema !== "noshashi.evidence-receipt.research.v0" || receipt.digestAlgorithm !== "sha256" ||
       receipt.evidenceDigest !== sha256(stable(tx)) || tx.schema !== "noshashi.autopsy.v1" ||
       tx.network !== "xrpl-mainnet" || tx.status !== "VERIFIED_FACT" || tx.validated !== true ||
       tx.simulated !== false || tx.provenance !== "two-rpc-providers" ||
       !Array.isArray(tx.evidenceSources) || new Set(tx.evidenceSources).size !== 2 ||
-      !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) || tx.ledgerIndex <= 0 ||
+      typeof tx.ledgerHash !== "string" || !HEX64.test(tx.ledgerHash) || !Number.isSafeInteger(tx.ledgerIndex) || tx.ledgerIndex <= 0 ||
       tx.hash !== record.instruction.hash) throw Error("INVALID_RECEIPT");
   return tx;
 }
@@ -256,4 +267,3 @@ export function verifyDeliveryHistory(entries, publicKeyPem, expectedFingerprint
   return {status:repeated.size ? "EXCEPTION" : "NO_REPEAT_IN_SUPPLIED_HISTORY",
     repeatedHashes:[...repeated].sort(), authorizationGranted:false};
 }
-
