@@ -9,6 +9,12 @@ function usable(value) {
 export function evidenceResult(raw) {
   if (!usable(raw)) return null;
   if (!Object.hasOwn(raw, "result")) return raw;
+  // A wrapper may carry transport metadata, but only one object can supply
+  // ledger evidence. Never choose between two competing representations.
+  if (["validated", "ledger_index", "ledger_hash", "hash", "tx_json", "meta",
+       "TransactionType", "Account", "Destination", "DestinationTag",
+       "account_data", "node", "node_binary", "index"].some(key => Object.hasOwn(raw, key)))
+    return null;
   return usable(raw.result) && !Object.hasOwn(raw.result, "result") ? raw.result : null;
 }
 

@@ -157,3 +157,8 @@ test("RippleState object IDs agree within and across responses when supplied",()
  a.result.node.index="D".repeat(64);
  assert.equal(parsePinnedTrustLine(a,request).status,"UNKNOWN");
 });
+
+test("a wrapper cannot supply a second RippleState",()=>{
+ const mixed={...observation(0),node:observation(0x00440000).result.node};
+ assert.equal(corroboratePinnedTrustLine(observation(0),mixed,request).status,"UNKNOWN");
+});

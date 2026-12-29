@@ -115,3 +115,8 @@ test("DepositAuth and clawback are read from their own bits and corroborated",()
  assert.equal(split.status,"UNKNOWN");
  assert.equal(split.depositAuth,null);
 });
+
+test("a wrapper cannot supply a second issuer AccountRoot",()=>{
+ const mixed={...response(),account_data:response(0x00400000).result.account_data};
+ assert.equal(corroboratePinnedAccountRoot(mixed,response(),request).status,"UNKNOWN");
+});

@@ -337,3 +337,18 @@ test("payment identity must agree across envelope, nested fields and providers",
   }
   assert.equal((await read({DestinationTag:0},{...tx,DestinationTag:undefined})).status,"UNKNOWN");
 });
+
+test("a mixed RPC envelope cannot corroborate a payment", async () => {
+  const reply = raw("tesSUCCESS", {
+    TransactionType:"Payment", Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",
+    Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+    meta:{TransactionResult:"tesSUCCESS", delivered_amount:"42"}
+  });
+  const check = outer => corroborateAutopsy(HASH, {servers:twoServers,
+    fetchFn:async url => fakeResponse(url === twoServers[0].url ? {...outer,...reply} : reply)});
+  assert.equal((await check({id:1,jsonrpc:"2.0"})).status,"VERIFIED_FACT");
+  for (const outer of [{validated:false},{ledger_index:123457},{ledger_hash:HASH},
+    {meta:{TransactionResult:"tecFAILED_PAYMENT"}},{tx_json:null},{hash:LEDGER_HASH}]) {
+    assert.equal((await check(outer)).status,"UNKNOWN");
+  }
+});

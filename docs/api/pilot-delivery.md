@@ -277,3 +277,7 @@ The loopback test moves the binding to a second login, checks that the former lo
 ### Offline receipt and provider checks
 
 The standalone verifier requires the issuer, destination and RippleState observations to name the same two providers as the transaction, in either order. Missing sources, disagreement codes or independent authentication claims invalidate corroborated controls. The embedded v0 receipt remains an unsigned digest even inside a signed delivery. Altered receipt metadata and contradictions between the XRPL result code and disposition invalidate the delivery. Treat verification errors as HOLD. These checks establish internal consistency only and cannot independently confirm what a provider returned.
+
+### RPC response boundaries
+
+Payment, AccountRoot and RippleState lookups accept a direct result or a single RPC wrapper. When a result is nested, the outer object may carry transport metadata such as the request ID. Repeating ledger identity, validation, transaction or ledger entry fields outside the result makes the observation ambiguous even when values agree. The lookup discards it. Without two usable observations the affected fact stays UNKNOWN and cannot support a reviewed claim.
