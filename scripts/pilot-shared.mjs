@@ -69,8 +69,10 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
         row.requested_by === actor) return denied;
     const snapshot = structuredClone(row);
     const requester = row.requested_by;
-    const grant = await resolveReviewer({actor, organizationId:row.organization_id, exceptionId});
-    if (!grant || grant.canRecord !== true || grant.actor !== actor ||
+    const resolve = () => resolveReviewer({actor, organizationId:snapshot.organization_id, exceptionId});
+    // Pin authority before loading files, even if the resolver reuses a mutable object.
+    const grant = {...await resolve()};
+    if (grant.canRecord !== true || grant.actor !== actor ||
         grant.organizationId !== row.organization_id || grant.exceptionId !== exceptionId ||
         grant.requester !== requester) return denied;
     const verified = reconcileCasePayment(row, grant.evidencePem, grant.instructionPem);
@@ -83,7 +85,11 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
       if (assurance.error || assurance.data?.currentLevel !== "aal2") return false;
       const latest = await asCaller.schema("public")
         .rpc("pilot_review_case", {exception_id:exceptionId});
-      return !latest.error && isDeepStrictEqual(snapshot, latest.data);
+      if (latest.error || !isDeepStrictEqual(snapshot, latest.data)) return false;
+      const currentGrant = await resolve();
+      return ["canRecord","actor","organizationId","exceptionId","requester","institution",
+        "pool","pem","fingerprint","evidencePem","instructionPem"]
+        .every(key => currentGrant?.[key] === grant[key]);
     };
     return await record({folder:entry.folder, instructions:structuredClone(entry.instructions)}, grant, verified, recheck, {actor,snapshot});
   } catch {

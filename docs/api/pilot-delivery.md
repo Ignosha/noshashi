@@ -223,7 +223,13 @@ come from the request. Use a fresh caller-scoped Supabase client with the
 same immutable session for getUser, current aal2 and the row-level-security
 read of noshashi.policy_exceptions. Never use a service client for this read.
 
-resolveReviewer receives actor, organizationId and exceptionId. Independently
+resolveReviewer receives actor, organizationId and exceptionId. The adapter calls
+it before loading a delivery and again after the final session and case checks.
+Use a fresh permission lookup on each call. Return the same dedicated pool
+instance and unchanged identity, requester, institution and signing keys.
+A revoked or unavailable grant, changed binding or key rotation returns HOLD
+before the write. A grant can still change after this check. External
+authorization does not participate in the database transaction. Independently
 verify current membership and recording permission and return these identifiers,
 canRecord true, the original requester UUID, evidencePem and instructionPem,
 the trusted delivery pem and fingerprint, the institution role and its pool,

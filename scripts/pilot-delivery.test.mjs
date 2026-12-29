@@ -454,6 +454,28 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal(writes,0);
     visible=true; level="aal2"; row.receipt_digest=digest;
   }
+  // The host can withdraw permission without changing the session or case.
+  for (const patch of [{canRecord:false},{actor:id},{organizationId:actor},{exceptionId:org},
+      {requester:actor},{institution:"other"},{pool:{}},{fingerprint:"changed"},
+      {pem:grant.instructionPem},{instructionPem:grant.evidencePem},{evidencePem:grant.pem},
+      null,"unavailable"]) {
+    let calls=0;
+    const result=await recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>{
+      if (++calls===1) return grant;
+      if (patch==="unavailable") throw Error("resolver offline");
+      return patch && {...grant,...patch};
+    }});
+    assert.equal(result.reason,"REVIEW_UNVERIFIED");
+    assert.equal(calls,2);
+    assert.equal(writes,0);
+  }
+  const reused={...grant,loadDelivery:async()=>{
+    reused.canRecord=false;
+    return grant.loadDelivery();
+  }};
+  assert.equal((await recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>reused})).reason,
+    "REVIEW_UNVERIFIED");
+  assert.equal(writes,0);
   for (const organization_id of [undefined,id]) {
     const wrong = await submit({pool:{query:async(...args)=>{
       const result = await grant.pool.query(...args);
@@ -586,7 +608,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,9);
+    assert.equal(grants,17);
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
