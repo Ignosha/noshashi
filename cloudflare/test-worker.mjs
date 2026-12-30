@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
 import config from "../vercel.json" with {type:"json"};
 const require=createRequire(process.env.MINIFLARE_PACKAGE_JSON??import.meta.url);
 const {Miniflare,convertV4MiniflareOptions}=require("miniflare");
 let checks=0, mails=[];
-const opts=convertV4MiniflareOptions({workers:[{name:"candidate",modules:true,scriptPath:fileURLToPath(new URL("./worker.bundle.mjs",import.meta.url)),compatibilityDate:"2026-12-17",compatibilityFlags:["nodejs_compat"],bindings:{RESEND_API_KEY:"re_MOCK_ONLY",CONTACT_TO:"owner@example.invalid",PUBLIC_SITE_URL:"https://www.noshashi.app",PRODUCTION_READY:"false"},ratelimits:{CONTACT_RATE_LIMIT:{namespace_id:"87651290",simple:{limit:5,period:60}}},assets:{directory:fileURLToPath(new URL("../site",import.meta.url)),binding:"ASSETS",run_worker_first:true,assetConfig:{html_handling:"auto-trailing-slash",not_found_handling:"none"}},outboundService:async req=>{
+const assetFirst=process.argv.includes("--asset-first");
+const routeConfig=assetFirst?JSON.parse(readFileSync(new URL("./asset-routing.json",import.meta.url),"utf8")):null;
+const opts=convertV4MiniflareOptions({workers:[{name:"candidate",modules:true,scriptPath:fileURLToPath(new URL("./worker.bundle.mjs",import.meta.url)),compatibilityDate:"2026-12-17",compatibilityFlags:["nodejs_compat"],bindings:{RESEND_API_KEY:"re_MOCK_ONLY",CONTACT_TO:"owner@example.invalid",PUBLIC_SITE_URL:"https://www.noshashi.app",PRODUCTION_READY:"false"},ratelimits:{CONTACT_RATE_LIMIT:{namespace_id:"87651290",simple:{limit:5,period:60}}},assets:{directory:fileURLToPath(new URL("../site",import.meta.url)),binding:"ASSETS",run_worker_first:routeConfig?.run_worker_first??true,assetConfig:{html_handling:"auto-trailing-slash",not_found_handling:"none"}},outboundService:async req=>{
  const u=new URL(req.url);
  if(u.hostname==="api.resend.com"&&u.pathname==="/emails") { const b=await req.json();mails.push({to:b.to,subject:b.subject,reply_to:b.reply_to});return Response.json({id:"synthetic-only"}); }
  return new Response("mock outbound refused",{status:503});

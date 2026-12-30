@@ -16,6 +16,8 @@ At the repository root, using Node 22+:
     node_modules/.bin/esbuild cloudflare/worker.mjs --bundle --format=esm --platform=node --target=es2022 --outfile=cloudflare/worker.bundle.mjs --minify
     npm install --prefix /tmp/noshashi-miniflare --no-package-lock --no-audit --no-fund miniflare@5.20261207.1
     MINIFLARE_PACKAGE_JSON=/tmp/noshashi-miniflare/package.json node cloudflare/test-worker.mjs
+    node cloudflare/static-routing.mjs --candidate
+    MINIFLARE_PACKAGE_JSON=/tmp/noshashi-miniflare/package.json node cloudflare/test-worker.mjs --asset-first
     python cloudflare/make-manifest.py
 
 A Workers deployment uses the full generated site directory and the bundled
@@ -61,9 +63,13 @@ Remaining release gates:
 2. Exercise live integrations and failure responses, and confirm upstream
    data-provider commercial terms, runtime CPU/subrequest limits and
    plan/usage costs. Workers free dynamic quotas are not an SLA.
-3. Optimize static routing for production: serve static assets without
-   invoking Worker code where safe, preserving all security headers and
-   redirect behavior. Validate real browser authentication/checkout flows
+3. The static routing generator has passed the same 93 local checks with
+   asset-first routing. Upload the generated _headers as an asset configuration
+   module (rather than a normal asset) and use asset-routing.json for the
+   production configuration; use --candidate for a protected noindex test.
+   Revalidate headers and forwarding on the exact hosted version. Configure
+   the canonical www redirect and ensure the production Worker has no enabled
+   workers.dev or preview URL. Validate real browser authentication/checkout flows
    without a live charge; verify the contact form with the final version.
 4. Compare DNS records with the authoritative registrar, preserve email/MX,
    DKIM, SPF/DMARC, TLS and validation records; retain the Vercel origin as
