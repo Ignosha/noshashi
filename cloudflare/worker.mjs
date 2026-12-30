@@ -1,6 +1,8 @@
 /* NOSHASHI Cloudflare migration candidate. Existing production domain stays on
  * Vercel until parity, commercial RPC and customer-auth/payment gates pass. */
 import config from "../vercel.json";
+import { hasCommercialLedgerCredential } from "../api/_lib/ledger-provider.js";
+import { commercialCsp } from "./commercial-csp.mjs";
 import authority from "../api/authority.js";
 import tools from "../api/tools.js";
 import locale from "../api/locale.js";
@@ -38,6 +40,7 @@ function secure(headers,path,{candidate=false}={}) {
   for(const {key,value} of baseSecurity) h.set(key,value);
   for(const [match,rule] of specialHeaderRules) if(match(path)) for(const {key,value} of rule.headers) h.set(key,value);
   if(candidate) h.set("X-Robots-Tag","noindex, nofollow");
+  else if(h.has("Content-Security-Policy")) h.set("Content-Security-Policy",commercialCsp(h.get("Content-Security-Policy")));
   h.set("X-Noshashi-Hosting","cloudflare");
   return h;
 }
@@ -99,7 +102,7 @@ export default {
       } else if(path==="/api/create-checkout-session"){
         // The candidate is incapable of live checkout even with a live key attached.
         // Explicit owner-approved cutover gates are required on the canonical host.
-        if(candidate||env.CHECKOUT_ENABLED!=="true"||env.VERCEL_ENV!=="production"||!/^rk_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY??"")){
+        if(candidate||env.CHECKOUT_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED!=="true"||env.NOSHASHI_COMMERCIAL_LEDGER_VERIFIED!=="true"||!hasCommercialLedgerCredential(env)||!/^rk_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY??"")){
           response=json({error:"Card checkout is paused on this deployment.",requestAccess:"https://www.noshashi.app/contact/?topic=institutions"},503);
         } else if(request.method==="POST"&&((request.headers.get("origin")&&request.headers.get("origin")!==url.origin)||request.headers.get("sec-fetch-site")==="cross-site")){
           response=json({error:"Forbidden"},403);
@@ -118,11 +121,15 @@ export default {
           const {success}=await env.CONTACT_RATE_LIMIT.limit({key:ip});
           response=success?await invoke(request,url,contact,path):json({error:"Too many messages. Try again later."},429,{"Retry-After":"60"});
         }
+      } else if(rewrites.has(path)&&!candidate&&env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED!=="true"){
+        response=json({error:"Authorized ledger data is not configured for this deployment."},503);
       } else if(rewrites.has(path)){
         const target=rewrites.get(path);
         // Rewrites are authoritative: ignore injected tool/mode arguments.
         for(const [key,value] of target.searchParams) url.searchParams.set(key,value);
         response=await invoke(request,url,target.pathname==="/api/tools"?tools:supportChat,path);
+      } else if(!candidate&&["/api/authority","/api/xrp-market"].includes(path)&&env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED!=="true"){
+        response=json({error:"Authorized ledger data is not configured for this deployment."},503);
       } else if(handlers.has(path)){
         response=await invoke(request,url,handlers.get(path),path);
       } else if(path.startsWith("/api/")){

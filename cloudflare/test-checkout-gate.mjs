@@ -11,6 +11,7 @@ const bindings={
   STRIPE_SECRET_KEY:"rk_live_MOCKONLY",STABLECOIN_SUBSCRIPTION_SECRET:"a".repeat(64),
   STABLECOIN_CARD_CHECKOUT:"true",PILOT_ORDERS_LIVE:"true",VERCEL_ENV:"production",
   PUBLIC_SITE_URL:"https://www.noshashi.app",STRIPE_PRO_PRICE_ID:"price_MOCK",
+  NOSHASHI_COMMERCIAL_LEDGER_REQUIRED:"true",NOSHASHI_COMMERCIAL_LEDGER_VERIFIED:"true",NOSHASHI_ANKR_RPC_KEY:"mock_provider_12345678901234567890",
 };
 async function run(flags,fn,overrides={}){
   const opts=convertV4MiniflareOptions({workers:[{name:"checkout-gate",modules:true,scriptPath:fileURLToPath(new URL("./worker.bundle.mjs",import.meta.url)),compatibilityDate:"2026-12-17",compatibilityFlags:["nodejs_compat"],bindings:{...bindings,...flags,...overrides},outboundService:async req=>{
@@ -42,6 +43,8 @@ await run({PRODUCTION_READY:"false",CHECKOUT_ENABLED:"true"},async(get,post)=>{
 });
 await run({PRODUCTION_READY:"true",CHECKOUT_ENABLED:"false"},async(get,post)=>{assert.equal((await post(request)).status,503);checks++;});
 await run({PRODUCTION_READY:"true",CHECKOUT_ENABLED:"true"},async(get,post)=>{assert.equal((await post(request)).status,503);checks++;},{STRIPE_SECRET_KEY:"sk_live_MOCKONLY"});
+await run({PRODUCTION_READY:"true",CHECKOUT_ENABLED:"true"},async(get,post)=>{assert.equal((await post(request)).status,503);checks++;},{NOSHASHI_COMMERCIAL_LEDGER_VERIFIED:"false"});
+await run({PRODUCTION_READY:"true",CHECKOUT_ENABLED:"true"},async(get,post)=>{assert.equal((await post(request)).status,503);checks++;},{NOSHASHI_ANKR_RPC_KEY:""});
 assert.equal(calls.length,0);checks++;
 await run({PRODUCTION_READY:"true",CHECKOUT_ENABLED:"true"},async(get,post)=>{
   assert.equal((await post(request,"https://evil.example")).status,403);checks++;

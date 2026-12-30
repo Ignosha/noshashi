@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { commercialLedger, xrplProviders, horizonProvider, redactProviderCredential, sanitizeProviderError } from "../ledger-provider.js";
 export const D = Decimal.clone({ precision: 120 });
 export function check(ok) {
   if (!ok) throw Error("Incomplete reading");
@@ -63,9 +64,15 @@ export class Reader {
     this.env = env;
     this.fetcher = fetcher;
     this.readings = {};
-    this.url =
-      env[this.chainId.toUpperCase() + "_RPC_URL"] ??
-      (env.VERCEL_ENV === "production" ? publicRpc[this.chainId] : undefined);
+    if (commercialLedger(env) && ["xrpl", "stellar"].includes(this.chainId)) {
+      const provider = this.chainId === "xrpl" ? xrplProviders(env)[0] : horizonProvider(env);
+      this.url = provider.url;
+      this.sourceUrl = provider.source;
+    } else {
+      this.url = env[this.chainId.toUpperCase() + "_RPC_URL"] ??
+        (!commercialLedger(env) && env.VERCEL_ENV === "production" ? publicRpc[this.chainId] : undefined);
+      this.sourceUrl = this.url;
+    }
     this.signal = AbortSignal.timeout(15000);
   }
   async read(key, url, body, headers = {}) {
@@ -73,7 +80,7 @@ export class Reader {
     const send = () =>
       this.fetcher(url, {
         signal: this.signal,
-        redirect: "error",
+        redirect: "manual",
         ...(body
           ? {
               method: "POST",
@@ -82,17 +89,21 @@ export class Reader {
             }
           : { headers }),
       });
-    let response = await send();
-    // Free public nodes throttle bursts. Retry briefly within the same deadline.
-    for (let n = 0; response.status === 429 && n < 3; n++) {
-      await response.body?.cancel();
-      await new Promise((r) => setTimeout(r, 250 * 2 ** n + Math.random() * 250));
-      response = await send();
+    try {
+      let response = await send();
+      // Retry briefly within the same deadline, never switch to an unapproved node.
+      for (let n = 0; response.status === 429 && n < 3; n++) {
+        await response.body?.cancel();
+        await new Promise((r) => setTimeout(r, 250 * 2 ** n + Math.random() * 250));
+        response = await send();
+      }
+      check(response.ok);
+      const data = redactProviderCredential(await response.json(), this.env);
+      this.readings[key] = data;
+      return data;
+    } catch (error) {
+      throw sanitizeProviderError(error, this.env);
     }
-    check(response.ok);
-    const data = await response.json();
-    this.readings[key] = data;
-    return data;
   }
   async rpc(key, method, params = []) {
     const data = await this.read(key, this.url, {

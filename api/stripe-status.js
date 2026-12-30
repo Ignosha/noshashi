@@ -60,7 +60,7 @@ export default async function handler(req, res) {
       report.problem =
         payload?.error?.code === "resource_missing"
           ? `Price ${priceId} does not exist on this ${keyMode} account. A price ID is mode-specific: a test price is invisible to a live key and vice versa.`
-          : payload?.error?.message || `Stripe responded ${response.status}.`;
+          : `Stripe responded ${response.status}.`;
       return res.status(200).json(report);
     }
 

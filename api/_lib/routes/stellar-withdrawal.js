@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { HORIZON, horizonGet, isStellarAccountId } from "../stellar.js";
+import { horizonGet, isStellarAccountId } from "../stellar.js";
+import { horizonSourceLabel } from "../ledger-provider.js";
 import { STELLAR_USDC_ISSUER as USDC_ISSUER, MAX_STELLAR_AMOUNT as MAX_AMOUNT, stellarAmountUnits as units, isStellarUint64 as isUint64 } from "../stellar-payment.js";
 
 export { USDC_ISSUER };
@@ -119,7 +120,7 @@ export default async function stellarWithdrawal(req, res, { fetchImpl = fetch, n
     schema: "noshashi.stellar-withdrawal.v1",
     network: "stellar-pubnet",
     asset: { code: "USDC", issuer: USDC_ISSUER },
-    source: HORIZON,
+    source: horizonSourceLabel(),
     evaluatedAt: new Date(now).toISOString(),
     intent,
     result,

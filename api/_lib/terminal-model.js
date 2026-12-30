@@ -1,6 +1,7 @@
 import { isValidClassicAddress } from './classic-address.js';
+import { ANKR_XRPL_SOURCE, PUBLIC_XRPL_SOURCES } from './ledger-provider.js';
 export const TERMINAL_SCHEMA='noshashi.cloud-terminal.v1';
-export const NODE_ENDPOINTS=['https://xrplcluster.com','https://s1.ripple.com:51234','https://s2.ripple.com:51234'];
+export const NODE_ENDPOINTS=[...PUBLIC_XRPL_SOURCES,ANKR_XRPL_SOURCE];
 export const HASH=/^[A-Fa-f0-9]{64}$/;
 export function terminalInput(q){
  const mode=q.mode;

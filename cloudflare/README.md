@@ -110,3 +110,66 @@ Remaining release gates:
 
 The candidate is not a production release. No existing Stripe, Supabase,
 customer records, or registrar settings were modified by these code changes.
+
+## Commercial ledger boundary (Dec 30, staged only)
+
+The XRPL documentation lists the community XRPL cluster and Ripple public
+servers under **non-commercial** use. Do not route a commercial release
+through them. See https://xrpl.org/docs/tutorials/public-servers.
+
+Ankr Freemium is a candidate, not a guaranteed production data source.
+Its current terms section 5.3 allows its free key in an application's own
+end-user service, not a raw RPC relay. It also forbids automated account
+registration and key acquisition. The owner must personally provision one
+free key, without adding funds or enabling upgrades. Use only the official
+https://www.ankr.com/rpc/ portal and an encrypted Worker secret
+`NOSHASHI_ANKR_RPC_KEY`; never expose it to a browser client, source report,
+or Git. Authenticated REST uses Ankr's documented `premium-http` route.
+XRP mainnet history is approximately two weeks, not full archive history.
+Treat older or unreturned data as unavailable, not proof of non-settlement.
+Sources:
+- https://www.ankr.com/terms/
+- https://www.ankr.com/docs/rpc-service/chains/chains-api/xrp/
+- https://www.ankr.com/docs/rpc-service/chains/chains-api/stellar/
+- https://www.ankr.com/docs/changelog/premium-http-keyed-urls-2026-10-07/
+
+New production gates:
+- `NOSHASHI_COMMERCIAL_LEDGER_REQUIRED=true` forbids the old demo-provider
+  fallbacks. Server-side XRPL and Stellar access require the owner-provided
+  key. Do not enable `NOSHASHI_COMMERCIAL_LEDGER_VERIFIED=true` until real
+  private endpoint and provider coverage, rate limits and application use
+  have been verified. The checkout gate now requires both flags and a
+  configured credential, in addition to all old gates.
+- Commercial server-side supply scans abstain or truncate instead of relying
+  on an unverified XRPScan entitlement or exceeding the free Workers
+  subrequest budget. Unverified CoinGecko market pricing is disabled in
+  commercial mode. Cross-chain reads without an authorized provider must
+  abstain; Ankr's Ethereum RPC is an unverified candidate as well.
+- Production CSP removes the old non-commercial mainnet client endpoints.
+  Some existing browser demo/console/academy visualizations use direct
+  WebSockets; they require a separate feature-level refactor or an explicit
+  limited offline-first release. Do not claim full UI parity yet. Keep the
+  existing private candidate and public website unchanged until the owner
+  decides and feature behavior is verified.
+- The user approved generating a fresh Stablecoin Desk subscription signing
+  secret for the private Cloudflare candidate, with the Vercel secret left
+  untouched and any legacy manual keys reissued if found. The live restricted
+  Stripe key and fresh 256-bit signing secret are encrypted in Cloudflare.
+  No real charges, DNS change or checkout activation occurred.
+
+Run `npx vitest run tests/commercial-ledger-provider.test.js` and after
+bundling run `node cloudflare/test-commercial-provider.mjs` with the same
+Miniflare package setting above. These are network-isolated mock tests,
+not a proof of live Ankr access or commercial release readiness.
+
+The private live Stripe price retry at 11:15 UTC on Dec 30 returned the
+active recurring $749 USD price, homepage/pricing/contact status HTTP 200,
+checkout HTTP 503, and anonymous paid endpoint HTTP 402. Only GET was
+performed; the temporary scheduled check was removed. This is credential
+connectivity evidence, not proof of paid fulfillment.
+
+The Cloudflare runtime at compatibility date 2026-12-17 rejects
+`redirect:"error"` without its newer compatibility flag; the provider
+integration uses manual redirects and rejects non-success responses instead
+of following them. Ensure other existing Worker code that uses this mode
+is tested with the documented `fetch_redirect_error` flag before release.

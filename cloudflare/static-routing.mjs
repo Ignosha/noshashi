@@ -3,8 +3,9 @@
  * version is gated by Cloudflare Access and its asset headers add noindex. */
 import {writeFileSync} from "node:fs";
 import config from "../vercel.json" with {type:"json"};
+import { commercialCsp } from "./commercial-csp.mjs";
 const candidate=process.argv.includes("--candidate");
-const lines=["/*",...config.headers[0].headers.map(({key,value})=>`  ${key}: ${value}`),"  X-Noshashi-Hosting: cloudflare",...(candidate?["  X-Robots-Tag: noindex, nofollow"]:[])];
+const lines=["/*",...config.headers[0].headers.map(({key,value})=>`  ${key}: ${!candidate&&key.toLowerCase()==="content-security-policy"?commercialCsp(value):value}`),"  X-Noshashi-Hosting: cloudflare",...(candidate?["  X-Robots-Tag: noindex, nofollow"]:[])];
 // Do not duplicate Content-Security-Policy across matching _headers rules:
 // sensitive pages go through the adapter where the header is replaced.
 for(const [path,i] of [["/fonts/*",9],["/assets/*",10],["/embed/*",11]]) {
