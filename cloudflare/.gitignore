@@ -1,0 +1,4 @@
+worker.bundle.mjs
+asset-manifest.json
+*.gz
+.env*
