@@ -5,13 +5,13 @@ for (const globe of document.querySelectorAll('[data-ledger-globe]')) {
   const refresh = globe.querySelector('[data-globe-refresh]');
   const status = globe.querySelector('[data-globe-status]');
   const sequence = globe.querySelector('[data-globe-sequence]');
-  const fee = globe.querySelector('[data-globe-fee]');
-  const peers = globe.querySelector('[data-globe-peers]');
+  const count = globe.querySelector('[data-globe-count]');
+  const age = globe.querySelector('[data-globe-age]');
   const stamp = globe.querySelector('[data-globe-time]');
   const group = globe.querySelector('[data-globe-meridians]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = false, snapshot = null, busy = false, lastAttempt = -Infinity;
-  let angle = 0, lastFrame = 0, frame = 0;
+  let angle = 0, lastFrame = 0, frame = 0, controller = null;
   const visible = () => !document.hidden && globe.getBoundingClientRect().bottom > 0 && globe.getBoundingClientRect().top < innerHeight;
   const paths = Array.from({ length: 12 }, () => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -36,56 +36,69 @@ for (const globe of document.querySelectorAll('[data-ledger-globe]')) {
     motion.setAttribute('aria-pressed', String(paused || reduced.matches));
     if (running && visible()) frame = requestAnimationFrame(animate);
   };
+  const unavailable = (state, message) => {
+    globe.dataset.reading = state;
+    sequence.textContent = "Not read"; count.textContent = "Unavailable"; age.textContent = "Unavailable";
+    stamp.textContent = "Source: configured ledger sample via /api/ledger-summary";
+    status.textContent = message; globe.classList.remove("nr-ledger-advanced");
+  };
   const ageLabel = (force = false) => {
-    if (!snapshot || busy && !force) return;
-    const stale = Date.now() - Date.parse(snapshot.fetchedAt) > 300000;
-    globe.dataset.reading = stale ? 'stale' : 'available';
-    status.textContent = stale ? 'Stale node snapshot — refresh required' : 'Public-node snapshot · may be cached';
+    if (!snapshot || busy && !force || globe.dataset.reading !== "available") return;
+    if (document.hidden || !visible()) {
+      unavailable("stale", "Sampling paused while not visible"); return;
+    }
+    const elapsed = Date.now() - snapshot.closedAt;
+    if (elapsed > 75_000 || elapsed < -15_000) {
+      unavailable("stale", "Stale ledger sample — refresh required"); return;
+    }
+    age.textContent = Math.max(0, Math.floor(elapsed / 1000)) + "s ago";
   };
   const load = async () => {
-    if (busy || Date.now() - lastAttempt < 10000) return;
+    if (busy || !visible() || Date.now() - lastAttempt < 30000) return;
     busy = true; lastAttempt = Date.now(); refresh.disabled = true;
-    globe.setAttribute('aria-busy', 'true'); status.textContent = 'Reading validated-ledger snapshot…';
-    const controller = new AbortController(); const deadline = setTimeout(() => controller.abort(), 10000);
+    globe.setAttribute("aria-busy", "true"); status.textContent = "Reading validated-ledger sample…";
+    const active = new AbortController(); controller = active;
+    const deadline = setTimeout(() => active.abort(), 10000);
     try {
-      const response = await fetch('/api/xrp-market', { signal: controller.signal, credentials: 'omit' });
-      // This existing endpoint returns503 when spot-price fetching fails. Ledger
-      // availability is separate and must pass its own complete schema checks.
-      if (![200, 503].includes(response.status)) throw new Error('Unavailable');
+      const response = await fetch("/api/ledger-summary", { signal: active.signal, credentials:"omit", mode:"same-origin", redirect:"error", cache:"no-store" });
+      if (!response.ok) throw new Error("Unavailable");
       const next = readLedgerSnapshot(await response.json());
-      if (!next) throw new Error('Incomplete ledger reading');
-      const advanced = snapshot && !next.stale && next.sequence > snapshot.sequence;
+      if (active.signal.aborted || !visible()) return;
+      if (!next || (snapshot && (next.sequence < snapshot.sequence || next.closedAt < snapshot.closedAt ||
+          (next.sequence === snapshot.sequence && (next.closedAt !== snapshot.closedAt || next.transactionCount !== snapshot.transactionCount))))) throw new Error("Incomplete, stale or conflicting ledger sample");
+      const advanced = snapshot && next.sequence > snapshot.sequence;
       snapshot = next;
-      sequence.textContent = `#${next.sequence.toLocaleString('en-US')}`;
-      fee.textContent = next.baseFeeXrp === null ? 'Unavailable' : `${next.baseFeeXrp} XRP`;
-      peers.textContent = next.peers === null ? 'Unavailable' : String(next.peers);
-      stamp.textContent = `Node read ${new Date(next.fetchedAt).toLocaleString()} · xrplcluster.com`;
+      globe.dataset.reading = "available";
+      sequence.textContent = "#" + next.sequence.toLocaleString("en-US");
+      count.textContent = next.transactionCount.toLocaleString("en-US");
+      stamp.textContent = "Sampled " + new Date(next.sampledAt).toLocaleString() + " · " + next.source;
+      status.textContent = "Validated ledger sample · one configured source (may be cached)";
       ageLabel(true);
       if (advanced && !paused && !reduced.matches) {
         // One emphasis only for an observed advancing index, never a timer heartbeat.
-        globe.classList.remove('nr-ledger-advanced');
-        void globe.offsetWidth;
-        globe.classList.add('nr-ledger-advanced');
+        globe.classList.remove("nr-ledger-advanced"); void globe.offsetWidth; globe.classList.add("nr-ledger-advanced");
       }
     } catch {
-      snapshot = null; globe.dataset.reading = 'unavailable';
-      sequence.textContent = 'Not read'; fee.textContent = 'Unavailable'; peers.textContent = 'Unavailable';
-      stamp.textContent = 'Source: xrplcluster.com via /api/xrp-market';
-      status.textContent = 'Ledger reading unavailable · try again';
-      globe.classList.remove('nr-ledger-advanced');
+      if (visible()) unavailable(snapshot ? "stale" : "unavailable", "Current ledger sample unavailable or stale · try again");
     } finally {
-      clearTimeout(deadline); busy = false; globe.setAttribute('aria-busy', 'false');
-      // Bound manual retries as well as background reads.
-      setTimeout(() => { refresh.disabled = false; }, Math.max(0, 10000 - (Date.now() - lastAttempt)));
+      clearTimeout(deadline); if (controller === active) controller = null;
+      busy = false; globe.setAttribute("aria-busy", "false");
+      setTimeout(() => { refresh.disabled = false; }, Math.max(0, 30000 - (Date.now() - lastAttempt)));
     }
   };
   motion.hidden = false; refresh.hidden = false;
   motion.addEventListener('click', () => { paused = !paused; syncMotion(); });
   refresh.addEventListener('click', load);
   reduced.addEventListener('change', syncMotion);
-  const observe = new IntersectionObserver(() => { syncMotion(); if (visible() && Date.now() - lastAttempt >= 120000) void load(); });
+  const visibility = () => {
+    syncMotion();
+    if (!visible()) { controller?.abort(); unavailable("stale", "Sampling paused while not visible"); }
+    else void load();
+  };
+  const observe = new IntersectionObserver(visibility);
   observe.observe(globe);
-  document.addEventListener('visibilitychange', () => { syncMotion(); if (visible() && Date.now() - lastAttempt >= 120000) void load(); });
-  setInterval(() => { ageLabel(); if (visible() && Date.now() - lastAttempt >= 120000) void load(); }, 30000);
-  draw(); syncMotion(); void load();
+  document.addEventListener("visibilitychange", visibility);
+  window.addEventListener("pagehide", () => { controller?.abort(); cancelAnimationFrame(frame); });
+  setInterval(() => { ageLabel(); if (visible()) void load(); }, 1000);
+  draw(); syncMotion(); if (visible()) void load();
 }

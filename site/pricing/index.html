@@ -259,29 +259,20 @@
       Pay when your team needs more seats, more checks or an audit trail.
     </p>
 
-    <!-- Live telemetry.
-         The claim above this rail is that every plan reads mainnet. The
-         rail is that claim, executed: the ledger index and close age are
-         read from a public XRPL node over the WebSocket the CSP already
-         allows, in this tab, right now.
-
-         DESIGN.md reserves telemetry cyan for a value updating at this
-         moment, so the two live cells start as an em dash in --faint and
-         only take cyan once a ledger has actually arrived. If the socket
-         never opens they stay an em dash. Nothing here is ever a
-         placeholder digit, which is the whole point of the product. -->
-    <div class="rail" style="margin-top:26px" aria-label="Live XRPL mainnet telemetry">
+    <!-- Bounded validated ledger sample via the configured server-side source.
+         No direct browser ledger connection or market quote. -->
+    <div class="rail" style="margin-top:26px" aria-label="Sampled XRPL mainnet telemetry">
       <div class="cell">
         <span class="k">Ledger index</span>
         <span class="v void" id="tele-ledger">&mdash;</span>
       </div>
       <div class="cell">
-        <span class="k">Last close</span>
+        <span class="k">Sampled close age</span>
         <span class="v void" id="tele-age">&mdash;</span>
       </div>
       <div class="cell">
         <span class="k">Source</span>
-        <span class="v">xrplcluster.com</span>
+        <span class="v void" id="tele-source">Configured ledger source</span>
       </div>
       <div class="cell">
         <span class="k">Network</span>
@@ -506,7 +497,7 @@
 
 <script src="/assets/inline/9b7e5fca6799ab4839b3.js"></script>
 <script src="/assets/inline/16f7b5f5272bad2e2e1c.js"></script>
-<script src="/assets/inline/594a99fcabb4fae55f30.js"></script>
+<script type="module" src="/assets/pricing-ledger.mjs"></script>
 <script src="/assets/i18n.js" defer></script>
 <script src="/assets/nav.js" defer></script>
 <script src="/assets/support.js" defer></script>
