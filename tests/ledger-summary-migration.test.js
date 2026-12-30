@@ -20,6 +20,18 @@ describe("bounded server-derived sample",()=>{
     expect(isFreshSummary(data,START+20_000)).toBe(true);
     expect(isFreshSummary(data,START+20_001)).toBe(false);
   });
+  it("labels the configured archive honestly, with no Ankr summary fallback", async()=>{
+    const endpoint="https://s1.xrpl.stream/e/xm_live_mock_only_12345678901234567890";
+    const env={...ENV,NOSHASHI_XRPL_STREAM_ENABLED:"true",NOSHASHI_XRPL_STREAM_ENDPOINT:endpoint};
+    const f=vi.fn(async(url)=>{expect(url).toBe(endpoint);return response(fixture());});
+    const read=createLedgerSummaryReader({fetcher:f,now:()=>START});
+    const r=await read(env);
+    expect(r.source).toBe("XRPL Stream");
+    expect(isFreshSummary(r,START,"XRPL Stream")).toBe(true);
+    expect(isFreshSummary(r,START)).toBe(false);
+    expect((await read({...env,NOSHASHI_XRPL_STREAM_ENDPOINT:""})).status).toBe("unavailable");
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it("rejects unvalidated, mismatched, missing, bad transaction or expanded data",()=>{
     for(const change of [
       d=>delete d.result.validated,d=>d.result.validated=false,d=>d.result.ledger.closed=false,

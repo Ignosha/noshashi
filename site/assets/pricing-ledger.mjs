@@ -18,7 +18,7 @@ if (index && age && source) {
     if (next === "sampled" && sample) {
       last = sample;
       cell(index, sample.index.toLocaleString("en-US"), true);
-      cell(source, "Ankr XRPL · sampled", true);
+      cell(source, sample.source + " · sampled", true);
       updateAge(); return;
     }
     cell(index, "—");

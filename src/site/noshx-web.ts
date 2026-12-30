@@ -140,7 +140,7 @@ export async function ask(question: string, onStep?: (step: WebStep) => void): P
         const response=await fetch("/api/ledger-summary",{credentials:"omit",mode:"same-origin",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
         const sample=response.ok?parseLedgerSample(await response.json()):null;
         if(!sample)throw new Error("ledger sample unavailable");
-        text=`Validated ledger ${sample.index} · Ankr XRPL (one sampled source), ${sample.txnCount} transactions in that ledger. Closed at ${new Date(sample.closedAt).toISOString()}. Not an independent consensus check.`;
+        text=`Validated ledger ${sample.index} · ${sample.source} (one sampled source), ${sample.txnCount} transactions in that ledger. Closed at ${new Date(sample.closedAt).toISOString()}. Not an independent consensus check.`;
         record("ledger sample",true,"Fresh validated sample");
       }
       if(text)return {text,steps,links:[...links,CONTACT_LINK],related:[],source:"ledger"};

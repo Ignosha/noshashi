@@ -1,7 +1,7 @@
 /*
  * Server-side ledger provider routing. A commercial deployment may not
  * silently fall back to the non-commercial/public demo nodes.
- * The authenticated Ankr URLs are never returned as evidence/source labels.
+ * Authenticated endpoints are never returned as evidence/source labels.
  */
 export const PUBLIC_XRPL_SOURCES = Object.freeze([
   "https://xrplcluster.com",
@@ -9,6 +9,8 @@ export const PUBLIC_XRPL_SOURCES = Object.freeze([
   "https://s2.ripple.com:51234",
 ]);
 export const PUBLIC_HORIZON_SOURCE = "https://horizon.stellar.org";
+export const XRPL_STREAM_SOURCE = "https://s1.xrpl.stream";
+const STREAM_ENDPOINT = /^https:\/\/s1\.xrpl\.stream\/e\/xm_live_[A-Za-z0-9_-]{16,256}$/;
 export const ANKR_XRPL_SOURCE = "https://rpc.ankr.com/xrp_mainnet";
 export const ANKR_HORIZON_SOURCE = "https://rpc.ankr.com/premium-http/stellar_horizon";
 export const ANKR_ETH_SOURCE = "https://rpc.ankr.com/eth";
@@ -28,6 +30,12 @@ export function hasCommercialLedgerCredential(env = process.env) {
     /^[A-Za-z0-9_-]{20,256}$/.test(env.NOSHASHI_ANKR_RPC_KEY);
 }
 
+export function hasCommercialXrplCredential(env = process.env) {
+  return env.NOSHASHI_XRPL_STREAM_ENABLED === "true"
+    ? typeof env.NOSHASHI_XRPL_STREAM_ENDPOINT === "string" && STREAM_ENDPOINT.test(env.NOSHASHI_XRPL_STREAM_ENDPOINT)
+    : hasCommercialLedgerCredential(env);
+}
+
 function credential(env) {
   if (!hasCommercialLedgerCredential(env)) {
     const e = new Error("Authorized ledger provider is not configured");
@@ -39,6 +47,14 @@ function credential(env) {
 
 export function xrplProviders(env = process.env) {
   if (!commercialLedger(env)) return PUBLIC_XRPL_SOURCES.map(source => ({ source, url: source }));
+  if (env.NOSHASHI_XRPL_STREAM_ENABLED === "true") {
+    if (!hasCommercialXrplCredential(env)) {
+      const e = new Error("Authorized XRPL archive provider is not configured");
+      e.code = "PROVIDER_UNAVAILABLE";
+      throw e;
+    }
+    return [{ source: XRPL_STREAM_SOURCE, url: env.NOSHASHI_XRPL_STREAM_ENDPOINT }];
+  }
   return [{ source: ANKR_XRPL_SOURCE, url: ANKR_XRPL_SOURCE + "/" + credential(env) }];
 }
 
@@ -54,7 +70,7 @@ export function ethereumProvider(env = process.env) {
 }
 
 export const xrplSourceLabel = (env = process.env) =>
-  commercialLedger(env) ? ANKR_XRPL_SOURCE : PUBLIC_XRPL_SOURCES[0];
+  commercialLedger(env) ? (env.NOSHASHI_XRPL_STREAM_ENABLED === "true" ? XRPL_STREAM_SOURCE : ANKR_XRPL_SOURCE) : PUBLIC_XRPL_SOURCES[0];
 export const horizonSourceLabel = (env = process.env) =>
   commercialLedger(env) ? ANKR_HORIZON_SOURCE : PUBLIC_HORIZON_SOURCE;
 
@@ -69,11 +85,14 @@ export function xrplRequest(command, params, env = process.env) {
 // evidence or error string. The redaction affects provider links only if
 // the exact secret occurs; ordinary ledger facts are unchanged.
 export function redactProviderCredential(value, env = process.env) {
-  if (!commercialLedger(env) || !hasCommercialLedgerCredential(env)) return value;
-  const key = env.NOSHASHI_ANKR_RPC_KEY;
+  if (!commercialLedger(env)) return value;
+  const stream = typeof env.NOSHASHI_XRPL_STREAM_ENDPOINT === "string" && STREAM_ENDPOINT.test(env.NOSHASHI_XRPL_STREAM_ENDPOINT)
+    ? env.NOSHASHI_XRPL_STREAM_ENDPOINT.split("/").at(-1) : null;
+  const keys = [hasCommercialLedgerCredential(env) ? env.NOSHASHI_ANKR_RPC_KEY : null, stream].filter(Boolean);
+  if (keys.length === 0) return value;
   // Serialized JSON results are bounded by the upstream response and
   // preserve key ordering while replacing exact secret occurrences.
-  return JSON.parse(JSON.stringify(value).split(key).join("[redacted]"));
+  return JSON.parse(keys.reduce((text, key) => text.split(key).join("[redacted]"), JSON.stringify(value)));
 }
 
 export function sanitizeProviderError(error, env = process.env) {

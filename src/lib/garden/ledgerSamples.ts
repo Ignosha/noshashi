@@ -4,6 +4,7 @@ export type LedgerSample = {
   txnCount: number;
   closedAt: number;
   sampledAt: number;
+  source: "Ankr XRPL" | "XRPL Stream";
 };
 export type SampleState = "connecting" | "sampled" | "stale" | "unavailable" | "paused";
 const MAX_AGE = 75_000;
@@ -13,7 +14,7 @@ export const SAMPLE_INTERVAL = 30_000;
 export function parseLedgerSample(raw: unknown, now = Date.now()): LedgerSample | null {
   const r = raw as Record<string, unknown> | null;
   if (!r || r.schema !== "noshashi-ledger-summary-v1" || r.network !== "XRPL" ||
-      r.status !== "sampled" || r.source !== "Ankr XRPL") return null;
+      r.status !== "sampled" || (r.source !== "Ankr XRPL" && r.source !== "XRPL Stream")) return null;
   const index = r.ledgerIndex, txnCount = r.transactionCount, closedAt = r.closedAt, sampledAt = r.sampledAt;
   if (typeof index !== "number" || !Number.isSafeInteger(index) || index <= 0 ||
       typeof txnCount !== "number" || !Number.isSafeInteger(txnCount) || txnCount < 0 || txnCount > 12_000 ||
@@ -22,7 +23,7 @@ export function parseLedgerSample(raw: unknown, now = Date.now()): LedgerSample 
       now - sampledAt > SAMPLE_AGE || sampledAt - now > 15_000 ||
       now - closedAt > MAX_AGE || closedAt - now > 15_000 ||
       closedAt - sampledAt > 15_000) return null;
-  return { index, txnCount, closedAt, sampledAt };
+  return { index, txnCount, closedAt, sampledAt, source: r.source };
 }
 
 export function followLedgerSamples(

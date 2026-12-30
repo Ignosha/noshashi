@@ -253,7 +253,7 @@
   }
   if (document.querySelector("[data-sources]")) {
     api("/api/ledger-summary").then(function (r) {
-      if (r.schema !== "noshashi-ledger-summary-v1" || r.network !== "XRPL" || r.source !== "Ankr XRPL" || r.status !== "sampled" || !Number.isSafeInteger(r.ledgerIndex) || r.ledgerIndex < 1 || !Number.isSafeInteger(r.sampledAt) || Date.now() - r.sampledAt > 75000 || r.sampledAt - Date.now() > 15000) throw new Error("No current sample");
+      if (r.schema !== "noshashi-ledger-summary-v1" || r.network !== "XRPL" || (r.source !== "Ankr XRPL" && r.source !== "XRPL Stream") || r.status !== "sampled" || !Number.isSafeInteger(r.ledgerIndex) || r.ledgerIndex < 1 || !Number.isSafeInteger(r.sampledAt) || Date.now() - r.sampledAt > 75000 || r.sampledAt - Date.now() > 15000) throw new Error("No current sample");
       srcState("node", true, "One source · validated ledger " + fmt(r.ledgerIndex, 0));
     }).catch(function () { srcState("node", false, "Current ledger sample unavailable"); });
     api("/api/issuer-state?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B").then(function (b) {

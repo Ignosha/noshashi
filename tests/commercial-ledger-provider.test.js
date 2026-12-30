@@ -3,7 +3,7 @@ import { commercialCsp } from "../cloudflare/commercial-csp.mjs";
 import {
   xrplProviders, horizonProvider, xrplRequest, redactProviderCredential,
   sanitizeProviderError, ANKR_XRPL_SOURCE, ANKR_HORIZON_SOURCE,
-  PUBLIC_XRPL_SOURCES, hasCommercialLedgerCredential,
+  PUBLIC_XRPL_SOURCES, hasCommercialLedgerCredential, hasCommercialXrplCredential, XRPL_STREAM_SOURCE, xrplSourceLabel,
 } from "../api/_lib/ledger-provider.js";
 import { rippleRpcWithSource } from "../api/_lib/authority.js";
 import { horizonGet } from "../api/_lib/stellar.js";
@@ -20,6 +20,42 @@ describe("commercial provider boundary", () => {
     expect(hasCommercialLedgerCredential({...commercial,NOSHASHI_ANKR_RPC_KEY:"https://evil.invalid/x"})).toBe(false);
     expect(xrplProviders(commercial)).toEqual([{source:ANKR_XRPL_SOURCE,url:ANKR_XRPL_SOURCE+"/"+key}]);
     expect(horizonProvider(commercial)).toEqual({source:ANKR_HORIZON_SOURCE,url:ANKR_HORIZON_SOURCE+"/"+key});
+  });
+  it("uses the explicitly enabled archive only, and refuses malformed or missing credentials", () => {
+    const token = "xm_live_mock_only_12345678901234567890";
+    const endpoint = XRPL_STREAM_SOURCE + "/e/" + token;
+    const env = {...commercial,NOSHASHI_XRPL_STREAM_ENABLED:"true",NOSHASHI_XRPL_STREAM_ENDPOINT:endpoint};
+    expect(hasCommercialXrplCredential(env)).toBe(true);
+    expect(xrplProviders(env)).toEqual([{source:XRPL_STREAM_SOURCE,url:endpoint}]);
+    expect(xrplSourceLabel(env)).toBe(XRPL_STREAM_SOURCE);
+    expect(horizonProvider(env).source).toBe(ANKR_HORIZON_SOURCE);
+    expect(JSON.stringify(redactProviderCredential({uri:endpoint,echo:token,other:key},env))).not.toContain(token);
+    expect(JSON.stringify(redactProviderCredential({other:key},env))).not.toContain(key);
+    for(const bad of ["", "https://evil.invalid/e/"+token, endpoint+"?any=true",endpoint+"/testnet"]) {
+      const invalid={...env,NOSHASHI_XRPL_STREAM_ENDPOINT:bad};
+      expect(hasCommercialXrplCredential(invalid)).toBe(false);
+      expect(()=>xrplProviders(invalid)).toThrow("not configured");
+    }
+    expect(xrplProviders({...env,NOSHASHI_XRPL_STREAM_ENABLED:"false"})[0].source).toBe(ANKR_XRPL_SOURCE);
+  });
+  it("makes a server-only archive query with sanitized evidence and no fallback", async () => {
+    const token = "xm_live_mockonly_12345678901234567890";
+    const endpoint = XRPL_STREAM_SOURCE + "/e/" + token;
+    vi.stubEnv("NOSHASHI_COMMERCIAL_LEDGER_REQUIRED","true");
+    vi.stubEnv("NOSHASHI_XRPL_STREAM_ENABLED","true");
+    vi.stubEnv("NOSHASHI_XRPL_STREAM_ENDPOINT",endpoint);
+    const f=vi.fn(async (url,options)=>{
+      expect(url).toBe(endpoint);expect(options.redirect).toBe("manual");
+      return Response.json({result:{validated:true,source:url,echo:token}});
+    });
+    vi.stubGlobal("fetch",f);
+    const r=await rippleRpcWithSource("ledger",{ledger_index:32570});
+    expect(r.endpoint).toBe(XRPL_STREAM_SOURCE);
+    expect(JSON.stringify(r)).not.toContain(token);
+    expect(f).toHaveBeenCalledTimes(1);
+    f.mockRejectedValueOnce(new Error(endpoint));
+    await expect(rippleRpcWithSource("ledger",{ledger_index:32570})).rejects.toThrow("Authorized ledger provider read failed");
+    expect(f).toHaveBeenCalledTimes(2);
   });
   it("does not include secret values in provenance, errors, or provider links", () => {
     expect(redactProviderCredential({_links:{self:{href:ANKR_HORIZON_SOURCE+"/"+key+"/accounts"}},balance:"5"},commercial)).toEqual({_links:{self:{href:ANKR_HORIZON_SOURCE+"/[redacted]/accounts"}},balance:"5"});

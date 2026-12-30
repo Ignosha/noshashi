@@ -5,7 +5,8 @@ const sample=(now=t,index=1234)=>({schema:"noshashi-ledger-summary-v1",network:"
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals()});
 describe("browser ledger telemetry",()=>{
   it("accepts exact derived samples only, never coerces malformed values",()=>{
-    expect(parseLedgerSample(sample(),t)).toEqual({index:1234,txnCount:12,closedAt:t-4000,sampledAt:t});
+    expect(parseLedgerSample(sample(),t)).toEqual({index:1234,txnCount:12,closedAt:t-4000,sampledAt:t,source:"Ankr XRPL"});
+    expect(parseLedgerSample({...sample(),source:"XRPL Stream"},t)?.source).toBe("XRPL Stream");
     for(const delta of [{ledgerIndex:"1234"},{transactionCount:-1},{transactionCount:NaN},{transactionCount:null},{status:"unavailable"},{source:"a public node"},{closedAt:t-100_000},{sampledAt:t-30_000},{closedAt:t+30_000},{sampledAt:t+30_000}])expect(parseLedgerSample({...sample(),...delta},t)).toBeNull();
   });
   it("uses a fixed same-origin URL, visibility and cadence; no duplicate ring for repeated ledger",async()=>{
@@ -26,7 +27,7 @@ describe("browser ledger telemetry",()=>{
     expect(fetcher).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1000);expect(fetcher).toHaveBeenCalledTimes(2);
     expect(onSample).toHaveBeenCalledTimes(1);
-    expect(onState).toHaveBeenLastCalledWith("sampled",{index:1234,txnCount:12,closedAt:t-4000,sampledAt:t+30_000});
+    expect(onState).toHaveBeenLastCalledWith("sampled",{index:1234,txnCount:12,closedAt:t-4000,sampledAt:t+30_000,source:"Ankr XRPL"});
     await vi.advanceTimersByTimeAsync(30_000);
     expect(onState).toHaveBeenLastCalledWith("stale",undefined);expect(onSample).toHaveBeenCalledTimes(1);
     doc.hidden=true;doc.dispatchEvent(new Event("visibilitychange"));expect(onState).toHaveBeenLastCalledWith("paused",undefined);

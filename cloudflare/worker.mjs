@@ -2,7 +2,7 @@
  * Vercel until parity, commercial RPC and customer-auth/payment gates pass. */
 import config from "../vercel.json";
 import { summaryResponse } from "../api/_lib/ledger-summary.js";
-import { hasCommercialLedgerCredential } from "../api/_lib/ledger-provider.js";
+import { hasCommercialLedgerCredential, hasCommercialXrplCredential } from "../api/_lib/ledger-provider.js";
 import { commercialCsp } from "./commercial-csp.mjs";
 import authority from "../api/authority.js";
 import tools from "../api/tools.js";
@@ -105,7 +105,7 @@ export default {
       } else if(path==="/api/create-checkout-session"){
         // The candidate is incapable of live checkout even with a live key attached.
         // Explicit owner-approved cutover gates are required on the canonical host.
-        if(candidate||env.CHECKOUT_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED!=="true"||env.NOSHASHI_COMMERCIAL_LEDGER_VERIFIED!=="true"||!hasCommercialLedgerCredential(env)||!/^rk_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY??"")){
+        if(candidate||env.CHECKOUT_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED!=="true"||env.NOSHASHI_COMMERCIAL_LEDGER_VERIFIED!=="true"||!hasCommercialLedgerCredential(env)||!hasCommercialXrplCredential(env)||!/^rk_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY??"")){
           response=json({error:"Card checkout is paused on this deployment.",requestAccess:"https://www.noshashi.app/contact/?topic=institutions"},503);
         } else if(request.method==="POST"&&((request.headers.get("origin")&&request.headers.get("origin")!==url.origin)||request.headers.get("sec-fetch-site")==="cross-site")){
           response=json({error:"Forbidden"},403);

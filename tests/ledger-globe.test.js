@@ -7,6 +7,7 @@ const fixture = () => ({ schema:"noshashi-ledger-summary-v1",network:"XRPL",stat
 describe("globe telemetry stays separate from animation and market-price health", () => {
   it("shows only a fresh aggregate from the configured source, not price, fee or peers", () => {
     expect(readLedgerSnapshot(fixture(),now)).toEqual({sequence:100,transactionCount:7,closedAt:now-4000,sampledAt:now-1000,source:"Ankr XRPL"});
+    expect(readLedgerSnapshot({...fixture(),source:"XRPL Stream"},now)?.source).toBe("XRPL Stream");
   });
   for(const [label,patch] of Object.entries({missingCount:{transactionCount:null},wrongSource:{source:"xrplcluster.com"},missingAvailability:{status:"unavailable"},invalidIndex:{ledgerIndex:"100"},negativeIndex:{ledgerIndex:-1},nonintegerIndex:{ledgerIndex:1.5},unsafeIndex:{ledgerIndex:Number.MAX_SAFE_INTEGER+1},future:{closedAt:now+60000},staleClose:{closedAt:now-76000},staleSample:{sampledAt:now-26000},badCount:{transactionCount:-1}}))it("refuses "+label,()=>expect(readLedgerSnapshot({...fixture(),...patch},now)).toBeNull());
   it("accepts an actually verified zero count, but never substitutes zero",()=>{

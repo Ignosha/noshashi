@@ -3,7 +3,7 @@ import { parseLedgerSample } from "./ledger-samples.mjs";
 export function readLedgerSnapshot(data, now = Date.now()) {
   const sample = parseLedgerSample(data, now);
   return sample ? { sequence: sample.index, transactionCount: sample.txnCount, closedAt: sample.closedAt,
-    sampledAt: sample.sampledAt, source: "Ankr XRPL" } : null;
+    sampledAt: sample.sampledAt, source: sample.source } : null;
 }
 export function meridianPaths(angle) {
   // Rotating meridians give the sphere depth. Coordinates are design geometry,

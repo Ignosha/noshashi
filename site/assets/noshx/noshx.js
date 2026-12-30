@@ -1254,9 +1254,9 @@ function Ye(e) {
 const Be = 75e3, Je = 25e3;
 function Ze(e, t = Date.now()) {
   const s = e;
-  if (!s || s.schema !== "noshashi-ledger-summary-v1" || s.network !== "XRPL" || s.status !== "sampled" || s.source !== "Ankr XRPL") return null;
+  if (!s || s.schema !== "noshashi-ledger-summary-v1" || s.network !== "XRPL" || s.status !== "sampled" || s.source !== "Ankr XRPL" && s.source !== "XRPL Stream") return null;
   const n = s.ledgerIndex, o = s.transactionCount, d = s.closedAt, a = s.sampledAt;
-  return typeof n != "number" || !Number.isSafeInteger(n) || n <= 0 || typeof o != "number" || !Number.isSafeInteger(o) || o < 0 || o > 12e3 || typeof d != "number" || !Number.isSafeInteger(d) || d < 9466848e5 || typeof a != "number" || !Number.isSafeInteger(a) || t - a > Je || a - t > 15e3 || t - d > Be || d - t > 15e3 || d - a > 15e3 ? null : { index: n, txnCount: o, closedAt: d, sampledAt: a };
+  return typeof n != "number" || !Number.isSafeInteger(n) || n <= 0 || typeof o != "number" || !Number.isSafeInteger(o) || o < 0 || o > 12e3 || typeof d != "number" || !Number.isSafeInteger(d) || d < 9466848e5 || typeof a != "number" || !Number.isSafeInteger(a) || t - a > Je || a - t > 15e3 || t - d > Be || d - t > 15e3 || d - a > 15e3 ? null : { index: n, txnCount: o, closedAt: d, sampledAt: a, source: s.source };
 }
 const Y = 10, B = "noshashi:web.checks", O = () => {
   const e = /* @__PURE__ */ new Date();
@@ -1337,7 +1337,7 @@ async function tt(e, t) {
       } else if (i === "ledger_status" && !d && !a) {
         const l = await fetch("/api/ledger-summary", { credentials: "omit", mode: "same-origin", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(1e4) }), u = l.ok ? Ze(await l.json()) : null;
         if (!u) throw new Error("ledger sample unavailable");
-        p = `Validated ledger ${u.index} · Ankr XRPL (one sampled source), ${u.txnCount} transactions in that ledger. Closed at ${new Date(u.closedAt).toISOString()}. Not an independent consensus check.`, r("ledger sample", !0, "Fresh validated sample");
+        p = `Validated ledger ${u.index} · ${u.source} (one sampled source), ${u.txnCount} transactions in that ledger. Closed at ${new Date(u.closedAt).toISOString()}. Not an independent consensus check.`, r("ledger sample", !0, "Fresh validated sample");
       }
       if (p) return { text: p, steps: o, links: [...c, f], related: [], source: "ledger" };
     } catch {

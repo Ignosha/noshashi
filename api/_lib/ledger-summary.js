@@ -1,4 +1,4 @@
-import { commercialLedger, hasCommercialLedgerCredential, xrplProviders, xrplRequest } from "./ledger-provider.js";
+import { commercialLedger, hasCommercialXrplCredential, xrplProviders, xrplRequest, xrplSourceLabel, XRPL_STREAM_SOURCE } from "./ledger-provider.js";
 
 // A bounded, derived public display reading, never an RPC proxy. Provider
 // credentials, transaction hashes, and raw upstream errors stay server-side.
@@ -10,6 +10,8 @@ const RIPPLE_EPOCH_MS = 946684800000;
 const MAX_BYTES = 1_048_576;
 const MAX_TRANSACTIONS = 12_000;
 const SOURCE = "Ankr XRPL";
+const ARCHIVE_SOURCE = "XRPL Stream";
+const sourceFor = env => xrplSourceLabel(env) === XRPL_STREAM_SOURCE ? ARCHIVE_SOURCE : SOURCE;
 const UNAVAILABLE = Object.freeze({ schema: SUMMARY_SCHEMA, network: "XRPL", status: "unavailable" });
 
 function integer(value) {
@@ -17,7 +19,8 @@ function integer(value) {
   return typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
 }
 
-export function parseValidatedSummary(payload, sampledAt = Date.now()) {
+export function parseValidatedSummary(payload, sampledAt = Date.now(), source = SOURCE) {
+  if (![SOURCE, ARCHIVE_SOURCE].includes(source)) return null;
   const result = payload?.result, ledger = result?.ledger;
   if (payload?.error || result?.error || result?.status === "error" || result?.validated !== true || !ledger || ledger.closed === false) return null;
   const ledgerIndex = integer(ledger.ledger_index);
@@ -33,13 +36,13 @@ export function parseValidatedSummary(payload, sampledAt = Date.now()) {
   // a missing list or expanded/partial response must not be shown as zero.
   if (!Array.isArray(tx) || tx.length > MAX_TRANSACTIONS ||
       !tx.every(hash => typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash))) return null;
-  return { schema: SUMMARY_SCHEMA, network: "XRPL", status: "sampled", source: SOURCE,
+  return { schema: SUMMARY_SCHEMA, network: "XRPL", status: "sampled", source,
     ledgerIndex, transactionCount: tx.length, closedAt, sampledAt };
 }
 
-export function isFreshSummary(value, now = Date.now()) {
+export function isFreshSummary(value, now = Date.now(), expectedSource = SOURCE) {
   return value?.schema === SUMMARY_SCHEMA && value.network === "XRPL" && value.status === "sampled" &&
-    value.source === SOURCE && Number.isSafeInteger(value.ledgerIndex) && value.ledgerIndex > 0 &&
+    value.source === expectedSource && [SOURCE, ARCHIVE_SOURCE].includes(expectedSource) && Number.isSafeInteger(value.ledgerIndex) && value.ledgerIndex > 0 &&
     Number.isSafeInteger(value.transactionCount) && value.transactionCount >= 0 && value.transactionCount <= MAX_TRANSACTIONS &&
     Number.isSafeInteger(value.sampledAt) && Number.isSafeInteger(value.closedAt) &&
     now - value.sampledAt >= 0 && now - value.sampledAt <= SUMMARY_TTL_MS &&
@@ -74,9 +77,9 @@ export function createLedgerSummaryReader({ fetcher = fetch, now = Date.now } = 
         redirect: "manual", signal: AbortSignal.timeout(8000),
         body: JSON.stringify(xrplRequest("ledger", { ledger_index: "validated", transactions: true, expand: false }, env)),
       });
-      const data = parseValidatedSummary(await boundedJson(response), now());
+      const data = parseValidatedSummary(await boundedJson(response), now(), sourceFor(env));
       if (!data) throw new Error("No fresh validated sample");
-      if (retained && (data.ledgerIndex < retained.ledgerIndex || data.closedAt < retained.closedAt ||
+      if (retained && retained.source === data.source && (data.ledgerIndex < retained.ledgerIndex || data.closedAt < retained.closedAt ||
           (data.ledgerIndex === retained.ledgerIndex &&
            (data.closedAt !== retained.closedAt || data.transactionCount !== retained.transactionCount)))) throw new Error("Conflicting or regressed sample");
       retained = data; retryAt = 0;
@@ -88,10 +91,10 @@ export function createLedgerSummaryReader({ fetcher = fetch, now = Date.now } = 
     }
   }
   return async function read(env) {
-    if (!commercialLedger(env) || !hasCommercialLedgerCredential(env)) return UNAVAILABLE;
+    if (!commercialLedger(env) || !hasCommercialXrplCredential(env)) return UNAVAILABLE;
     const t = now();
     if (retryAt > t) return UNAVAILABLE;
-    if (isFreshSummary(retained, t)) return retained;
+    if (isFreshSummary(retained, t, sourceFor(env))) return retained;
     if (!pending) pending = load(env).finally(() => { pending = null; });
     return pending;
   };
@@ -104,7 +107,7 @@ export async function summaryResponse(request, env, { cache = undefined, read = 
   const noStore = {"Cache-Control":"no-store"};
   if (request.method !== "GET") return respond(UNAVAILABLE, 405, {...noStore,Allow:"GET"});
   if (url.search || request.headers.get("Sec-Fetch-Site")==="cross-site") return respond(UNAVAILABLE, 400, noStore);
-  if (!commercialLedger(env) || !hasCommercialLedgerCredential(env)) return respond(UNAVAILABLE, 503,{...noStore,"Retry-After":"20"});
+  if (!commercialLedger(env) || !hasCommercialXrplCredential(env)) return respond(UNAVAILABLE, 503,{...noStore,"Retry-After":"20"});
   // Cloudflare cache is per-colo (not a global quota). Canonical anonymous
   // fixed key prevents caller query/cookie cache amplification.
   const key = new Request(url.origin + "/api/ledger-summary", {method:"GET"});
@@ -118,7 +121,7 @@ export async function summaryResponse(request, env, { cache = undefined, read = 
       const hit = await cache.match(key);
       if (hit) {
         const saved = await hit.json();
-        if (isFreshSummary(saved)) return currentResponse(saved);
+        if (isFreshSummary(saved, Date.now(), sourceFor(env))) return currentResponse(saved);
         const retryUntil = Number(hit.headers.get("X-Noshashi-Summary-Retry-Until"));
         if (hit.status === 503 && saved?.status === "unavailable" &&
             retryUntil > Date.now() && retryUntil - Date.now() <= SUMMARY_TTL_MS) return unavailableResponse();
@@ -126,7 +129,7 @@ export async function summaryResponse(request, env, { cache = undefined, read = 
     } catch { /* isolation cache remains available */ }
   }
   let value = await read(env);
-  if (!isFreshSummary(value)) value = UNAVAILABLE;
+  if (!isFreshSummary(value, Date.now(), sourceFor(env))) value = UNAVAILABLE;
   const good = value.status === "sampled", response = good ? currentResponse(value) : unavailableResponse();
   // Internal per-colo failure backoff avoids retry storms. External failures
   // remain no-store, and neither cache contains any caller or provider secret.
