@@ -321,3 +321,7 @@ Payment, AccountRoot and RippleState checks use the validated result as the ledg
 The [XRPL token amount encoding](https://xrpl.org/docs/references/protocol/binary-format) uses a normalized 16-digit mantissa and an exponent from −96 through 80. The smallest positive delivery is 1e−81 and the largest is 9.999999999999999e95. Instructions and signed evidence use plain decimal strings. Provider replies can also use scientific notation.
 
 The pilot never rounds an amount to fit. For example, 12345678901234560000 is representable because the trailing zeros only change the scale. 1.0000000000000001 is not. Even matching provider replies yield UNKNOWN for such amounts. The offline and institutional reviewers reject those receipts regardless of signature.
+
+### XRP drop limits
+
+The pilot accepts positive whole drops through the [XRPL maximum](https://xrpl.org/docs/references/protocol/data-types/currency-formats) of 100000000000000000 drops, inclusive. It compares decimal strings without converting to floating point. A delivery one drop above the limit returns UNKNOWN even if both providers agree. The instruction reader and receipt reviewers reject it. Passing this format check alone does not establish available funds or settlement.

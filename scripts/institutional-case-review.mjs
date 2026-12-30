@@ -6,7 +6,7 @@ import { open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalEvidence, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
-import { corroborateAutopsy } from "./autopsy-gateway.mjs";
+import { corroborateAutopsy, validDrops } from "./autopsy-gateway.mjs";
 import { evaluateApprovalDrift } from "./approval-drift.mjs";
 import { attestEvidenceReceipt, createEvidenceReceipt } from "./evidence-receipt.mjs";
 
@@ -27,7 +27,7 @@ export function matchesDelivery(expected, tx, approved, current) {
       approved.destinationTagRequired !== false || current.destinationTagRequired !== false :
       !Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
   if (asset === null) return tx.paymentAsset === null && tx.deliveredAmount.unit === "drops" &&
-    /^[1-9]\d{0,17}$/.test(value);
+    validDrops(value);
   return exactFields(asset, ["issuer","currency"]) && typeof asset.issuer === "string" &&
     /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
     asset.issuer === tx.paymentAsset?.issuer && normalizeIssuedCurrency(asset.currency) !== null &&

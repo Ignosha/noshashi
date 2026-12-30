@@ -18,7 +18,7 @@ function hasDelivery(tx) {
   if (!amount || Array.isArray(amount) || Object.keys(amount).length !== 2 ||
       !Object.hasOwn(amount,"unit") || !Object.hasOwn(amount,"value")) return false;
   if (typeof amount?.value !== "string" || amount.value.length > 180) return false;
-  if (asset === null) return amount.unit === "drops" && /^[1-9]\d{0,17}$/.test(amount.value);
+  if (asset === null) return amount.unit === "drops" && /^(?:[1-9]\d{0,16}|100000000000000000)$/.test(amount.value);
   return asset && !Array.isArray(asset) && Object.keys(asset).length === 2 &&
     Object.hasOwn(asset,"issuer") && Object.hasOwn(asset,"currency") &&
     amount.unit === "issued" && validIssuedValue(amount.value) &&

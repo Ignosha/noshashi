@@ -40,6 +40,11 @@ export function unknownReport(hash, reason, sources = []) {
   };
 }
 
+// Only the maximum XRP amount has 18 digits in drops. Never round via Number.
+export function validDrops(value) {
+  return typeof value === "string" && /^(?:[1-9]\d{0,16}|100000000000000000)$/.test(value);
+}
+
 function positiveDecimal(value) {
   if (typeof value !== "string" || value.length > 180) return null;
   const parts = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
@@ -102,7 +107,7 @@ export function parseValidatedTx(raw, expectedHash) {
     ? {issuer, currency} : null;
   let deliveredAmount = null;
   if (paymentDestination && code === "tesSUCCESS") {
-    if (typeof delivered === "string" && /^[1-9]\d{0,17}$/.test(delivered)) {
+    if (validDrops(delivered)) {
       deliveredAmount = { unit: "drops", value: delivered };
     } else if (paymentAsset) {
       const value = positiveDecimal(delivered.value);

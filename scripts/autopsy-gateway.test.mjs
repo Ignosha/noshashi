@@ -130,8 +130,10 @@ test("corroborates exact delivered quantities from metadata only", async () => {
       }))});
   assert.deepEqual((await read(issued("1.50e-2"), issued("0.0150"))).deliveredAmount,
     {unit:"issued", value:"0.015"});
-  assert.deepEqual((await read("123456789012345678")).deliveredAmount,
-    {unit:"drops", value:"123456789012345678"});
+  assert.deepEqual((await read("100000000000000000")).deliveredAmount,
+    {unit:"drops", value:"100000000000000000"});
+  for (const value of ["100000000000000001","123456789012345678","999999999999999999"])
+    assert.equal((await read(value)).status,"UNKNOWN",value);
   assert.equal((await read(issued("1.1"), issued("1.2"))).status, "UNKNOWN");
   assert.equal((await read("100", "unavailable")).status, "UNKNOWN");
   assert.equal((await read("unavailable")).status, "UNKNOWN");

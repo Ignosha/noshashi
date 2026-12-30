@@ -678,3 +678,35 @@ test("genuine signatures cannot establish unrepresentable issued deliveries",asy
     else assert.throws(()=>space.check(file([token])),/INVALID_RECEIPT/);
   }
 });
+
+test("XRP instructions stop at the exact drop ceiling",()=>{
+  for(const value of ["1","99999999999999999","100000000000000000"])
+    readInstructions(file([{...xrp,value}]));
+  for(const value of ["100000000000000001","123456789012345678","0","01","1e17",100000000000000000])
+    assert.throws(()=>readInstructions(file([{...xrp,value}])),/value/);
+});
+
+test("signed XRP evidence and institutional comparisons enforce the same drop ceiling",async t=>{
+  const {createEvidenceReceipt,attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const {matchesDelivery} = await import("./institutional-case-review.mjs");
+  const space=workspace(t);
+  await buildDelivery(space.folder,file([xrp]),space.keys.privateKey,options);
+  const {receipt:{evidence}}=JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  const approved={destination:xrp.destination,destinationTagRequired:false};
+  for(const [value,valid] of [["99999999999999999",true],["100000000000000000",true],["100000000000000001",false]]){
+    const tx={...evidence,deliveredAmount:{unit:"drops",value}};
+    const receipt=createEvidenceReceipt(tx);
+    const attachment={transactionHash:xrp.hash,receipt,
+      attestation:attestEvidenceReceipt(receipt,space.keys.privateKey)};
+    assert.equal(matchesDelivery({asset:null,value,destinationTag:xrp.destinationTag},tx,approved,approved),valid);
+    assert.equal(Boolean(verifiedCasePayment(attachment,xrp.destination,pem(space.keys.publicKey))),valid);
+    resign(space,(row,manifest)=>{
+      row.receipt=receipt;
+      row.outcome=manifest.cases[0].outcome="EXCEPTION";
+      row.reasonCodes=["AMOUNT_DIFFERS"];
+    });
+    if(valid) assert.equal(space.check(file([xrp])).cases[0].outcome,"EXCEPTION");
+    else assert.throws(()=>space.check(file([xrp])),/INVALID_RECEIPT/);
+  }
+});

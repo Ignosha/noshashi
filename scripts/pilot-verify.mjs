@@ -31,6 +31,7 @@ function validIssuedValue(value) {
   return wireExponent >= -96 && wireExponent <= 80 && digits.replace(/0+$/, "").length <= 16;
 }
 
+const validDrops = value => typeof value === "string" && /^(?:[1-9]\d{0,16}|100000000000000000)$/.test(value);
 const issuedCurrency = code => typeof code === "string" && code !== "XRP" &&
   /^(?:[A-Za-z0-9]{3}|(?!00)[0-9A-F]{40})$/.test(code);
 const ADDRESS = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
@@ -74,7 +75,7 @@ export function readInstructions(input) {
     if (typeof destination !== "string" || !ADDRESS.test(destination)) bad("destination");
     if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) bad("destinationTag");
     if (asset === null) {
-      if (typeof value !== "string" || !/^[1-9]\d{0,17}$/.test(value)) bad("value");
+      if (!validDrops(value)) bad("value");
       return;
     }
     if (!fields(asset, ["issuer", "currency"]) || typeof asset.issuer !== "string" || !ADDRESS.test(asset.issuer) ||
@@ -174,6 +175,8 @@ function evidence(record) {
       receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
       !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
       (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
+      (tx.paymentAsset === null && tx.deliveredAmount !== null &&
+        (tx.deliveredAmount.unit !== "drops" || !validDrops(tx.deliveredAmount.value))) ||
       (tx.paymentAsset !== null && (!fields(tx.paymentAsset, ["issuer","currency"]) ||
         !issuedCurrency(tx.paymentAsset.currency) || tx.deliveredAmount?.unit !== "issued" ||
         !validIssuedValue(tx.deliveredAmount.value))) ||
