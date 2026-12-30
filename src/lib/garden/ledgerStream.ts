@@ -1,3 +1,5 @@
+import { hostedLedgerRestricted } from "../xrpl/hostedGuard";
+import { followLedgerSamples } from "./ledgerSamples";
 /**
  * The website pond's one data source: the XRPL ledger stream.
  *
@@ -32,6 +34,7 @@ export function parseLedgerClose(raw: unknown): LedgerClose | null {
  * one drops. `onState` reports whether a server is currently delivering.
  */
 export function followLedger(onClose: (close: LedgerClose) => void, onState: (live: boolean) => void): () => void {
+  if (hostedLedgerRestricted) return followLedgerSamples(s => onClose({index:s.index,txnCount:s.txnCount}), state => onState(state==="sampled"));
   let stopped = false;
   let socket: WebSocket | null = null;
   let server = 0;

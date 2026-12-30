@@ -29,6 +29,7 @@
  */
 
 import { verdictFor, digestOf } from "./authority.js";
+import { commercialLedger, horizonProvider, horizonSourceLabel, redactProviderCredential, sanitizeProviderError } from "./ledger-provider.js";
 
 export const HORIZON = "https://horizon.stellar.org";
 
@@ -51,9 +52,10 @@ export async function horizonGet(path, { fetchImpl = fetch, timeout = 8000 } = {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const res = await fetchImpl(`${HORIZON}${path}`, {
+    const res = await fetchImpl(`${horizonProvider().url}${path}`, {
       headers: { Accept: "application/json" },
       signal: controller.signal,
+      ...(commercialLedger() ? { redirect: "manual" } : {}),
     });
     if (res.status === 404) {
       const error = new Error("not found");
@@ -61,7 +63,9 @@ export async function horizonGet(path, { fetchImpl = fetch, timeout = 8000 } = {
       throw error;
     }
     if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
-    return await res.json();
+    return redactProviderCredential(await res.json());
+  } catch (error) {
+    throw sanitizeProviderError(error);
   } finally {
     clearTimeout(timer);
   }
@@ -275,7 +279,7 @@ export async function stellarCertificateFrom(surface, { asset: code } = {}) {
     ledgerClosedAt: surface.ledgerClosedAt,
     evaluatedAt: surface.readAt,
     source: "horizon",
-    sourceUrl: HORIZON,
+    sourceUrl: horizonSourceLabel(),
     rulesVersion: STELLAR_RULES_VERSION,
     unreadable: surface.unreadable.length > 0 ? surface.unreadable : undefined,
     disclaimer:

@@ -1,14 +1,9 @@
 /*
  * The support console, answered by NOSHX.
  *
- * NOSHX Core, the engine the desktop app runs by default, is loaded from
- * /assets/noshx/ when the console is first opened and answers in the
- * visitor's browser: from NOSHASHI's published pages and support answers,
- * and, when a question names an address, token or transaction, from the
- * live XRP Ledger. No model and no server are involved, so the question is
- * not sent to NOSHASHI. If the engine cannot load (an old browser, a
- * blocked script), the console falls back to the server's reference
- * answers at /api/support-chat.
+ * Browser-local support answers, with narrowly scoped public ledger
+ * evidence reads through NOSHASHI's own configured server-side source.
+ * The chat transcript is never sent as a network fallback.
  *
  * Injects itself into any page that loads this file. Nothing about the
  * page's own content depends on it, so a failure here costs a widget
@@ -28,8 +23,8 @@
   if (window.__noshashiSupport) return;
   window.__noshashiSupport = true;
 
-  /* The last opener reads Bitstamp's USD issuing account live, so the
-     first thing a visitor sees NOSHX do is a real ledger read. */
+  /* The last opener offers Bitstamp's USD issuing-account check, so the
+     visitor can open the appropriate scoped tool. */
   var OPENERS = [
     "What does it cost?",
     "Which plan is right for me?",
@@ -152,7 +147,7 @@
     loadEngine();
     if (!log.childElementCount) {
       add("console",
-        "I'm NOSHX. Ask about pricing, plans, downloads, privacy and how NOSHASHI works, or paste an XRPL address, NFT id or transaction hash and I'll read it from the live ledger. Anything I can't answer goes straight to the team.",
+        "I'm NOSHX. Ask about pricing, plans, downloads, privacy and how NOSHASHI works, or paste a public XRPL address or transaction hash for a scoped single-source evidence check or tool link. Never enter keys or customer records. Contact the team for anything I can't answer.",
         { links: [] });
       drawSuggestions(OPENERS);
     }
@@ -233,7 +228,7 @@
     }
 
     loadEngine().then(function (noshx) {
-      if (!noshx) return askServer(question, pending, done);
+      if (!noshx) return localUnavailable(pending, done);
       var line = pending.querySelector("p");
       return noshx
         .ask(question, function (step) {
@@ -249,41 +244,18 @@
           if (result.related && result.related.length) drawSuggestions(result.related);
         })
         .catch(function () {
-          return askServer(question, pending, function () {});
+          return localUnavailable(pending, function () {});
         })
         .then(done);
     });
   }
 
-  /* The server's reference answers: used only when NOSHX cannot load. */
-  function askServer(question, pending, finish) {
-    return fetch("/api/support-chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: question,
-        history: history.slice(-6),
-        lang: document.documentElement.getAttribute("lang") || "en",
-      }),
-    })
-      .then(function (response) { return response.json().catch(function () { return {}; }); })
-      .then(function (data) {
-        pending.remove();
-        var reply = data.reply ||
-          "That did not get through. Email support@noshashi.app and it will reach a person.";
-        var links = data.links && data.links.length
-          ? data.links
-          : [{ label: "Contact the team", href: "/contact/" }];
-        add("console", reply, { links: links, grounded: data.grounded !== false, lang: data.lang });
-        history.push({ role: "assistant", content: reply });
-        if (data.related && data.related.length) drawSuggestions(data.related);
-      })
-      .catch(function () {
-        pending.remove();
-        add("console",
-          "The console could not be reached. The contact form does not depend on it.",
-          { links: [{ label: "Contact the team", href: "/contact/" }], grounded: false });
-      })
-      .finally(finish);
+  // A local-engine outage must not silently upload the conversation.
+  function localUnavailable(pending, finish) {
+    pending.remove();
+    add("console", "The local support reference could not load. Your question was not sent. Use the contact form or the verified public tools.",
+      { links: [{ label: "Contact the team", href: "/contact/" }, { label: "Public tools", href: "/marketplace/" }], grounded: false });
+    finish();
   }
+
 })();

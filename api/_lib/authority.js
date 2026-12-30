@@ -24,6 +24,7 @@
 
 import { fetchWithTimeout } from "./html.js";
 import { readDistribution } from "./indexer.js";
+import { commercialLedger, xrplProviders, xrplRequest, xrplSourceLabel, redactProviderCredential, sanitizeProviderError } from "./ledger-provider.js";
 
 /**
  * Public rippled HTTP endpoints, tried in order.
@@ -31,11 +32,7 @@ import { readDistribution } from "./indexer.js";
  * Same list the Compliance API uses. A refusal from the ledger is an
  * answer and is not retried elsewhere; a transport failure moves on.
  */
-const RIPPLE_HTTP = [
-  "https://xrplcluster.com",
-  "https://s1.ripple.com:51234",
-  "https://s2.ripple.com:51234",
-];
+
 
 /** Inherited from issuance.ts. Below this, concentration abstains. */
 const COVERAGE_FLOOR = 0.95;
@@ -142,18 +139,50 @@ export async function rippleRpc(command, params, timeout = 8000) {
  * `elsewhere` names refusals that are about this node, not the ledger: a
  * node without old history answers lgrNotFound, and another may hold it.
  */
-export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [] } = {}) {
+async function boundedRpcPayload(url, options, timeout, maxBytes) {
+  // Keep the deadline active through streaming the body, not just headers.
+  const response = await fetch(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(timeout) });
+  if (!response.ok || response.redirected || !response.body ||
+      Number(response.headers.get("content-length") || 0) > maxBytes) {
+    if (response.body) void response.body.cancel().catch(() => {});
+    throw new Error(`rippled replied ${response.status} or returned unreadable data`);
+  }
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let size = 0, text = "";
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => {});
+        throw new Error("Provider response exceeds configured bound");
+      }
+      text += decoder.decode(value, {stream:true});
+    }
+    return JSON.parse(text + decoder.decode());
+  } finally { reader.releaseLock(); }
+}
+export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [], maxBytes = null, singleProvider = false, sourceOnly = null } = {}) {
   let lastError = null;
-  for (const endpoint of RIPPLE_HTTP) {
+  const providers = xrplProviders().filter(p => sourceOnly === null || p.source === sourceOnly);
+  for (const { url, source } of (singleProvider ? providers.slice(0, 1) : providers)) {
     try {
-      const response = await fetchWithTimeout(endpoint, {
-        timeout,
+      const options = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: command, params: [params] }),
-      });
-      if (!response.ok) throw new Error(`rippled replied ${response.status}`);
-      const payload = await response.json();
+        body: JSON.stringify(xrplRequest(command, params)),
+        ...(commercialLedger() ? { redirect: "manual" } : {}),
+      };
+      let raw;
+      if (Number.isSafeInteger(maxBytes) && maxBytes > 0) {
+        raw = await boundedRpcPayload(url, options, timeout, maxBytes);
+      } else {
+        const response = await fetchWithTimeout(url, { timeout, ...options });
+        if (!response.ok) throw new Error(`rippled replied ${response.status}`);
+        raw = await response.json();
+      }
+      const payload = redactProviderCredential(raw);
 
       // rippled's HTTP JSON-RPC reports a command error INSIDE `result`
       // and still sends HTTP 200. Only the WebSocket API puts it at the
@@ -164,7 +193,7 @@ export async function rippleRpcWithSource(command, params, timeout = 8000, { els
       if (code) {
         throw new RippledError(String(result.error_message ?? code), code);
       }
-      return { result, endpoint };
+      return { result, endpoint: source };
     } catch (error) {
       // A refusal about the request (actNotFound, invalidParams) is the
       // ledger's answer and the next server would give the same one. A
@@ -173,8 +202,8 @@ export async function rippleRpcWithSource(command, params, timeout = 8000, { els
       // answers an exhausted quota inside `result` with HTTP 200 — found
       // live on 2026-10-11, when it stopped a delivered-amount export that
       // s1/s2 could have served.
-      if (error instanceof RippledError && !isBusy(error) && !elsewhere.includes(error.code)) throw error;
-      lastError = error instanceof Error ? error : new Error(String(error));
+      if (error instanceof RippledError && !isBusy(error) && !elsewhere.includes(error.code)) throw sanitizeProviderError(error);
+      lastError = commercialLedger() ? sanitizeProviderError(error) : (error instanceof Error ? error : new Error(String(error)));
     }
   }
   throw lastError ?? new Error("Ledger unreachable");
@@ -350,7 +379,7 @@ function validatedObligations(balances, issuer) {
 
 async function readIssuanceSupply(
   issuer, balances,
-  { maxPages = MAX_PAGES, pageLimit = PAGE_SIZE, budgetMs = WALK_BUDGET_MS } = {}
+  { maxPages = commercialLedger() ? 25 : MAX_PAGES, pageLimit = PAGE_SIZE, budgetMs = WALK_BUDGET_MS } = {}
 ) {
   const deadline = Date.now() + budgetMs;
   const outstanding = validatedObligations(balances, issuer);
@@ -503,7 +532,7 @@ async function readIssuanceSupply(
     // The slow path, and it says so. Both readers set this, so nothing
     // downstream has to infer provenance from which fields are present.
     source: "ledger",
-    sourceName: "xrplcluster.com",
+    sourceName: new URL(xrplSourceLabel()).hostname,
     reconciledAgainstLedger: true,
     pages,
     stoppedBecause: !marker
@@ -553,13 +582,14 @@ async function readSupply(issuer) {
       linesWalked: 0,
       truncated: false,
       source: "ledger",
-      sourceName: "xrplcluster.com",
+      sourceName: new URL(xrplSourceLabel()).hostname,
       reconciledAgainstLedger: true,
       ledgerIndex: Number(balances.ledger_index ?? 0),
     };
   }
 
   try {
+    if (commercialLedger()) throw new Error("Unverified commercial indexer disabled");
     const distribution = await readDistribution(issuer, outstanding);
     return { ...distribution, ledgerIndex: Number(balances.ledger_index ?? 0) };
   } catch (error) {

@@ -13,13 +13,14 @@ import { flagsOf, pinnedLedger, bookLevels } from "../stablecoin.js";
 import { classifyToken, preflightOf } from "../stablecoin-workflows.js";
 import { stellarCapacity, USDC_ISSUER } from "../routes/stellar-withdrawal.js";
 import { HORIZON } from "../stellar.js";
+import { commercialLedger } from "../ledger-provider.js";
 
 /** @implements {ChainAdapter} */
 export class XrplAdapter extends Reader {
   issuerRead;
   async start() {
     const l = await pinnedLedger(async (method, p) => ({
-      endpoint: this.url,
+      endpoint: this.sourceUrl,
       result: await this.rpc("ledger", method, [p]),
     }));
     this.coin = coin(this.intent.asset);
@@ -139,6 +140,7 @@ function coin(asset) {
 /** @implements {ChainAdapter} */
 export class StellarAdapter extends Reader {
   get(key, path) {
+    if (commercialLedger(this.env)) check(this.url);
     return this.read(key, (this.url || HORIZON) + path);
   }
   async start() {

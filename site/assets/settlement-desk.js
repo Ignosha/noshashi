@@ -49,7 +49,7 @@ function render() {
       const blob = new Blob([JSON.stringify({ schema: 'noshashi.settlement-review.v1', input: c.input, ledger_report: report, duplicate_payment_in_session: duplicate(c), review: c.review, notes: c.notes, review_history: c.history, warning: 'Reviewer fields are editable local annotations, not authenticated approvals or a tamper-proof audit trail.' }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob), link = node('a'); link.href = url; link.download = `noshashi-settlement-${c.input.transaction_hash.slice(0, 12)}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
-    article.append(download, node('p', 'Ledger evidence is a point-in-time public node read. Review status does not change the ledger result or authorize funds.', 'sd-small'));
+    article.append(download, node('p', 'Ledger evidence is a point-in-time read from a configured source, not independent corroboration. Review status does not change the ledger result or authorize funds.', 'sd-small'));
     list.append(article);
   }
 }

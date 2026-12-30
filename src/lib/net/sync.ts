@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "../xrpl/hostedGuard";
 /**
  * Ledger sync — what several public nodes say, and where they disagree.
  *
@@ -201,6 +202,7 @@ function probeFee(url: string): Promise<FeeReading | undefined> {
 }
 
 export async function readSync(): Promise<SyncReport> {
+  if (hostedLedgerRestricted) throw new Error(hostedLedgerUnavailable);
   const [nodes, fee] = await Promise.all([
     Promise.all(PUBLIC_NODES.map(probeNode)),
     probeFee(PUBLIC_NODES[0]),

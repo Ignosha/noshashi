@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "@/lib/xrpl/hostedGuard";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AcademyPanel } from "./AcademyPanel";
@@ -133,6 +134,7 @@ export default function App() {
       <InstallHint />
       <UpdateNotice />
       <StorageNotice />
+      {hostedLedgerRestricted && <p role="status" className="learning-offline">{hostedLedgerUnavailable}</p>}
       {!online && (
         <p role="status" className="learning-offline">
           Offline: recorded cases, lessons and locally cached questions remain

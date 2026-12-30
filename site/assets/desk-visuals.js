@@ -4,17 +4,14 @@
  * on moving water) rather than flat fills. Everything that moves is data,
  * except the surface's resting swell:
  *
- *   Figure 1  #rh-sky      validated ledgers as blocks; a block's height is
- *                          that ledger's transaction count, on the
- *                          square-root scale marked on the back wall. On
- *                          load the last couple of dozen are read once from
- *                          a public XRPL node (transaction lists and close
- *                          times); after that each new one arrives from the
- *                          public WebSocket (`noshashi:ledger`, dispatched
- *                          by garden-field.js) and lands with a ripple.
+ *   Figure 1  #rh-sky      sampled validated ledgers as blocks; a block's
+ *                          height is the transaction count, on the
+ *                          square-root scale marked on the back wall.
+ *                          Samples come from garden-field.js or the
+ *                          same-origin sampler, not an invented history.
  *   Figure 2  #rh-surface  a lit water surface in perspective: rings from
  *                          the issuer outward, labelled with what NOSHASHI
- *                          reads at each. Every validated ledger sends a
+ *                          reads at each. Each new validated sample sends a
  *                          wave across it.
  *   Figure 3  #rh-depth    the XRP / RLUSD book as cumulative depth within
  *                          10% of mid, from /api/book?format=raw (the
@@ -115,16 +112,14 @@
   requestAnimationFrame(frame);
 
   /* ── Validated ledgers, shared by Figures 1 and 2 ──────────────── */
-  // Oldest first: { index, tx, src, time }. `src` says which clock `time`
-  // is on: "close" is the ledger's own close time (read with the recent
-  // past), "seen" is when this page received it from the stream. Intervals
-  // are only ever measured between two ledgers on the same clock.
+  // Oldest first: { index, tx, src, time }. Sampled ledger closes use
+  // the published close time, not when the browser received the sample.
   var ledgers = [];
   window.addEventListener("noshashi:ledger", function (ev) {
     var d = ev.detail || {};
-    if (!Number.isInteger(d.index)) return;
+    if (d.sampled !== true || !Number.isInteger(d.index) || !Number.isInteger(d.txnCount) || d.txnCount < 0 || !Number.isInteger(d.closedAt)) return;
     if (ledgers.length && ledgers[ledgers.length - 1].index >= d.index) return;
-    ledgers.push({ index: d.index, tx: Math.max(0, Number(d.txnCount) || 0), src: "seen", time: Date.now() / 1000 });
+    ledgers.push({ index: d.index, tx: d.txnCount, src: "close", time: d.closedAt / 1000 });
     if (ledgers.length > 60) ledgers.shift();
     var t = now();
     if (sky) { sky.arrived = t; sky.dirty = true; }
@@ -147,52 +142,27 @@
     var txs = win.map(function (l) { return l.tx; }).sort(function (a, b) { return a - b; });
     var med = m % 2 ? txs[(m - 1) / 2] : (txs[m / 2 - 1] + txs[m / 2]) / 2;
     var every = closeEvery(win);
-    set("rh-sky-stats", "Last " + fmt(m) + (m === 1 ? " ledger" : " ledgers") + ": a median of " + fmt(med) + " transactions" +
-      (every ? ", one closing every " + every.toFixed(1) + " s" : "") + ". Latest " + fmt(win[m - 1].index) + ".");
+    set("rh-sky-stats", "Sampled " + fmt(m) + (m === 1 ? " ledger" : " ledgers") + ": a median of " + fmt(med) + " transactions" +
+      (every ? ", estimated average close interval " + every.toFixed(1) + " s" : "") + ". Latest " + fmt(win[m - 1].index) + ".");
   }
-  function merge(list) {
-    var by = {};
-    list.forEach(function (l) { by[l.index] = { index: l.index, tx: l.tx, src: "close", time: l.close }; });
-    ledgers.forEach(function (l) { by[l.index] = l; });
-    ledgers = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.index - b.index; }).slice(-60);
-    if (sky) { sky.seededAt = now(); sky.dirty = true; }
-    skyStats();
+  // Never seed an apparently complete history from another provider.
+  // Existing samples accumulate from the garden event. If this older figure
+  // is used without the garden, open the same derived sampler once.
+  function seedHistory() {
+    if (document.querySelector("[data-garden-field]")) return;
+    import("/assets/ledger-samples.mjs").then(function (sampler) {
+      sampler.followLedgerSamples(function (sample) {
+        window.dispatchEvent(new CustomEvent("noshashi:ledger",{detail:{index:sample.index,txnCount:sample.txnCount,closedAt:sample.closedAt,sampled:true}}));
+      }, function (state) {
+        window.dispatchEvent(new CustomEvent("noshashi:stream",{detail:{live:state==="sampled",state:state,sampled:true}}));
+      });
+    }).catch(function () { set("rh-sky-stats","Validated ledger sample unavailable."); });
   }
-  // The recent past, read once: one short session with a public node, the
-  // same host the ledger stream uses. A ledger's header gives its close
-  // time (seconds since 2000-01-01); its transaction list gives the count.
-  function seedHistory(count) {
-    if (!("WebSocket" in window)) return;
-    var ws;
-    try { ws = new WebSocket("wss://xrplcluster.com"); } catch (e) { return; }
-    var seq = 0, top = null, pending = 0, got = [], done = false;
-    var timer = setTimeout(finish, 15000);
-    function send(o) { o.id = ++seq; ws.send(JSON.stringify(o)); }
-    function finish() {
-      if (done) return;
-      done = true; clearTimeout(timer);
-      try { ws.close(); } catch (e) { /* already closed */ }
-      if (got.length) merge(got);
-    }
-    ws.onopen = function () { send({ command: "ledger", ledger_index: "validated" }); };
-    ws.onerror = finish;
-    ws.onmessage = function (m) {
-      var r;
-      try { r = JSON.parse(m.data); } catch (e) { return; }
-      if (!r || r.status !== "success" || !r.result) { if (top === null || --pending <= 0) finish(); return; }
-      if (top === null) {
-        top = Number(r.result.ledger_index || (r.result.ledger && r.result.ledger.ledger_index));
-        if (!top) return finish();
-        for (var i = 0; i < count; i++) { pending++; send({ command: "ledger", ledger_index: top - i, transactions: true }); }
-        return;
-      }
-      var L = r.result.ledger;
-      if (L && Array.isArray(L.transactions)) {
-        got.push({ index: Number(L.ledger_index), tx: L.transactions.length, close: Number(L.close_time) });
-      }
-      if (--pending <= 0) finish();
-    };
-  }
+  window.addEventListener("noshashi:stream", function (ev) {
+    if (ev.detail && ev.detail.sampled === true && ev.detail.state !== "sampled") {
+      set("rh-sky-stats", ev.detail.state === "paused" ? "Sampling paused; earlier samples shown." : "Fresh sample unavailable; earlier samples only.");
+    } else if (ledgers.length) skyStats();
+  });
 
   // A soft shadow under any polygon, drawn with the canvas's own blur: the
   // shape is drawn far off the canvas and only its shadow lands in place.
@@ -238,7 +208,7 @@
   var GRID = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
   if (skyEl) {
     sky = view(skyEl, drawSky); sky.arrived = -10; sky.seededAt = -10; sky.maxTx = 0; sky.N = 0;
-    seedHistory(skyEl.getBoundingClientRect().width < 560 ? 12 : SKY_MAX);
+    seedHistory();
   }
 
   function drawSky(v, t) {

@@ -1,6 +1,7 @@
 import { isValidClassicAddress } from './classic-address.js';
+import { ANKR_XRPL_SOURCE, PUBLIC_XRPL_SOURCES } from './ledger-provider.js';
 export const TERMINAL_SCHEMA='noshashi.cloud-terminal.v1';
-export const NODE_ENDPOINTS=['https://xrplcluster.com','https://s1.ripple.com:51234','https://s2.ripple.com:51234'];
+export const NODE_ENDPOINTS=[...PUBLIC_XRPL_SOURCES,ANKR_XRPL_SOURCE];
 export const HASH=/^[A-Fa-f0-9]{64}$/;
 export function terminalInput(q){
  const mode=q.mode;
@@ -54,5 +55,5 @@ export function paymentFacts(input,result){
 export function assembleTerminal(input,data,sources,now=Date.now()){
  const retrieved_at=new Date(now).toISOString();let status=!data.validated?'UNVALIDATED':data.missing.length?'PARTIAL':'VERIFIED';
  if(input.mode==='issuer'&&data.ledger_closed_at){const age=now-Date.parse(data.ledger_closed_at);if(age>300000||age< -60000)status='STALE';}
- return {schema:TERMINAL_SCHEMA,network:'XRPL Mainnet',mode:input.mode,subject:input,status,validated:data.validated,ledger_index:data.ledger_index,ledger_closed_at:data.ledger_closed_at,retrieved_at,sources,missing:data.missing,facts:data.facts,evidence:data.evidence,limitations:['Public nodes are trusted sources, not independent consensus proofs.','Issuer permissions do not prove solvency, reserves, identity, legal rights or compliance.','Currency input is context; currency issuance, supply, trust lines and liquidity are not verified here.','A validated transaction is not proof of business authorization or legal settlement.','The SHA-256 digest detects changes; it is not a digital signature.']};
+ return {schema:TERMINAL_SCHEMA,network:'XRPL Mainnet',mode:input.mode,subject:input,status,validated:data.validated,ledger_index:data.ledger_index,ledger_closed_at:data.ledger_closed_at,retrieved_at,sources,missing:data.missing,facts:data.facts,evidence:data.evidence,limitations:['Configured ledger providers are trusted sources, not independent consensus proofs.','Issuer permissions do not prove solvency, reserves, identity, legal rights or compliance.','Currency input is context; currency issuance, supply, trust lines and liquidity are not verified here.','A validated transaction is not proof of business authorization or legal settlement.','The SHA-256 digest detects changes; it is not a digital signature.']};
 }

@@ -3,7 +3,7 @@
  *
  * Layout behaviour (sidebar rail and drawer, the context panel, settings,
  * feedback) and the four analysis tools. Every figure is read when the
- * user asks for it, from the site's read API or public XRPL nodes, and a
+ * user asks for it, from the site's derived read API, and a
  * failed read is shown as a failure: nothing is ever filled in. Recent
  * analyses are kept in this browser only.
  */
@@ -13,7 +13,6 @@
   var app = document.querySelector(".ws-app");
   if (!app) return;
 
-  var NODES = ["https://xrplcluster.com", "https://xrpl.ws", "https://xrpl.link"];
   var HISTORY = "noshashi-ws-history";
   var lastInput = "";
 
@@ -27,32 +26,6 @@
     if (n == null || !isFinite(n)) return "—";
     return Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d });
   }
-  function rpc(method, params) {
-    var i = 0;
-    function go() {
-      return fetch(NODES[i], {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: method, params: [params] })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.result) throw new Error("no result");
-        if (j.result.error) {
-          // The ledger answered; another node would answer the same.
-          var answer = new Error(j.result.error_message || j.result.error);
-          answer.ledger = j.result.error;
-          throw answer;
-        }
-        return j.result;
-      }).catch(function (e) {
-        if (e.ledger) throw e;
-        i += 1;
-        if (i < NODES.length) return go();
-        // Network failures and unreadable replies: say it plainly.
-        throw new Error("Could not reach a public XRPL node right now. Try again in a moment.");
-      });
-    }
-    return go();
-  }
   function api(path) {
     return fetch(path, { headers: { Accept: "application/json" } }).catch(function () {
       throw new Error("Could not reach the NOSHASHI read API right now. Try again in a moment.");
@@ -63,17 +36,11 @@
       });
     });
   }
-  function amtVal(a) { return a == null ? NaN : typeof a === "string" ? Number(a) / 1e6 : Number(a.value); }
   function cur(c) {
     if (!c || c.length !== 40) return c || "";
     var s = "";
     for (var i = 0; i < 40; i += 2) { var n = parseInt(c.substr(i, 2), 16); if (n) s += String.fromCharCode(n); }
     return s || c;
-  }
-  function amtText(a) {
-    if (a == null) return "—";
-    if (typeof a === "string") return fmt(Number(a) / 1e6, 6) + " XRP";
-    return fmt(Number(a.value), 6) + " " + cur(a.currency);
   }
   function short(s, n) { s = String(s || ""); return s.length > (n || 14) ? s.slice(0, n || 14) + "…" : s; }
   function ago(iso) {
@@ -285,10 +252,10 @@
     if (cell) cell.innerHTML = '<span class="ws-dot ' + (ok ? "ok" : "bad") + '"></span>' + esc(text);
   }
   if (document.querySelector("[data-sources]")) {
-    rpc("server_info", {}).then(function (r) {
-      var v = r.info && r.info.validated_ledger;
-      srcState("node", true, v ? "Reachable · validated ledger " + fmt(v.seq, 0) : "Reachable");
-    }).catch(function () { srcState("node", false, "Not reachable from this browser right now"); });
+    api("/api/ledger-summary").then(function (r) {
+      if (r.schema !== "noshashi-ledger-summary-v1" || r.network !== "XRPL" || (r.source !== "Ankr XRPL" && r.source !== "XRPL Stream") || r.status !== "sampled" || !Number.isSafeInteger(r.ledgerIndex) || r.ledgerIndex < 1 || !Number.isSafeInteger(r.sampledAt) || Date.now() - r.sampledAt > 75000 || r.sampledAt - Date.now() > 15000) throw new Error("No current sample");
+      srcState("node", true, "One source · validated ledger " + fmt(r.ledgerIndex, 0));
+    }).catch(function () { srcState("node", false, "Current ledger sample unavailable"); });
     api("/api/issuer-state?issuer=rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B").then(function (b) {
       srcState("api", true, "Answering · ledger " + fmt(b.result && b.result.ledger_index, 0));
     }).catch(function (e) { srcState("api", false, e.message || "Not answering"); });
@@ -381,94 +348,60 @@
   };
 
   /* Payment verification */
-  function renderPayment(hash, tx, meta, ledger) {
-    if (tx.TransactionType !== "Payment") return fail("That transaction is a " + tx.TransactionType + ", not a payment. Delivered amounts apply to payments only.");
-    var req = tx.DeliverMax || tx.Amount, del = meta.delivered_amount;
-    var partial = (Number(tx.Flags) & 0x00020000) !== 0;
-    var known = del && del !== "unavailable";
-    var rv = amtVal(req), dv = amtVal(del), shortPay = known && rv > 0 && dv / rv < 0.9999;
-    show('<div class="ws-result-head"><h2>' + esc(short(hash, 20)) + '</h2><span class="ws-badge live">Live · validated</span></div>' +
+  function renderPayment(r, view) {
+    var hash = r.transaction_hash, ledger = r.ledger_index;
+    var partial = r.partial_payment_flag === null ? "Unknown" : r.partial_payment_flag ? "Set" : "Not set";
+    var state = r.status === "FAILED" ? "nogo" : r.status !== "DELIVERED" ? "hold" : "";
+    show('<div class="ws-result-head"><h2>' + esc(short(hash, 20)) + '</h2><span class="ws-badge live">Validated · one source</span></div>' +
       '<dl class="ws-metrics">' +
-      metric("Requested", esc(amtText(req)), "Amount field") +
-      metric("Delivered", known ? esc(amtText(del)) : "Not recorded", "delivered_amount", !known ? "hold" : shortPay ? "nogo" : "go") +
-      metric("Share delivered", known && rv > 0 ? fmt((dv / rv) * 100, 4) + "%" : "—", "", shortPay ? "nogo" : known ? "go" : "") +
-      metric("Result", esc(meta.TransactionResult), "", meta.TransactionResult === "tesSUCCESS" ? "go" : "nogo") +
-      "</dl>" +
-      '<div class="ws-block"><h3 class="ws-h2">What this means</h3><ul class="ws-notes"><li>' +
-      (!known ? "The ledger did not record a delivered amount for this payment, so it cannot be confirmed from the ledger."
-        : shortPay ? "It succeeded but delivered less than its Amount. Crediting the Amount would over-credit the receiver."
-        : "It delivered the full amount it requested.") +
-      "</li><li>Always credit <code>delivered_amount</code> from the validated result, never <code>Amount</code>.</li></ul></div>" +
+      metric("Requested maximum", esc(view.formatReceiptAmount(r.requested_amount)), "Transaction field") +
+      metric("Delivered", esc(view.formatReceiptAmount(r.delivered_amount)), "delivered_amount", state) +
+      metric("Comparison", esc(r.amount_comparison), "Delivered vs requested", r.amount_comparison === "LESS" ? "hold" : "") +
+      metric("Result", esc(r.transaction_result), "", state) + "</dl>" +
+      '<div class="ws-block"><h3 class="ws-h2">What this means</h3><p>' + esc(view.paymentExplanation(r)) +
+      "</p>" + (r.sampling ? "<p>" + esc(view.sampleExplanation(r)) + "</p>" : "") +
+      '<p>These are ledger facts from one provider, not proof of customer credit, authorization or independent consensus.</p></div>' +
       '<div class="ws-block"><h3 class="ws-h2">Evidence</h3>' + table([
-        row("From", '<span class="mono">' + esc(tx.Account) + "</span>"),
-        row("To", '<span class="mono">' + esc(tx.Destination) + "</span>"),
-        row("Partial-payment flag", partial ? "Set" : "Not set", partial ? "hold" : ""),
+        row("From", '<span class="mono">' + esc(r.sender || "Unavailable") + "</span>"),
+        row("To", '<span class="mono">' + esc(r.destination || "Unavailable") + "</span>"),
+        row("Destination tag", esc(r.destination_tag === null ? "Unavailable or absent" : r.destination_tag)),
+        row("Partial-payment flag", esc(partial)),
         row("Validated ledger", '<span class="mono">' + fmt(ledger, 0) + "</span>"),
         row("Hash", '<span class="mono">' + esc(hash) + "</span>")
-      ]) + raw("Raw transaction", { tx: tx, meta: meta }) + "</div>" +
-      next('<a class="ws-btn" href="https://livenet.xrpl.org/transactions/' + encodeURIComponent(hash) + '" rel="noopener" target="_blank">Open in explorer</a>' +
-        '<a class="ws-btn" href="/app/asset/?q=' + encodeURIComponent(tx.Destination) + '">Analyze the receiver</a>'));
+      ]) + raw("Derived payment receipt (SHA-256 checked)", r) + "</div>" +
+      next('<a class="ws-btn" href="https://livenet.xrpl.org/transactions/' + encodeURIComponent(hash) + '" rel="noopener" target="_blank">Open in explorer</a>'));
     setDetails('<p class="ws-ctx-label">This result</p><dl><dt>Transaction</dt><dd>' + esc(hash) + "</dd><dt>Validated ledger</dt><dd>" + fmt(ledger, 0) +
-      "</dd><dt>Source</dt><dd>tx from a public XRPL node</dd><dt>Read at</dt><dd>" + esc(new Date().toISOString()) + "</dd></dl>");
+      "</dd><dt>Source</dt><dd>" + esc(r.source) + "</dd><dt>Receipt</dt><dd>SHA-256 checked</dd></dl>");
     input.value = hash;
     lastInput = hash;
     history.replaceState(null, "", location.pathname + "?q=" + encodeURIComponent(hash));
-    remember("payment", hash, short(hash, 18), known ? (shortPay ? "Short payment" : "Delivered in full") : "Delivered not recorded");
+    remember("payment", hash, short(hash, 18), r.status + " · " + r.amount_comparison);
     wireInline();
   }
   RUN.payment = function (q) {
     q = q.toUpperCase();
     if (!/^[0-9A-F]{64}$/.test(q)) return invalid("A transaction hash is 64 hexadecimal characters.");
-    show('<p class="ws-loading">Looking the transaction up on public XRPL nodes…</p>');
+    show('<p class="ws-loading">Looking up validated payment evidence…</p>');
     busy(true);
-    return rpc("tx", { transaction: q, binary: false }).then(function (r) {
-      var tx = r.tx_json || r, meta = r.meta || r.metaData;
-      if (r.validated !== true) throw new Error("That transaction is not in a validated ledger yet.");
-      renderPayment(r.hash || q, tx, meta, r.ledger_index || tx.ledger_index);
-    }).catch(function (e) {
-      fail(e.message === "no result" || /not found|txnNotFound/i.test(e.message) ? "No public node knows that transaction." : (e.message || "Could not reach a public XRPL node."));
-    }).then(function () { busy(false); });
+    return import("./payment-receipt-view.mjs").then(function (view) {
+      return view.readPaymentReceipt(q).then(function (r) { renderPayment(r, view); });
+    }).catch(function (e) { fail(e.message || "Ledger evidence unavailable."); })
+      .then(function () { busy(false); });
   };
   var finder = document.querySelector("[data-find-payment]");
-  if (finder) finder.addEventListener("click", function () {
-    finder.disabled = true;
-    var was = finder.textContent; finder.textContent = "Searching recent ledgers…";
-    show('<p class="ws-loading">Walking back through recent validated ledgers…</p>');
-    var scanned = 0, fallback = null;
-    rpc("ledger", { ledger_index: "validated" }).then(function (c) {
-      var validatedIndex = Number(c.ledger_index);
-      function round() {
-        if (scanned >= 12) {
-          if (fallback) return fallback;
-          throw new Error("No successful payment in the last " + scanned + " ledgers. Try again.");
-        }
-        var batch = [];
-        for (var k = 0; k < 3; k++) {
-          batch.push(rpc("ledger", { ledger_index: validatedIndex--, transactions: true, expand: true }).catch(function () { return null; }));
-          scanned += 1;
-        }
-        return Promise.all(batch).then(function (rs) {
-          for (var j = 0; j < rs.length; j++) {
-            var r = rs[j];
-            if (!r || r.validated !== true) continue;
-            var txs = (r.ledger && r.ledger.transactions) || [];
-            for (var i = 0; i < txs.length; i++) {
-              var t = txs[i], tx = t.tx_json || t, m = t.meta || t.metaData;
-              if (!tx || tx.TransactionType !== "Payment" || !m || m.TransactionResult !== "tesSUCCESS") continue;
-              var hit = { hash: t.hash || tx.hash, tx: tx, meta: m, ledger: r.ledger_index };
-              var rv = amtVal(tx.DeliverMax || tx.Amount), dv = amtVal(m.delivered_amount);
-              if (rv > 0 && dv / rv < 0.99) return hit;
-              if (!fallback) fallback = hit;
-            }
-          }
-          return round();
-        });
-      }
-      return round();
-    }).then(function (hit) { renderPayment(hit.hash, hit.tx, hit.meta, hit.ledger); })
-      .catch(function (e) { fail(e.message || "Could not reach a public XRPL node."); })
-      .then(function () { finder.disabled = false; finder.textContent = was; });
-  });
+  if (finder) {
+    finder.textContent = "Find a recent payment sample";
+    finder.addEventListener("click", function () {
+      finder.disabled = true;
+      var label = finder.textContent; finder.textContent = "Checking a bounded recent sample…";
+      show('<p class="ws-loading">Checking up to five transaction hashes from one validated ledger…</p>');
+      busy(true);
+      import("./payment-receipt-view.mjs").then(function(view){
+        return view.readRecentPayment().then(function(r){renderPayment(r,view);});
+      }).catch(function(e){fail(e.message||"Recent payment evidence unavailable.");})
+        .then(function(){finder.disabled=false;finder.textContent=label;busy(false);});
+    });
+  }
 
   /* Liquidity analysis */
   function bar(label, value, ratio, unit) {
@@ -514,61 +447,35 @@
       .then(function () { busy(false); });
   };
 
-  /* Asset intelligence: holdings and issuer controls */
+  /* Asset intelligence: bounded validated trust-line evidence */
   RUN.asset = function (q) {
-    if (!ADDRESS.test(q)) return invalid("That is not an XRPL classic address. It starts with r and is 25 to 35 characters.");
-    show('<p class="ws-loading">Reading trust lines at the latest validated ledger…</p>');
+    if (!ADDRESS.test(q)) return invalid("Enter a valid XRPL classic account.");
+    show('<p class="ws-loading">Reading bounded trust lines at a validated ledger…</p>');
     busy(true);
-    return rpc("account_lines", { account: q, ledger_index: "validated", limit: 200 }).then(function (r) {
-      var lines = r.lines || [];
-      if (!lines.length) {
-        show('<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Live · validated</span></div>' +
-          '<div class="ws-empty"><p><b>No token holdings.</b> This account has no trust lines at ledger ' + fmt(r.ledger_index, 0) + ".</p></div>");
-        remember("asset", q, q, "No trust lines");
-        return;
-      }
-      var issuers = [];
-      lines.forEach(function (l) { if (issuers.indexOf(l.account) < 0) issuers.push(l.account); });
-      var checked = issuers.slice(0, 12);
-      return Promise.all(checked.map(function (iss) {
-        return api("/api/issuer-state?issuer=" + encodeURIComponent(iss)).then(function (b) { return [iss, (b.result || {}).account_flags || null]; })
-          .catch(function () { return [iss, null]; });
-      })).then(function (pairs) {
-        var flags = {};
-        pairs.forEach(function (p) { flags[p[0]] = p[1]; });
-        var canFreeze = 0, clawback = 0, frozen = 0;
-        var rows = lines.slice(0, 60).map(function (l) {
-          var f = flags[l.account];
-          var fz = f ? !f.noFreeze : null, cb = f ? !!f.allowTrustLineClawback : null;
-          if (fz) canFreeze += 1;
-          if (cb) clawback += 1;
-          if (l.freeze_peer) frozen += 1;
-          return "<tr><td>" + esc(cur(l.currency)) + '</td><td class="mono">' + esc(short(l.account, 12)) + '</td><td class="mono">' + fmt(Number(l.balance), 4) +
-            '</td><td class="' + (fz == null ? "" : fz ? "t-hold" : "t-go") + '">' + (fz == null ? "Not checked" : fz ? "Yes" : "No") +
-            '</td><td class="' + (cb == null ? "" : cb ? "t-hold" : "t-go") + '">' + (cb == null ? "Not checked" : cb ? "Yes" : "No") +
-            '</td><td class="' + (l.freeze_peer ? "t-nogo" : "") + '">' + (l.freeze_peer ? "Frozen" : "—") + "</td></tr>";
+    return import("./account-trustlines-view.mjs").then(function(view){
+      return view.readTrustlines(q).then(function(r){
+        function yn(v){return v===null?"Unknown":v?"Yes":"No";}
+        var detail = '<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Validated · one source</span></div>' +
+          '<dl class="ws-metrics">' + metric("Trust lines checked",esc(r.rows_checked),"First page") +
+          metric("Rows shown",esc(r.rows_shown),"Up to 60") + metric("Peer controls verified",esc(r.peer_controls.verified),"Of "+r.peer_controls.unique_peers+" peers") +
+          metric("Coverage",esc(r.coverage),"Trust lines only",r.coverage==="PARTIAL"?"hold":"")+"</dl>" +
+          '<div class="ws-block"><h3 class="ws-h2">Coverage</h3><p>'+esc(view.coverageExplanation(r))+"</p></div>";
+        var rows=r.lines.map(function(l){
+          var c=l.peer_controls;
+          return "<tr><td>"+esc(cur(l.currency))+'<br><span class="mono">'+esc(l.currency)+'</span></td><td><a class="mono" href="/app/issuer/?q='+encodeURIComponent(l.peer)+'">'+esc(short(l.peer,18))+
+            '</a></td><td class="mono">'+esc(l.balance)+'</td><td>'+esc(yn(l.peer_freeze))+'</td><td>'+esc(yn(l.peer_deep_freeze))+'</td><td>'+esc(yn(c?c.no_freeze:null))+
+            '</td><td>'+esc(yn(c?c.global_freeze:null))+'</td><td>'+esc(yn(c?c.allow_clawback:null))+"</td></tr>";
         });
-        show('<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Live · validated</span></div>' +
-          '<dl class="ws-metrics">' +
-          metric("Token lines", fmt(lines.length, 0), r.marker ? "first 200 shown" : "") +
-          metric("Issuers", fmt(issuers.length, 0), issuers.length > checked.length ? checked.length + " checked" : "all checked") +
-          metric("Issuer can freeze", fmt(canFreeze, 0), "lines", canFreeze ? "hold" : "go") +
-          metric("Frozen now", fmt(frozen, 0), "lines", frozen ? "nogo" : "go") +
-          "</dl>" +
-          '<div class="ws-block"><h3 class="ws-h2">Holdings</h3><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th scope="col">Token</th><th scope="col">Issuer</th><th scope="col">Balance</th><th scope="col">Can freeze</th><th scope="col">Clawback</th><th scope="col">Line</th></tr></thead><tbody>' +
-          rows.join("") + "</tbody></table></div>" +
-          (lines.length > 60 ? '<p class="ws-fine">Showing the first 60 of ' + lines.length + " lines.</p>" : "") +
-          '<p class="ws-fine">' + clawback + " line(s) are with issuers that can claw back. Issuer powers describe what could happen, not what will.</p>" +
-          raw("Raw trust lines", r) + "</div>" +
-          next(issuers[0] ? '<a class="ws-btn" href="/app/issuer/?q=' + encodeURIComponent(issuers[0]) + '">Analyze the first issuer</a>' : ""));
-        setDetails('<p class="ws-ctx-label">This result</p><dl><dt>Account</dt><dd>' + esc(q) + "</dd><dt>Validated ledger</dt><dd>" + fmt(r.ledger_index, 0) +
-          "</dd><dt>Trust lines</dt><dd>" + lines.length + (r.marker ? " (more exist)" : "") + "</dd><dt>Issuers checked</dt><dd>" + checked.length + " of " + issuers.length + "</dd></dl>");
-        remember("asset", q, q, lines.length + " lines · " + canFreeze + " freezable");
+        if(rows.length) detail+='<div class="ws-block"><h3 class="ws-h2">Trust lines (exact ledger balance)</h3><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Currency</th><th>Peer</th><th>Balance</th><th>Peer freeze</th><th>Peer deep freeze</th><th>No-freeze flag</th><th>Global freeze</th><th>Clawback allowed</th></tr></thead><tbody>'+rows.join("")+"</tbody></table></div>"+
+          '<p>Up to four peers checked at the same ledger; unknown settings are not clearances. A trust-line peer is not always an issuer. Select a peer to investigate its current controls separately.</p></div>';
+        detail+='<div class="ws-block"><h3 class="ws-h2">Evidence</h3><p>'+esc(r.scope)+'</p>'+raw("Derived trust-line receipt (SHA-256 checked)",r)+"</div>";
+        show(detail+next('<a class="ws-btn" href="https://livenet.xrpl.org/accounts/'+encodeURIComponent(q)+'" rel="noopener" target="_blank">Open account in explorer</a>'));
+        setDetails('<p class="ws-ctx-label">This result</p><dl><dt>Account</dt><dd>'+esc(q)+"</dd><dt>Validated ledger</dt><dd>"+fmt(r.ledger_index,0)+
+          "</dd><dt>Source</dt><dd>"+esc(r.source)+"</dd><dt>Scope</dt><dd>"+esc(r.coverage)+"</dd><dt>Receipt</dt><dd>SHA-256 checked</dd></dl>");
+        remember("asset",q,q,r.rows_shown+" shown · "+r.coverage);
         wireInline();
       });
-    }).catch(function (e) {
-      fail(/actNotFound|Account not found/i.test(e.message || "") ? "The ledger has no account at that address." : (e.message || "Could not reach a public XRPL node."));
-    }).then(function () { busy(false); });
+    }).catch(function(e){fail(e.message||"Validated trust-line evidence unavailable.");}).then(function(){busy(false);});
   };
 
   if (form && RUN[form.getAttribute("data-run")]) {

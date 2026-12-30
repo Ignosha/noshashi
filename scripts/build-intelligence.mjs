@@ -19,6 +19,7 @@ const out = resolve(root, "site/assets/intelligence.js");
 const result = await build({
   entryPoints: [resolve(root, "src/lib/intelligence/site-entry.ts")],
   bundle: true,
+  define: { __NOSHASHI_INDEPENDENT_PUBLIC_DEMO__: "false", "import.meta.env.VITE_NOSHASHI_HOSTED_LEDGER_RESTRICTED": JSON.stringify("true") },
   format: "iife",
   target: "es2020",
   minify: true,

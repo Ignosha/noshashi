@@ -1,3 +1,4 @@
+import { commercialHistoryUnavailable, HISTORY_UNAVAILABLE } from "../ledger-provider.js";
 /*
  * The Stablecoin Desk API. Read-only: nothing is signed or submitted.
  *
@@ -116,8 +117,13 @@ async function checkOne(asset, item, rpc) {
   if (parsed.error) return { reference, transaction_hash: hash, verdict: "INVALID_INPUT", findings: [parsed.error] };
   try {
     const { result, source } = await readPayment(hash, rpc);
-    return { reference, expected: parsed.expected, source, ...paymentProof(result, asset, parsed.expected) };
+    const proof = paymentProof(result, asset, parsed.expected);
+    if (proof.transaction_hash !== hash || !Number.isSafeInteger(proof.ledger_index) || proof.ledger_index < 1) {
+      return { reference, transaction_hash: hash, expected: parsed.expected, verdict: "UNRESOLVED", findings: ["TRANSACTION_IDENTITY_UNVERIFIED"] };
+    }
+    return { reference, expected: parsed.expected, source, ...proof };
   } catch (error) {
+    if (commercialHistoryUnavailable(error)) return { reference, transaction_hash: hash, expected: parsed.expected, verdict: "UNRESOLVED", findings: ["HISTORY_UNAVAILABLE"] };
     if (error?.code === "txnNotFound") return { reference, transaction_hash: hash, verdict: "NOT_FOUND", findings: ["TRANSACTION_NOT_FOUND"] };
     return { reference, transaction_hash: hash, verdict: "UNRESOLVED", findings: ["LEDGER_UNAVAILABLE"] };
   }
@@ -132,8 +138,9 @@ export async function payment(req, res, deps = {}) {
   const parsed = parseExpectation({ amount: q.amount, destination: q.destination, tag: q.tag }, isValidClassicAddress);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
   const r = await checkOne(g.asset, { hash, amount: q.amount, destination: q.destination, tag: q.tag }, deps.rpc);
+  if (r.verdict === "UNRESOLVED" && r.findings.includes("HISTORY_UNAVAILABLE")) return res.status(503).json({ ...r, status: "UNRESOLVED", code: "HISTORY_UNAVAILABLE", error: HISTORY_UNAVAILABLE });
   if (r.verdict === "UNRESOLVED") return unavailable(res);
-  if (r.verdict === "NOT_FOUND") return res.status(404).json({ error: "Transaction not found on the XRP Ledger." });
+  if (r.verdict === "NOT_FOUND") return res.status(404).json({ error: "Transaction not found on the queried XRPL node; absence is not proof of failure." });
   return send(res, { kind: "payment", asset: g.asset, ...r }, LIMITATIONS.payment);
 }
 
@@ -172,6 +179,7 @@ export async function reconcile(req, res, deps = {}) {
       paid_in_full: byVerdict.PAID_IN_FULL ?? 0,
       needs_review: results.length - (byVerdict.PAID_IN_FULL ?? 0) - (byVerdict.DELIVERED ?? 0),
       by_verdict: byVerdict,
+      ...(byVerdict.UNRESOLVED || byVerdict.NOT_READ ? { coverage: "INCOMPLETE", unresolved: (byVerdict.UNRESOLVED ?? 0) + (byVerdict.NOT_READ ?? 0), delivered_total_scope: "Observed deliveries only; missing evidence is not a zero delivery." } : {}),
       delivered_total: real.length ? sumDecimals(real.map((r) => r.delivered.value)) : "0",
       expected_total: expected.length ? sumDecimals(expected) : null,
     },
@@ -293,6 +301,7 @@ export async function statement(req, res, deps = {}) {
     const r = await readStatement(g.asset, account, { date, ledgerIndex }, deps.rpc);
     return send(res, { kind: "statement", plan: g.plan, asset: g.asset, requested: { date: date ?? null, ledger: ledgerIndex ?? null }, ...r }, WORKFLOW_LIMITATIONS.statement);
   } catch (error) {
+    if (commercialHistoryUnavailable(error)) return res.status(503).json({ status: "UNRESOLVED", code: "HISTORY_UNAVAILABLE", error: HISTORY_UNAVAILABLE });
     if (error?.code === "lgrNotFound") return res.status(404).json({ error: "That ledger is not available on the public servers. Try a more recent date." });
     if (error?.code === "actNotFound") return res.status(404).json({ error: "The account did not exist at that ledger." });
     return unavailable(res);

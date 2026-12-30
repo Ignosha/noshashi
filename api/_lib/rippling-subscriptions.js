@@ -7,9 +7,9 @@ const SUBSCRIPTION_ID = /^sub_[A-Za-z0-9]{8,80}$/;
 
 export function ripplingBillingMode(env = process.env) {
   if (!/^[a-f0-9]{64}$/i.test(env.RIPPLING_SUBSCRIPTION_SECRET ?? "")) return null;
-  const prefix = env.VERCEL_ENV === "production" ? "sk_live_" : "sk_test_";
-  if (!env.STRIPE_SECRET_KEY?.startsWith(prefix)) return null;
-  return prefix === "sk_live_" ? "live" : "test";
+  const mode = env.VERCEL_ENV === "production" ? "live" : "test";
+  if (!new RegExp(`^(?:sk|rk)_${mode}_`).test(env.STRIPE_SECRET_KEY ?? "")) return null;
+  return mode;
 }
 
 function signature(subscriptionId, env) {

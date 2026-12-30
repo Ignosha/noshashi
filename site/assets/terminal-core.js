@@ -1,5 +1,5 @@
 export const MAX_AGE_MS=180000;
-export const ENDPOINTS=['https://xrplcluster.com','https://s1.ripple.com:51234','https://s2.ripple.com:51234'];
+export const ENDPOINTS=['https://xrplcluster.com','https://s1.ripple.com:51234','https://s2.ripple.com:51234','https://rpc.ankr.com/xrp_mainnet'];
 export function reportFresh(report,now=Date.now()){
  const t=typeof report?.retrieved_at==='string'?Date.parse(report.retrieved_at):NaN;
  if(!Number.isFinite(t)||t>now+60000)return false;

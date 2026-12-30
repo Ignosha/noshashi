@@ -22,11 +22,13 @@
  */
 
 import { fetchWithTimeout } from "./html.js";
+import { commercialLedger, xrplProviders, xrplRequest } from "./ledger-provider.js";
 
 const COINGECKO = "https://api.coingecko.com/api/v3";
-const XRPL_NODE = "https://xrplcluster.com";
+
 
 async function getSpot(timeout) {
+  if (commercialLedger()) throw new Error("Commercial market-data entitlement not verified");
   const url =
     `${COINGECKO}/simple/price?ids=ripple&vs_currencies=usd` +
     "&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true";
@@ -48,6 +50,7 @@ async function getSpot(timeout) {
 }
 
 async function getSeries(timeout, days = 7) {
+  if (commercialLedger()) throw new Error("Commercial market-data entitlement not verified");
   const url = `${COINGECKO}/coins/ripple/market_chart?vs_currency=usd&days=${days}`;
   const response = await fetchWithTimeout(url, {
     timeout,
@@ -69,11 +72,13 @@ async function getSeries(timeout, days = 7) {
 }
 
 async function getLedger(timeout) {
-  const response = await fetchWithTimeout(XRPL_NODE, {
+  const {url,source} = xrplProviders()[0];
+  const response = await fetchWithTimeout(url, {
     timeout,
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ method: "server_info" }),
+    body: JSON.stringify(commercialLedger() ? xrplRequest("server_info", {}) : { method: "server_info" }),
+    ...(commercialLedger() ? { redirect: "manual" } : {}),
   });
   if (!response.ok) throw new Error(`xrpl ${response.status}`);
   const info = (await response.json())?.result?.info;
@@ -86,7 +91,7 @@ async function getLedger(timeout) {
     peers: typeof info.peers === "number" ? info.peers : null,
     // Named for what it is: the state of the node that answered, not a
     // property of the network. Different nodes report different loads.
-    node: "xrplcluster.com",
+    node: new URL(source).hostname,
   };
 }
 

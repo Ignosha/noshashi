@@ -1,14 +1,9 @@
-/** Public-node snapshot validation and illustrative sphere projection. No risk verdicts. */
+import { parseLedgerSample } from "./ledger-samples.mjs";
+/** Fresh, derived sample only; animation geometry is not evidence. */
 export function readLedgerSnapshot(data, now = Date.now()) {
-  const l = data?.ledger;
-  const fetched = typeof data?.fetchedAt === 'string' ? Date.parse(data.fetchedAt) : NaN;
-  if (data?.sources?.ledger !== true || l?.node !== 'xrplcluster.com' || !Number.isSafeInteger(l.sequence) || l.sequence <= 0 || !Number.isFinite(fetched) || fetched > now + 60000) return null;
-  return {
-    sequence: l.sequence,
-    baseFeeXrp: typeof l.baseFeeXrp === 'number' && Number.isFinite(l.baseFeeXrp) && l.baseFeeXrp >= 0 ? l.baseFeeXrp : null,
-    peers: Number.isSafeInteger(l.peers) && l.peers >= 0 ? l.peers : null,
-    source: l.node, fetchedAt: data.fetchedAt, stale: now - fetched > 300000,
-  };
+  const sample = parseLedgerSample(data, now);
+  return sample ? { sequence: sample.index, transactionCount: sample.txnCount, closedAt: sample.closedAt,
+    sampledAt: sample.sampledAt, source: sample.source } : null;
 }
 export function meridianPaths(angle) {
   // Rotating meridians give the sphere depth. Coordinates are design geometry,

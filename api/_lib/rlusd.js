@@ -1,8 +1,9 @@
 import { rippleRpcWithSource } from './authority.js';
 import { fetchWithTimeout } from './html.js';
+import { commercialLedger, ethereumProvider, redactProviderCredential } from './ledger-provider.js';
 
 export const RLUSD = Object.freeze({ issuer: 'rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De', currency: '524C555344000000000000000000000000000000', contract: '0x8292bb45bf1ee4d140127049757c2e0ff06317ed', identitySource: 'https://docs.ripple.com/products/stablecoin/overview/token-addresses' });
-const ETH = 'https://ethereum-rpc.publicnode.com';
+
 const HASH = /^[A-Fa-f0-9]{64}$/;
 const HEX = /^0x[0-9a-f]+$/i;
 // Never pass monetary values through Number. XRPL can return scientific notation.
@@ -35,10 +36,11 @@ export async function readXRPL(rpc = rippleRpcWithSource) {
   return { status: 'available', value: decimal(b.obligations[RLUSD.currency]), metric: 'Issuer obligations, no operational-wallet exclusions', source: endpoint, method: 'gateway_balances', ledger_hash: hash, ledger_index: index, as_of: stamp, exclusions: [], limitation: 'Not issuer-reported circulating supply. Frozen balances and other gateway categories are not included in obligations; operational treasury balances have not been reconciled. Not liquidity, reserves or trading volume.' };
 }
 export async function readEthereum(fetcher = fetchWithTimeout) {
+  const {url,source}=ethereumProvider();
   async function rpc(method, params) {
-    const res = await fetcher(ETH, { timeout: 3500, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const res = await fetcher(url, { timeout: 3500, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), ...(commercialLedger() ? {redirect:'manual'} : {}) });
     if (!res.ok) throw new Error('Ethereum unavailable');
-    const p = await res.json();
+    const p = redactProviderCredential(await res.json());
     if (p.error || p.id !== 1 || p.result == null) throw new Error('Ethereum invalid response');
     return p.result;
   }
@@ -51,7 +53,7 @@ export async function readEthereum(fetcher = fetchWithTimeout) {
   if (!/^0x[0-9a-f]{64}$/i.test(places)) throw new Error('Invalid decimals');
   const supply = await rpc('eth_call', [{ to: RLUSD.contract, data: '0x18160ddd' }, at]);
   if (!/^0x[0-9a-f]{64}$/i.test(supply)) throw new Error('Invalid totalSupply');
-  return { status: 'available', value: units(supply, Number(BigInt(places))), metric: 'Contract totalSupply', source: ETH, method: 'eth_call totalSupply()', block_hash: b.hash, block_number: b.number, as_of: new Date(Number(BigInt(b.timestamp)) * 1000).toISOString(), limitation: 'Finalized block reported by one RPC provider; includes contract supply, not necessarily circulating supply. Not reserves, liquidity or volume.' };
+  return { status: 'available', value: units(supply, Number(BigInt(places))), metric: 'Contract totalSupply', source, method: 'eth_call totalSupply()', block_hash: b.hash, block_number: b.number, as_of: new Date(Number(BigInt(b.timestamp)) * 1000).toISOString(), limitation: 'Finalized block reported by one RPC provider; includes contract supply, not necessarily circulating supply. Not reserves, liquidity or volume.' };
 }
 export async function snapshot({ xrpl = readXRPL, ethereum = readEthereum, now = () => new Date().toISOString() } = {}) {
   const values = await Promise.allSettled([xrpl(), ethereum()]);

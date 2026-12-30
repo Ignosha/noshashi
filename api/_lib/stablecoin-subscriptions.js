@@ -21,9 +21,9 @@ export const PAID_PLANS = Object.keys(STABLECOIN_PLANS).filter((id) => STABLECOI
 /** "live" or "test" when keys can be issued on this deployment, else null. */
 export function stablecoinBillingMode(env = process.env) {
   if (!/^[a-f0-9]{64}$/i.test(env.STABLECOIN_SUBSCRIPTION_SECRET ?? "")) return null;
-  const prefix = env.VERCEL_ENV === "production" ? "sk_live_" : "sk_test_";
-  if (!env.STRIPE_SECRET_KEY?.startsWith(prefix)) return null;
-  return prefix === "sk_live_" ? "live" : "test";
+  const mode = env.VERCEL_ENV === "production" ? "live" : "test";
+  if (!new RegExp(`^(?:sk|rk)_${mode}_`).test(env.STRIPE_SECRET_KEY ?? "")) return null;
+  return mode;
 }
 
 /** Card checkout is offered only when switched on and billing is configured. */

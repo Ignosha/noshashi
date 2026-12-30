@@ -1,3 +1,4 @@
+import { hostedContinuityScript } from "./hosted-continuity.mjs";
 import { renderConsoleDesktop } from "./console-desktop.mjs";
 /*
  * The pages for three products added on 2026-11-18:
@@ -421,8 +422,8 @@ const CONTINUITY_SHOWCASE = `<section class="ct-show" aria-labelledby="ct-show-t
   <h2 id="ct-show-t" class="sr-only">How Continuity works</h2>
   <ol class="ct-steps">
     <li><span class="num">01 / THE LEDGER</span><b>Read the deposit twice.</b>
-      The transaction is fetched from two public Mainnet servers, s1 and s2.ripple.com, and their replies must match: validated,
-      successful, and the same delivered amount, token and issuer.</li>
+      Paired verification requires two independently authorized Mainnet sources with matching validated transaction,
+      result, delivered amount, token and issuer. This hosted mode is unavailable until both are configured.</li>
     <li><span class="num">02 / YOUR BOOKS</span><b>Read what you credited.</b>
       Posted credits come from your export or, with the open-source adapter, from a read-only SQLite view on your own
       machine, over loopback. They never leave the device.</li>
@@ -464,7 +465,7 @@ const CONTINUITY_DEMO = `<section class="ct-demo" aria-labelledby="ct-demo-title
 
 export async function buildContinuity(write, packageDir) {
   const script = await readFile(new URL("continuity.js", CONTINUITY_DIR), "utf8");
-  await write("assets/continuity.js", script);
+  await write("assets/continuity.js", hostedContinuityScript(script));
   const css = `<style>
 .ct-demo{margin:0 0 24px;padding:clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:var(--r);background:var(--panel,transparent)}
 .ct-demo h2{margin:8px 0}.ct-demo p{max-width:68ch}.ct-demo p[role=status]:empty{margin:0}
@@ -501,9 +502,8 @@ export async function buildContinuity(write, packageDir) {
   const kb = (pkg.size / 1024).toFixed(1);
   const download = `<section class="ct-dl" id="download">
   <h2>Run it on your own books</h2>
-  <p>To check real deposits against what your system actually posted, download
-     Continuity and run it next to your accounting database. It reads your credits read-only, listens on 127.0.0.1 only,
-     and sends nothing to NOSHASHI.</p>
+  <p>Download Continuity for local evaluation next to your accounting database. It reads credits read-only, listens on 127.0.0.1 only,
+     and sends nothing to NOSHASHI. Its existing public-ledger lookup is evaluation-only; use independently licensed sources for commercial operation.</p>
   <p><a class="btn" href="/${CONTINUITY_ZIP}" download>Download Continuity (zip, ${kb} KB)</a>
      <a class="btn ghost" href="https://github.com/Ignosha/noshashi/tree/main/tools/continuity">Read the source</a></p>
   <ol class="ct-steps">
@@ -519,7 +519,13 @@ export async function buildContinuity(write, packageDir) {
   const advanced = (await continuityBody())
     .replace(/^<h1>[\s\S]*?<\/p>\s*/, "")
     .replace(/<button /g, '<button class="btn ghost" ')
-    .replace(/<button class="btn ghost" id="verify"/, '<button class="btn" id="verify"');
+    .replace(/<button class="btn ghost" id="verify"/, '<button class="btn" id="verify"')
+    .replace('Verify with two servers','Check paired availability')
+    .replace('id="connected"','id="connected" disabled')
+    .replace('Read fresh credits from the local accounting adapter','Local accounting adapter (hosted verification unavailable)')
+    .replace('id="watch"','id="watch" disabled')
+    .replace('Recheck every minute while open','Automatic recheck unavailable in hosted mode')
+    .replace('For live reconciliation, supply credits','For local supplied-record rehearsal, supply credits');
   const body = `<div class="page-head">
     <p class="eyebrow">Ledger Desk · Continuity</p>
     <h1>Reconcile a deposit.</h1>
@@ -530,7 +536,7 @@ export async function buildContinuity(write, packageDir) {
   <p class="ct-note">Keep exploring: <a href="/settlement-desk/triage/">Route a deposit exception</a> · <a href="/#public">Try free tools</a> · <a href="/marketplace/#for-teams">Explore developer APIs</a>.</p>
   <details class="ct-advanced"><summary>Advanced checks and raw inputs</summary>
     <section class="ct" aria-label="Advanced deposit checks">
-      <p>Local checks stay on this device. Live verification sends the transaction hash to two public Mainnet servers and, if selected, to your local read-only accounting adapter.</p>
+      <p>Hosted paired verification is unavailable until two independently authorized Mainnet sources are configured. The availability check sends no transaction hash or credit export. Supplied-record rehearsal stays on this device. <a href="/app/payment/">Single-source payment receipt</a> (not paired evidence).</p>
       ${advanced}
     </section>
   </details>
@@ -538,7 +544,7 @@ export async function buildContinuity(write, packageDir) {
   ${download}`;
   await write("continuity/index.html", renderPage({
     title: "Continuity — check an XRPL deposit was credited exactly once",
-    description: "Check one issued-token deposit on the XRP Ledger against the credits your system posted for it: right token, right amount, exactly one credit. Read from two Mainnet servers; your records stay on your device.",
+    description: "Check one issued-token deposit on the XRP Ledger against the credits your system posted for it: right token, right amount, exactly one credit. Hosted paired source verification unavailable; local supplied-record rehearsal.",
     path: "/continuity/",
     head: css,
     body,

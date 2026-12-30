@@ -26,8 +26,8 @@ export default async function handler(req, res) {
 
   const secretKey = process.env.STRIPE_SECRET_KEY || "";
   const priceId = process.env.STRIPE_PRO_PRICE_ID || DEFAULT_PRO_PRICE_ID;
-  const configured = Boolean(secretKey) && !secretKey.includes("placeholder") && /^sk_(test|live)_/.test(secretKey);
-  const keyMode = /^sk_live_/.test(secretKey) ? "live" : /^sk_test_/.test(secretKey) ? "test" : null;
+  const configured = Boolean(secretKey) && !secretKey.includes("placeholder") && /^(?:sk|rk)_(test|live)_/.test(secretKey);
+  const keyMode = /^(?:sk|rk)_live_/.test(secretKey) ? "live" : /^(?:sk|rk)_test_/.test(secretKey) ? "test" : null;
 
   const selfServe = selfServeCheckoutEnabled();
   const report = {
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
 
   if (!configured) {
     report.problem = secretKey
-      ? "STRIPE_SECRET_KEY is set but is a placeholder or not in sk_test_/sk_live_ form."
+      ? "STRIPE_SECRET_KEY is set but is a placeholder or not in sk_test_/sk_live_ or rk_test_/rk_live_ form."
       : "STRIPE_SECRET_KEY is not set on this deployment.";
     return res.status(200).json(report);
   }
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
       report.problem =
         payload?.error?.code === "resource_missing"
           ? `Price ${priceId} does not exist on this ${keyMode} account. A price ID is mode-specific: a test price is invisible to a live key and vice versa.`
-          : payload?.error?.message || `Stripe responded ${response.status}.`;
+          : `Stripe responded ${response.status}.`;
       return res.status(200).json(report);
     }
 

@@ -139,7 +139,6 @@
   var el = function (id) { return document.getElementById(id); };
   var box = el("data"), out = el("result");
   var pretty = function (x) { return JSON.stringify(x, null, 2); };
-  var endpoints = ["wss://s1.ripple.com", "wss://s2.ripple.com"];
   var report = null, revision = 0, timer = null;
 
   function invalidate() {
@@ -195,62 +194,18 @@
       downloadEvidence(sampleReport, "continuity-sample-evidence.json");
     };
   }
-  function lookup(url, hash) {
-    return new Promise(function (resolve, reject) {
-      var ws = new WebSocket(url);
-      var timeout = setTimeout(function () { finish({ error: "No reply from " + url + " in time." }); }, 9000);
-      function finish(data) {
-        clearTimeout(timeout); ws.onclose = ws.onerror = ws.onmessage = null; ws.close();
-        data && !data.error ? resolve(data) : reject(Error(url + ": " + ((data && data.error) || "no confirmed response.")));
-      }
-      ws.onopen = function () { ws.send(JSON.stringify({ id: 1, command: "tx", transaction: hash, api_version: 2 })); };
-      ws.onerror = ws.onclose = function () { finish({ error: "connection closed." }); };
-      ws.onmessage = function (e) {
-        try { var msg = JSON.parse(e.data); if (msg.id !== 1) return; finish(settlementFrom(msg, hash)); }
-        catch (err) { finish({ error: "unreadable reply." }); }
-      };
-    });
-  }
-  function readCredits(hash) {
-    return fetch("/credits/" + hash, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(9000) })
-      .then(function (response) { if (!response.ok) throw Error("Accounting source unavailable."); return response.json(); })
-      .then(function (source) {
-        if (source.transactionHash !== hash || source.creditExportComplete !== true || !Array.isArray(source.credits) ||
-          source.credits.some(function (row) { return !row || row.txHash !== hash; })) throw Error("Incomplete or mismatched accounting response.");
-        return source;
-      });
-  }
+  // Hosted paired verification requires two independently authorized ledger
+  // providers. No data is sent by this availability check.
   function verify() {
-    invalidate(); var current = revision;
-    var input, hash, connected;
-    try {
-      input = scenario(); hash = el("hash").value.trim().toUpperCase(); connected = el("connected").checked;
-      if (!/^[0-9A-F]{64}$/.test(hash)) throw Error("Enter a valid transaction hash.");
-      if (connected && location.origin !== "http://127.0.0.1:8765") throw Error("Open Continuity from the local accounting adapter at http://127.0.0.1:8765.");
-    } catch (e) { out.textContent = "UNKNOWN — " + e.message; return; }
-    out.textContent = "Checking both Mainnet servers…";
-    Promise.all(endpoints.map(function (url) { return lookup(url, hash); }).concat([connected ? readCredits(hash) : input]))
-      .then(function (all) {
-        if (current !== revision) return;
-        var a = all[0], b = all[1], source = all[2];
-        if (pretty(a) !== pretty(b)) throw Error("Servers returned different settlement evidence.");
-        var rows = source.credits;
-        var complete = source.creditExportComplete === true && Array.isArray(rows) &&
-          rows.every(function (x) { return x && typeof x.txHash === "string" && /^[0-9a-f]{64}$/i.test(x.txHash); });
-        var matched = complete ? rows.filter(function (x) { return x.txHash.toUpperCase() === hash; }) : undefined;
-        show(Object.assign({}, input, { payment: a.payment, creditExportComplete: complete, credits: matched }),
-          connected ? "Two Mainnet RPC responses and a fresh query of the configured accounting view."
-            : "Two Mainnet RPC responses; credit export completeness is operator-declared.",
-          { hash: hash, endpoints: endpoints, ledgerHash: a.ledgerHash, ledgerIndex: a.ledgerIndex, matchedExportComplete: complete });
-      })
-      .catch(function (e) { if (current === revision) out.textContent = "UNKNOWN — " + e.message; });
+    invalidate();
+    out.textContent = "HOLD / UNKNOWN — Paired verification is unavailable until two independently authorized Mainnet sources are configured. No transaction hash or credit export was sent. Do not resend on this evidence alone. For separate single-source evidence, use the payment receipt; local supplied-record rehearsal is still available.";
   }
 
   box.value = pretty(sample);
   box.oninput = el("connected").onchange = el("hash").oninput = invalidate;
   el("run").onclick = function () { invalidate(); try { show(scenario(), "Local rehearsal from supplied records"); } catch (e) { out.textContent = e.message; } };
   el("verify").onclick = verify;
-  el("watch").onchange = function () { clearInterval(timer); if (el("watch").checked) { verify(); timer = setInterval(verify, 60000); } };
+  el("watch").disabled = true; el("connected").disabled = true;
   el("replay").onclick = function () { var c = JSON.parse(JSON.stringify(sample)); c.credits.pop(); box.value = pretty(c); el("run").click(); };
   el("save").onclick = function () { downloadEvidence(report, "continuity-evidence.json"); };
 })();

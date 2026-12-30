@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), noshxPages()],
     define: {
       __APP_VERSION__: JSON.stringify(version),
+      "import.meta.env.VITE_NOSHASHI_HOSTED_LEDGER_RESTRICTED": JSON.stringify(web ? "true" : "false"),
       "import.meta.env.VITE_NOSHASHI_EDITION": JSON.stringify("training"),
     },
     resolve: { alias: { "@": path.join(ROOT, "src") } },

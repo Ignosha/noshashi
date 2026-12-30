@@ -2,25 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { readLedgerSnapshot, meridianPaths } from '../site/assets/ledger-globe-core.mjs';
 import { renderNewsroom, renderLedgerGlobe } from '../scripts/build-newsroom.mjs';
 
-const now = Date.parse('2026-11-09T15:00:00Z');
-const fixture = () => ({ sources: { ledger: true, spot: false }, live: false, fetchedAt: '2026-11-09T14:59:00Z', ledger: { sequence: 100, baseFeeXrp: 0.00001, peers: 7, node: 'xrplcluster.com' } });
-describe('globe telemetry stays separate from animation and market-price health', () => {
-  it('accepts a complete node snapshot when the separate price source is unavailable', () => {
-    expect(readLedgerSnapshot(fixture(), now)).toEqual({ sequence: 100, baseFeeXrp: 0.00001, peers: 7, source: 'xrplcluster.com', fetchedAt: fixture().fetchedAt, stale: false });
+const now = Date.parse("2026-11-09T15:00:00Z");
+const fixture = () => ({ schema:"noshashi-ledger-summary-v1",network:"XRPL",status:"sampled",source:"Ankr XRPL",ledgerIndex:100,transactionCount:7, closedAt:now-4000,sampledAt:now-1000 });
+describe("globe telemetry stays separate from animation and market-price health", () => {
+  it("shows only a fresh aggregate from the configured source, not price, fee or peers", () => {
+    expect(readLedgerSnapshot(fixture(),now)).toEqual({sequence:100,transactionCount:7,closedAt:now-4000,sampledAt:now-1000,source:"Ankr XRPL"});
+    expect(readLedgerSnapshot({...fixture(),source:"XRPL Stream"},now)?.source).toBe("XRPL Stream");
   });
-  for (const [label, patch] of Object.entries({ missingLedger: { ledger: null }, missingAvailability: { sources: {} }, missingTime: { fetchedAt: null }, invalidTime: { fetchedAt: 'unknown' }, futureTime: { fetchedAt: '2026-11-10T00:00:00Z' }, stringIndex: { ledger: { ...fixture().ledger, sequence: '100' } }, negativeIndex: { ledger: { ...fixture().ledger, sequence: -1 } }, nonintegerIndex: { ledger: { ...fixture().ledger, sequence: 1.5 } }, unsafeIndex: { ledger: { ...fixture().ledger, sequence: Number.MAX_SAFE_INTEGER + 1 } }, sourceMismatch: { ledger: { ...fixture().ledger, node: 'unverified.example' } }, sourceFailed: { sources: { ledger: false } } })) it(`refuses ${label}`, () => {
-    expect(readLedgerSnapshot({ ...fixture(), ...patch }, now)).toBeNull();
-  });
-  it('labels cached old snapshots stale rather than live', () => {
-    expect(readLedgerSnapshot({ ...fixture(), fetchedAt: '2026-11-09T14:00:00Z' }, now).stale).toBe(true);
-  });
-  it('keeps unavailable optional metrics null; never substitutes zero', () => {
-    for (const value of [undefined, null, -1, '0.1', NaN, Infinity]) {
-      const r = readLedgerSnapshot({ ...fixture(), ledger: { ...fixture().ledger, baseFeeXrp: value, peers: value } }, now);
-      expect(r.baseFeeXrp).toBeNull(); expect(r.peers).toBeNull();
-    }
-    const r = readLedgerSnapshot({ ...fixture(), ledger: { ...fixture().ledger, baseFeeXrp: 0, peers: 0 } }, now);
-    expect(r.baseFeeXrp).toBe(0); expect(r.peers).toBe(0);
+  for(const [label,patch] of Object.entries({missingCount:{transactionCount:null},wrongSource:{source:"xrplcluster.com"},missingAvailability:{status:"unavailable"},invalidIndex:{ledgerIndex:"100"},negativeIndex:{ledgerIndex:-1},nonintegerIndex:{ledgerIndex:1.5},unsafeIndex:{ledgerIndex:Number.MAX_SAFE_INTEGER+1},future:{closedAt:now+60000},staleClose:{closedAt:now-76000},staleSample:{sampledAt:now-26000},badCount:{transactionCount:-1}}))it("refuses "+label,()=>expect(readLedgerSnapshot({...fixture(),...patch},now)).toBeNull());
+  it("accepts an actually verified zero count, but never substitutes zero",()=>{
+    expect(readLedgerSnapshot({...fixture(),transactionCount:0},now).transactionCount).toBe(0);
+    expect(readLedgerSnapshot({...fixture(),transactionCount:undefined},now)).toBeNull();
   });
   it('sphere coordinates stay bounded and change smoothly with rotation', () => {
     const a = meridianPaths(0), b = meridianPaths(0.1);
@@ -38,6 +30,8 @@ describe('globe telemetry stays separate from animation and market-price health'
     expect(html).toContain('data-globe-motion'); expect(html).toContain('data-globe-refresh');
     expect(html).toContain('not transaction locations'); expect(html).toContain('not independent consensus verification');
     expect(html).toContain('data-globe-sequence>Not read');
+    expect(html).toContain('data-globe-count>Unavailable');expect(html).toContain('data-globe-age>Unavailable');
+    expect(html).not.toContain('xrplcluster.com');expect(html).not.toContain('/api/xrp-market');
     expect(renderNewsroom([])).toContain('/assets/ledger-globe.mjs');
   });
 });

@@ -382,22 +382,43 @@
         }
       }
     },
+    "/api/v1/account-trustlines": {
+      "get": {
+        "operationId": "getAccountTrustlines",
+        "summary": "Bounded validated account trust lines",
+        "description": "One first validated account_lines page (200 maximum), up to 60 displayed rows and four same-ledger peer setting reads. PARTIAL coverage is not a holdings conclusion; native XRP, MPT and off-ledger assets are outside scope.",
+        "parameters": [{"name": "account", "in": "query", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Derived trust-line evidence.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountTrustlines"}}}},
+          "400": {"description": "Invalid account or parameters.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "429": {"description": "Rate limited.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "503": {"description": "Evidence unavailable; no holdings conclusion.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+        }
+      }
+    },
     "/api/v1/payment-receipt": {
       "get": {
         "operationId": "getPaymentReceipt",
         "summary": "What one XRPL payment actually delivered",
-        "description": "Reads delivered_amount from a validated ledger, never the requested amount.",
+        "description": "Reads delivered_amount from a validated ledger, never the requested amount. Supply exactly one hash or sample=recent for a limited recent-payment demonstration.",
         "parameters": [
           {
             "name": "hash",
             "in": "query",
-            "required": true,
+            "required": false,
             "description": "The transaction hash.",
             "schema": {
               "type": "string",
               "pattern": "^[A-Fa-f0-9]{64}$"
             },
             "example": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491"
+          },
+          {
+            "name": "sample",
+            "in": "query",
+            "required": false,
+            "description": "Fixed bounded sample of up to five transaction hashes from one recent validated ledger; not a complete search. Mutually exclusive with hash.",
+            "schema": {"type": "string", "enum": ["recent"]}
           }
         ],
         "responses": {
@@ -838,6 +859,33 @@
   },
   "components": {
     "schemas": {
+      "AccountTrustlines": {
+        "type": "object",
+        "required": ["schema", "network", "account", "source", "ledger_index", "coverage", "rows_checked", "rows_shown", "lines", "peer_controls", "scope", "receipt"],
+        "properties": {
+          "schema": {"const": "noshashi.account-trustlines.v1"},
+          "network": {"const": "XRPL Mainnet"},
+          "account": {"type": "string"},
+          "source": {"type": "string"},
+          "ledger_index": {"type": "integer"},
+          "ledger_hash": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "observed_at": {"type": "string"},
+          "coverage": {"type": "string", "enum": ["PARTIAL", "COMPLETE_TRUSTLINES"]},
+          "rows_checked": {"type": "integer"},
+          "rows_shown": {"type": "integer"},
+          "additional_page_indicated": {"type": "boolean"},
+          "lines": {"type": "array", "items": {"type": "object", "required": ["peer","currency","balance","peer_freeze","peer_deep_freeze","peer_controls"], "properties": {
+            "peer": {"type": "string"}, "currency": {"type": "string"},
+            "balance": {"type": "string", "description": "Exact signed ledger decimal; never converted to float."},
+            "peer_freeze": {"anyOf": [{"type":"boolean"},{"type":"null"}]},
+            "peer_deep_freeze": {"anyOf": [{"type":"boolean"},{"type":"null"}]},
+            "peer_controls": {"anyOf": [{"type":"object"},{"type":"null"}]}
+          }}},
+          "peer_controls": {"type": "object"},
+          "scope": {"type": "string"},
+          "receipt": {"$ref": "#/components/schemas/Receipt"}
+        }
+      },
       "Error": {
         "type": "object",
         "required": [
@@ -1291,10 +1339,10 @@
             "type": "string"
           },
           "sender": {
-            "type": "string"
+            "anyOf": [{"type": "string"}, {"type": "null"}]
           },
           "destination": {
-            "type": "string"
+            "anyOf": [{"type": "string"}, {"type": "null"}]
           },
           "destination_tag": {
             "anyOf": [
@@ -1327,6 +1375,23 @@
                 "type": "null"
               }
             ]
+          },
+          "requested_amount": {
+            "description": "Requested maximum, never substituted for delivered metadata.",
+            "anyOf": [{"type": "object"}, {"type": "null"}]
+          },
+          "partial_payment_flag": {
+            "anyOf": [{"type": "boolean"}, {"type": "null"}]
+          },
+          "amount_comparison": {
+            "type": "string",
+            "enum": ["LESS", "EXACT", "GREATER", "INCOMPARABLE", "UNKNOWN"]
+          },
+          "requested_amount_scope": {"type": "string"},
+          "scope": {"type": "string"},
+          "sampling": {
+            "type": "object",
+            "description": "Present only for sample=recent. Selected result, checked hashes, unavailable hashes and limited-scan scope; not a representative sample."
           },
           "receipt": {
             "$ref": "#/components/schemas/Receipt"
