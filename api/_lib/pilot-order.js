@@ -16,8 +16,8 @@ export const PILOT = Object.freeze({
 });
 
 export function pilotMode(env) {
-  if (env.VERCEL_ENV === "production") return env.PILOT_ORDERS_LIVE === "true" && env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ? "live" : null;
-  return env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "test" : null;
+  if (env.VERCEL_ENV === "production") return env.PILOT_ORDERS_LIVE === "true" && /^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY ?? "") ? "live" : null;
+  return /^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY ?? "") ? "test" : null;
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

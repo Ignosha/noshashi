@@ -11,6 +11,7 @@ import contact from "../api/contact.js";
 import contactStatus from "../api/contact-status.js";
 import subscribe from "../api/subscribe.js";
 import stripeStatus from "../api/stripe-status.js";
+import checkout from "../api/create-checkout-session.js";
 import supportChat from "../api/support-chat.js";
 
 const handlers = new Map([
@@ -82,7 +83,7 @@ async function invoke(request,url,handler,path) {
   headers["x-forwarded-for"]=ip;headers.host=url.host;
   let body;
   try {body=await boundedBody(request,path==="/api/contact"?16384:65536)} catch(e){return json({error:e.code===413?"Request too large":"Invalid request"},e.code===413?413:400)}
-  const req={method:request.method,url:url.pathname+url.search,headers,body,socket:{remoteAddress:ip}};
+  const req={method:request.method,url:url.pathname+url.search,headers,body,query:Object.fromEntries(url.searchParams),socket:{remoteAddress:ip}};
   const res=responseShim(path,request.method);
   await handler(req,res); return res.finish();
 }
@@ -96,7 +97,15 @@ export default {
       if(!candidate&&!["www.noshashi.app","noshashi.app"].includes(url.hostname)) {
         response=json({error:"Not found"},404);
       } else if(path==="/api/create-checkout-session"){
-        response=json({error:"Card checkout is paused. Request access through the contact form.",requestAccess:"https://www.noshashi.app/contact/?topic=institutions"},503);
+        // The candidate is incapable of live checkout even with a live key attached.
+        // Explicit owner-approved cutover gates are required on the canonical host.
+        if(candidate||env.CHECKOUT_ENABLED!=="true"||env.VERCEL_ENV!=="production"||!/^rk_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY??"")){
+          response=json({error:"Card checkout is paused on this deployment.",requestAccess:"https://www.noshashi.app/contact/?topic=institutions"},503);
+        } else if(request.method==="POST"&&((request.headers.get("origin")&&request.headers.get("origin")!==url.origin)||request.headers.get("sec-fetch-site")==="cross-site")){
+          response=json({error:"Forbidden"},403);
+        } else {
+          response=await invoke(request,url,checkout,path);
+        }
       } else if(path==="/api/tools"){
         response=json({error:"Not found"},404);
       } else if(path==="/api/contact"&&request.method==="POST"){

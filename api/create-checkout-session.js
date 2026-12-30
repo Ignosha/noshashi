@@ -70,7 +70,7 @@ const MIN_SEATS = 1;
 const MAX_SEATS = 500;
 
 function isConfigured(key) {
-  return Boolean(key) && !key.includes("placeholder") && /^sk_(test|live)_/.test(key);
+  return Boolean(key) && !key.includes("placeholder") && /^(?:sk|rk)_(test|live)_/.test(key);
 }
 
 /**

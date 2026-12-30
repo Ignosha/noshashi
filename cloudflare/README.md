@@ -18,6 +18,7 @@ At the repository root, using Node 22+:
     MINIFLARE_PACKAGE_JSON=/tmp/noshashi-miniflare/package.json node cloudflare/test-worker.mjs
     node cloudflare/static-routing.mjs --candidate
     MINIFLARE_PACKAGE_JSON=/tmp/noshashi-miniflare/package.json node cloudflare/test-worker.mjs --asset-first
+    MINIFLARE_PACKAGE_JSON=/tmp/noshashi-miniflare/package.json node cloudflare/test-checkout-gate.mjs
     python cloudflare/make-manifest.py
 
 A Workers deployment uses the full generated site directory and the bundled
@@ -41,8 +42,10 @@ Candidate bindings:
   configuration; screening must fail closed on unreadable evidence.
 
 Do not put Stripe, payment keys, subscription signing secrets, or customer
-credentials in a public preview. The candidate intentionally disables the
-checkout creation endpoint. It preserves the newsletter unsubscribe route;
+credentials in a public preview. The candidate intentionally gates the checkout creation endpoint: the
+canonical production host, PRODUCTION_READY=true, CHECKOUT_ENABLED=true,
+VERCEL_ENV=production and a restricted live Stripe key are all required.
+The candidate remains closed even when a key is installed. It preserves the newsletter unsubscribe route;
 new opt-in remains disabled unless separately provisioned and tested.
 
 ## Evidence and release gates
@@ -54,6 +57,33 @@ XRPL and Stellar issuer certificates and MCP tools. An anonymous request
 was rejected by Access, a malformed contact returned 400 and checkout
 returned 503. A separate owner-only test of the same email sender
 credential confirmed delivery; the public site wasn't changed.
+
+Checkout preservation: existing production card/pilot flags and price
+references are copied as config, while both Cloudflare activation flags
+remain false. The adapter supports restricted Stripe keys without changing
+the original billing mode or existing subscription-signature algorithm.
+A 22-check local mock suite confirmed candidate denial, production gate,
+price status, stablecoin Checkout and pilot invoice flows; zero Stripe
+network calls or real invoices were made. The Stripe webhook remains on
+Supabase. Existing production secrets are not exportable from Vercel.
+
+Credential setup (never commit these values):
+- STRIPE_SECRET_KEY: a newly issued restricted key, first validate matching
+  permissions in the existing isolated Stripe sandbox. The website uses
+  Checkout Sessions write/read, Prices read, Subscriptions read, Customers
+  write, Invoices write/read, and Invoice Items write (verify actual Stripe
+  permission names and any nested resource requirements against logs).
+  No access to transfers, payouts, disputes, or refunds is needed by these
+  website handlers.
+- STABLECOIN_SUBSCRIPTION_SECRET: preserve the original 64-hex secret to
+  validate existing subscription-derived API credentials. Never generate
+  a replacement without checking impact on existing/recoverable keys.
+- STABLECOIN_API_KEYS: preserve the original manual-key hash list.
+- STRIPE_PRO_PRICE_ID and STRIPE_PRO_ANNUAL_PRICE_ID: copy existing config
+  and validate Stripe account/mode/price IDs read-only.
+- VERCEL_ENV=production: compatibility with the existing billing mode
+  checks; this does not itself activate checkout on Cloudflare.
+- CHECKOUT_ENABLED=false and PRODUCTION_READY=false until final approval.
 
 Remaining release gates:
 1. Match production customer API authentication and existing subscription
