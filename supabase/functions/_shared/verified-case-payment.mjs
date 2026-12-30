@@ -12,7 +12,7 @@ function validIssuedValue(value) {
   return wireExponent >= -96 && wireExponent <= 80 && digits.replace(/0+$/, "").length <= 16;
 }
 
-function hasDelivery(tx) {
+export function hasDelivery(tx) {
   const {paymentDestinationTag:tag, paymentAsset:asset, deliveredAmount:amount} = tx;
   if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
   if (!amount || Array.isArray(amount) || Object.keys(amount).length !== 2 ||

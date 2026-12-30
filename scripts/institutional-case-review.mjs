@@ -6,7 +6,8 @@ import { open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalEvidence, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
-import { corroborateAutopsy, validDrops } from "./autopsy-gateway.mjs";
+import { hasDelivery } from "../supabase/functions/_shared/verified-case-payment.mjs";
+import { corroborateAutopsy } from "./autopsy-gateway.mjs";
 import { evaluateApprovalDrift } from "./approval-drift.mjs";
 import { attestEvidenceReceipt, createEvidenceReceipt } from "./evidence-receipt.mjs";
 
@@ -20,19 +21,16 @@ function exactFields(value, keys) {
 export function matchesDelivery(expected, tx, approved, current) {
   if (!exactFields(expected, ["asset","value","destinationTag"]) ||
       tx.disposition !== "SUCCESS" || tx.paymentDestination !== approved.destination ||
-      typeof expected.value !== "string" || expected.value.length > 180 ||
+      !hasDelivery(tx) ||
       tx.deliveredAmount?.value !== expected.value) return false;
   const {asset,value,destinationTag:tag} = expected;
   if (tag !== tx.paymentDestinationTag || (tag === null ?
       approved.destinationTagRequired !== false || current.destinationTagRequired !== false :
       !Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
-  if (asset === null) return tx.paymentAsset === null && tx.deliveredAmount.unit === "drops" &&
-    validDrops(value);
-  return exactFields(asset, ["issuer","currency"]) && typeof asset.issuer === "string" &&
-    /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
-    asset.issuer === tx.paymentAsset?.issuer && normalizeIssuedCurrency(asset.currency) !== null &&
-    normalizeIssuedCurrency(asset.currency) === normalizeIssuedCurrency(tx.paymentAsset.currency) &&
-    tx.deliveredAmount.unit === "issued" && /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value) && value !== "0";
+  if (asset === null) return tx.paymentAsset === null;
+  return exactFields(asset, ["issuer","currency"]) && tx.paymentAsset !== null &&
+    asset.issuer === tx.paymentAsset.issuer &&
+    normalizeIssuedCurrency(asset.currency) === tx.paymentAsset.currency;
 }
 
 function verifyRole(role, signer, digest) {
@@ -151,6 +149,18 @@ export async function reviewInstitutionalCase(input, options = {}) {
       (input.approved.destination !== transaction.paymentDestination ||
        input.current.destination !== transaction.paymentDestination)) {
     return {...base,transaction,drift,reasonCodes:["CASE_PAYMENT_DESTINATION_MISMATCH"]};
+  }
+  // A host lookup may bypass the gateway. Validate before signing even
+  // when the caller requested only a receipt, without a comparison.
+  const {paymentDestination, paymentSource, paymentDestinationTag, deliveredAmount, paymentAsset} = transaction;
+  const hasRecipient = paymentDestination != null;
+  const hasAmount = deliveredAmount != null || paymentAsset != null;
+  const successfulPayment = hasRecipient && transaction.disposition === "SUCCESS";
+  if ((!hasRecipient && (paymentSource != null || paymentDestinationTag != null)) ||
+      (hasRecipient && (typeof paymentDestination !== "string" ||
+        !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(paymentDestination))) ||
+      (successfulPayment ? !hasDelivery(transaction) : hasAmount)) {
+    return {...base,transaction,drift,reasonCodes:["TRANSACTION_EVIDENCE_UNVERIFIED"]};
   }
   // The current observation must be pinned to the transaction's validated
   // ledger or a later ledger. No externally supplied snapshot is trusted as

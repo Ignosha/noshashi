@@ -119,7 +119,8 @@ test("invalid snapshot schemas cannot produce unsigned or signed case receipts",
 });
 test("observed payment destination binds both snapshots before signing", async () => {
  const {privateKey, publicKey} = generateKeyPairSync("ed25519");
- const observed = {...report, paymentDestination:current.destination};
+ const observed = {...report, paymentDestination:current.destination,
+   paymentDestinationTag:null,paymentAsset:null,deliveredAmount:{unit:"drops",value:"42"}};
  const different = "r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
  for (const sides of [["approved"], ["current"], ["approved", "current"]]) {
   const request = {...input};
@@ -352,4 +353,32 @@ test("later observations cannot hide a conflicting approval ledger or post-payme
  }
  const same=await reviewInstitutionalCase({...input,approved:current,current:later},{lookup});
  assert.ok(same.receipt);
+});
+
+test("invalid delivery evidence cannot be matched or signed with or without instructions",async()=>{
+ const {privateKey}=generateKeyPairSync("ed25519");
+ const asset={issuer:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",currency:"USD"};
+ const deliveredAmount={unit:"issued",value:"1"};
+ const payment={...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+   paymentAsset:asset,deliveredAmount};
+ for(const patch of [
+   {deliveredAmount:{unit:"issued",value:"1.0000000000000001"}},
+   {deliveredAmount:{unit:"issued",value:"1"+"0".repeat(96)}},
+   {deliveredAmount:{...deliveredAmount,mpt_issuance_id:"A".repeat(48)}},
+   {paymentAsset:{...asset,mpt_issuance_id:"A".repeat(48)}},
+   {paymentAsset:null,deliveredAmount:{unit:"drops",value:"100000000000000001"}},
+   {paymentDestination:null},{deliveredAmount:null},
+   {paymentDestination:null,paymentAsset:null,deliveredAmount:null,paymentDestinationTag:1},
+   {resultCode:"tecNO_DST",disposition:"FAILED"}
+ ]){
+   const tx={...payment,...patch};
+   const expectedPayment={asset:tx.paymentAsset===null?null:asset,value:tx.deliveredAmount?.value??"1",destinationTag:0};
+   for(const request of [input,{...input,expectedPayment}]){
+     const result=await reviewInstitutionalCase(request,{lookup:async()=>tx,attestationKey:privateKey});
+     assert.equal(result.receipt,null);
+     assert.equal(result.evidenceAttestation,undefined);
+     assert.notEqual(result.paymentComparison,"MATCH");
+     assert.equal(result.authorizationGranted,false);
+   }
+ }
 });

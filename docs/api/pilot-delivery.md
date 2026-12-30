@@ -325,3 +325,7 @@ The pilot never rounds an amount to fit. For example, 12345678901234560000 is re
 ### XRP drop limits
 
 The pilot accepts positive whole drops through the [XRPL maximum](https://xrpl.org/docs/references/protocol/data-types/currency-formats) of 100000000000000000 drops, inclusive. It compares decimal strings without converting to floating point. A delivery one drop above the limit returns UNKNOWN even if both providers agree. The instruction reader and receipt reviewers reject it. Passing this format check alone does not establish available funds or settlement.
+
+### Institutional review before signing
+
+The case reviewer checks delivery evidence from a host lookup even when no expected payment was supplied. A successful payment with a destination requires a valid tag or explicit null and an exact XRP or issued delivery. Extra asset identifiers, impossible quantities, amounts without a recipient and deliveries attached to failed transactions stop review before receipt creation or attestation. The verdict stays HOLD. A receipt without an instruction comparison does not establish a match.
