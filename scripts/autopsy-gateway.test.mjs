@@ -304,6 +304,10 @@ test("conflicting delivery metadata fails even when both providers repeat it",as
       meta:{TransactionResult:"tesSUCCESS",delivered_amount,DeliveredAmount}
     }))
   });
+  for (const currency of ["0".repeat(40),"0000000000000000000000005553440000000000"]) {
+    const ambiguous = {...asset,currency};
+    assert.equal((await read(ambiguous,ambiguous)).status,"UNKNOWN");
+  }
   const mixed={...asset,mpt_issuance_id:"A".repeat(48)};
   assert.equal((await read(mixed,asset)).status,"UNKNOWN");
   assert.equal((await read(asset,mixed)).status,"UNKNOWN");

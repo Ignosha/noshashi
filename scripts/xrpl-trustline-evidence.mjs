@@ -16,7 +16,8 @@ const LSF_HIGH_DEEP_FREEZE=0x04000000;
 // Three-character codes encode literal bytes. Hex letter case has no effect.
 export function normalizeIssuedCurrency(currency) {
  if(typeof currency!=="string") return null;
- if(/^[A-Fa-f0-9]{40}$/.test(currency)) return currency.toUpperCase();
+ // Keep one representation for standard codes and exclude the native sentinel.
+ if(/^(?!00)[A-Fa-f0-9]{40}$/.test(currency)) return currency.toUpperCase();
  if(/^[A-Za-z0-9]{3}$/.test(currency)&&currency!=="XRP") return currency;
  return null;
 }

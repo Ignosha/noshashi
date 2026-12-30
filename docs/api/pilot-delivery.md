@@ -307,3 +307,7 @@ In a fresh disposable reviewed database, the insert copies the reviewer account 
 The host confirms all three fields against the authenticated actor, requested exception and verified receipt before reporting RECORDED. Missing or inconsistent fields mean HOLD with CLAIMS_UNCONFIRMED. An autocommit write may already have succeeded. Reconcile the original claim with the database owner before retrying.
 
 The host supplies the reviewer identity. The row alone cannot prove who used the session or establish that an external grant remained active after the final check. This fixture grants no hosted access or payment authority. Do not backfill old claims from current membership.
+
+### Issued currency identity
+
+Use the three-character form for standard currencies such as USD. The pilot excludes 40-digit hexadecimal codes beginning with 00, including all zeros and padded standard codes. Matching provider replies cannot establish payment or trust-line authorization for these inputs. The offline verifier and case reader reject them even when signed. Nonzero first bytes such as the RLUSD fixture remain supported.

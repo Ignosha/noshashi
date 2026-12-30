@@ -78,6 +78,29 @@ test("missing token controls are reported without changing the payment result", 
   assert.deepEqual([cases[0].outcome, cases[0].controlStatus], ["MATCH", "UNKNOWN"]);
 });
 
+test("case review rejects signed zero-prefixed currency codes",async t=>{
+  const {createEvidenceReceipt,attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const {folder,keys} = workspace(t);
+  await buildDelivery(folder,file([token]),keys.privateKey,options);
+  const {receipt:{evidence}} = JSON.parse(readFileSync(join(folder,"cases","0001.json")));
+  const check = currency => {
+    const receipt = createEvidenceReceipt({...evidence,paymentAsset:{...evidence.paymentAsset,currency}});
+    return verifiedCasePayment({transactionHash:token.hash,receipt,
+      attestation:attestEvidenceReceipt(receipt,keys.privateKey)},token.destination,pem(keys.publicKey));
+  };
+  assert.ok(check(token.asset.currency));
+  assert.ok(check("USD"));
+  assert.equal(check("0".repeat(40)),null);
+  assert.equal(check("0000000000000000000000005553440000000000"),null);
+  resign({folder,keys},record=>{
+    record.receipt.evidence.paymentAsset.currency = "0".repeat(40);
+    record.receipt = createEvidenceReceipt(record.receipt.evidence);
+  });
+  assert.throws(()=>verifyDelivery(folder,file([token]),pem(keys.publicKey),fingerprint(keys.publicKey)),
+    /INVALID_RECEIPT/);
+});
+
 test("a signed receipt cannot add a second delivered asset identity",async t=>{
   const {createEvidenceReceipt,attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
   const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");

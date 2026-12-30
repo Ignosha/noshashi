@@ -20,6 +20,8 @@ export const MAX_CASES = 500;
 const SETTINGS = ["requireDestinationTag", "destinationDepositAuth", "issuerRequireAuth", "issuerGlobalFreeze",
   "trustLineFrozen", "issuerDeepFrozen", "holderDeepFrozen", "issuerAllowClawback"];
 const LIMIT = 1024 * 1024;
+const issuedCurrency = code => typeof code === "string" && code !== "XRP" &&
+  /^(?:[A-Za-z0-9]{3}|(?!00)[0-9A-F]{40})$/.test(code);
 const ADDRESS = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
 const REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const HEX64 = /^[0-9A-F]{64}$/;
@@ -65,9 +67,7 @@ export function readInstructions(input) {
       return;
     }
     if (!fields(asset, ["issuer", "currency"]) || typeof asset.issuer !== "string" || !ADDRESS.test(asset.issuer) ||
-        typeof asset.currency !== "string" || asset.currency === "XRP" ||
-        // A 40-digit code starting 00 is the long form of a three-letter code.
-        !/^(?:[A-Za-z0-9]{3}|(?!00)[0-9A-F]{40})$/.test(asset.currency)) bad("asset");
+        !issuedCurrency(asset.currency)) bad("asset");
     if (typeof value !== "string" || value.length > 180 || value === "0" ||
         !/^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value)) bad("value");
   });
@@ -164,7 +164,8 @@ function evidence(record) {
       receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
       !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
       (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
-      (tx.paymentAsset !== null && !fields(tx.paymentAsset, ["issuer","currency"])) ||
+      (tx.paymentAsset !== null && (!fields(tx.paymentAsset, ["issuer","currency"]) ||
+        !issuedCurrency(tx.paymentAsset.currency))) ||
       tx.disposition !== (tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
       receipt.schema !== "noshashi.evidence-receipt.research.v0" || receipt.digestAlgorithm !== "sha256" ||
       receipt.evidenceDigest !== sha256(stable(tx)) || tx.schema !== "noshashi.autopsy.v1" ||

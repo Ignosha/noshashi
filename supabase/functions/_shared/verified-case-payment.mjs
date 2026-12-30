@@ -14,7 +14,7 @@ function hasDelivery(tx) {
     /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(amount.value) &&
     typeof asset?.issuer === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
     typeof asset.currency === "string" && asset.currency !== "XRP" &&
-    /^(?:[A-Za-z0-9]{3}|[A-F0-9]{40})$/.test(asset.currency);
+    /^(?:[A-Za-z0-9]{3}|(?!00)[A-F0-9]{40})$/.test(asset.currency);
 }
 
 // Only the server supplies the PEM. The requester nominates the transaction

@@ -170,3 +170,13 @@ test("RippleState cannot combine competing aliases or binary and JSON entries",(
  for(const mixed of [outer,binary])
   assert.equal(corroboratePinnedTrustLine(mixed,observation(0),request).status,"UNKNOWN");
 });
+
+test("matching zero-prefixed currency codes cannot establish authorization",()=>{
+ for(const currency of ["0".repeat(40),"0000000000000000000000005553440000000000"]){
+  const raw=observation(0x00040000);
+  raw.result.node.LowLimit.currency=raw.result.node.HighLimit.currency=currency;
+  const result=parsePinnedTrustLine(raw,{...request,currency});
+  assert.equal(result.status,"UNKNOWN");
+  assert.equal(result.trustLineAuthorized,null);
+ }
+});
