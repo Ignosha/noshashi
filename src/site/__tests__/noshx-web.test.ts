@@ -97,3 +97,37 @@ describe("sources become links on this site", () => {
     expect(splitSources("Free forever.\n\nSource: Support › What does it cost? · noshashi.app support").support).toBe("What does it cost?");
   });
 });
+
+describe("hosted site uses only scoped public reads",()=>{
+  it("does not send address, full prompt or raw RPC on unsupported investigations",async()=>{
+    const address="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
+    const original=globalThis.fetch; let calls=0;
+    globalThis.fetch=async()=>{calls++;throw new Error("unexpected network")};
+    try{
+      const r=await ask("Check "+address+" for issuer controls and account provenance");
+      expect(r.source).toBe("none");
+      expect(r.links.some(l=>l.href==="/app/issuer/?q="+address)).toBe(true);
+      expect(r.text).toContain("not a ledger finding");
+      expect(calls).toBe(0);
+    }finally{globalThis.fetch=original;}
+  });
+  it("reads one public payment hash using fixed same-origin receipt and verifies digest",async()=>{
+    const hash="A".repeat(64), source="https://rpc.ankr.com/xrp_mainnet",account="rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
+    const {receiptFor}=await import("../../../api/_lib/asset-risk-receipt.js");
+    const report={schema:"noshashi.payment-receipt.v1",network:"XRPL Mainnet",transaction_hash:hash,ledger_index:1234,source,sender:account,destination:account,destination_tag:0,transaction_result:"tesSUCCESS",status:"DELIVERED",delivered_amount:{currency:"XRP",drops:"999999"},requested_amount:{currency:"XRP",drops:"1000000"},partial_payment_flag:true,amount_comparison:"LESS"};
+    const response={...report,receipt:{algorithm:"SHA-256",digest:await receiptFor(report)}};
+    const original=globalThis.fetch;const calls:string[]=[];
+    globalThis.fetch=async(input,init)=>{calls.push(String(input));expect(init).toMatchObject({credentials:"omit",redirect:"error",cache:"no-store"});return Response.json(response)};
+    try{
+      const r=await ask("Check transaction "+hash);
+      expect(calls).toEqual(["/api/v1/payment-receipt?hash="+hash]);expect(r.source).toBe("ledger");
+      expect(r.text).toContain("0.999999 XRP");expect(r.text).toContain("one source");expect(r.text).toContain("not independent corroboration");
+    }finally{globalThis.fetch=original;}
+  });
+  it("blocks secret-looking hex identifiers before sending any request",async()=>{
+    const original=globalThis.fetch;let calls=0;
+    globalThis.fetch=async()=>{calls++;throw new Error("unexpected network")};
+    try{expect((await ask("My private key is "+"A".repeat(64))).source).toBe("refused");expect(calls).toBe(0);}
+    finally{globalThis.fetch=original;}
+  });
+});

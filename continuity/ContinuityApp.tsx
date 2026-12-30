@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "../src/lib/xrpl/hostedGuard";
 import { useState } from "react";
 import { CloudPreview } from "../src/components/noshx/CloudPreview";
 import { ContinuityWorkspace } from "../src/components/continuity/ContinuityWorkspace";
@@ -18,6 +19,7 @@ export function ContinuityApp() {
   const [error, setError] = useState<string | null>(null);
   async function run() {
     if (busy) return;
+    if (hostedLedgerRestricted) { setError(hostedLedgerUnavailable); return; }
     setBusy(true); setError(null); setPreview(null); setSettlement(null);
     try {
       const intent = JSON.parse(raw) as ContinuityIntent;
@@ -48,6 +50,7 @@ export function ContinuityApp() {
           className="desk-button border border-border px-4 py-2 text-xs disabled:opacity-50">
           {busy ? "Reading XRPL…" : "Run read-only review"}
         </button>
+        {hostedLedgerRestricted && <p role="status" className="w-full text-xs text-muted-foreground">{hostedLedgerUnavailable}</p>}
         {error && <p role="alert" className="w-full text-xs text-no-go">{error}</p>}
       </header>
       <div className="min-h-0 flex-1 overflow-auto" aria-label="Continuity review results">

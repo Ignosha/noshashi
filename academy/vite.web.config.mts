@@ -14,7 +14,7 @@ import desktop from "./vite.config.mts";
  */
 export default mergeConfig(desktop, defineConfig({
   base: "/academy/app/",
-  define: { __APP_VERSION__: JSON.stringify("web") },
+  define: { __APP_VERSION__: JSON.stringify("web"), "import.meta.env.VITE_NOSHASHI_HOSTED_LEDGER_RESTRICTED": JSON.stringify("true") },
   logLevel: "warn",
   plugins: [
     // The service worker that lets the course work offline after a first visit (academy/src/offline.ts).

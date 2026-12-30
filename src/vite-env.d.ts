@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   /** "demo" produces the limited early-release artefact. See src/lib/edition.ts. */
   readonly VITE_NOSHASHI_EDITION?: "full" | "demo" | "training";
+  readonly VITE_NOSHASHI_HOSTED_LEDGER_RESTRICTED?: "true" | "false";
 
   /**
    * Supabase origin. Optional: src/lib/supabase/client.ts falls back to the

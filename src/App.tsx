@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "@/lib/xrpl/hostedGuard";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { TitleBar } from "@/components/nova/TitleBar";
@@ -1190,6 +1191,7 @@ function ConsoleApp() {
 
           {/* Main */}
           <div className="flex min-w-0 flex-1 flex-col">
+            {hostedLedgerRestricted && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{hostedLedgerUnavailable}</p>}
             <TitleBar
               title={active.title}
               status={linkStatus}

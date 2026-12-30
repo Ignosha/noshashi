@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "@/lib/xrpl/hostedGuard";
 import type { SceneId } from "@/App";
 import { certifyAuthority } from "@/lib/desk/authority";
 import { bookFindings, readBook } from "@/lib/desk/book";
@@ -170,6 +171,7 @@ export type InvoiceRun = { network: pay.Network; hash: string; invoice: Record<s
 export async function runInvoice({ network, hash, invoice }: InvoiceRun): Promise<BenchResult> {
   const policy = pay.parseInvoice(invoice);
   if (typeof policy === "string") throw new Error(policy);
+  if (hostedLedgerRestricted) return {headline:"HOLD · INDEPENDENT_SOURCES_UNAVAILABLE",rows:[],findings:[{id:"HOSTED_SOURCE_UNAVAILABLE",severity:"warn",title:"Independent ledger verification unavailable",detail:hostedLedgerUnavailable}]};
   const reads = await Promise.all(OPERATORS[network].map((op) => readTx(op, hash)));
   const report = await pay.verify({ requestedHash: hash, network, reads, invoice: policy, priorInvoice: null, evaluatedAt: new Date().toISOString() });
   const amount = (a: typeof report.delivered_amount) =>

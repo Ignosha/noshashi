@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define: { "import.meta.env.VITE_NOSHASHI_HOSTED_LEDGER_RESTRICTED": JSON.stringify(mode === "hosted" ? "true" : "false") },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(process.cwd(), "src") } },
   publicDir: "public",
@@ -19,4 +20,4 @@ export default defineConfig({
   root: ".",
   // Dedicated entry: no changes to the existing NOSHASHI app or website.
   appType: "mpa",
-});
+}));

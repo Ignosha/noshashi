@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted } from "../xrpl/hostedGuard";
 import type { PolicyCheck } from "@/lib/policy";
 import type { AccountInfo } from "@/lib/xrpl/types";
 import { PUBLIC_NODES } from "./sync";
@@ -241,6 +242,7 @@ function probe(url: string, subject: string, ledgerIndex: number): Promise<Sourc
  * more after one close.
  */
 export async function readAgreement(subject: string, ledgerIndex: number, nodes: readonly string[] = PUBLIC_NODES): Promise<AgreementReport> {
+  if (hostedLedgerRestricted) return { ledgerIndex, sources: [], readAt: new Date().toISOString() };
   const first = await Promise.all(nodes.map((url) => probe(url, subject, ledgerIndex)));
   const behind = first.filter((r) => !r.ledgerHash && /lgrNotFound|not validated/i.test(r.error ?? ""));
   let sources = first;

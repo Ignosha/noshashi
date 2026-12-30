@@ -1,32 +1,18 @@
-import { answerWithCore } from "@/lib/noshx/core/engine";
+import { answerFromPages, relatedScreens, WHERE } from "@/lib/noshx/core/pageAnswer";
 import { plan } from "@/lib/noshx/core/plan";
 import { answer as supportAnswer, CONTACT, ENTRIES } from "../../api/_lib/kb.js";
-import { type ToolContext } from "@/lib/noshx/tools";
-import { extendKnowledge, prewarmKnowledge } from "@/lib/noshx/knowledge";
+import { extendKnowledge, prewarmKnowledge, searchKnowledge } from "@/lib/noshx/knowledge";
 import { containsLedgerSeed, SecretInMessageError } from "@/lib/agent/secrets";
+import { readPaymentReceipt, formatReceiptAmount, paymentExplanation } from "../../site/assets/payment-receipt-view.mjs";
+import { readTrustlines, coverageExplanation } from "../../site/assets/account-trustlines-view.mjs";
+import { parseLedgerSample } from "@/lib/garden/ledgerSamples";
 
 /**
- * NOSHX on the website — the support console's engine.
- *
- * This is NOSHX Core, the same engine the desktop app runs by default,
- * built for the browser (vite.noshx-web.config.mts) into
- * site/assets/noshx/. It answers questions about NOSHASHI from the
- * published pages, and questions about an address, token or transaction
- * by reading the live ledger through the app's own read-only readers.
- * There is no language model and no server in the loop: the question
- * never leaves the visitor's browser, and the only network traffic is
- * ledger reads to the public XRPL servers the site's CSP already allows.
- *
- * The site's own support answers (api/_lib/kb.js, the same ones the
- * server console uses) are added to NOSHX's index beside the pages and
- * ranked with them, and quoted whole when they are the best match, with
- * their links.
- *
- * A visitor has no plan, so paid readers answer with what they need, and
- * address checks share the desktop app's free allowance of 10 a month,
- * counted in this browser.
+ * Hosted browser support. Product answers use local page knowledge only.
+ * Supported public identifier reads use fixed derived site APIs; desktop
+ * RPC readers are not bundled into this entry point. No chat transcript
+ * or customer data is sent to the ledger.
  */
-
 const FREE_CHECKS_PER_MONTH = 10;
 const METER_KEY = "noshashi:web.checks";
 
@@ -58,17 +44,6 @@ function writeMeter(count: number) {
 }
 
 const used = () => Math.max(readMeter().count, fallbackCount);
-
-const context: ToolContext = {
-  has: () => false,
-  spendFreeCheck: () => {
-    const count = used();
-    if (count >= FREE_CHECKS_PER_MONTH) return false;
-    writeMeter(count + 1);
-    return true;
-  },
-  refundFreeCheck: () => writeMeter(Math.max(0, used() - 1)),
-};
 
 export type WebStep = { reader: string; ok: boolean; summary: string };
 export type WebLink = { label: string; href: string };
@@ -131,65 +106,68 @@ export async function ask(question: string, onStep?: (step: WebStep) => void): P
     return { text: new SecretInMessageError().message, steps: [], links: [], related: [], source: "refused" };
   }
 
-  const readsLedger = plan(q).calls.length > 0;
+  const p = plan(q);
   const steps: WebStep[] = [];
-  let searched = false;
-  try {
-    const result = await answerWithCore(q, context, (step) => {
-      if (step.kind !== "tool") return;
-      if (step.name === "search_noshashi") {
-        searched = step.ok;
-        return;
+  // A hex secret/private key can look like a public transaction hash.
+  // Never dispatch a reader when the visitor identifies it as secret.
+  if ((p.entities.hashes.length || p.entities.addresses.length) &&
+      /(?:private\s*key|wallet\s*seed|passphrase|api\s*key|password|secret)/i.test(q)) {
+    return { text: "Do not enter secret credentials or private keys. NOSHASHI only needs public ledger identifiers.",steps,links:[],related:[],source:"refused" };
+  }
+  const hash = p.entities.hashes.length === 1 ? p.entities.hashes[0] : null;
+  const address = p.entities.addresses.length === 1 ? p.entities.addresses[0] : null;
+  const links: WebLink[] = [];
+  if (hash) links.push({label:"Single-source payment receipt",href:"/app/payment/?q="+encodeURIComponent(hash)});
+  if (address) links.push({label:"Issuer settings",href:"/app/issuer/?q="+encodeURIComponent(address)},{label:"Bounded trust-line check",href:"/app/asset/?q="+encodeURIComponent(address)});
+  if(p.calls.length || p.entities.hashes.length || p.entities.addresses.length) {
+    const tool = p.calls.length === 1 ? p.calls[0].tool : null;
+    const record = (reader: string, ok: boolean, summary: string) => {const step={reader,ok,summary};steps.push(step);onStep?.(step);};
+    let spent=false;
+    try {
+      // Exactly one supported invocation, only one public identifier. Do
+      // not interpret other identifiers, NFT IDs, or a private description.
+      let text: string | null = null;
+      if(hash && !address && tool==="read_settlement") {
+        const r=await readPaymentReceipt(hash);
+        text=`Ledger ${r.ledger_index} · ${r.source} (one source). ${paymentExplanation(r)} Requested maximum: ${formatReceiptAmount(r.requested_amount)}. Delivered: ${formatReceiptAmount(r.delivered_amount)}. Result: ${r.transaction_result}. This is not independent corroboration or proof of customer credit.`;
+        record("payment receipt",true,"Derived receipt hash checked");
+      } else if(address && !hash && tool==="asset_inventory") {
+        if(used()>=FREE_CHECKS_PER_MONTH)return {text:"The browser's free address check allowance is used. You can review the public tools separately.",steps,links:[...links,CONTACT_LINK],related:[],source:"none"};
+        writeMeter(used()+1);spent=true;
+        const r=await readTrustlines(address);text=`Ledger ${r.ledger_index} · ${r.source} (one source). ${coverageExplanation(r)} This is a bounded trust-line reading, not total holdings or an independent check.`;
+        record("trust-line receipt",true,"Derived receipt hash checked");
+      } else if(tool==="ledger_status" && !hash && !address) {
+        const response=await fetch("/api/ledger-summary",{credentials:"omit",mode:"same-origin",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
+        const sample=response.ok?parseLedgerSample(await response.json()):null;
+        if(!sample)throw new Error("ledger sample unavailable");
+        text=`Validated ledger ${sample.index} · Ankr XRPL (one sampled source), ${sample.txnCount} transactions in that ledger. Closed at ${new Date(sample.closedAt).toISOString()}. Not an independent consensus check.`;
+        record("ledger sample",true,"Fresh validated sample");
       }
-      const s = { reader: READER[step.name] ?? step.name, ok: step.ok, summary: step.summary };
-      steps.push(s);
-      onStep?.(s);
-    });
-    if (!result.facts && !searched) {
-      return { text: supportAnswer(q).text, steps, links: [CONTACT_LINK], related: [], source: "none" };
+      if(text)return {text,steps,links:[...links,CONTACT_LINK],related:[],source:"ledger"};
+    } catch {
+      if(spent)writeMeter(Math.max(0,used()-1));
+      record("ledger evidence",false,"Unavailable or incomplete");
+      return {text:"The configured ledger source could not establish this evidence. No payment, balance or risk conclusion can be drawn. Use the appropriate public read tool or contact the team.",steps,links:[...links,CONTACT_LINK],related:[],source:"none"};
     }
-    // A support answer quoted whole brings its own links.
-    const { body: text, links: pages, support } = splitSources(result.text);
-    const entry = support ? ENTRIES.find((e) => e.q === support) : undefined;
-    // A reading that points at a free page on this site ("free on the
-    // website … /certificate/") gets that page as a button too.
-    const inline: WebLink[] = text.includes("https://www.noshashi.app/certificate/")
-      ? [{ label: "Free issuer certificate", href: "/certificate/" }]
-      : [];
-    const links = [...(entry?.links ?? []), ...inline, ...pages];
-    return {
-      text,
-      steps,
-      links: links.some((l) => l.href === CONTACT.form) ? links.slice(0, 4) : [...links.slice(0, 3), CONTACT_LINK],
-      related: [],
-      source: result.facts ? "ledger" : entry ? "support" : "pages",
-    };
-  } catch (error) {
-    return {
-      text: `NOSHX could not finish that: ${error instanceof Error ? error.message : "an unexpected error"}. Try again, or contact the team.`,
-      steps,
-      links: [CONTACT_LINK],
-      related: [],
-      source: readsLedger ? "ledger" : "none",
-    };
+    if(!links.length)links.push({label:"Public read tools",href:"/marketplace/"});
+    return {text:"That request needs a separate scoped investigation. The hosted console no longer calls unrestricted public ledger nodes or claims independent verification. Use the corresponding read-only tool below; a link is not a ledger finding.",steps,links:[...links,CONTACT_LINK],related:[],source:"none"};
+  }
+  try {
+    const hits=p.knowledge?await searchKnowledge(q,5):[];
+    if (!hits.length) return {text:supportAnswer(q).text,steps,links:[CONTACT_LINK],related:[],source:"none"};
+    let pageText=answerFromPages(q,hits);
+    if(WHERE.test(q)){
+      const screens=relatedScreens(q);
+      if(screens.length)pageText+=`${pageText?"\n\n":""}Where in NOSHASHI:\n${screens.map(s=>`→ ${s.name} (${s.plan}): ${s.summary}`).join("\n")}`;
+    }
+    const {body:text,links:pages,support}=splitSources(pageText);
+    const entry=support?ENTRIES.find(e=>e.q===support):undefined;
+    const found=[...(entry?.links??[]),...pages];
+    return {text,steps,links:found.some(l=>l.href===CONTACT.form)?found.slice(0,4):[...found.slice(0,3),CONTACT_LINK],related:[],source:entry?"support":"pages"};
+  } catch {
+    return {text:"The local support reference could not load. Contact the team directly; your message was not sent.",steps,links:[CONTACT_LINK],related:[],source:"none"};
   }
 }
-
-/** What each reader is called on the website, for the "reading…" line. */
-const READER: Record<string, string> = {
-  check_address: "the address",
-  read_claims: "the inbox",
-  read_token_rights: "the token",
-  read_settlement: "the transaction",
-  read_book: "the order book",
-  read_provenance: "the account's origin",
-  read_control_surface: "the signers",
-  read_pool: "the pool",
-  read_issuance: "the issuance",
-  certify_authority: "the issuer",
-  ledger_status: "the latest ledger",
-  ledger_sync: "the public servers",
-};
 
 /** Free address checks left this month in this browser. */
 export const checksLeft = () => Math.max(0, FREE_CHECKS_PER_MONTH - used());

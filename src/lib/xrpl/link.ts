@@ -1,3 +1,4 @@
+import { hostedLedgerRestricted, hostedLedgerUnavailable } from "./hostedGuard";
 /**
  * XrplLink — one persistent WebSocket to mainnet, shared by every read.
  *
@@ -124,7 +125,7 @@ class XrplLink {
 
   onStream(handler: StreamHandler): () => void {
     this.streamHandlers.add(handler);
-    void this.ensureSocket();
+    if (!hostedLedgerRestricted) void this.ensureSocket().catch(() => {});
     return () => this.streamHandlers.delete(handler);
   }
 
@@ -141,6 +142,7 @@ class XrplLink {
   }
 
   private ensureSocket(): Promise<WebSocket> {
+    if (hostedLedgerRestricted) return Promise.reject(new XrplError(hostedLedgerUnavailable, "hosted_source_unavailable"));
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       return Promise.resolve(this.socket);
     }
