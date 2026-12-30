@@ -4,7 +4,7 @@
  * Three guided scenarios, each five short steps, every figure read live:
  *
  *   A. Issuer risk          /api/issuer-state  (account_info at the validated ledger)
- *   B. Payment verification public XRPL JSON-RPC, tx + validated ledgers
+ *   B. Payment verification /api/v1/payment-receipt (derived validated evidence)
  *   C. Liquidity            /api/book          (quoted vs fillable, api/_lib/book.js)
  *
  * Nothing here is sample data. When a read fails the step says so and
@@ -16,7 +16,6 @@
   var root = document.getElementById("demo");
   if (!root) return;
 
-  var NODES = ["https://xrplcluster.com", "https://xrpl.ws", "https://xrpl.link"];
   var KEY = "noshashi-demo-progress";
 
   /* ── helpers ─────────────────────────────────────────────────────── */
@@ -32,24 +31,6 @@
   }
   function link(href, text) { return '<a href="' + esc(href) + '" rel="noopener" target="_blank">' + esc(text) + "</a>"; }
 
-  function rpc(method, params) {
-    var i = 0;
-    function go() {
-      return fetch(NODES[i], {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: method, params: [params] })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.result) throw new Error("no result");
-        return j.result;
-      }).catch(function (e) {
-        i += 1;
-        if (i < NODES.length) return go();
-        throw e;
-      });
-    }
-    return go();
-  }
   function api(path) {
     return fetch(path, { headers: { Accept: "application/json" } }).then(function (r) {
       return r.json().then(function (b) {
@@ -57,17 +38,6 @@
         return b;
       });
     });
-  }
-  function amtVal(a) {
-    if (a == null) return NaN;
-    if (typeof a === "string") return Number(a) / 1e6;
-    return Number(a.value);
-  }
-  function amtText(a) {
-    if (a == null) return "—";
-    if (typeof a === "string") return fmt(Number(a) / 1e6, 6) + " XRP";
-    var cur = a.currency.length === 40 ? hexCurrency(a.currency) : a.currency;
-    return fmt(Number(a.value), 6) + " " + cur;
   }
   function hexCurrency(h) {
     var s = "";
@@ -242,39 +212,25 @@
     var finder = panel.querySelector("[data-find]");
     var s = stepper(panel);
 
-    function render(hash, tx, meta, ledger) {
-      s.fill(1, "<p>Loaded transaction " + nt(hash.slice(0, 16) + "…") + ".</p>");
-      if (tx.TransactionType !== "Payment") {
-        s.fill(2, "<p>This is a " + nt(tx.TransactionType) + ", not a payment.</p>", "bad");
-        s.fail(3, "Delivered amounts apply to payments only.");
-        return;
-      }
+    function render(r, view) {
+      var hash = r.transaction_hash;
+      var state = r.status === "FAILED" ? "nogo" : r.status === "DELIVERED" ? "" : "hold";
+      s.fill(1, "<p>Loaded and checked derived receipt " + nt(hash.slice(0, 16) + "…") + ".</p>");
       s.fill(2, '<table class="dtable">' +
-        row("Result", nt(meta.TransactionResult), meta.TransactionResult === "tesSUCCESS" ? "go" : "nogo") +
-        row("Ledger", nt(fmt(ledger, 0)) + " (validated)", "") +
-        row("From", nt(tx.Account), "") +
-        row("To", nt(tx.Destination), "") + "</table>");
-
-      var req = tx.DeliverMax || tx.Amount, del = meta.delivered_amount;
-      var partial = (Number(tx.Flags) & 0x00020000) !== 0;
-      if (!del || del === "unavailable") {
-        s.fill(3, '<table class="dtable">' + row("Requested", nt(amtText(req)), "") + row("Delivered", "Not recorded by the ledger", "hold") + "</table>");
-        s.fill(4, "<p>The ledger did not record a delivered amount for this payment (it happens for very old transactions), so the delivered figure cannot be confirmed from the ledger.</p>", "bad");
-      } else {
-        var rv = amtVal(req), dv = amtVal(del), short = rv > 0 && dv / rv < 0.9999;
-        s.fill(3, '<table class="dtable">' +
-          row("Requested (Amount)", nt(amtText(req)), "") +
-          row("Delivered (delivered_amount)", nt(amtText(del)), short ? "nogo" : "go") +
-          row("Partial-payment flag", partial ? "Set" : "Not set", partial ? "hold" : "") +
-          (short ? row("Share delivered", fmt((dv / rv) * 100, 4) + "%", "nogo") : "") + "</table>");
-        s.fill(4, "<p>" + (short
-          ? "This payment succeeded but delivered less than its Amount field. A system that credits the Amount would over-credit the receiver."
-          : "This payment delivered the full amount it requested.") +
-          " The figure that matters is <span class=\"mono\">delivered_amount</span> from the validated result, never <span class=\"mono\">Amount</span>.</p>" +
-          '<p class="dnote">Limits: only Payment transactions; amounts are as the ledger recorded them; no exchange-rate conversion is applied.</p>');
-      }
-      s.fill(5, "<p>Verify independently: " + link("https://livenet.xrpl.org/transactions/" + hash, "XRPL explorer") +
-        " · " + link("/delivered/", "export an account's delivered amounts") + "</p>");
+        row("Result", nt(r.transaction_result), state) +
+        row("Ledger", nt(fmt(r.ledger_index, 0)) + " (validated)", "") +
+        row("From", nt(r.sender || "Unavailable"), "") +
+        row("To", nt(r.destination || "Unavailable"), "") +
+        row("Source", nt(r.source), "") + "</table>");
+      s.fill(3, '<table class="dtable">' +
+        row("Requested maximum", nt(view.formatReceiptAmount(r.requested_amount)), "") +
+        row("Delivered (metadata)", nt(view.formatReceiptAmount(r.delivered_amount)), state) +
+        row("Partial-payment flag", r.partial_payment_flag === null ? "Unknown" : r.partial_payment_flag ? "Set" : "Not set", "") +
+        row("Amount comparison", nt(r.amount_comparison), "") + "</table>");
+      s.fill(4, "<p>" + nt(view.paymentExplanation(r)) + "</p>" +
+        '<p class="dnote">One configured ledger source, not independent corroboration or customer credit evidence. No exchange-rate conversion.</p>');
+      s.fill(5, "<p>SHA-256 receipt checked: " + nt(r.receipt.digest) + " · " +
+        link("https://livenet.xrpl.org/transactions/" + hash, "Cross-check in XRPL explorer") + "</p>");
       markDone("scenario-payment");
     }
 
@@ -284,55 +240,16 @@
       s.reset();
       if (!/^[0-9A-F]{64}$/.test(h)) { s.fail(1, "A transaction hash is 64 hexadecimal characters."); return; }
       busy(button, true);
-      rpc("tx", { transaction: h, binary: false }).then(function (r) {
-        var tx = r.tx_json || r, meta = r.meta || r.metaData;
-        if (r.validated !== true) throw new Error("That transaction is not in a validated ledger yet.");
-        render(r.hash || h, tx, meta, r.ledger_index || tx.ledger_index);
-      }).catch(function (err) { s.fail(2, err.message === "no result" ? "No public node knows that transaction." : (err.message || "Could not reach a public XRPL node.")); })
+      import("./payment-receipt-view.mjs").then(function (view) {
+        return view.readPaymentReceipt(h).then(function (r) { render(r, view); });
+      }).catch(function (err) { s.fail(2, err.message || "Ledger evidence unavailable."); })
         .then(function () { busy(button, false); });
     });
 
-    if (finder) finder.addEventListener("click", function () {
-      s.reset();
-      busy(finder, true, "Searching recent ledgers…");
-      var LEDGERS = 12, scanned = 0;
-      rpc("ledger", { ledger_index: "validated" }).then(function (c) {
-        var validatedIndex = Number(c.ledger_index);
-        var fallback = null;
-        function round() {
-          if (scanned >= LEDGERS) {
-            if (fallback) return fallback;
-            throw new Error("No successful payment found in the last " + scanned + " ledgers. Try again.");
-          }
-          var batch = [];
-          for (var k = 0; k < 3; k++) {
-            batch.push(rpc("ledger", { ledger_index: validatedIndex--, transactions: true, expand: true }).catch(function () { return null; }));
-            scanned += 1;
-          }
-          return Promise.all(batch).then(function (rs) {
-            for (var j = 0; j < rs.length; j++) {
-              var r = rs[j];
-              if (!r || r.validated !== true) continue;
-              var txs = (r.ledger && r.ledger.transactions) || [];
-              for (var i = 0; i < txs.length; i++) {
-                var t = txs[i], tx = t.tx_json || t, m = t.meta || t.metaData;
-                if (!tx || tx.TransactionType !== "Payment" || !m || m.TransactionResult !== "tesSUCCESS") continue;
-                var hit = { hash: t.hash || tx.hash, tx: tx, meta: m, ledger: r.ledger_index };
-                var rv = amtVal(tx.DeliverMax || tx.Amount), dv = amtVal(m.delivered_amount);
-                if (rv > 0 && dv / rv < 0.99) return hit;   // a short payment: the case worth seeing
-                if (!fallback) fallback = hit;
-              }
-            }
-            return round();
-          });
-        }
-        return round();
-      }).then(function (hit) {
-        input.value = hit.hash;
-        render(hit.hash, hit.tx, hit.meta, hit.ledger);
-      }).catch(function (err) { s.fail(1, err.message || "Could not reach a public XRPL node."); })
-        .then(function () { busy(finder, false); });
-    });
+    if (finder) {
+      finder.disabled = true;
+      finder.textContent = "Recent-payment finder temporarily unavailable; enter a transaction hash";
+    }
   })();
 
   /* ── C. Liquidity ────────────────────────────────────────────────── */

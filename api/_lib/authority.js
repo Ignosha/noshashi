@@ -139,19 +139,49 @@ export async function rippleRpc(command, params, timeout = 8000) {
  * `elsewhere` names refusals that are about this node, not the ledger: a
  * node without old history answers lgrNotFound, and another may hold it.
  */
-export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [] } = {}) {
+async function boundedRpcPayload(url, options, timeout, maxBytes) {
+  // Keep the deadline active through streaming the body, not just headers.
+  const response = await fetch(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(timeout) });
+  if (!response.ok || response.redirected || !response.body ||
+      Number(response.headers.get("content-length") || 0) > maxBytes) {
+    if (response.body) void response.body.cancel().catch(() => {});
+    throw new Error(`rippled replied ${response.status} or returned unreadable data`);
+  }
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let size = 0, text = "";
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => {});
+        throw new Error("Provider response exceeds configured bound");
+      }
+      text += decoder.decode(value, {stream:true});
+    }
+    return JSON.parse(text + decoder.decode());
+  } finally { reader.releaseLock(); }
+}
+export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [], maxBytes = null } = {}) {
   let lastError = null;
   for (const { url, source } of xrplProviders()) {
     try {
-      const response = await fetchWithTimeout(url, {
-        timeout,
+      const options = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(xrplRequest(command, params)),
         ...(commercialLedger() ? { redirect: "manual" } : {}),
-      });
-      if (!response.ok) throw new Error(`rippled replied ${response.status}`);
-      const payload = redactProviderCredential(await response.json());
+      };
+      let raw;
+      if (Number.isSafeInteger(maxBytes) && maxBytes > 0) {
+        raw = await boundedRpcPayload(url, options, timeout, maxBytes);
+      } else {
+        const response = await fetchWithTimeout(url, { timeout, ...options });
+        if (!response.ok) throw new Error(`rippled replied ${response.status}`);
+        raw = await response.json();
+      }
+      const payload = redactProviderCredential(raw);
 
       // rippled's HTTP JSON-RPC reports a command error INSIDE `result`
       // and still sends HTTP 200. Only the WebSocket API puts it at the

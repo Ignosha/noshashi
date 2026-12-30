@@ -70,3 +70,19 @@ describe("commercial provider boundary", () => {
     expect(commercialCsp(csp)).toBe("default-src 'self'; connect-src 'self' https://xiurbiwuwcfowqnpmwki.supabase.co; frame-ancestors 'none'");
   });
 });
+
+it("bounds derived payment read body and refuses redirect without fallback", async () => {
+  vi.stubEnv("NOSHASHI_COMMERCIAL_LEDGER_REQUIRED","true");
+  vi.stubEnv("NOSHASHI_ANKR_RPC_KEY",key);
+  const fetcher=vi.fn(async()=>Response.json({result:{hash:"A".repeat(64),validated:true}}));
+  vi.stubGlobal("fetch",fetcher);
+  const options={maxBytes:256};
+  const result=await rippleRpcWithSource("tx",{transaction:"A".repeat(64)},1000,options);
+  expect(result.endpoint).toBe(ANKR_XRPL_SOURCE);
+  expect(fetcher.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  fetcher.mockResolvedValueOnce(new Response("x".repeat(257),{status:200}));
+  await expect(rippleRpcWithSource("tx",{},1000,options)).rejects.toThrow("Authorized ledger provider read failed");
+  fetcher.mockResolvedValueOnce(new Response(null,{status:302,headers:{Location:"https://example.invalid"}}));
+  await expect(rippleRpcWithSource("tx",{},1000,options)).rejects.toThrow("Authorized ledger provider read failed");
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});

@@ -1291,10 +1291,10 @@
             "type": "string"
           },
           "sender": {
-            "type": "string"
+            "anyOf": [{"type": "string"}, {"type": "null"}]
           },
           "destination": {
-            "type": "string"
+            "anyOf": [{"type": "string"}, {"type": "null"}]
           },
           "destination_tag": {
             "anyOf": [
@@ -1328,6 +1328,19 @@
               }
             ]
           },
+          "requested_amount": {
+            "description": "Requested maximum, never substituted for delivered metadata.",
+            "anyOf": [{"type": "object"}, {"type": "null"}]
+          },
+          "partial_payment_flag": {
+            "anyOf": [{"type": "boolean"}, {"type": "null"}]
+          },
+          "amount_comparison": {
+            "type": "string",
+            "enum": ["LESS", "EXACT", "GREATER", "INCOMPARABLE", "UNKNOWN"]
+          },
+          "requested_amount_scope": {"type": "string"},
+          "scope": {"type": "string"},
           "receipt": {
             "$ref": "#/components/schemas/Receipt"
           }
