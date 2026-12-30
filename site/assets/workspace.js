@@ -386,7 +386,8 @@
       metric("Comparison", esc(r.amount_comparison), "Delivered vs requested", r.amount_comparison === "LESS" ? "hold" : "") +
       metric("Result", esc(r.transaction_result), "", state) + "</dl>" +
       '<div class="ws-block"><h3 class="ws-h2">What this means</h3><p>' + esc(view.paymentExplanation(r)) +
-      '</p><p>These are ledger facts from one provider, not proof of customer credit, authorization or independent consensus.</p></div>' +
+      "</p>" + (r.sampling ? "<p>" + esc(view.sampleExplanation(r)) + "</p>" : "") +
+      '<p>These are ledger facts from one provider, not proof of customer credit, authorization or independent consensus.</p></div>' +
       '<div class="ws-block"><h3 class="ws-h2">Evidence</h3>' + table([
         row("From", '<span class="mono">' + esc(r.sender || "Unavailable") + "</span>"),
         row("To", '<span class="mono">' + esc(r.destination || "Unavailable") + "</span>"),
@@ -416,8 +417,17 @@
   };
   var finder = document.querySelector("[data-find-payment]");
   if (finder) {
-    finder.disabled = true;
-    finder.textContent = "Recent-payment finder temporarily unavailable; enter a transaction hash";
+    finder.textContent = "Find a recent payment sample";
+    finder.addEventListener("click", function () {
+      finder.disabled = true;
+      var label = finder.textContent; finder.textContent = "Checking a bounded recent sample…";
+      show('<p class="ws-loading">Checking up to five transaction hashes from one validated ledger…</p>');
+      busy(true);
+      import("./payment-receipt-view.mjs").then(function(view){
+        return view.readRecentPayment().then(function(r){renderPayment(r,view);});
+      }).catch(function(e){fail(e.message||"Recent payment evidence unavailable.");})
+        .then(function(){finder.disabled=false;finder.textContent=label;busy(false);});
+    });
   }
 
   /* Liquidity analysis */

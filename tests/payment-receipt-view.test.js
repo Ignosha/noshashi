@@ -48,7 +48,7 @@ it("client verifies receipt integrity, hash and source; makes only fixed same-or
 it("keeps browser payment lookup away from public RPC and expanded finder reads",()=>{
  for(const asset of ["workspace.js","demo.js"]){
   const s=readFileSync(new URL("../site/assets/"+asset,import.meta.url),"utf8");
-  expect(s).toContain("view.readPaymentReceipt(");expect(s).not.toMatch(/rpc\("tx"/);expect(s).not.toMatch(/expand:\s*true/);expect(s).toContain("finder.disabled = true");
+  expect(s).toContain("view.readPaymentReceipt(");expect(s).not.toMatch(/rpc\("tx"/);expect(s).not.toMatch(/expand:\s*true/);expect(s).toContain("view.readRecentPayment(");
  }
 });
 

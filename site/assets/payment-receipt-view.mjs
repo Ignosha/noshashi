@@ -39,6 +39,28 @@ export async function readPaymentReceipt(hash, fetcher=fetch) {
   if(!res.ok)throw new Error(typeof value?.error==="string"?value.error:"Ledger evidence unavailable.");
   return verifyPaymentReceipt(value,hash);
 }
+// The sample has no caller-chosen hash: bind the returned receipt to the
+// selected hash and verify the stated bounded coverage before displaying it.
+export async function readRecentPayment(fetcher=fetch) {
+  const res=await fetcher("/api/v1/payment-receipt?sample=recent",{credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000),headers:{Accept:"application/json"}});
+  const value=await res.json();
+  if(!res.ok)throw new Error(typeof value?.error==="string"?value.error:"Recent payment evidence unavailable.");
+  const sample=value?.sampling;
+  if(!sample || value.status!=="DELIVERED" || sample.ledger_index!==value.ledger_index ||
+     !HASH.test(sample.ledger_hash??"") || sample.limit!==5 ||
+     !Number.isSafeInteger(sample.checked_hashes) || sample.checked_hashes<1 || sample.checked_hashes>5 ||
+     !Number.isSafeInteger(sample.total_hashes) || sample.total_hashes<sample.checked_hashes || sample.total_hashes>12000 ||
+     !Number.isSafeInteger(sample.unavailable_hashes)||sample.unavailable_hashes<0||sample.unavailable_hashes>=sample.checked_hashes ||
+     !Number.isFinite(Date.parse(sample.selected_at))||!Number.isFinite(Date.parse(sample.closed_at)) ||
+     Date.now()-Date.parse(sample.closed_at)>90000||Date.parse(sample.closed_at)-Date.now()>15000 ||
+     typeof sample.scope!=="string") throw new Error("Incomplete recent-payment sample evidence.");
+  return verifyPaymentReceipt(value,value.transaction_hash);
+}
+export function sampleExplanation(r) {
+  const s=r.sampling;
+  return s ? "Recent sample: checked "+s.checked_hashes+" of "+s.total_hashes+" transaction hashes from ledger "+s.ledger_index+
+    (s.unavailable_hashes?" ("+s.unavailable_hashes+" unavailable)":"")+". Not a complete scan or representative sample." : null;
+}
 export function formatReceiptAmount(a) {
   if(!a)return "Unavailable";
   if(a.currency==="XRP"){

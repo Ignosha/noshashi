@@ -215,7 +215,8 @@
     function render(r, view) {
       var hash = r.transaction_hash;
       var state = r.status === "FAILED" ? "nogo" : r.status === "DELIVERED" ? "" : "hold";
-      s.fill(1, "<p>Loaded and checked derived receipt " + nt(hash.slice(0, 16) + "…") + ".</p>");
+      s.fill(1, "<p>Loaded and checked derived receipt " + nt(hash.slice(0, 16) + "…") + ".</p>" +
+        (r.sampling ? "<p>" + nt(view.sampleExplanation(r)) + "</p>" : ""));
       s.fill(2, '<table class="dtable">' +
         row("Result", nt(r.transaction_result), state) +
         row("Ledger", nt(fmt(r.ledger_index, 0)) + " (validated)", "") +
@@ -247,8 +248,14 @@
     });
 
     if (finder) {
-      finder.disabled = true;
-      finder.textContent = "Recent-payment finder temporarily unavailable; enter a transaction hash";
+      finder.textContent = "Find a recent payment sample";
+      finder.addEventListener("click", function () {
+        s.reset(); busy(finder,true,"Checking a bounded recent sample…"); busy(button,true);
+        import("./payment-receipt-view.mjs").then(function(view){
+          return view.readRecentPayment().then(function(r){input.value=r.transaction_hash;render(r,view);});
+        }).catch(function(err){s.fail(1,err.message||"Recent payment evidence unavailable.");})
+          .then(function(){busy(finder,false);busy(button,false);});
+      });
     }
   })();
 

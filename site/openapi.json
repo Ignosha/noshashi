@@ -386,18 +386,25 @@
       "get": {
         "operationId": "getPaymentReceipt",
         "summary": "What one XRPL payment actually delivered",
-        "description": "Reads delivered_amount from a validated ledger, never the requested amount.",
+        "description": "Reads delivered_amount from a validated ledger, never the requested amount. Supply exactly one hash or sample=recent for a limited recent-payment demonstration.",
         "parameters": [
           {
             "name": "hash",
             "in": "query",
-            "required": true,
+            "required": false,
             "description": "The transaction hash.",
             "schema": {
               "type": "string",
               "pattern": "^[A-Fa-f0-9]{64}$"
             },
             "example": "B76F020222859F1CB43771F998D8B6477D8477EBB96E47BE93EF32A57600A491"
+          },
+          {
+            "name": "sample",
+            "in": "query",
+            "required": false,
+            "description": "Fixed bounded sample of up to five transaction hashes from one recent validated ledger; not a complete search. Mutually exclusive with hash.",
+            "schema": {"type": "string", "enum": ["recent"]}
           }
         ],
         "responses": {
@@ -1341,6 +1348,10 @@
           },
           "requested_amount_scope": {"type": "string"},
           "scope": {"type": "string"},
+          "sampling": {
+            "type": "object",
+            "description": "Present only for sample=recent. Selected result, checked hashes, unavailable hashes and limited-scan scope; not a representative sample."
+          },
           "receipt": {
             "$ref": "#/components/schemas/Receipt"
           }

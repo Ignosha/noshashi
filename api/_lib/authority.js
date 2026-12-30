@@ -163,9 +163,10 @@ async function boundedRpcPayload(url, options, timeout, maxBytes) {
     return JSON.parse(text + decoder.decode());
   } finally { reader.releaseLock(); }
 }
-export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [], maxBytes = null } = {}) {
+export async function rippleRpcWithSource(command, params, timeout = 8000, { elsewhere = [], maxBytes = null, singleProvider = false, sourceOnly = null } = {}) {
   let lastError = null;
-  for (const { url, source } of xrplProviders()) {
+  const providers = xrplProviders().filter(p => sourceOnly === null || p.source === sourceOnly);
+  for (const { url, source } of (singleProvider ? providers.slice(0, 1) : providers)) {
     try {
       const options = {
         method: "POST",
