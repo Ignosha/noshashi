@@ -1,5 +1,5 @@
 /**
- * NOSHX's read-only review compares two public XRPL Mainnet responses.
+ * NOSHX's paired read-only review requires two independently authorized XRPL Mainnet sources. Hosted default remains unavailable until configured; injected readings exercise the comparison.
  * Accounting records, when supplied, never leave the browser. It does not
  * verify account ownership, approve a payment, or change the books.
  */
@@ -69,47 +69,21 @@ function normalizedReply(reply, requested) {
   return { ...context, asset: code, issuer: delivered.issuer, amount };
 }
 
-function fetchLedgerReply(url, hash) {
-  return new Promise((resolve, reject) => {
-    let ws;
-    try { ws = new WebSocket(url); } catch { reject(new Error("Ledger connection unavailable.")); return; }
-    let done = false;
-    const timeout = setTimeout(() => finish(null), 9000);
-    function finish(reply) {
-      if (done) return;
-      done = true;
-      clearTimeout(timeout);
-      ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null;
-      try { ws.close(); } catch { /* No open connection. */ }
-      if (reply) resolve(reply);
-      else reject(new Error("Ledger response unavailable."));
-    }
-    ws.onopen = () => {
-      try { ws.send(JSON.stringify({ id: 1, command: "tx", transaction: hash, api_version: 2 })); }
-      catch { finish(null); }
-    };
-    ws.onclose = ws.onerror = () => finish(null);
-    ws.onmessage = (event) => {
-      try {
-        if (typeof event.data !== "string" || event.data.length > 2_000_000) return finish(null);
-        const parsed = JSON.parse(event.data);
-        if (parsed?.id === 1) finish(parsed);
-      } catch { finish(null); }
-    };
-  });
-}
-
 function result(status, arrived, books, next, source = NO_SOURCE, href = "") {
   return { status, arrived, books, next, source: source + " Rule: " + RULE + ".", href };
 }
 
-export async function reviewDeposit(hash, accounting = null, lookup = fetchLedgerReply) {
+export async function reviewDeposit(hash, accounting = null, lookup = null) {
   const key = hashKey(hash);
   if (!key) return result("Invalid transaction hash", "Not checked.", UNKNOWN, "Enter one 64-character XRPL transaction hash.");
+  // No independently authorized second provider is configured in this
+  // hosted build. Never query public nodes or inspect the credit export.
+  if (typeof lookup !== "function") return result("Ledger evidence unavailable", "Not confirmed.", UNKNOWN,
+    "Paired verification requires two independently authorized Mainnet sources. This hosted review is unavailable. A single-source payment receipt is separate and cannot establish paired evidence." + DO_NOT_RESEND);
   const reads = await Promise.allSettled(ENDPOINTS.map(async url => normalizedReply(await lookup(url, key), key)));
   const [a, b] = reads.map(r => r.status === "fulfilled" ? r.value : null);
   if (!a || !b) return result("Ledger evidence unavailable", "Not confirmed.", UNKNOWN,
-    "Wait for both public Mainnet servers to return complete validated evidence, then recheck." + DO_NOT_RESEND);
+    "Wait for both independent Mainnet sources to return complete validated evidence, then recheck." + DO_NOT_RESEND);
   if (JSON.stringify(a) !== JSON.stringify(b)) return result("Ledger sources disagree", "Not confirmed.", UNKNOWN,
     "Compare the two Mainnet readings again before deciding." + DO_NOT_RESEND, "The two Mainnet servers returned different validated facts.");
   const source = "s1.ripple.com and s2.ripple.com agree · XRPL Mainnet ledger " + a.ledger + ".";

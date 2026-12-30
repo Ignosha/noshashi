@@ -1,24 +1,23 @@
 import { caseFromStatus, explainCase } from "./noshx-cloud.mjs";
 import { reviewDeposit, summarizeReview } from "./noshx-deposit-review.mjs";
 
-const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
-
 /** This flow is separate from chat, storage, and the hosted fallback. */
 export function mountDepositReview(pane) {
   pane.innerHTML = `
     <h2>RLUSD deposit review</h2>
-    <p class="deposit-note">Use a public XRP Ledger transaction hash. A credit export is optional and stays in this browser. Do not include keys or customer records.</p>
+    <p class="deposit-note">Paired verification requires two independently authorized XRP Ledger sources and is currently unavailable on the hosted site. No transaction hash or export is transmitted by this check. Do not upload customer records or keys.</p>
     <form class="deposit-fields">
       <label for="ns-deposit-hash">Public transaction hash</label>
       <input type="text" id="ns-deposit-hash" autocomplete="off" spellcheck="false" required maxlength="64">
       <details>
-        <summary>Compare a local credit export</summary>
-        <p class="deposit-note">Use JSON up to 2 MB with a credits array. Each row needs txHash, amount (as text), issuer, and currency. Set creditExportComplete to true only if the export covers the deposit. An incomplete export will not confirm a credit.</p>
+        <summary>Local credit export — paired verification unavailable</summary>
+        <p class="deposit-note">Credit comparison is disabled until paired ledger evidence is available. Use fictional sample records in the Continuity local rehearsal.</p>
         <label for="ns-deposit-file">Local credit export (.json)</label>
-        <input type="file" id="ns-deposit-file" accept="application/json,.json">
+        <input type="file" id="ns-deposit-file" accept="application/json,.json" disabled>
       </details>
-      <div class="deposit-actions"><button type="submit">Run read-only review</button><button type="reset">Clear inputs</button></div>
+      <div class="deposit-actions"><button type="submit">Check paired availability</button><button type="reset">Clear inputs</button></div>
     </form>
+    <p class="deposit-note"><a href="/app/payment/">Single-source payment receipt</a> (not independent corroboration) · <a href="/continuity/rlusd-case/">Fictional deposit case</a></p>
     <p role="status" id="ns-deposit-state"></p>
     <section id="ns-deposit-result" aria-label="Deposit evidence" hidden>
       <dl>
@@ -95,27 +94,14 @@ export function mountDepositReview(pane) {
     }
 
     const current = revision;
-    const chosen = file.files?.[0];
     submit.disabled = true;
-    state.textContent = "Checking two public Mainnet servers…";
+    state.textContent = "Checking paired verification availability…";
     try {
-      let records = null;
-      let unusable = false;
-      if (chosen) {
-        try {
-          if (chosen.size > MAX_EXPORT_BYTES) throw new Error("Size limit");
-          records = JSON.parse(await chosen.text());
-        } catch {
-          unusable = true;
-        }
-      }
-      if (current !== revision) return;
-      const reply = await reviewDeposit(requested, records);
+      const reply = await reviewDeposit(requested);
       if (current !== revision) return;
       for (const key of ["arrived", "books", "next", "source"]) {
         result.querySelector('[data-field="' + key + '"]').textContent = reply[key];
       }
-      if (unusable) result.querySelector('[data-field="books"]').textContent += " The selected file could not be read as a JSON export up to 2 MB.";
       if (/^https:\/\/livenet\.xrpl\.org\/transactions\/[A-F0-9]{64}$/i.test(reply.href)) {
         explorer.href = reply.href;
         explorer.hidden = false;

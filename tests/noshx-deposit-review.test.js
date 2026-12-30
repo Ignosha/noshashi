@@ -135,23 +135,18 @@ describe("NOSHX RLUSD deposit review", () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it("sends only a public tx lookup to each allowed server through the live WebSocket path", async () => {
-    const requests = [];
-    vi.stubGlobal("WebSocket", class {
-      constructor(url) {
-        this.url = url;
-        queueMicrotask(() => this.onopen());
-      }
-      send(body) {
-        requests.push([this.url, JSON.parse(body)]);
-        queueMicrotask(() => this.onmessage({ data: JSON.stringify(fixture()) }));
-      }
-      close() {}
-    });
-    const out = await reviewDeposit(hash, complete({ ...row, customer: "Do not send me" }));
-    expect(out.status).toBe("Credited once");
-    expect(requests).toEqual(["wss://s1.ripple.com", "wss://s2.ripple.com"].map(url => [
-      url, { id: 1, command: "tx", transaction: hash, api_version: 2 },
-    ]));
+  it("hosted default fails closed without public WebSocket or accounting reads", async () => {
+    const sockets = vi.fn();
+    vi.stubGlobal("WebSocket", class { constructor(url) { sockets(url); throw new Error("Unexpected direct ledger read"); } });
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const accounting = { get credits() { throw new Error("Unexpected accounting access"); } };
+    const out = await reviewDeposit(hash, accounting);
+    expect(out.status).toBe("Ledger evidence unavailable");
+    expect(out.arrived).toBe("Not confirmed.");
+    expect(out.next).toContain("two independently authorized");
+    expect(out.next).toContain("Do not resend");
+    expect(out.books).toBe("Credit status unknown.");
+    expect(sockets).not.toHaveBeenCalled(); expect(fetcher).not.toHaveBeenCalled();
   });
 });
