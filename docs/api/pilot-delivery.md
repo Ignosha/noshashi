@@ -315,3 +315,9 @@ Use the three-character form for standard currencies such as USD. The pilot excl
 ### Conflicting ledger fields
 
 Payment, AccountRoot and RippleState checks use the validated result as the ledger reference. Nested objects can omit the ledger fields. If present, validation must be true and the index and hash must match the result. Hash comparison ignores letter case. A nested RPC error, second result, transaction or metadata object makes that observation unusable even if both providers repeat it. An unavailable control stays UNKNOWN and cannot support a reviewed claim.
+
+### Exact issued amounts
+
+The [XRPL token amount encoding](https://xrpl.org/docs/references/protocol/binary-format) uses a normalized 16-digit mantissa and an exponent from −96 through 80. The smallest positive delivery is 1e−81 and the largest is 9.999999999999999e95. Instructions and signed evidence use plain decimal strings. Provider replies can also use scientific notation.
+
+The pilot never rounds an amount to fit. For example, 12345678901234560000 is representable because the trailing zeros only change the scale. 1.0000000000000001 is not. Even matching provider replies yield UNKNOWN for such amounts. The offline and institutional reviewers reject those receipts regardless of signature.

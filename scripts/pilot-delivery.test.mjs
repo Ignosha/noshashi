@@ -647,3 +647,34 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   }
 
 });
+
+const outsideIssuedRange = ["0."+"0".repeat(81)+"1","1"+"0".repeat(96),"1.0000000000000001"];
+const validIssuedValues = ["0."+"0".repeat(80)+"1","9".repeat(16)+"0".repeat(80),"12345678901234560000"];
+
+test("pilot instructions require exactly representable issued values",()=>{
+  for (const value of validIssuedValues) readInstructions(file([{...token,value}]));
+  for (const value of outsideIssuedRange)
+    assert.throws(()=>readInstructions(file([{...token,value}])),/value/);
+});
+
+test("genuine signatures cannot establish unrepresentable issued deliveries",async t=>{
+  const {createEvidenceReceipt,attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const space=workspace(t);
+  await buildDelivery(space.folder,file([token]),space.keys.privateKey,options);
+  const {receipt:{evidence}}=JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  for (const value of [...validIssuedValues,...outsideIssuedRange]) {
+    const receipt=createEvidenceReceipt({...evidence,deliveredAmount:{unit:"issued",value}});
+    const attachment={transactionHash:token.hash,receipt,
+      attestation:attestEvidenceReceipt(receipt,space.keys.privateKey)};
+    const valid=validIssuedValues.includes(value);
+    assert.equal(Boolean(verifiedCasePayment(attachment,token.destination,pem(space.keys.publicKey))),valid,value);
+    resign(space,(row,manifest)=>{
+      row.receipt=receipt;
+      row.outcome=manifest.cases[0].outcome="EXCEPTION";
+      row.reasonCodes=["AMOUNT_DIFFERS"];
+    });
+    if (valid) assert.equal(space.check(file([token])).cases[0].outcome,"EXCEPTION");
+    else assert.throws(()=>space.check(file([token])),/INVALID_RECEIPT/);
+  }
+});

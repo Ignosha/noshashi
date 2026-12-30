@@ -1,6 +1,17 @@
 import { createHash, createPublicKey } from "node:crypto";
 import { canonicalEvidence, verifyAttestation, verifyEvidenceAttestation } from "./evidence-receipt.mjs";
 
+// Keep in sync with the standalone pilot verifier.
+// XRPL issued amounts have a 16-digit mantissa and exponent -96 through 80.
+function validIssuedValue(value) {
+  if (typeof value !== "string" || value.length > 180 || value === "0" ||
+      !/^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value)) return false;
+  const [whole, fraction = ""] = value.split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  const wireExponent = digits.length - fraction.length - 16;
+  return wireExponent >= -96 && wireExponent <= 80 && digits.replace(/0+$/, "").length <= 16;
+}
+
 function hasDelivery(tx) {
   const {paymentDestinationTag:tag, paymentAsset:asset, deliveredAmount:amount} = tx;
   if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
@@ -10,8 +21,7 @@ function hasDelivery(tx) {
   if (asset === null) return amount.unit === "drops" && /^[1-9]\d{0,17}$/.test(amount.value);
   return asset && !Array.isArray(asset) && Object.keys(asset).length === 2 &&
     Object.hasOwn(asset,"issuer") && Object.hasOwn(asset,"currency") &&
-    amount.unit === "issued" && amount.value !== "0" &&
-    /^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(amount.value) &&
+    amount.unit === "issued" && validIssuedValue(amount.value) &&
     typeof asset?.issuer === "string" && /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(asset.issuer) &&
     typeof asset.currency === "string" && asset.currency !== "XRP" &&
     /^(?:[A-Za-z0-9]{3}|(?!00)[A-F0-9]{40})$/.test(asset.currency);

@@ -135,6 +135,10 @@ test("corroborates exact delivered quantities from metadata only", async () => {
   assert.equal((await read(issued("1.1"), issued("1.2"))).status, "UNKNOWN");
   assert.equal((await read("100", "unavailable")).status, "UNKNOWN");
   assert.equal((await read("unavailable")).status, "UNKNOWN");
+  for (const value of ["1e-81","9.999999999999999e95","12345678901234560000","1.00000000000000000"])
+    assert.equal((await read(issued(value))).status,"VERIFIED_FACT",value);
+  for (const value of ["1e-82","1e96","1.0000000000000001","12345678901234567"])
+    assert.equal((await read(issued(value))).status,"UNKNOWN",value);
   assert.equal((await read(issued("1e999999"))).status, "UNKNOWN");
   assert.equal((await read("100", "100", "tecNO_DST")).deliveredAmount, null);
 });

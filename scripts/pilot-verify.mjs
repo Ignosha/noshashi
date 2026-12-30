@@ -20,6 +20,17 @@ export const MAX_CASES = 500;
 const SETTINGS = ["requireDestinationTag", "destinationDepositAuth", "issuerRequireAuth", "issuerGlobalFreeze",
   "trustLineFrozen", "issuerDeepFrozen", "holderDeepFrozen", "issuerAllowClawback"];
 const LIMIT = 1024 * 1024;
+// Keep this check standalone for the single-file offline verifier.
+// XRPL issued amounts have a 16-digit mantissa and exponent -96 through 80.
+function validIssuedValue(value) {
+  if (typeof value !== "string" || value.length > 180 || value === "0" ||
+      !/^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value)) return false;
+  const [whole, fraction = ""] = value.split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  const wireExponent = digits.length - fraction.length - 16;
+  return wireExponent >= -96 && wireExponent <= 80 && digits.replace(/0+$/, "").length <= 16;
+}
+
 const issuedCurrency = code => typeof code === "string" && code !== "XRP" &&
   /^(?:[A-Za-z0-9]{3}|(?!00)[0-9A-F]{40})$/.test(code);
 const ADDRESS = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
@@ -68,8 +79,7 @@ export function readInstructions(input) {
     }
     if (!fields(asset, ["issuer", "currency"]) || typeof asset.issuer !== "string" || !ADDRESS.test(asset.issuer) ||
         !issuedCurrency(asset.currency)) bad("asset");
-    if (typeof value !== "string" || value.length > 180 || value === "0" ||
-        !/^(?:0|[1-9]\d*)(?:\.\d*[1-9])?$/.test(value)) bad("value");
+    if (!validIssuedValue(value)) bad("value");
   });
   return input.cases;
 }
@@ -165,7 +175,8 @@ function evidence(record) {
       !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
       (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
       (tx.paymentAsset !== null && (!fields(tx.paymentAsset, ["issuer","currency"]) ||
-        !issuedCurrency(tx.paymentAsset.currency))) ||
+        !issuedCurrency(tx.paymentAsset.currency) || tx.deliveredAmount?.unit !== "issued" ||
+        !validIssuedValue(tx.deliveredAmount.value))) ||
       tx.disposition !== (tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
       receipt.schema !== "noshashi.evidence-receipt.research.v0" || receipt.digestAlgorithm !== "sha256" ||
       receipt.evidenceDigest !== sha256(stable(tx)) || tx.schema !== "noshashi.autopsy.v1" ||

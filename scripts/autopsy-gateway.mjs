@@ -48,6 +48,9 @@ function positiveDecimal(value) {
   const digits = (integer + fraction).replace(/^0+/, "");
   if (!digits) return null;
   const scale = fraction.length - Number(exponent);
+  // Normalize to a 16-digit mantissa without rounding any nonzero digit.
+  const wireExponent = digits.length - scale - 16;
+  if (wireExponent < -96 || wireExponent > 80 || digits.replace(/0+$/, "").length > 16) return null;
   if (scale <= 0) return digits + "0".repeat(-scale);
   const padded = digits.padStart(scale + 1, "0");
   return (padded.slice(0, -scale) + "." + padded.slice(-scale)).replace(/0+$/, "").replace(/\.$/, "");
