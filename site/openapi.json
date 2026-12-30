@@ -382,6 +382,20 @@
         }
       }
     },
+    "/api/v1/account-trustlines": {
+      "get": {
+        "operationId": "getAccountTrustlines",
+        "summary": "Bounded validated account trust lines",
+        "description": "One first validated account_lines page (200 maximum), up to 60 displayed rows and four same-ledger peer setting reads. PARTIAL coverage is not a holdings conclusion; native XRP, MPT and off-ledger assets are outside scope.",
+        "parameters": [{"name": "account", "in": "query", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Derived trust-line evidence.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AccountTrustlines"}}}},
+          "400": {"description": "Invalid account or parameters.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "429": {"description": "Rate limited.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "503": {"description": "Evidence unavailable; no holdings conclusion.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+        }
+      }
+    },
     "/api/v1/payment-receipt": {
       "get": {
         "operationId": "getPaymentReceipt",
@@ -845,6 +859,33 @@
   },
   "components": {
     "schemas": {
+      "AccountTrustlines": {
+        "type": "object",
+        "required": ["schema", "network", "account", "source", "ledger_index", "coverage", "rows_checked", "rows_shown", "lines", "peer_controls", "scope", "receipt"],
+        "properties": {
+          "schema": {"const": "noshashi.account-trustlines.v1"},
+          "network": {"const": "XRPL Mainnet"},
+          "account": {"type": "string"},
+          "source": {"type": "string"},
+          "ledger_index": {"type": "integer"},
+          "ledger_hash": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "observed_at": {"type": "string"},
+          "coverage": {"type": "string", "enum": ["PARTIAL", "COMPLETE_TRUSTLINES"]},
+          "rows_checked": {"type": "integer"},
+          "rows_shown": {"type": "integer"},
+          "additional_page_indicated": {"type": "boolean"},
+          "lines": {"type": "array", "items": {"type": "object", "required": ["peer","currency","balance","peer_freeze","peer_deep_freeze","peer_controls"], "properties": {
+            "peer": {"type": "string"}, "currency": {"type": "string"},
+            "balance": {"type": "string", "description": "Exact signed ledger decimal; never converted to float."},
+            "peer_freeze": {"anyOf": [{"type":"boolean"},{"type":"null"}]},
+            "peer_deep_freeze": {"anyOf": [{"type":"boolean"},{"type":"null"}]},
+            "peer_controls": {"anyOf": [{"type":"object"},{"type":"null"}]}
+          }}},
+          "peer_controls": {"type": "object"},
+          "scope": {"type": "string"},
+          "receipt": {"$ref": "#/components/schemas/Receipt"}
+        }
+      },
       "Error": {
         "type": "object",
         "required": [

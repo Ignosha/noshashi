@@ -3,7 +3,7 @@
  *
  * Layout behaviour (sidebar rail and drawer, the context panel, settings,
  * feedback) and the four analysis tools. Every figure is read when the
- * user asks for it, from the site's read API or public XRPL nodes, and a
+ * user asks for it, from the site's derived read API, and a
  * failed read is shown as a failure: nothing is ever filled in. Recent
  * analyses are kept in this browser only.
  */
@@ -13,7 +13,6 @@
   var app = document.querySelector(".ws-app");
   if (!app) return;
 
-  var NODES = ["https://xrplcluster.com", "https://xrpl.ws", "https://xrpl.link"];
   var HISTORY = "noshashi-ws-history";
   var lastInput = "";
 
@@ -26,32 +25,6 @@
   function fmt(n, d) {
     if (n == null || !isFinite(n)) return "—";
     return Number(n).toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d });
-  }
-  function rpc(method, params) {
-    var i = 0;
-    function go() {
-      return fetch(NODES[i], {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: method, params: [params] })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.result) throw new Error("no result");
-        if (j.result.error) {
-          // The ledger answered; another node would answer the same.
-          var answer = new Error(j.result.error_message || j.result.error);
-          answer.ledger = j.result.error;
-          throw answer;
-        }
-        return j.result;
-      }).catch(function (e) {
-        if (e.ledger) throw e;
-        i += 1;
-        if (i < NODES.length) return go();
-        // Network failures and unreadable replies: say it plainly.
-        throw new Error("Could not reach a public XRPL node right now. Try again in a moment.");
-      });
-    }
-    return go();
   }
   function api(path) {
     return fetch(path, { headers: { Accept: "application/json" } }).catch(function () {
@@ -474,61 +447,35 @@
       .then(function () { busy(false); });
   };
 
-  /* Asset intelligence: holdings and issuer controls */
+  /* Asset intelligence: bounded validated trust-line evidence */
   RUN.asset = function (q) {
-    if (!ADDRESS.test(q)) return invalid("That is not an XRPL classic address. It starts with r and is 25 to 35 characters.");
-    show('<p class="ws-loading">Reading trust lines at the latest validated ledger…</p>');
+    if (!ADDRESS.test(q)) return invalid("Enter a valid XRPL classic account.");
+    show('<p class="ws-loading">Reading bounded trust lines at a validated ledger…</p>');
     busy(true);
-    return rpc("account_lines", { account: q, ledger_index: "validated", limit: 200 }).then(function (r) {
-      var lines = r.lines || [];
-      if (!lines.length) {
-        show('<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Live · validated</span></div>' +
-          '<div class="ws-empty"><p><b>No token holdings.</b> This account has no trust lines at ledger ' + fmt(r.ledger_index, 0) + ".</p></div>");
-        remember("asset", q, q, "No trust lines");
-        return;
-      }
-      var issuers = [];
-      lines.forEach(function (l) { if (issuers.indexOf(l.account) < 0) issuers.push(l.account); });
-      var checked = issuers.slice(0, 12);
-      return Promise.all(checked.map(function (iss) {
-        return api("/api/issuer-state?issuer=" + encodeURIComponent(iss)).then(function (b) { return [iss, (b.result || {}).account_flags || null]; })
-          .catch(function () { return [iss, null]; });
-      })).then(function (pairs) {
-        var flags = {};
-        pairs.forEach(function (p) { flags[p[0]] = p[1]; });
-        var canFreeze = 0, clawback = 0, frozen = 0;
-        var rows = lines.slice(0, 60).map(function (l) {
-          var f = flags[l.account];
-          var fz = f ? !f.noFreeze : null, cb = f ? !!f.allowTrustLineClawback : null;
-          if (fz) canFreeze += 1;
-          if (cb) clawback += 1;
-          if (l.freeze_peer) frozen += 1;
-          return "<tr><td>" + esc(cur(l.currency)) + '</td><td class="mono">' + esc(short(l.account, 12)) + '</td><td class="mono">' + fmt(Number(l.balance), 4) +
-            '</td><td class="' + (fz == null ? "" : fz ? "t-hold" : "t-go") + '">' + (fz == null ? "Not checked" : fz ? "Yes" : "No") +
-            '</td><td class="' + (cb == null ? "" : cb ? "t-hold" : "t-go") + '">' + (cb == null ? "Not checked" : cb ? "Yes" : "No") +
-            '</td><td class="' + (l.freeze_peer ? "t-nogo" : "") + '">' + (l.freeze_peer ? "Frozen" : "—") + "</td></tr>";
+    return import("./account-trustlines-view.mjs").then(function(view){
+      return view.readTrustlines(q).then(function(r){
+        function yn(v){return v===null?"Unknown":v?"Yes":"No";}
+        var detail = '<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Validated · one source</span></div>' +
+          '<dl class="ws-metrics">' + metric("Trust lines checked",esc(r.rows_checked),"First page") +
+          metric("Rows shown",esc(r.rows_shown),"Up to 60") + metric("Peer controls verified",esc(r.peer_controls.verified),"Of "+r.peer_controls.unique_peers+" peers") +
+          metric("Coverage",esc(r.coverage),"Trust lines only",r.coverage==="PARTIAL"?"hold":"")+"</dl>" +
+          '<div class="ws-block"><h3 class="ws-h2">Coverage</h3><p>'+esc(view.coverageExplanation(r))+"</p></div>";
+        var rows=r.lines.map(function(l){
+          var c=l.peer_controls;
+          return "<tr><td>"+esc(cur(l.currency))+'<br><span class="mono">'+esc(l.currency)+'</span></td><td><a class="mono" href="/app/issuer/?q='+encodeURIComponent(l.peer)+'">'+esc(short(l.peer,18))+
+            '</a></td><td class="mono">'+esc(l.balance)+'</td><td>'+esc(yn(l.peer_freeze))+'</td><td>'+esc(yn(l.peer_deep_freeze))+'</td><td>'+esc(yn(c?c.no_freeze:null))+
+            '</td><td>'+esc(yn(c?c.global_freeze:null))+'</td><td>'+esc(yn(c?c.allow_clawback:null))+"</td></tr>";
         });
-        show('<div class="ws-result-head"><h2>' + esc(q) + '</h2><span class="ws-badge live">Live · validated</span></div>' +
-          '<dl class="ws-metrics">' +
-          metric("Token lines", fmt(lines.length, 0), r.marker ? "first 200 shown" : "") +
-          metric("Issuers", fmt(issuers.length, 0), issuers.length > checked.length ? checked.length + " checked" : "all checked") +
-          metric("Issuer can freeze", fmt(canFreeze, 0), "lines", canFreeze ? "hold" : "go") +
-          metric("Frozen now", fmt(frozen, 0), "lines", frozen ? "nogo" : "go") +
-          "</dl>" +
-          '<div class="ws-block"><h3 class="ws-h2">Holdings</h3><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th scope="col">Token</th><th scope="col">Issuer</th><th scope="col">Balance</th><th scope="col">Can freeze</th><th scope="col">Clawback</th><th scope="col">Line</th></tr></thead><tbody>' +
-          rows.join("") + "</tbody></table></div>" +
-          (lines.length > 60 ? '<p class="ws-fine">Showing the first 60 of ' + lines.length + " lines.</p>" : "") +
-          '<p class="ws-fine">' + clawback + " line(s) are with issuers that can claw back. Issuer powers describe what could happen, not what will.</p>" +
-          raw("Raw trust lines", r) + "</div>" +
-          next(issuers[0] ? '<a class="ws-btn" href="/app/issuer/?q=' + encodeURIComponent(issuers[0]) + '">Analyze the first issuer</a>' : ""));
-        setDetails('<p class="ws-ctx-label">This result</p><dl><dt>Account</dt><dd>' + esc(q) + "</dd><dt>Validated ledger</dt><dd>" + fmt(r.ledger_index, 0) +
-          "</dd><dt>Trust lines</dt><dd>" + lines.length + (r.marker ? " (more exist)" : "") + "</dd><dt>Issuers checked</dt><dd>" + checked.length + " of " + issuers.length + "</dd></dl>");
-        remember("asset", q, q, lines.length + " lines · " + canFreeze + " freezable");
+        if(rows.length) detail+='<div class="ws-block"><h3 class="ws-h2">Trust lines (exact ledger balance)</h3><div class="ws-table-wrap"><table class="ws-table"><thead><tr><th>Currency</th><th>Peer</th><th>Balance</th><th>Peer freeze</th><th>Peer deep freeze</th><th>No-freeze flag</th><th>Global freeze</th><th>Clawback allowed</th></tr></thead><tbody>'+rows.join("")+"</tbody></table></div>"+
+          '<p>Up to four peers checked at the same ledger; unknown settings are not clearances. A trust-line peer is not always an issuer. Select a peer to investigate its current controls separately.</p></div>';
+        detail+='<div class="ws-block"><h3 class="ws-h2">Evidence</h3><p>'+esc(r.scope)+'</p>'+raw("Derived trust-line receipt (SHA-256 checked)",r)+"</div>";
+        show(detail+next('<a class="ws-btn" href="https://livenet.xrpl.org/accounts/'+encodeURIComponent(q)+'" rel="noopener" target="_blank">Open account in explorer</a>'));
+        setDetails('<p class="ws-ctx-label">This result</p><dl><dt>Account</dt><dd>'+esc(q)+"</dd><dt>Validated ledger</dt><dd>"+fmt(r.ledger_index,0)+
+          "</dd><dt>Source</dt><dd>"+esc(r.source)+"</dd><dt>Scope</dt><dd>"+esc(r.coverage)+"</dd><dt>Receipt</dt><dd>SHA-256 checked</dd></dl>");
+        remember("asset",q,q,r.rows_shown+" shown · "+r.coverage);
         wireInline();
       });
-    }).catch(function (e) {
-      fail(/actNotFound|Account not found/i.test(e.message || "") ? "The ledger has no account at that address." : (e.message || "Could not reach a public XRPL node."));
-    }).then(function () { busy(false); });
+    }).catch(function(e){fail(e.message||"Validated trust-line evidence unavailable.");}).then(function(){busy(false);});
   };
 
   if (form && RUN[form.getAttribute("data-run")]) {
