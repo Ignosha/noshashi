@@ -489,35 +489,35 @@
     items[next].scrollIntoView({ block: "nearest" });
   }
 
-  /* ── Live ledger ─────────────────────────────────────────────────────
-     The validated ledger index, read in this browser from a public XRPL
-     server (allowed by the site CSP), with the server named. If no server
-     answers, the bar says so and shows no figure. */
-  var LEDGER_SERVERS = ["wss://xrplcluster.com", "wss://s1.ripple.com"];
-  var ledgerAt = 0, ledgerIndex = 0, ledgerSocket = null;
+  /* ── Sampled validated ledger ──────────────────────────────────────
+     Same-origin derived summary. No public-node socket, no raw provider
+     payload, and no claim that the latest sample represents every close. */
+  var ledgerSample = null, ledgerState = "connecting";
   function ledgerText() {
     var bar = $("cx-ledger"); if (!bar) return;
-    if (!ledgerIndex) return;
-    var age = Math.max(0, Math.round((Date.now() - ledgerAt) / 1000));
-    $("cx-ledger-index").textContent = "#" + num(ledgerIndex);
-    $("cx-ledger-age").textContent = age < 2 ? "just closed" : age + " s ago";
+    var fresh = ledgerState === "sampled" && ledgerSample && Date.now() - ledgerSample.closedAt <= 75000;
+    if (!fresh) {
+      bar.setAttribute("data-state", ledgerState === "connecting" ? "connecting" : ledgerState === "unavailable" ? "offline" : "reconnecting");
+      $("cx-ledger-index").textContent = "—";
+      $("cx-ledger-age").textContent = ledgerState === "connecting" ? "connecting…" : ledgerState === "paused" ? "sampling paused" : ledgerState === "unavailable" ? "unavailable" : "sample stale";
+      $("cx-ledger-src").textContent = "";
+      return;
+    }
+    bar.setAttribute("data-state","live");
+    $("cx-ledger-index").textContent = "#" + num(ledgerSample.index);
+    $("cx-ledger-age").textContent = "closed ~" + Math.max(0, Math.round((Date.now() - ledgerSample.closedAt) / 1000)) + " s ago";
+    $("cx-ledger-src").textContent = "sampled via authorized Ankr provider";
   }
-  function connectLedger(i) {
-    if (i >= LEDGER_SERVERS.length) { $("cx-ledger").setAttribute("data-state", "offline"); $("cx-ledger-age").textContent = "unavailable"; $("cx-ledger-src").textContent = "no public server answered"; return; }
-    var url = LEDGER_SERVERS[i], ws;
-    try { ws = new WebSocket(url); } catch (e) { connectLedger(i + 1); return; }
-    ledgerSocket = ws; var opened = false;
-    ws.onopen = function () { opened = true; ws.send(JSON.stringify({ id: 1, command: "subscribe", streams: ["ledger"] })); };
-    ws.onmessage = function (m) {
-      var d; try { d = JSON.parse(m.data); } catch (e) { return; }
-      var idx = (d.result && d.result.ledger_index) || (d.type === "ledgerClosed" && d.ledger_index);
-      if (!idx || idx <= ledgerIndex) return;
-      ledgerIndex = idx; ledgerAt = Date.now();
-      $("cx-ledger").setAttribute("data-state", "live"); $("cx-ledger-src").textContent = "via " + url.replace("wss://", "");
-      ledgerText();
-    };
-    ws.onerror = function () { try { ws.close(); } catch (e) {} };
-    ws.onclose = function () { if (ledgerSocket !== ws) return; ledgerSocket = null; if (!opened || !ledgerIndex) connectLedger(i + 1); else { $("cx-ledger").setAttribute("data-state", "reconnecting"); setTimeout(function () { connectLedger(0); }, 4000); } };
+  function connectLedger() {
+    import("/assets/ledger-samples.mjs").then(function (sampler) {
+      sampler.followLedgerSamples(function (sample) {
+        ledgerSample = sample; ledgerText();
+      }, function (state, sample) {
+        ledgerState = state;
+        if (sample) ledgerSample = sample;
+        ledgerText();
+      });
+    }).catch(function () { ledgerState = "unavailable"; ledgerText(); });
   }
 
   function consoleApiFetch(path, init) {
@@ -739,7 +739,7 @@
     });
     document.addEventListener("keydown", function (e) { if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); openPalette(); } });
     // Live ledger.
-    connectLedger(0); setInterval(ledgerText, 1000);
+    connectLedger(); setInterval(ledgerText, 1000);
     window.addEventListener("pagehide", function () { if (ledgerSocket) { var s2 = ledgerSocket; ledgerSocket = null; try { s2.close(); } catch (e) {} } });
     setupSandboxBilling();
     initWorkstation();

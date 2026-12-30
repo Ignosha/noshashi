@@ -1,6 +1,7 @@
 /* NOSHASHI Cloudflare migration candidate. Existing production domain stays on
  * Vercel until parity, commercial RPC and customer-auth/payment gates pass. */
 import config from "../vercel.json";
+import { summaryResponse } from "../api/_lib/ledger-summary.js";
 import { hasCommercialLedgerCredential } from "../api/_lib/ledger-provider.js";
 import { commercialCsp } from "./commercial-csp.mjs";
 import authority from "../api/authority.js";
@@ -99,6 +100,8 @@ export default {
       // Hostname is enforced even when a misconfigured route points here.
       if(!candidate&&!["www.noshashi.app","noshashi.app"].includes(url.hostname)) {
         response=json({error:"Not found"},404);
+      } else if(path==="/api/ledger-summary"){
+        response=await summaryResponse(request,env,{cache:globalThis.caches?.default});
       } else if(path==="/api/create-checkout-session"){
         // The candidate is incapable of live checkout even with a live key attached.
         // Explicit owner-approved cutover gates are required on the canonical host.

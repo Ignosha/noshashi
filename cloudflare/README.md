@@ -173,3 +173,46 @@ The Cloudflare runtime at compatibility date 2026-12-17 rejects
 integration uses manual redirects and rejects non-success responses instead
 of following them. Ensure other existing Worker code that uses this mode
 is tested with the documented `fetch_redirect_error` flag before release.
+
+### Bounded commercial browser telemetry (draft)
+
+The homepage garden and mast, dormant Desk visualization and console indicator
+now use `GET /api/ledger-summary`, a fixed derived XRPL display endpoint.
+It accepts no caller RPC parameters, returns only a validated ledger index,
+transaction count, close/sample timestamps and a constant source label, and
+does not return hashes, API keys or raw errors. Unexpected, stale, unvalidated
+or regressed readings fail closed. The browser pauses when hidden, polls at
+most once per 30 seconds, and does not draw a new ripple for a repeated index.
+The cached interval is 20 seconds per Worker isolate/Cloudflare location, and
+provider requests are singleflight within an isolate. This is **sampled**
+telemetry, not a complete stream, historical feed, SLA or evidence of
+independent node agreement. The old two-node browser reader is compile-time
+disabled for this candidate and explicitly labelled unavailable where shown.
+
+Per [Ankr service plans](https://www.ankr.com/docs/rpc-service/service-plans/)
+and [charging policy](https://www.ankr.com/docs/rpc-service/charging-policy/),
+Freemium describes 200M monthly credits and about 1,800 Node API requests/minute
+across the endpoints under public limits; WebSockets are Premium. Cache
+coalescing at a single edge location is **not** a global account-wide quota
+or guarantee; validate actual usage, terms, request limits and fail-closed
+behavior before launch. No provider upgrade or live checkout activation.
+The `ledger` read uses HTTPS and only obtains a hash list to count transactions
+on the server, with a bounded response and no hash list exposed in the API.
+
+Remaining direct-browser modes require distinct work: the ledger globe
+(`ledger-globe*.mjs`), browser workspace, institutional/demo, terminal,
+Continuity and deposit-review browser flows, compiled portal/desktop/Academy
+views, and other private/public historical reads. The two-source receipt
+comparison cannot use the same Ankr response twice as independent evidence.
+Neither this increment nor offline tests establish those modes' parity.
+Do not flip production/checkout/commercial verification flags or DNS on the
+basis of these tests alone.
+
+Offline checks:
+```sh
+npx vitest run tests/ledger-summary-migration.test.js src/lib/garden/__tests__/ledgerSamples.test.ts
+node scripts/build-garden-field.mjs --check
+node scripts/build-intelligence.mjs --check
+# after bundling worker and providing the local Miniflare installation:
+node cloudflare/test-ledger-summary.mjs
+```

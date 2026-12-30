@@ -6,19 +6,17 @@
  * into site/assets/intelligence.js, self-hosted because the CSP allows
  * scripts from 'self' only.
  *
- * Data: the garden field (src/lib/garden/site-entry.ts) already follows
- * the ledger stream and announces each validated close as a
- * `noshashi:ledger` event, and its connection state as `noshashi:stream`.
- * This file opens its own connections only once the network or evidence
- * section is near the screen, and then reads expanded ledgers no more
- * often than every few seconds. A second, independent server is asked for
- * the same ledger's hash, and agreement is shown only when two hashes
- * were compared. No figure on the page is written in the HTML; until a
- * ledger has been read, the page says it is reading.
+ * The garden publishes bounded same-origin validated samples as
+ * noshashi:ledger and noshashi:stream events. No single-source sample is
+ * represented as a complete stream or independent source agreement.
+ * The former multi-node public demonstration is compile-time excluded
+ * from the commercial website while a second authorized source is absent.
  *
  * Everything is 2D: Canvas 2D for the network, CSS for the bloom.
  */
 import { LEDGER_SERVERS } from "../garden/ledgerStream";
+// Build-time guard; never controlled by a visitor, query or remote config.
+declare const __NOSHASHI_INDEPENDENT_PUBLIC_DEMO__: boolean;
 import {
   compareSources,
   parseLedgerReply,
@@ -52,10 +50,10 @@ function setText(sel: string, text: string) {
 
 let lastIndex = 0;
 
-function heroState(state: "connecting" | "operational" | "reconnecting") {
+function heroState(state: "connecting" | "operational" | "reconnecting" | "stale" | "unavailable" | "paused") {
   $$("[data-sys-field]").forEach((el) => {
     el.dataset.state = state;
-    el.textContent = state === "operational" ? "OPERATIONAL" : state === "connecting" ? "CONNECTING" : "RECONNECTING";
+    el.textContent = state === "operational" ? "SAMPLED" : state === "connecting" ? "CONNECTING" : state === "paused" ? "PAUSED" : state === "unavailable" ? "UNAVAILABLE" : "STALE";
   });
 }
 
@@ -611,11 +609,18 @@ function start() {
   heroState("connecting");
   window.addEventListener("noshashi:ledger", (e) => {
     const d = (e as CustomEvent<{ index: number; txnCount: number }>).detail;
-    if (d && d.index > lastIndex) onLedgerClose(d.index, d.txnCount);
+    if (d && (d as { sampled?: boolean }).sampled === true && d.index > lastIndex) onLedgerClose(d.index, d.txnCount);
   });
   window.addEventListener("noshashi:stream", (e) => {
-    const live = (e as CustomEvent<{ live: boolean }>).detail?.live;
-    if (!live && lastIndex) heroState("reconnecting");
+    const detail = (e as CustomEvent<{ live: boolean; state?: "connecting" | "sampled" | "stale" | "unavailable" | "paused"; sample?: { index: number } }>).detail;
+    if (detail?.state === "sampled") {
+      heroState("operational");
+      if (detail.sample) setText("[data-sys-ledger]", `#${fmt(detail.sample.index)}`);
+    }
+    else {
+      heroState(detail?.state ?? "unavailable");
+      setText("[data-sys-ledger]", "—");
+    }
   });
 
   const canvas = $<HTMLCanvasElement>("[data-net-canvas]");
@@ -623,6 +628,7 @@ function start() {
 
   const sections = $$("[data-live-read]");
   if (!sections.length) return;
+  if (__NOSHASHI_INDEPENDENT_PUBLIC_DEMO__) {
   reader = new Reader(renderReading, renderOffline);
   // Open connections only when a live section is near the screen.
   const seen = new Set<Element>();
@@ -638,6 +644,10 @@ function start() {
     { rootMargin: "400px 0px" }
   );
   sections.forEach((s) => watch.observe(s));
+  } else {
+    renderOffline();
+    setText("[data-net-summary]", "Independent two-source ledger analysis is unavailable on this deployment. A single provider sample cannot establish agreement.");
+  }
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });

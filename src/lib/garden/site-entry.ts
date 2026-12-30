@@ -16,15 +16,15 @@
  * the pond on the next frame.
  *
  * On a page with a hero pond (the home page) both ponds are driven by the
- * XRP Ledger, not by a timer: every validated ledger that closes sends one
- * ring, stronger the more transactions it carried, and the hero's
+ * XRP Ledger, not by an artificial animation: each fresh sampled validated ledger
+ * sends one ring, stronger the more transactions it carried, and the hero's
  * [data-garden-caption] says so with the ledger's number. With no ledger
  * arriving the water goes still and the caption says that instead. Other
  * pages open no connection; their faint background keeps its ambient
  * rings, which claim nothing.
  */
 import { ledgerRingStrength, mountGardenField, type Flower, type GardenField } from "./field";
-import { followLedger } from "./ledgerStream";
+import { followLedgerSamples } from "./ledgerSamples";
 
 const fields: Array<{ field: GardenField; scale: number }> = [];
 
@@ -135,20 +135,21 @@ function start() {
   mountPage(heroes.length > 0);
   heroes.forEach(mount);
   if (!heroes.length) return;
-  caption("The field is still until a validated XRPL ledger arrives.");
-  followLedger(
-    ({ index, txnCount }) => {
+  caption("Waiting for a validated XRPL sample.");
+  followLedgerSamples(
+    ({ index, txnCount, closedAt, sampledAt }) => {
       const strength = ledgerRingStrength(txnCount);
       fields.forEach(({ field, scale }) => field.ripple(strength * scale));
-      caption(`Each ring is a validated XRPL ledger closing · #${index.toLocaleString("en-US")} · ${txnCount} transactions`);
+      caption(`Sampled validated XRPL ledger · #${index.toLocaleString("en-US")} · ${txnCount} transactions`);
       // The homepage's intelligence layer (src/lib/intelligence/site-entry.ts)
       // follows the same stream through this event rather than opening a
       // second subscription.
-      window.dispatchEvent(new CustomEvent("noshashi:ledger", { detail: { index, txnCount } }));
+      window.dispatchEvent(new CustomEvent("noshashi:ledger", { detail: { index, txnCount, closedAt, sampledAt, sampled: true } }));
     },
-    (live) => {
-      if (!live) caption("Ledger stream reconnecting. The field is still until a validated ledger arrives.");
-      window.dispatchEvent(new CustomEvent("noshashi:stream", { detail: { live } }));
+    (state, sample) => {
+      if (state === "sampled" && sample) caption(`Sampled validated XRPL ledger · #${sample.index.toLocaleString("en-US")} · ${sample.txnCount} transactions`);
+      if (state !== "sampled") caption(state === "paused" ? "Ledger sampling paused while hidden." : state === "stale" ? "Ledger sample stale. Waiting for a fresh validated reading." : state === "connecting" ? "Waiting for a validated XRPL sample." : "Validated XRPL sample unavailable.");
+      window.dispatchEvent(new CustomEvent("noshashi:stream", { detail: { live: state === "sampled", state, sampled: true, sample } }));
     }
   );
 }
