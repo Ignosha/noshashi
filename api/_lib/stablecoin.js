@@ -284,6 +284,7 @@ export function paymentProof(result, asset, expected = {}) {
 
   if (result?.validated !== true) return out("NOT_VALIDATED", ["NOT_IN_VALIDATED_LEDGER"]);
   if (tx.TransactionType !== "Payment") return out("NOT_A_PAYMENT", ["NOT_A_PAYMENT"]);
+  if (meta?.TransactionResult !== "tesSUCCESS" && !/^tec[A-Z0-9_]+$/.test(meta?.TransactionResult ?? "")) return out("UNRESOLVED", ["TRANSACTION_RESULT_UNAVAILABLE"]);
   if (meta?.TransactionResult !== "tesSUCCESS") return out("FAILED", ["TRANSACTION_FAILED"], { transaction_result: meta?.TransactionResult ?? null });
 
   const delivered = parseAmount(meta.delivered_amount);
@@ -403,6 +404,6 @@ export async function readPayment(hash, rpc = rippleRpcWithSource) {
 export const LIMITATIONS = Object.freeze({
   controls: "Reads the issuer's account settings and signer list at one validated ledger. It does not show who holds the signer keys, the issuer's internal policies or its legal obligations.",
   depth: "An estimate from one ledger: AMM pool and funded order-book offers paired with XRP only. Other pairs, off-ledger venues and redemption with the issuer are not included. Offers can change in the next ledger; this is not a quote.",
-  payment: "Checks one validated XRPL transaction against the amount, account and tag you supply. It does not prove an invoice exists, who the sender is, or legal settlement.",
+  payment: "Checks a validated XRPL transaction from one configured ledger source against the amount, account and tag you supply. An unresolved read is not a payment failure; no independent corroboration or complete history is claimed. It does not prove an invoice exists, who the sender is, or legal settlement.",
   supply: "Issuer obligations on the XRP Ledger from gateway_balances. Not reserves, not circulating supply on other networks.",
 });

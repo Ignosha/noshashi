@@ -16,6 +16,13 @@ export const ANKR_ETH_SOURCE = "https://rpc.ankr.com/eth";
 export const commercialLedger = (env = process.env) =>
   env.NOSHASHI_COMMERCIAL_LEDGER_REQUIRED === "true";
 
+// A pruned commercial provider's missing transaction/ledger is not proof
+// of nonexistence or failure. Never substitute another unauthorized source.
+export const commercialHistoryUnavailable = (error, env = process.env) =>
+  commercialLedger(env) && ["txnNotFound", "lgrNotFound"].includes(error?.code);
+
+export const HISTORY_UNAVAILABLE = "Requested history is unavailable from the configured ledger provider. This does not establish that the transaction or ledger did not exist, or that a payment failed.";
+
 export function hasCommercialLedgerCredential(env = process.env) {
   return typeof env.NOSHASHI_ANKR_RPC_KEY === "string" &&
     /^[A-Za-z0-9_-]{20,256}$/.test(env.NOSHASHI_ANKR_RPC_KEY);

@@ -1,3 +1,4 @@
+import { commercialHistoryUnavailable, HISTORY_UNAVAILABLE } from "../ledger-provider.js";
 import {createHash} from 'node:crypto';
 import {rippleRpcWithSource} from '../authority.js';
 import {queryOf} from '../query.js';
@@ -34,8 +35,9 @@ export default async function handler(req,res){
   if(report.status==='VERIFIED'){if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(key,{value,at:Date.now()});}
   return res.status(200).json(value);
  }catch(e){
-  if(['actNotFound','txnNotFound'].includes(e?.code))return res.status(404).json({code:'NOT_FOUND',error:'No result was returned by the public node. Check the identifier and network.'});
-  if(/429|rate.?limit|tooBusy|slowDown/i.test(String(e?.code)+' '+String(e?.message))){res.setHeader('Retry-After','60');return res.status(429).json({code:'PROVIDER_LIMIT',error:'The public provider is limited. Retry later.'});}
-  const timeout=/abort|timeout|timed out/i.test(String(e?.name)+' '+String(e?.message));return res.status(timeout?504:503).json({code:timeout?'TIMEOUT':'PROVIDER_FAILURE',error:timeout?'The public-node read timed out. No evidence substituted.':'A verified public-node reading is unavailable. No evidence substituted.'});
+  if(commercialHistoryUnavailable(e))return res.status(503).json({status:'UNRESOLVED',code:'HISTORY_UNAVAILABLE',error:HISTORY_UNAVAILABLE});
+  if(['actNotFound','txnNotFound'].includes(e?.code))return res.status(404).json({code:'NOT_FOUND',error:'No result was returned by the queried ledger source. Check the identifier and network.'});
+  if(/429|rate.?limit|tooBusy|slowDown/i.test(String(e?.code)+' '+String(e?.message))){res.setHeader('Retry-After','60');return res.status(429).json({code:'PROVIDER_LIMIT',error:'The configured ledger provider is limited. Retry later.'});}
+  const timeout=/abort|timeout|timed out/i.test(String(e?.name)+' '+String(e?.message));return res.status(timeout?504:503).json({code:timeout?'TIMEOUT':'PROVIDER_FAILURE',error:timeout?'The ledger-provider read timed out. No evidence substituted.':'A verified ledger-provider reading is unavailable. No evidence substituted.'});
  }finally{inFlight--;}
 }

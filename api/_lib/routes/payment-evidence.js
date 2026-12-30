@@ -1,3 +1,4 @@
+import { commercialHistoryUnavailable, HISTORY_UNAVAILABLE } from "../ledger-provider.js";
 import { rippleRpcWithSource } from "../authority.js";
 import { begin, reply } from "../ledger-response.js";
 import { isValidClassicAddress } from "../classic-address.js";
@@ -64,7 +65,7 @@ export async function paymentReceipt(req, res) {
       return res.status(409).json({ error: "The transaction could not be confirmed in a validated ledger." });
     }
     if (tx.TransactionType !== "Payment") return res.status(422).json({ error: "This transaction is not an XRPL Payment." });
-    if (typeof meta?.TransactionResult !== "string") return res.status(502).json({ error: "Payment metadata was unavailable." });
+    if (!/^(?:tesSUCCESS|tec[A-Z0-9_]+)$/.test(meta?.TransactionResult ?? "")) return res.status(502).json({ error: "Payment metadata was unavailable." });
     const raw = meta.delivered_amount;
     const amount = parseAmount(raw);
     let delivered = null;
@@ -78,8 +79,10 @@ export async function paymentReceipt(req, res) {
       destination_tag: tx.DestinationTag ?? null, transaction_result: meta.TransactionResult,
       status: !success ? "FAILED" : delivered ? "DELIVERED" : "AMOUNT_UNAVAILABLE",
       delivered_amount: success ? delivered : null,
+      scope: "One configured ledger source; not independent corroboration or proof of internal credit.",
     });
   } catch (error) {
+    if (commercialHistoryUnavailable(error)) return res.status(503).json({ status: "UNRESOLVED", code: "HISTORY_UNAVAILABLE", error: HISTORY_UNAVAILABLE });
     if (error?.code === "txnNotFound") return res.status(404).json({ error: "Transaction not found on the queried XRPL node." });
     return res.status(503).json({ error: "XRPL transaction data is temporarily unavailable." });
   }

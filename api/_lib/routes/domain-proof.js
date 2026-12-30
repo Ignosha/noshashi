@@ -1,3 +1,4 @@
+import { commercialHistoryUnavailable, HISTORY_UNAVAILABLE } from "../ledger-provider.js";
 /*
  * GET /api/v1/domain-proof?tx=<hash>
  * GET /api/v1/domain-proof?domain=<id>&account=<r…>&ledger=<index>
@@ -141,6 +142,7 @@ export default async function domainProof(req, res) {
     });
   } catch (error) {
     if (error instanceof Refusal) return res.status(error.status).json({ error: error.message });
+    if (commercialHistoryUnavailable(error)) return res.status(503).json({ status: "UNRESOLVED", code: "HISTORY_UNAVAILABLE", complete: false, error: HISTORY_UNAVAILABLE });
     if (error?.code === "txnNotFound") return res.status(404).json({ error: "Transaction not found on the public nodes we read." });
     if (error?.code === "lgrNotFound") return res.status(404).json({ error: "None of the public nodes we read holds that ledger." });
     return res.status(503).json({ error: "The ledger could not be read in full, so there is no finding. Try again shortly." });

@@ -1,3 +1,4 @@
+import { commercialHistoryUnavailable } from "../ledger-provider.js";
 import { rippleRpcWithSource } from '../authority.js';
 import { clientKey, take } from '../rate-limit.js';
 import { receiptFor } from '../asset-risk-receipt.js';
@@ -6,7 +7,7 @@ import { triage } from '../deposit-triage.js';
 import { reconcileCreditSnapshot, validateCreditSnapshot } from '../deposit-credit-evidence.js';
 
 export const SCHEMA = 'noshashi.settlement-check.v2';
-export const LIMITATION = 'A ledger match does not establish business authorization, legal settlement, compliance or independent consensus verification. The expectation is the caller\'s own assertion; only the observed fields come from the ledger, read from one public node. Receipt is a hash, not a digital signature.';
+export const LIMITATION = 'A ledger match does not establish business authorization, legal settlement, compliance or independent consensus verification. The expectation is the caller\'s own assertion; only the observed fields come from the ledger, read from one configured ledger source, not independently corroborated. Receipt is a hash, not a digital signature.';
 // The same canonical form as every other NOSHASHI receipt (and the Console's
 // Receipt check): sorted-key JSON of the whole response, receipt removed.
 const RECEIPT_METHOD = 'SHA-256 of canonical JSON (keys sorted, undefined dropped) of this response without the receipt field';
@@ -62,6 +63,7 @@ async function check(req, res, routing) {
   } catch (error) {
     // A node without the hash is missing evidence, not a failed payment:
     // public nodes keep limited history. Record it as UNRESOLVED.
+    if (commercialHistoryUnavailable(error)) return respond(res, { ...unresolvedSettlement(input.expectation, input.transaction_hash, 'HISTORY_UNAVAILABLE'), ...context(), source: null, evidence: null }, routing, creditCount, snapshot);
     if (error?.code === 'txnNotFound') return respond(res, { ...unresolvedSettlement(input.expectation, input.transaction_hash, 'TRANSACTION_NOT_FOUND_ON_QUERIED_NODE'), ...context(), source: null, evidence: null }, routing, creditCount, snapshot);
     return res.status(503).json({ status: 'UNRESOLVED', error: 'Ledger evidence unavailable. No payment match established; retry later.' });
   }
