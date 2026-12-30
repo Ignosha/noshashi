@@ -329,3 +329,9 @@ The pilot accepts positive whole drops through the [XRPL maximum](https://xrpl.o
 ### Institutional review before signing
 
 The case reviewer checks delivery evidence from a host lookup even when no expected payment was supplied. A successful payment with a destination requires a valid tag or explicit null and an exact XRP or issued delivery. Extra asset identifiers, impossible quantities, amounts without a recipient and deliveries attached to failed transactions stop review before receipt creation or attestation. The verdict stays HOLD. A receipt without an instruction comparison does not establish a match.
+
+### In-flight instruction changes
+
+The batch builder takes a private copy of the submitted instructions before reviewing the first payment. Every lookup, comparison, signature and final file check uses that copy. Editing the original array or a nested asset does not change a pending delivery. Submit corrections as a new review and retain the original instructions for independent verification.
+
+Institutional review also snapshots requests without instruction signatures before waiting for ledger data. A request that cannot be copied returns HOLD before lookup. Copying an instruction does not authenticate it or authorize a payment.

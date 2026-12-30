@@ -64,6 +64,8 @@ export async function buildDelivery(folder, instructions, privateKey,
       servers[index]?.name === name && servers[index]?.url === url));
   if (!selected) throw Error("INVALID_PROVIDER_PROFILE");
   servers = selected;
+  // Keep validation, all lookup waves, signing and self-verification on one batch.
+  instructions = structuredClone(instructions);
   const cases = readInstructions(instructions), repeated = repeatedHashes(cases);
   const publicKey = createPublicKey(privateKey), deliveryId = randomBytes(16).toString("hex");
   const reviewed = [];

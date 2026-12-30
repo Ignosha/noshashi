@@ -710,3 +710,26 @@ test("signed XRP evidence and institutional comparisons enforce the same drop ce
     else assert.throws(()=>space.check(file([xrp])),/INVALID_RECEIPT/);
   }
 });
+
+test("a pending batch cannot be switched to a matching issuer", async t => {
+  const space = workspace(t);
+  const original = file([{...token, asset:{...token.asset, issuer:xrp.destination}}]);
+  const request = structuredClone(original);
+  const pending = buildDelivery(space.folder, request, space.keys.privateKey, options);
+  request.cases[0].asset.issuer = token.asset.issuer;
+  const result = await pending;
+  assert.equal(result.cases.length, 1);
+  assert.equal(result.cases[0].outcome, "EXCEPTION");
+  assert.deepEqual(result.cases[0].reasonCodes, ["ASSET_DIFFERS"]);
+  assert.equal(space.check(original).status, "DELIVERY_VERIFIED");
+  assert.throws(() => space.check(file([token])), /INSTRUCTION_DIFFERS/);
+});
+
+test("later edits cannot extend the signed batch after validation", async t => {
+  const space = workspace(t);
+  const request = file([xrp]);
+  const pending = buildDelivery(space.folder, request, space.keys.privateKey, options);
+  request.cases.push(token);
+  assert.equal((await pending).cases.length, 1);
+  assert.equal(space.check(file([xrp])).status, "DELIVERY_VERIFIED");
+});

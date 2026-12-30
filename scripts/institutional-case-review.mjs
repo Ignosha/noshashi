@@ -76,6 +76,15 @@ export async function reviewInstitutionalCase(input, options = {}) {
     authorizationGranted:false, transaction:null, drift:null, receipt:null,
     reasonCodes:[], controlEvidenceAuthenticated:false, simulated:false,
   };
+  // Snapshot before any asynchronous lookup, including reviews without instruction trust.
+  // Signed requests still use the stricter canonical evidence encoding below.
+  if (!authenticate) {
+    try {
+      input = structuredClone(input);
+    } catch {
+      return {...base,reasonCodes:["INVALID_CASE_INPUT"]};
+    }
+  }
   const compare = input != null && Object.hasOwn(input,"expectedPayment");
   if (!input || typeof input !== "object" || Array.isArray(input) ||
       !exactFields(input, compare ? ["approved","current","expectedPayment","hash"] : ["approved","current","hash"]) ||

@@ -382,3 +382,29 @@ test("invalid delivery evidence cannot be matched or signed with or without inst
    }
  }
 });
+
+test("receipt-only signing cannot match instructions edited during lookup", async () => {
+  const {privateKey} = generateKeyPairSync("ed25519");
+  const request = structuredClone({...input,expectedPayment:{asset:null,value:"42",destinationTag:0}});
+  const pending = reviewInstitutionalCase(request, {
+    attestationKey:privateKey,
+    lookup:async()=>({...report,paymentDestination:approved.destination,paymentDestinationTag:0,
+      paymentAsset:null,deliveredAmount:{unit:"drops",value:"99"}}),
+  });
+  request.expectedPayment.value = "99";
+  const result = await pending;
+  assert.deepEqual(result.reasonCodes, ["PAYMENT_INSTRUCTION_UNVERIFIED"]);
+  assert.equal(result.receipt, null);
+  assert.equal(result.evidenceAttestation, undefined);
+  assert.equal(result.authorizationGranted, false);
+});
+
+test("an uncopyable review request holds before the lookup", async () => {
+  let calls = 0;
+  const result = await reviewInstitutionalCase({...input,current:{...current,policyVersion:()=>null}},
+    {lookup:async()=>{calls++;return report}});
+  assert.equal(calls, 0);
+  assert.deepEqual(result.reasonCodes, ["INVALID_CASE_INPUT"]);
+  assert.equal(result.receipt, null);
+  assert.equal(result.verdict, "HOLD");
+});
