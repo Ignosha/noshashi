@@ -180,3 +180,13 @@ test("matching zero-prefixed currency codes cannot establish authorization",()=>
   assert.equal(result.trustLineAuthorized,null);
  }
 });
+
+test("nested RippleState conflicts cannot establish authorization",()=>{
+ for(const extra of [{validated:false},{ledger_index:"100"},{ledger_hash:null},{status:"error"}]){
+  const raw=observation(0x00040000);
+  Object.assign(raw.result.node,extra);
+  const result=corroboratePinnedTrustLine(raw,structuredClone(raw),request);
+  assert.equal(result.status,"UNKNOWN");
+  assert.equal(result.trustLineAuthorized,null);
+ }
+});

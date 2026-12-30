@@ -18,6 +18,17 @@ export function evidenceResult(raw) {
   return usable(raw.result) && !Object.hasOwn(raw.result, "result") ? raw.result : null;
 }
 
+// Call only after validating the enclosing ledger. A nested transaction or
+// ledger entry may repeat its pin, but cannot supply a second RPC result.
+export function consistentLedgerPayload(envelope, payload) {
+  return usable(payload) &&
+    !["result", "meta", "tx_json"].some(key => Object.hasOwn(payload, key)) &&
+    (!Object.hasOwn(payload, "validated") || payload.validated === true) &&
+    (!Object.hasOwn(payload, "ledger_index") || payload.ledger_index === envelope.ledger_index) &&
+    (!Object.hasOwn(payload, "ledger_hash") || (typeof payload.ledger_hash === "string" &&
+      payload.ledger_hash.toUpperCase() === envelope.ledger_hash.toUpperCase()));
+}
+
 // The ledger object ID is distinct from the ledger height and ledger hash.
 // Reject contradictory IDs without assuming an omitted ID was authenticated.
 export function consistentObjectIds(...objects) {

@@ -1,4 +1,4 @@
-import { consistentObjectIds, evidenceResult } from "./xrpl-rpc-result.mjs";
+import { consistentObjectIds, consistentLedgerPayload, evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * Offline, ledger-pinned RippleState interpretation.
  * This is research evidence, not payment authorization or consensus proof.
@@ -48,7 +48,7 @@ export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={})
  if(!Number.isSafeInteger(r.ledger_index)||r.ledger_index<=0)
   return {...base,reasonCodes:["LEDGER_INDEX_INVALID"]};
  const node=trustLineEntry(raw);
- if(!node||!consistentObjectIds(r,node)||node.LedgerEntryType!=="RippleState"||
+ if(!consistentLedgerPayload(r,node)||!consistentObjectIds(r,node)||node.LedgerEntryType!=="RippleState"||
     !Number.isSafeInteger(node.Flags)||node.Flags<0||node.Flags>0xffffffff)
   return {...base,reasonCodes:["TRUSTLINE_ENTRY_INVALID"]};
  const low=node.LowLimit,high=node.HighLimit;

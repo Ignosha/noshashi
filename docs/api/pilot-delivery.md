@@ -311,3 +311,7 @@ The host supplies the reviewer identity. The row alone cannot prove who used the
 ### Issued currency identity
 
 Use the three-character form for standard currencies such as USD. The pilot excludes 40-digit hexadecimal codes beginning with 00, including all zeros and padded standard codes. Matching provider replies cannot establish payment or trust-line authorization for these inputs. The offline verifier and case reader reject them even when signed. Nonzero first bytes such as the RLUSD fixture remain supported.
+
+### Conflicting ledger fields
+
+Payment, AccountRoot and RippleState checks use the validated result as the ledger reference. Nested objects can omit the ledger fields. If present, validation must be true and the index and hash must match the result. Hash comparison ignores letter case. A nested RPC error, second result, transaction or metadata object makes that observation unusable even if both providers repeat it. An unavailable control stays UNKNOWN and cannot support a reviewed claim.

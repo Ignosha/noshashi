@@ -145,3 +145,18 @@ test("decoded account flags must agree with pinned AccountRoot bits when supplie
  }
  assert.equal(parsePinnedAccountRoot({...response(),account_flags:{globalFreeze:true}},request).status,"UNKNOWN");
 });
+
+
+test("nested AccountRoot conflicts cannot establish an unfrozen issuer",()=>{
+ const observed=extra=>{
+  const raw=response();
+  Object.assign(raw.result.account_data,extra);
+  return corroboratePinnedAccountRoot(raw,structuredClone(raw),request);
+ };
+ assert.equal(observed({ledger_hash:ledgerHash.toLowerCase(),ledger_index:100}).status,"CORROBORATED");
+ for(const extra of [{validated:false},{ledger_index:101},{ledger_hash:"C".repeat(64)},{error:"notFound"}]){
+  const result=observed(extra);
+  assert.equal(result.status,"UNKNOWN");
+  assert.equal(result.globalFreeze,null);
+ }
+});

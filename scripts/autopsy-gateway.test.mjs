@@ -360,3 +360,15 @@ test("a mixed RPC envelope cannot corroborate a payment", async () => {
     assert.equal((await check(outer)).status,"UNKNOWN");
   }
 });
+
+test("two providers repeating a nested error or second transaction result cannot prove delivery",async()=>{
+  for(const extra of [{error_code:1},{status:"error"},{result:{}},
+      {meta:{TransactionResult:"tecPATH_DRY"}},{meta:{TransactionResult:"tesSUCCESS",delivered_amount:"1"}}]){
+    const result=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>fakeResponse(
+      raw("tesSUCCESS",{tx_json:{TransactionType:"Payment",Account:"r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59",
+        Destination:"rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",...extra},
+        meta:{TransactionResult:"tesSUCCESS",delivered_amount:"42"}}))});
+    assert.equal(result.status,"UNKNOWN");
+    assert.equal(result.validated,false);
+  }
+});

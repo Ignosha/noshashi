@@ -1,4 +1,4 @@
-import { consistentObjectIds, evidenceResult } from "./xrpl-rpc-result.mjs";
+import { consistentObjectIds, consistentLedgerPayload, evidenceResult } from "./xrpl-rpc-result.mjs";
 /**
  * XRPL account-root control evidence research parser.
  * Interprets destination-tag, global-freeze, RequireAuth, DepositAuth and clawback flags from
@@ -37,7 +37,7 @@ export function parsePinnedAccountRoot(raw,{account,ledgerHash}={}) {
   if(!Number.isSafeInteger(r.ledger_index)||r.ledger_index<=0)
     return {...base,reasonCodes:["LEDGER_INDEX_INVALID"]};
   const root=r.account_data;
-  if(!root||!consistentObjectIds(root)||root.LedgerEntryType!=="AccountRoot"||
+  if(!consistentLedgerPayload(r,root)||!consistentObjectIds(root)||root.LedgerEntryType!=="AccountRoot"||
      root.Account!==account||!Number.isSafeInteger(root.Flags)||
      root.Flags<0||root.Flags>0xffffffff)
     return {...base,reasonCodes:["ACCOUNT_ROOT_INVALID"]};

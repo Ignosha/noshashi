@@ -3,7 +3,7 @@
  * This is NOT an enterprise production service. Auth is a single local secret,
  * rates are per-process, and provider availability is not under our control.
  */
-import { evidenceResult } from "./xrpl-rpc-result.mjs";
+import { consistentLedgerPayload, evidenceResult } from "./xrpl-rpc-result.mjs";
 import http from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -76,11 +76,7 @@ export function parseValidatedTx(raw, expectedHash) {
   if (typeof code !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(code)) return null;
   const nested = Object.hasOwn(data, "tx_json");
   const tx = nested ? data.tx_json : data;
-  if (nested && (!tx || typeof tx !== "object" || Array.isArray(tx) ||
-      (Object.hasOwn(tx, "validated") && tx.validated !== true) ||
-      (Object.hasOwn(tx, "ledger_index") && tx.ledger_index !== data.ledger_index) ||
-      (Object.hasOwn(tx, "ledger_hash") && (typeof tx.ledger_hash !== "string" ||
-        tx.ledger_hash.toUpperCase() !== data.ledger_hash.toUpperCase())))) return null;
+  if (nested && !consistentLedgerPayload(data, tx)) return null;
   if (nested && ["TransactionType","Account","Destination","DestinationTag"].some(field =>
       Object.hasOwn(data,field) && (!Object.hasOwn(tx,field) || data[field] !== tx[field]))) return null;
   const paymentSource = tx.TransactionType === "Payment" ? tx.Account : null;
