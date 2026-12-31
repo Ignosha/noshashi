@@ -40,6 +40,12 @@ jobs:
       # Node 24 because the observation history uses node:sqlite.
       - run: node --test "scripts/*.test.mjs"
 
+      - name: Verify concurrent pilot claims in disposable PostgreSQL
+        timeout-minutes: 4
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pg@8.23.1
+          bash docs/evaluation/test-pilot-claims.sh
+
   verify:
     runs-on: ubuntu-latest
     permissions:

@@ -371,7 +371,9 @@ test("two independent writers and isolated institutions in scratch Postgres", {
   const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
   const {root, keys} = workspace(t);
   const connect = user => {
-    const pool = new pg.Pool({host:"127.0.0.1", port:56439, user, database:"postgres", max:1});
+    const host = process.env.NOSHASHI_CLAIMS_SOCKET ?? "127.0.0.1";
+    assert.ok(host === "127.0.0.1" || /^\/tmp\/pilot-claims\.[a-zA-Z0-9]{8}$/.test(host));
+    const pool = new pg.Pool({host, port:56439, user, database:"postgres", max:1});
     t.after(() => pool.end());
     return pool;
   };
@@ -386,11 +388,16 @@ test("two independent writers and isolated institutions in scratch Postgres", {
     return {folder,instructions};
   }
   const one = await prepare("one", [second]);
-  const race = await Promise.all([a,other].map(pool => submit(pool,"pilot_a",one)));
+  const contenders = [one, await prepare("retry", [second])];
+  const deliveries = contenders.map(entry => JSON.parse(readFileSync(join(entry.folder,"manifest.json"))).deliveryId);
+  assert.notEqual(deliveries[0], deliveries[1]);
+  const race = await Promise.all([a,other].map((pool,i) => submit(pool,"pilot_a",contenders[i])));
   assert.deepEqual(race.map(r => r.reason ?? r.status).sort(), ["PAYMENT_ALREADY_RECORDED","RECORDED"]);
   const mixed = await prepare("mixed", [first,second]);
   assert.equal((await submit(a,"pilot_a",mixed)).reason,"PAYMENT_ALREADY_RECORDED");
-  assert.equal((await a.query("SELECT * FROM pilot_review.claims")).rowCount,1);
+  const winner = race.findIndex(result => result.status === "RECORDED");
+  assert.deepEqual((await a.query("SELECT hash, delivery FROM pilot_review.claims")).rows,
+    [{hash:second.hash, delivery:deliveries[winner]}]);
   assert.equal((await submit(b,"pilot_a",one)).status,"HOLD");
   assert.equal((await b.query("SELECT * FROM pilot_review.claims")).rowCount,0);
   assert.equal((await submit(b,"pilot_b",one)).status,"RECORDED");

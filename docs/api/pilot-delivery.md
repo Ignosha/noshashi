@@ -204,7 +204,16 @@ trust anchor from an untrusted request. Use a private, immutable input snapshot.
 A duplicate aborts the batch. Treat HOLD as unresolved, including a lost
 commit response. Reconcile before retrying. RECORDED never authorizes payment.
 
-For the opt-in test use a disposable, empty local PostgreSQL cluster on
+On Linux with Node 24, pg 8.23.1 and PostgreSQL server tools available
+through pg_config, run `bash docs/evaluation/test-pilot-claims.sh` from
+the repository root as a non-root user. The runner starts a disposable
+cluster with TCP disabled and a private Unix socket. It requires one test
+to pass. Two independently signed deliveries compete for one payment.
+The winning delivery must survive a rejected mixed batch, and a different
+institution must be unable to read or delete its claim. The test uses
+recorded ledger responses and exercises the database directly.
+
+For the manual opt-in test use a disposable, empty local PostgreSQL cluster on
 127.0.0.1 port 56439, database postgres, with pg 8.23.1 available to Node 24.
 As the scratch owner run docs/evaluation/pilot-claims.sql once, then
 CREATE ROLE pilot_a LOGIN IN ROLE pilot_recorder and likewise for pilot_b.
