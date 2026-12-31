@@ -368,3 +368,9 @@ For CORROBORATED controls, the standalone verifier requires the destination and 
 The shared control attestation module used by Node and the Academy workstation also checks all three observations whenever diagnostics appear. For compatibility it still accepts the older form with no diagnostics anywhere. That form cannot establish per-provider diagnostic coverage or satisfy the standalone delivery check.
 
 The shared module checks consistency before a control attestation is signed or verified. This does not authenticate RPC providers or authorize a payment. Regenerate Academy from source with `npm run site:academy` when the shared module changes.
+
+### RippleState balance currency
+
+When a provider includes Balance, its currency must match both limit currencies and the requested asset. Three-character codes are case-sensitive. Hexadecimal letter case is immaterial. A malformed or conflicting currency at either source leaves controls UNKNOWN even when both sources repeat the same error. A transaction can still MATCH the payment instructions. That result grants no authorization.
+
+The parser continues to accept flag-only observations with both limits and no Balance. It does not verify the balance amount or use the balance issuer to determine which party set a flag.

@@ -190,3 +190,26 @@ test("nested RippleState conflicts cannot establish authorization",()=>{
   assert.equal(result.trustLineAuthorized,null);
  }
 });
+
+test("a supplied RippleState balance must identify the requested currency",()=>{
+ const good=observation(0x40000);
+ good.result.node.Balance={currency:"USD",value:"0"};
+ for(const Balance of [null,[],{},0,"USD",{currency:"usd"},{currency:"EUR"},{currency:["USD"]}]){
+  const bad=observation(0x40000);
+  bad.result.node.Balance=Balance;
+  assert.deepEqual(parsePinnedTrustLine(bad,request).reasonCodes,["TRUSTLINE_IDENTITY_MISMATCH"]);
+  for(const other of [good,bad]){
+   const result=corroboratePinnedTrustLine(other,bad,request);
+   assert.deepEqual([result.status,result.trustLineFrozen,result.trustLineAuthorized],["UNKNOWN",null,null]);
+  }
+ }
+ assert.equal(corroboratePinnedTrustLine(good,observation(0x40000),request).status,"CORROBORATED");
+});
+
+test("balance currency accepts equivalent hexadecimal bytes",()=>{
+ const currency="AB".repeat(20), reply=observation(0);
+ const node=reply.result.node;
+ node.LowLimit.currency=node.HighLimit.currency=currency;
+ node.Balance={currency:currency.toLowerCase(),value:"0"};
+ assert.equal(parsePinnedTrustLine(reply,{...request,currency}).status,"OBSERVED");
+});

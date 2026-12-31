@@ -854,3 +854,21 @@ test("provider diagnostics must support each corroborated control even after sig
     }
   }
 });
+
+test("matching providers with conflicting balance currency leave payment controls unknown",async t=>{
+  const space=workspace(t), input=file([token]);
+  const changed=new Set();
+  const fetchFn=async(url,init)=>{
+    const reply=await (await replay(url,init)).json();
+    if(reply.result?.node?.LedgerEntryType==="RippleState"){
+      reply.result.node.Balance.currency="EUR";
+      changed.add(url);
+    }
+    return new Response(JSON.stringify(reply));
+  };
+  const built=await buildDelivery(space.folder,input,space.keys.privateKey,{...options,fetchFn});
+  assert.deepEqual(changed,new Set(options.servers.map(server=>server.url)));
+  assert.deepEqual([built.cases[0].outcome,built.cases[0].controlStatus],["MATCH","UNKNOWN"]);
+  assert.equal(built.authorizationGranted,false);
+  assert.deepEqual(space.check(input),built);
+});

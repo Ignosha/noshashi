@@ -56,7 +56,8 @@ export function parsePinnedTrustLine(raw,{issuer,holder,currency,ledgerHash}={})
     low.issuer===high.issuer||
     ![issuer,holder].includes(low.issuer)||![issuer,holder].includes(high.issuer)||
     normalizeIssuedCurrency(low.currency)!==currencyIdentity||
-    normalizeIssuedCurrency(high.currency)!==currencyIdentity)
+    normalizeIssuedCurrency(high.currency)!==currencyIdentity||
+    (Object.hasOwn(node,"Balance")&&normalizeIssuedCurrency(node.Balance?.currency)!==currencyIdentity))
   return {...base,reasonCodes:["TRUSTLINE_IDENTITY_MISMATCH"]};
  const issuerLow=low.issuer===issuer;
  const freezeFlag=issuerLow?LSF_LOW_FREEZE:LSF_HIGH_FREEZE;
