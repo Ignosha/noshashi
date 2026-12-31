@@ -6,7 +6,7 @@ import { open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalEvidence, verifyAttestation } from "../supabase/functions/_shared/evidence-receipt.mjs";
-import { hasDelivery } from "../supabase/functions/_shared/verified-case-payment.mjs";
+import { consistentFinalResult, hasDelivery } from "../supabase/functions/_shared/verified-case-payment.mjs";
 import { corroborateAutopsy } from "./autopsy-gateway.mjs";
 import { evaluateApprovalDrift } from "./approval-drift.mjs";
 import { attestEvidenceReceipt, createEvidenceReceipt } from "./evidence-receipt.mjs";
@@ -138,9 +138,7 @@ export async function reviewInstitutionalCase(input, options = {}) {
   }
   if (!transaction || transaction.schema !== "noshashi.autopsy.v1" ||
       transaction.network !== "xrpl-mainnet" ||
-      typeof transaction.resultCode !== "string" ||
-      !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(transaction.resultCode) ||
-      transaction.disposition !== (transaction.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
+      !consistentFinalResult(transaction) ||
       transaction.hash !== input.hash.toUpperCase() ||
       transaction.status !== "VERIFIED_FACT" ||
       transaction.validated !== true || transaction.simulated !== false ||

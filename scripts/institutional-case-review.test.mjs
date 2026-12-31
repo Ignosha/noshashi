@@ -143,6 +143,8 @@ test("case receipts require consistent finalized mainnet results", async () => {
     {network:"xrpl-testnet"}, {network:undefined}, {resultCode:"tecNO_DST"},
     {disposition:"FAILED"}, {disposition:"UNKNOWN"}, {resultCode:["tesSUCCESS"]},
     {resultCode:"terRETRY", disposition:"FAILED"},
+    {reasonCodes:["tecPATH_DRY"]}, {reasonCodes:undefined}, {reasonCodes:""},
+    {resultCode:"tecNO_DST", disposition:"FAILED", reasonCodes:["tecPATH_DRY"]},
   ]) {
     const result = await reviewInstitutionalCase(input, {
       lookup:async()=>({...report,...change}), attestationKey:privateKey,

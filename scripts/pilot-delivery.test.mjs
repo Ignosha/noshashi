@@ -733,3 +733,31 @@ test("later edits cannot extend the signed batch after validation", async t => {
   assert.equal((await pending).cases.length, 1);
   assert.equal(space.check(file([xrp])).status, "DELIVERY_VERIFIED");
 });
+
+test("signed success with failure reasons cannot support a case payment", async t => {
+  const {createEvidenceReceipt, attestEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const {verifiedCasePayment} = await import("../supabase/functions/_shared/verified-case-payment.mjs");
+  const space = workspace(t);
+  await buildDelivery(space.folder, file([xrp]), space.keys.privateKey, options);
+  const {receipt:{evidence}} = JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  for (const reasonCodes of [["tecPATH_DRY"], null, ""]) {
+    const receipt = createEvidenceReceipt({...evidence, reasonCodes});
+    const attachment = {transactionHash:xrp.hash, receipt,
+      attestation:attestEvidenceReceipt(receipt, space.keys.privateKey)};
+    assert.equal(verifiedCasePayment(attachment, xrp.destination, pem(space.keys.publicKey)), null);
+  }
+});
+
+test("offline verification rejects re-signed conflicting or nonfinal results", async t => {
+  const {createEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  for (const [instruction, patch] of [
+    [xrp, {reasonCodes:["tecPATH_DRY"]}],
+    [failed, {reasonCodes:[]}],
+    [failed, {resultCode:"terRETRY", reasonCodes:["terRETRY"]}],
+  ]) {
+    const space = workspace(t);
+    await buildDelivery(space.folder, file([instruction]), space.keys.privateKey, options);
+    resign(space, row => { row.receipt = createEvidenceReceipt({...row.receipt.evidence, ...patch}); });
+    assert.throws(() => space.check(file([instruction])), /INVALID_RECEIPT/);
+  }
+});

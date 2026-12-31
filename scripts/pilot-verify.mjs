@@ -173,7 +173,8 @@ function evidence(record) {
         "signed", "independentlyAuthenticated", "disclaimer"]) ||
       receipt.signed !== false || receipt.independentlyAuthenticated !== false ||
       receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
-      !tx || typeof tx.resultCode !== "string" || !tx.resultCode ||
+      !tx || typeof tx.resultCode !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(tx.resultCode) ||
+      !same(tx.reasonCodes, tx.resultCode === "tesSUCCESS" ? [] : [tx.resultCode]) ||
       (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
       (tx.paymentAsset === null && tx.deliveredAmount !== null &&
         (tx.deliveredAmount.unit !== "drops" || !validDrops(tx.deliveredAmount.value))) ||

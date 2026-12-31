@@ -27,6 +27,14 @@ export function hasDelivery(tx) {
     /^(?:[A-Za-z0-9]{3}|(?!00)[A-F0-9]{40})$/.test(asset.currency);
 }
 
+// Mirror the gateway's finalized result contract in the standalone verifier too.
+export function consistentFinalResult({resultCode, disposition, reasonCodes}) {
+  if (!Array.isArray(reasonCodes)) return false;
+  if (resultCode === "tesSUCCESS") return disposition === "SUCCESS" && reasonCodes.length === 0;
+  return typeof resultCode === "string" && /^tec[A-Za-z0-9_]+$/.test(resultCode) &&
+    disposition === "FAILED" && reasonCodes.length === 1 && reasonCodes[0] === resultCode;
+}
+
 // Only the server supplies the PEM. The requester nominates the transaction
 // and the independent reviewer decides whether it belongs with this verdict.
 export function verifiedCasePayment(attachment, subject, publicKeyPem) {
@@ -35,7 +43,7 @@ export function verifiedCasePayment(attachment, subject, publicKeyPem) {
     const tx = receipt.evidence;
     if (typeof subject !== "string" || !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(subject) ||
         !hasDelivery(tx) || tx.paymentDestination !== subject || tx.hash !== transactionHash ||
-        tx.network !== "xrpl-mainnet" || tx.disposition !== "SUCCESS" || tx.resultCode !== "tesSUCCESS" ||
+        tx.network !== "xrpl-mainnet" || tx.resultCode !== "tesSUCCESS" || !consistentFinalResult(tx) ||
         !publicKeyPem?.startsWith("-----BEGIN PUBLIC KEY-----") ||
         !verifyEvidenceAttestation(receipt, attestation, createPublicKey(publicKeyPem))) return null;
     return { transactionHash, evidenceDigest: receipt.evidenceDigest, keyId: attestation.keyId };
