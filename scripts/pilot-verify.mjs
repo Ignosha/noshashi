@@ -164,6 +164,17 @@ function consistentControls(c, tx) {
     c.issuerAuthorizationConditionMet === (!i.requireAuth || l.trustLineAuthorized);
 }
 
+function consistentPayment(tx) {
+  const {paymentDestination, paymentDestinationTag:tag, paymentSource, deliveredAmount} = tx;
+  if (paymentDestination === null)
+    return tag === null && paymentSource == null && deliveredAmount === null;
+  if (typeof paymentDestination !== "string" || !ADDRESS.test(paymentDestination)) return false;
+  if (tag !== null && (!Number.isInteger(tag) || tag < 0 || tag > 0xffffffff)) return false;
+  // Older receipts can omit the sender. Source-bound comparisons handle that as UNKNOWN.
+  if (paymentSource != null && (typeof paymentSource !== "string" || !ADDRESS.test(paymentSource))) return false;
+  return tx.disposition === "SUCCESS" ? deliveredAmount != null : deliveredAmount === null;
+}
+
 function evidence(record) {
   const {receipt} = record;
   if (receipt === null) return null;
@@ -175,6 +186,7 @@ function evidence(record) {
       receipt.disclaimer !== "Digest checks local integrity only; no signer authentication or ledger consensus proof." ||
       !tx || typeof tx.resultCode !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(tx.resultCode) ||
       !same(tx.reasonCodes, tx.resultCode === "tesSUCCESS" ? [] : [tx.resultCode]) ||
+      !consistentPayment(tx) ||
       (tx.deliveredAmount !== null && !fields(tx.deliveredAmount, ["unit","value"])) ||
       (tx.paymentAsset === null && tx.deliveredAmount !== null &&
         (tx.deliveredAmount.unit !== "drops" || !validDrops(tx.deliveredAmount.value))) ||

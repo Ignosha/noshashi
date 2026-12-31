@@ -115,7 +115,7 @@ test("delivered issued asset identity requires matching provider metadata",async
   else assert.equal(r.status,"UNKNOWN");
  }
  const failed=await corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async()=>response(asset,"tecNO_DST")});
- assert.equal(failed.paymentAsset,null);
+ assert.equal(failed.status,"UNKNOWN");
 });
 
 test("corroborates exact delivered quantities from metadata only", async () => {
@@ -142,7 +142,7 @@ test("corroborates exact delivered quantities from metadata only", async () => {
   for (const value of ["1e-82","1e96","1.0000000000000001","12345678901234567"])
     assert.equal((await read(issued(value))).status,"UNKNOWN",value);
   assert.equal((await read(issued("1e999999"))).status, "UNKNOWN");
-  assert.equal((await read("100", "100", "tecNO_DST")).deliveredAmount, null);
+  assert.equal((await read("100", "100", "tecNO_DST")).status, "UNKNOWN");
 });
 
 test("bounds incomplete and oversized bodies and releases lookup capacity", async () => {

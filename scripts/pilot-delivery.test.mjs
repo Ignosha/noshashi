@@ -783,3 +783,35 @@ test("offline verification rejects re-signed conflicting or nonfinal results", a
     assert.throws(() => space.check(file([instruction])), /INVALID_RECEIPT/);
   }
 });
+
+test("a failed payment with delivery metadata stays unknown without a receipt", async t => {
+  for (const field of ["delivered_amount", "DeliveredAmount"]) {
+    const space = workspace(t);
+    const fetchFn = async (url, init) => {
+      const reply = await (await replay(url, init)).json();
+      if (url === options.servers[0].url || field === "DeliveredAmount")
+        reply.result.meta[field] = "10";
+      return new Response(JSON.stringify(reply));
+    };
+    const input = file([failed]);
+    const built = await buildDelivery(space.folder, input, space.keys.privateKey, {...options, fetchFn});
+    assert.equal(built.cases[0].outcome, "UNKNOWN");
+    assert.equal(built.cases[0].evidenceDigest, null);
+    assert.deepEqual(space.check(input), built);
+  }
+});
+
+test("re-signed failures reject delivery and malformed payment fields", async t => {
+  const {createEvidenceReceipt} = await import("./evidence-receipt.mjs");
+  const space = workspace(t), input = file([failed]);
+  await buildDelivery(space.folder, input, space.keys.privateKey, options);
+  const {receipt:{evidence}} = JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  for (const patch of [
+    {deliveredAmount:{unit:"drops", value:"10"}},
+    {paymentDestination:null}, {paymentDestination:""}, {paymentDestinationTag:4294967296},
+    {paymentSource:"invalid"},
+  ]) {
+    resign(space, row => { row.receipt = createEvidenceReceipt({...evidence, ...patch}); });
+    assert.throws(() => space.check(input), /INVALID_RECEIPT/);
+  }
+});

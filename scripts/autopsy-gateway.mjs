@@ -99,6 +99,9 @@ export function parseValidatedTx(raw, expectedHash) {
     paymentDestinationTag = tag;
   }
   // Delivered asset, not requested Amount/DeliverMax (partial payments can differ).
+  // Never erase conflicting delivery evidence before comparing providers.
+  if (paymentDestination && code !== "tesSUCCESS" &&
+      (Object.hasOwn(data.meta, "delivered_amount") || Object.hasOwn(data.meta, "DeliveredAmount"))) return null;
   const delivered = data.meta?.delivered_amount;
   const currency = issuedAmount(delivered) ? normalizeIssuedCurrency(delivered.currency) : null;
   const issuer = delivered?.issuer;

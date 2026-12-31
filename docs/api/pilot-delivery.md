@@ -356,3 +356,7 @@ The gateway emits an empty transaction reason list for `tesSUCCESS` with `SUCCES
 The Linux case-review job checks pinned SHA-256 digests before extracting Auth and PostgREST and uses PostgreSQL from pg_config when the embedded binaries are absent. Use only an isolated, single-user runner. The fixture trusts loopback database connections and creates disposable credentials. The test must finish the MFA branch and report one pass. A skipped test or mock-only run fails this step. Only failure locations are printed from the test log.
 
 This exercises TOTP, a caller-scoped case read, database role checks, signed evidence, reviewer attribution and duplicate rejection. The grant resolver and organization data are synthetic. Hosted identity, role provisioning, institutional approval and retention remain separate checks.
+
+### Conflicting delivery evidence
+
+If either provider reports a failed Payment with a `delivered_amount` or `DeliveredAmount` field, that observation is unusable. Without a consistent pair after retries the batch reports UNKNOWN and omits the transaction receipt. A corroborated failure without those fields remains a PAYMENT_FAILED exception. Offline verification requires a delivered amount exactly when the receipt describes a successful payment to a recipient. Re-signing contradictory evidence does not make it valid.
