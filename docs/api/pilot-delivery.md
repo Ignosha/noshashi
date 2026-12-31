@@ -365,6 +365,6 @@ If either provider reports a failed Payment with a `delivered_amount` or `Delive
 
 For CORROBORATED controls, the standalone verifier requires the destination and issuer AccountRoot observations and the RippleState observation to each contain one OBSERVED result per transaction provider, with empty reason lists. Order is irrelevant. Missing, duplicate, unknown or conflicting results invalidate the delivery even if its signature verifies. Recollect incomplete evidence before relying on it.
 
-The Node control attestation script also checks all three observations whenever diagnostics appear. For compatibility it still accepts the older form with no diagnostics anywhere. That form cannot establish per-provider diagnostic coverage or satisfy the standalone delivery check.
+The shared control attestation module used by Node and the Academy workstation also checks all three observations whenever diagnostics appear. For compatibility it still accepts the older form with no diagnostics anywhere. That form cannot establish per-provider diagnostic coverage or satisfy the standalone delivery check.
 
-These checks apply to the evaluation scripts only. Browser verification remains outside this increment.
+The shared module checks consistency before a control attestation is signed or verified. This does not authenticate RPC providers or authorize a payment. Regenerate Academy from source with `npm run site:academy` when the shared module changes.

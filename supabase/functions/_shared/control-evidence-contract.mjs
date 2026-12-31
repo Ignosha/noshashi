@@ -34,21 +34,40 @@ export function assertReceiptEligibility(report) {
   }
 }
 
+function observedByBoth(rows, providers) {
+  if (!Array.isArray(rows) || rows.length !== 2) return false;
+  const names = new Set();
+  for (const row of rows) {
+    if (row?.status !== "OBSERVED" || !Array.isArray(row.reasonCodes) || row.reasonCodes.length !== 0 ||
+        typeof row.provider !== "string") return false;
+    names.add(row.provider);
+  }
+  return names.size === 2 && providers.every(name => names.has(name));
+}
+
 export const CONTROLS_SCHEMA = "noshashi.control-attestation.research.v0";
 export function controlEvidencePayload(receipt, controls) {
   const tx = receipt.evidence;
   const source = controls?.evidence;
   const asset = tx.paymentAsset;
   const expectedSources = tx.evidenceSources.map(name => name.trim().toLowerCase()).sort();
-  const pinned = [source?.destination, source?.issuer, source?.trustLine].every(observation =>
-    observation?.status === "CORROBORATED" &&
+  const observations = [source?.destination, source?.issuer, source?.trustLine];
+  // Older control attestations omit diagnostics on all three observations.
+  const detailed = observations.some(row => row && Object.hasOwn(row, "providerDiagnostics"));
+  const clean = row =>
+    (!Object.hasOwn(row, "reasonCodes") || (Array.isArray(row.reasonCodes) && row.reasonCodes.length === 0)) &&
+    (!Object.hasOwn(row, "sourceCount") || row.sourceCount === 2) &&
+    (!Object.hasOwn(row, "independentlyAuthenticated") || row.independentlyAuthenticated === false);
+  const pinned = observations.every(observation =>
+    observation?.status === "CORROBORATED" && clean(observation) &&
+    (!detailed || observedByBoth(observation.providerDiagnostics, tx.evidenceSources)) &&
     observation.ledgerHash === tx.ledgerHash && observation.ledgerIndex === tx.ledgerIndex &&
     Array.isArray(observation.evidenceSources) && observation.evidenceSources.length === 2 &&
     observation.evidenceSources.every(name => typeof name === "string") &&
     observation.evidenceSources.map(name => name.trim().toLowerCase()).sort()
       .every((name, index) => name === expectedSources[index]));
   if (controls?.schema !== "noshashi.xrpl.payment-controls.research.v0" ||
-      controls.status !== "CORROBORATED" || controls.authorizationGranted !== false ||
+      controls.status !== "CORROBORATED" || !clean(controls) || controls.authorizationGranted !== false ||
       controls.ledgerHash !== tx.ledgerHash || controls.ledgerIndex !== tx.ledgerIndex ||
       tx.network !== "xrpl-mainnet" || tx.resultCode !== "tesSUCCESS" ||
       tx.disposition !== "SUCCESS" || !tx.paymentDestination || !asset || !pinned ||
