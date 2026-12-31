@@ -32,5 +32,5 @@ try {
   await client.end();
 }
 JS
-NOSHASHI_SCRATCH_CLAIMS=1 node --test --test-reporter=tap --test-name-pattern='two independent writers' scripts/pilot-delivery.test.mjs | tee "$work/result"
-grep -qx '# pass 1' "$work/result"
+NOSHASHI_SCRATCH_CLAIMS=1 node --test --test-reporter=tap --test-name-pattern='two independent writers|case review binds' scripts/pilot-delivery.test.mjs | tee "$work/result"
+grep -qx '# pass 2' "$work/result"

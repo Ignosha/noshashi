@@ -363,6 +363,14 @@ test("shared claims fail closed without confirmed rows", async t => {
   assert.deepEqual(result, {status:"RECORDED",count:1,authorizationGranted:false});
 });
 
+function scratchPool(t, pg, user) {
+  const host = process.env.NOSHASHI_CLAIMS_SOCKET ?? "127.0.0.1";
+  assert.ok(host === "127.0.0.1" || /^\/tmp\/pilot-claims\.[a-zA-Z0-9]{8}$/.test(host));
+  const pool = new pg.Pool({host, port:56439, user, database:"postgres", max:1});
+  t.after(() => pool.end());
+  return pool;
+}
+
 test("two independent writers and isolated institutions in scratch Postgres", {
   skip:process.env.NOSHASHI_SCRATCH_CLAIMS !== "1"
 }, async t => {
@@ -371,11 +379,7 @@ test("two independent writers and isolated institutions in scratch Postgres", {
   const {SOURCE_SCHEMA} = await import("./pilot-verify.mjs");
   const {root, keys} = workspace(t);
   const connect = user => {
-    const host = process.env.NOSHASHI_CLAIMS_SOCKET ?? "127.0.0.1";
-    assert.ok(host === "127.0.0.1" || /^\/tmp\/pilot-claims\.[a-zA-Z0-9]{8}$/.test(host));
-    const pool = new pg.Pool({host, port:56439, user, database:"postgres", max:1});
-    t.after(() => pool.end());
-    return pool;
+    return scratchPool(t, pg, user);
   };
   const a = connect("pilot_a"), other = connect("pilot_a"), b = connect("pilot_b");
   const submit = (pool, institution, entry) => recordShared(entry, {pool, institution,
@@ -646,11 +650,21 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");
-    const pool = new pg.Pool({host:"127.0.0.1",port:56439,database:"postgres",user:"pilot_a",max:1});
-    t.after(() => pool.end());
+    const pool = scratchPool(t, pg, "pilot_a");
+    const claims = async () => (await pool.query("SELECT * FROM pilot_review.claims ORDER BY hash")).rows;
+    const before = await claims();
+    assert.ok(!before.some(c => c.hash === xrp.hash));
     assert.equal((await submit({pool, requester:actor})).status,"HOLD");
     // A plain claims database has no reviewed writer. Never fall back to direct insert.
-    assert.equal((await submit({pool})).status,"HOLD");
+    const errors = [];
+    const observed = {query: async (...args) => {
+      try { return await pool.query(...args); }
+      catch (error) { errors.push(error.code); throw error; }
+    }};
+    assert.deepEqual(await submit({pool:observed}),
+      {status:"HOLD", reason:"CLAIMS_UNCONFIRMED", authorizationGranted:false});
+    assert.deepEqual(errors, ["42883"]); // Undefined function, not a connection failure.
+    assert.deepEqual(await claims(), before);
   }
 
 });

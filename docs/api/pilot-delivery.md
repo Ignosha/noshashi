@@ -207,10 +207,12 @@ commit response. Reconcile before retrying. RECORDED never authorizes payment.
 On Linux with Node 24, pg 8.23.1 and PostgreSQL server tools available
 through pg_config, run `bash docs/evaluation/test-pilot-claims.sh` from
 the repository root as a non-root user. The runner starts a disposable
-cluster with TCP disabled and a private Unix socket. It requires one test
+cluster with TCP disabled and a private Unix socket. It requires two tests
 to pass. Two independently signed deliveries compete for one payment.
 The winning delivery must survive a rejected mixed batch, and a different
-institution must be unable to read or delete its claim. The test uses
+institution must be unable to read or delete its claim. The second test uses a simulated reviewer session and checks
+that PostgreSQL reports a missing reviewed writer (42883), the adapter
+returns HOLD and no direct claim appears. Both tests use
 recorded ledger responses and exercises the database directly.
 
 For the manual opt-in test use a disposable, empty local PostgreSQL cluster on
