@@ -141,15 +141,28 @@ export function readPublicKey(pem) {
 }
 export const fingerprint = key => sha256(key.export({type:"spki", format:"der"}));
 
+function observedByBoth(rows, providers) {
+  if (!Array.isArray(rows) || rows.length !== 2) return false;
+  const names = new Set();
+  for (const row of rows) {
+    if (row?.status !== "OBSERVED" || !Array.isArray(row.reasonCodes) || row.reasonCodes.length !== 0 ||
+        typeof row.provider !== "string") return false;
+    names.add(row.provider);
+  }
+  return names.size === 2 && providers.every(name => names.has(name));
+}
+
 // A valid signature alone does not establish consistency of the nested observations.
 function consistentControls(c, tx) {
   const {destination:d, issuer:i, trustLine:l} = c.evidence ?? {};
   const root = "noshashi.xrpl.account-root.corroborated.v0";
   const providers = [...tx.evidenceSources].sort();
   const corroborated = row => row?.status === "CORROBORATED" &&
+    (!Object.hasOwn(row, "sourceCount") || row.sourceCount === 2) &&
     row.independentlyAuthenticated === false && same(row.reasonCodes, []);
   const pinned = (row, schema) => row?.schema === schema && corroborated(row) &&
     Array.isArray(row.evidenceSources) && same([...row.evidenceSources].sort(), providers) &&
+    observedByBoth(row.providerDiagnostics, providers) &&
     row.ledgerHash === tx.ledgerHash && row.ledgerIndex === tx.ledgerIndex;
   return corroborated(c) && c.schema === "noshashi.xrpl.payment-controls.research.v0" &&
     d?.sourceCount === 2 && i?.sourceCount === 2 &&

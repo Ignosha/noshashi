@@ -815,3 +815,42 @@ test("re-signed failures reject delivery and malformed payment fields", async t 
     assert.throws(() => space.check(input), /INVALID_RECEIPT/);
   }
 });
+
+test("provider diagnostics must support each corroborated control even after signing", async t => {
+  const {attestControlEvidence, verifyControlEvidenceAttestation} = await import("./evidence-receipt.mjs");
+  const space = workspace(t), input = file([token]);
+  await buildDelivery(space.folder, input, space.keys.privateKey, options);
+  const {receipt, controls} = JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  const attest = value => attestControlEvidence(receipt, value, space.keys.privateKey);
+  for (const subject of ["destination", "issuer", "trustLine"]) {
+    for (const patch of [{reasonCodes:["DISAGREEMENT"]}, {sourceCount:1}, {independentlyAuthenticated:true}]) {
+      const conflict = structuredClone(controls);
+      Object.assign(conflict.evidence[subject], patch);
+      assert.throws(() => attest(conflict), /UNBOUND_CONTROL_EVIDENCE/);
+      resign(space, row => { row.controls = conflict; });
+      assert.throws(() => space.check(input), /INVALID_CONTROLS/);
+    }
+    const incomplete = structuredClone(controls);
+    delete incomplete.evidence[subject].providerDiagnostics;
+    assert.throws(() => attest(incomplete), /UNBOUND_CONTROL_EVIDENCE/);
+    resign(space, row => { row.controls = incomplete; });
+    assert.throws(() => space.check(input), /INVALID_CONTROLS/);
+    const reordered = structuredClone(controls);
+    reordered.evidence[subject].providerDiagnostics.reverse();
+    assert.ok(verifyControlEvidenceAttestation(receipt, reordered, attest(reordered), space.keys.publicKey));
+    for (const change of [
+      rows => { rows[0].status = "UNKNOWN"; },
+      rows => { rows[1].reasonCodes = ["PROVIDER_REQUEST_FAILED"]; },
+      rows => { rows[1].provider = rows[0].provider; },
+      rows => { rows[1].provider = "Other"; },
+      rows => rows.pop(),
+      rows => { rows[0] = null; },
+    ]) {
+      const altered = structuredClone(controls);
+      change(altered.evidence[subject].providerDiagnostics);
+      resign(space, row => { row.controls = altered; });
+      assert.throws(() => attest(altered), /UNBOUND_CONTROL_EVIDENCE/);
+      assert.throws(() => space.check(input), /INVALID_CONTROLS/);
+    }
+  }
+});

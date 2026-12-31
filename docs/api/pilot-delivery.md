@@ -360,3 +360,9 @@ This exercises TOTP, a caller-scoped case read, database role checks, signed evi
 ### Conflicting delivery evidence
 
 If either provider reports a failed Payment with a `delivered_amount` or `DeliveredAmount` field, that observation is unusable. Without a consistent pair after retries the batch reports UNKNOWN and omits the transaction receipt. A corroborated failure without those fields remains a PAYMENT_FAILED exception. Offline verification requires a delivered amount exactly when the receipt describes a successful payment to a recipient. Re-signing contradictory evidence does not make it valid.
+
+### Provider diagnostics
+
+For CORROBORATED controls, the standalone verifier requires the destination and issuer AccountRoot observations and the RippleState observation to each contain one OBSERVED result per transaction provider, with empty reason lists. Order is irrelevant. Missing, duplicate, unknown or conflicting results invalidate the delivery even if its signature verifies. Recollect incomplete evidence before relying on it.
+
+The separate control attestation format also checks all three observations whenever diagnostics appear. For compatibility it still accepts the older form with no diagnostics anywhere. That form cannot establish per-provider diagnostic coverage or satisfy the standalone delivery check.
