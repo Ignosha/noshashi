@@ -6,6 +6,7 @@ if [[ "${1:-}" != --clean ]]; then
 fi
 umask 077
 bin=$PWD/node_modules/@embedded-postgres/linux-x64/native/bin
+if [[ ! -x "$bin/initdb" ]]; then bin=$(pg_config --bindir); fi
 data=$(mktemp -d)
 "$bin/initdb" -D "$data" -U agent -A trust --no-locale >/dev/null
 "$bin/pg_ctl" -D "$data" -l "$data/log" -o "-h 127.0.0.1 -k '' -p 56439" start
@@ -22,7 +23,15 @@ export GOTRUE_JWT_SECRET=$(openssl rand -hex 32) GOTRUE_API_HOST=127.0.0.1 GOTRU
 (cd scratch; exec ./auth) >"$data/auth.log" 2>&1 &
 pid=$!
 trap 'kill $pid ${rest:-} 2>/dev/null || true; "$bin/pg_ctl" -D "$data" stop; rm -rf "$data"' EXIT
-for i in {1..80}; do curl --max-time 1 -sf http://127.0.0.1:59998/health && break; sleep .1; done
+ready() {
+  for i in {1..100}; do
+    kill -0 "$1" || return 1
+    if curl --max-time 1 -sf "$2" >/dev/null; then return 0; fi
+    sleep .1
+  done
+  return 1
+}
+ready "$pid" http://127.0.0.1:59998/health || { echo 'Scratch Auth unavailable'; exit 1; }
 kill -0 "$pid"
 node --input-type=module <<'JS'
 import pg from 'pg';const c=new pg.Client();await c.connect();await c.query(`
@@ -55,6 +64,12 @@ JS
 PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=59997 PGRST_DB_URI='postgres://agent@127.0.0.1:56439/postgres?sslmode=disable' PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$GOTRUE_JWT_SECRET" scratch/postgrest >"$data/rest.log" 2>&1 &
 rest=$!
 unset GOTRUE_JWT_SECRET
-sleep 1
+ready "$rest" http://127.0.0.1:59997/ || { echo 'Scratch PostgREST unavailable'; exit 1; }
 kill -0 "$rest" "$pid"
-NOSHASHI_LOCAL_MFA=1 node --test --test-name-pattern='case review binds' scripts/pilot-delivery.test.mjs
+if ! NOSHASHI_LOCAL_MFA=1 node --test --test-reporter=tap --test-name-pattern='case review binds' scripts/pilot-delivery.test.mjs >"$data/test.tap" 2>&1; then
+  # Print locations only. Auth failures may include session data.
+  grep -oE 'pilot-delivery[.]test[.]mjs:[0-9]+:[0-9]+' "$data/test.tap" || true
+  exit 1
+fi
+grep -qx '# pass 1' "$data/test.tap"
+grep -Fx '# MFA reviewed payment checks passed' "$data/test.tap"

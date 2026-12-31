@@ -647,6 +647,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     assert.equal(grants,17);
+    console.log("MFA reviewed payment checks passed");
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
     const {default:pg} = await import("pg");

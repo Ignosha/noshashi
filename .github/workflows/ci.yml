@@ -46,6 +46,24 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pg@8.23.1
           bash docs/evaluation/test-pilot-claims.sh
 
+      - name: Verify MFA and reviewed payment recording on loopback
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pg@8.23.1 @supabase/auth-js@2.121.0 @supabase/postgrest-js@2.121.0 otpauth@9.6.0
+          mkdir -m 700 scratch
+          trap 'rm -rf scratch' EXIT
+          (
+            cd scratch
+            curl --fail --silent --show-error --location --retry 2 --max-time 45 https://github.com/supabase/auth/releases/download/v2.200.0/auth-v2.200.0-amd64.tar.xz -o auth.xz
+            curl --fail --silent --show-error --location --retry 2 --max-time 45 https://github.com/PostgREST/postgrest/releases/download/v18.0/postgrest-v18.0-linux-static-x86-64.tar.xz -o rest.xz
+            echo '99584134a45538a950f880ed53edc2a08164e08b1d5fd8c61afde968c856bb3f  auth.xz' | sha256sum -c -
+            echo '28729c0247706677e65ceeeea73f39601eddcd86006721593c888dc031e93776  rest.xz' | sha256sum -c -
+            tar -xJf auth.xz auth migrations
+            tar -xJf rest.xz postgrest
+          )
+          bash docs/evaluation/local-review.sh
+
   verify:
     runs-on: ubuntu-latest
     permissions:
