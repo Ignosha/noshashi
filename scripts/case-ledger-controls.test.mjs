@@ -9,7 +9,8 @@ const issuer="r9cZA1mLK5R5Am25ArfXFmqgNwjZgnfk59";
 const control={destination,issuer,ledgerHash:L};
 const lookup=async({account,ledgerHash})=>({
  schema:"noshashi.xrpl.account-root.corroborated.v0",
- status:"CORROBORATED",account,ledgerHash,ledgerIndex:100,requireDestinationTag:true,globalFreeze:false,requireAuth:false});
+ status:"CORROBORATED",account,ledgerHash,ledgerIndex:100,requireDestinationTag:true,globalFreeze:false,requireAuth:false,
+ depositAuth:false,allowClawback:false});
 test("unknown AccountRoot formats cannot establish issuer or destination controls", async () => {
  for (const target of [issuer, destination]) {
   for (const schema of [undefined, "noshashi.xrpl.account-root.research.v0", "future"]) {
@@ -79,7 +80,8 @@ test("corroborated trustline evidence flags conflicts but never approves",async(
  const r=await reviewCaseWithLedgerControls(withAsset,{
   review:async()=>({transaction:tx,verdict:"HOLD"}),
   controls:async()=>({status:"CORROBORATED",ledgerHash:L,ledgerIndex:100,
-   requireDestinationTag:false,issuerGlobalFreeze:false,issuerRequireAuth:false,
+   destinationDepositAuth:false,issuerAllowClawback:false,
+ requireDestinationTag:false,issuerGlobalFreeze:false,issuerRequireAuth:false,
    trustLineFrozen:true,trustLineAuthorized:true,issuerDeepFrozen:false,holderDeepFrozen:false,issuerAuthorizationConditionMet:true})});
  assert.equal(r.verdict,"HOLD");
  assert.equal(r.authorizationGranted,false);
@@ -130,10 +132,11 @@ test("RequireAuth enabled and unauthorised trustline fails issuer authorization 
 });
 
 const completeControls={status:"CORROBORATED",ledgerHash:L,ledgerIndex:100,
+ destinationDepositAuth:false,issuerAllowClawback:false,
  requireDestinationTag:false,issuerGlobalFreeze:false,issuerRequireAuth:true,
  trustLineFrozen:false,trustLineAuthorized:false,issuerDeepFrozen:false,holderDeepFrozen:false,issuerAuthorizationConditionMet:false};
 test("complete control evidence requires every freeze and authorization flag",async()=>{
- for(const field of ["issuerRequireAuth","trustLineFrozen","trustLineAuthorized","issuerDeepFrozen","holderDeepFrozen","issuerAuthorizationConditionMet"]){
+ for(const field of ["destinationDepositAuth","issuerAllowClawback","issuerRequireAuth","trustLineFrozen","trustLineAuthorized","issuerDeepFrozen","holderDeepFrozen","issuerAuthorizationConditionMet"]){
   for(const value of [undefined,null,"false",0]){
    const result=await reviewCaseWithLedgerControls(input,{
     review:async()=>({transaction:tx}),
@@ -415,6 +418,39 @@ test("deposit authorization and clawback are reported, and missing evidence is n
  assert.ok(on.includes("DESTINATION_DEPOSIT_AUTH_ENABLED")&&on.includes("ISSUER_CLAWBACK_ENABLED"));
  const off=await codes({depositAuth:false,allowClawback:false});
  assert.ok(!off.some(code=>/DEPOSIT_AUTH|CLAWBACK/.test(code)));
- const missing=await codes({});
+ const missing=await codes({depositAuth:undefined,allowClawback:undefined});
  assert.ok(missing.includes("DESTINATION_DEPOSIT_AUTH_UNKNOWN")&&missing.includes("ISSUER_CLAWBACK_UNKNOWN"));
+});
+
+test("incomplete account settings retain pinned freeze warnings without complete evidence",async()=>{
+ for(const value of [undefined,null,0,"false"]){
+  for(const missing of ["destination","issuer","both"]){
+   const result=await reviewCaseWithLedgerControls({...input,currency:"USD"},{
+    review:async()=>({transaction:tx}),
+    controls:request=>lookupPinnedPaymentControls(request,{
+     lookup:async q=>{
+      const root=await lookup(q);
+      if(q.account===issuer) root.requireAuth=true;
+      if(q.account===destination&&missing!=="issuer") root.depositAuth=value;
+      if(q.account===issuer&&missing!=="destination") root.allowClawback=value;
+      return root;
+     },
+     trustLineLookup:async q=>({...q,schema:TRUSTLINE_CORROBORATED_SCHEMA,
+      status:"CORROBORATED",ledgerIndex:100,trustLineFrozen:true,
+      trustLineAuthorized:false,issuerDeepFrozen:false,holderDeepFrozen:false}),
+    }),
+   });
+   const expected=[];
+   if(missing!=="issuer") expected.push("DESTINATION_DEPOSIT_AUTH_UNKNOWN");
+   if(missing!=="destination") expected.push("ISSUER_CLAWBACK_UNKNOWN");
+   assert.equal(result.controls.status,"PARTIAL_CORROBORATED");
+   assert.deepEqual(result.controls.reasonCodes,expected);
+   for(const code of expected) assert.ok(result.reasonCodes.includes(code));
+   assert.ok(result.reasonCodes.includes("ISSUER_TRUST_LINE_FROZEN"));
+   assert.ok(result.reasonCodes.includes("ISSUER_TRUST_LINE_AUTHORIZATION_REQUIRED"));
+   assert.ok(!result.reasonCodes.includes("TRUST_LINE_EVIDENCE_UNAVAILABLE"));
+   assert.equal(result.verdict,"HOLD");
+   assert.equal(result.authorizationGranted,false);
+  }
+ }
 });

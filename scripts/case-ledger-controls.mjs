@@ -79,6 +79,8 @@ export async function reviewCaseWithLedgerControls(input,options={}){
   // Complete evidence must include an explicit, internally consistent
   // authorization decision. Missing flags must never look like cleared controls.
   if(controlEvidence.status==="CORROBORATED"&&(
+     typeof controlEvidence.destinationDepositAuth!=="boolean"||
+     typeof controlEvidence.issuerAllowClawback!=="boolean"||
      typeof controlEvidence.issuerRequireAuth!=="boolean"||
      typeof controlEvidence.trustLineFrozen!=="boolean"||
      typeof controlEvidence.trustLineAuthorized!=="boolean"||
@@ -95,7 +97,14 @@ export async function reviewCaseWithLedgerControls(input,options={}){
   const codes=["APPROVAL_SNAPSHOT_UNAUTHENTICATED"];
   if(!asset||verifiedDestination!==destination)codes.push("CONTROL_TRANSACTION_BINDING_UNVERIFIED");
   if(verifiedDestination!==destination)codes.push("PAYMENT_DESTINATION_UNVERIFIED");
-  if(controlEvidence.status!=="CORROBORATED")codes.push("TRUST_LINE_EVIDENCE_UNAVAILABLE");
+  // Account settings may be missing even when the pinned line was observed.
+  if(controlEvidence.status!=="CORROBORATED"){
+    if(controlEvidence.evidence?.trustLine?.status!=="CORROBORATED" ||
+       typeof controlEvidence.trustLineFrozen!=="boolean" ||
+       typeof controlEvidence.trustLineAuthorized!=="boolean")
+      codes.push("TRUST_LINE_EVIDENCE_UNAVAILABLE");
+    if(typeof controlEvidence.issuerRequireAuth!=="boolean")codes.push("ISSUER_REQUIRE_AUTH_UNKNOWN");
+  }
   if(claims.destinationTagRequired!==controlEvidence.requireDestinationTag)
     codes.push("CLAIMED_DESTINATION_TAG_CONFLICT");
   if(claims.issuerGlobalFreeze!==controlEvidence.issuerGlobalFreeze)
@@ -112,11 +121,11 @@ export async function reviewCaseWithLedgerControls(input,options={}){
       "ISSUER_CLAWBACK_ENABLED":"ISSUER_CLAWBACK_UNKNOWN");
   if(controlEvidence.issuerDeepFrozen===true)codes.push("ISSUER_TRUST_LINE_DEEP_FROZEN");
   if(controlEvidence.holderDeepFrozen===true)codes.push("HOLDER_TRUST_LINE_DEEP_FROZEN");
+  if(controlEvidence.issuerAuthorizationConditionMet===false)
+    codes.push("ISSUER_TRUST_LINE_AUTHORIZATION_REQUIRED");
+  if(controlEvidence.trustLineFrozen===true)
+    codes.push("ISSUER_TRUST_LINE_FROZEN");
   if(controlEvidence.status==="CORROBORATED"){
-    if(controlEvidence.issuerAuthorizationConditionMet===false)
-      codes.push("ISSUER_TRUST_LINE_AUTHORIZATION_REQUIRED");
-    if(controlEvidence.trustLineFrozen===true)
-      codes.push("ISSUER_TRUST_LINE_FROZEN");
     if(claims.trustLineFrozen!==controlEvidence.trustLineFrozen)
       codes.push("CLAIMED_TRUST_LINE_FREEZE_CONFLICT");
     if(claims.trustLineAuthorized!==controlEvidence.trustLineAuthorized)

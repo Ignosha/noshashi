@@ -398,3 +398,7 @@ For programmatic use, call `parsePilotJson(readFileSync(path))` on the original 
 The local autopsy gateway and the AccountRoot and RippleState lookups import the byte parser from `scripts/pilot-verify.mjs`. Keep that file alongside the gateway scripts. The offline verifier still works alone.
 
 The gateway rejects ambiguous request JSON with HTTP 400 before any lookup. Each bounded provider response must also be valid UTF-8 with unique field names per object. Even identical replies from both providers cannot confirm an ambiguous observation. If retries yield no usable transaction pair, the batch reports UNKNOWN without a receipt. If only the control lookups fail, the transaction comparison remains available and controls stay UNKNOWN.
+
+### Partial AccountRoot settings
+
+A pinned RippleState observation alone cannot establish complete controls. Destination DepositAuth and issuer AllowTrustLineClawback and RequireAuth must each be explicit booleans. Missing or malformed settings leave the lookup PARTIAL_CORROBORATED even when both providers observed the line. Case review retains freeze and unmet authorization warnings, stays on HOLD and does not attest partial controls. The pilot delivery reports UNKNOWN controls if no complete observation is available after retries. A payment comparison can still MATCH.

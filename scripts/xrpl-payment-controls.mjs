@@ -67,12 +67,16 @@ export async function lookupPinnedPaymentControls(request,
     return {...observed,reasonCodes:["TRUST_LINE_EVIDENCE_UNAVAILABLE"]};
   if(trustLine.ledgerIndex!==observed.ledgerIndex)
     return {...base,evidence:observed.evidence,reasonCodes:["CONTROL_LEDGER_INDEX_CONFLICT"]};
-  return {...observed,status:observed.issuerRequireAuth===null?"PARTIAL_CORROBORATED":"CORROBORATED",
+  const reasonCodes=[];
+  if(observed.issuerRequireAuth===null) reasonCodes.push("ISSUER_REQUIRE_AUTH_UNKNOWN");
+  if(observed.destinationDepositAuth===null) reasonCodes.push("DESTINATION_DEPOSIT_AUTH_UNKNOWN");
+  if(observed.issuerAllowClawback===null) reasonCodes.push("ISSUER_CLAWBACK_UNKNOWN");
+  return {...observed,status:reasonCodes.length?"PARTIAL_CORROBORATED":"CORROBORATED",
     trustLineFrozen:trustLine.trustLineFrozen,
     trustLineAuthorized:trustLine.trustLineAuthorized,
     issuerDeepFrozen:typeof trustLine.issuerDeepFrozen==="boolean"?trustLine.issuerDeepFrozen:null,
     holderDeepFrozen:typeof trustLine.holderDeepFrozen==="boolean"?trustLine.holderDeepFrozen:null,
     issuerAuthorizationConditionMet:observed.issuerRequireAuth===null?null:
       (!observed.issuerRequireAuth||trustLine.trustLineAuthorized),
-    reasonCodes:observed.issuerRequireAuth===null?["ISSUER_REQUIRE_AUTH_UNKNOWN"]:[]};
+    reasonCodes};
 }
