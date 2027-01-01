@@ -380,3 +380,9 @@ The parser continues to accept flag-only observations with both limits and no Ba
 The reviewer copies the caller-visible case before resolving permissions. If the original response changes during that lookup, the recorder returns HOLD before loading delivery files. It verifies the signed instruction against the copy and compares a fresh case read with that same copy before submitting the claim.
 
 Both recording paths require an actual returned row for each expected transaction. A matching row count with missing entries yields HOLD with CLAIMS_UNCONFIRMED. A write may already have committed. Reconcile the registry before retrying.
+
+### Transaction metadata consistency
+
+Only the transaction result's `meta` object can supply `TransactionResult`, `delivered_amount` or `DeliveredAmount`. The gateway rejects those fields on the wrapper, result itself or nested transaction. Requested payment amounts remain separate from delivered quantities.
+
+Metadata may omit validation and ledger identifiers. When present, validation must be true, ledger height and hash must agree with the validated result, and the transaction hash must match the request. An error or conflicting pin at either provider leaves the payment and its controls UNKNOWN. The signed batch reports that uncertainty without issuing a payment receipt.

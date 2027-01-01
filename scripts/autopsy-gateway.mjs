@@ -79,7 +79,16 @@ export function parseValidatedTx(raw, expectedHash) {
     typeof hash !== "string" || hash.toUpperCase() !== expectedHash)) return null;
   if (!Number.isSafeInteger(data.ledger_index) || data.ledger_index <= 0) return null;
   if (typeof data.ledger_hash !== "string" || !HEX64.test(data.ledger_hash.toUpperCase())) return null;
-  const code = data.meta?.TransactionResult;
+  // Metadata supplies the final result and delivered amount. It cannot
+  // contradict the transaction pin or compete with a second result source.
+  if (!consistentLedgerPayload(data, data.meta)) return null;
+  if (Object.hasOwn(data.meta, "hash") && (typeof data.meta.hash !== "string" ||
+      data.meta.hash.toUpperCase() !== expectedHash)) return null;
+  for (const source of [raw, data, data.tx_json]) {
+    if (source != null && ["TransactionResult", "delivered_amount", "DeliveredAmount"]
+        .some(key => Object.hasOwn(source, key))) return null;
+  }
+  const code = data.meta.TransactionResult;
   // Only tesSUCCESS and tec-class outcomes are valid finalized ledger outcomes.
   if (typeof code !== "string" || !/^(tesSUCCESS|tec[A-Za-z0-9_]+)$/.test(code)) return null;
   const nested = Object.hasOwn(data, "tx_json");

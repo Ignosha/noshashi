@@ -378,3 +378,25 @@ test("two providers repeating a nested error or second transaction result cannot
     assert.equal(result.validated,false);
   }
 });
+
+test("transaction metadata must agree with the validated transaction and ledger",()=>{
+  const parse = extra => parseValidatedTx(raw("tesSUCCESS",{
+    meta:{TransactionResult:"tesSUCCESS",...extra}
+  }),HASH);
+  assert.ok(parse({validated:true,ledger_index:123456,ledger_hash:LEDGER_HASH.toLowerCase(),hash:HASH.toLowerCase()}));
+  for(const extra of [{validated:false},{ledger_index:"123456"},{ledger_index:123457},
+    {ledger_hash:HASH},{hash:LEDGER_HASH},{hash:[HASH]},{error:"unavailable"},
+    {status:"error"},{result:{}},{tx_json:{}},{meta:{}}])
+    assert.equal(parse(extra),null);
+});
+
+test("only meta may supply payment results and delivered quantities",()=>{
+  for(const field of ["TransactionResult","delivered_amount","DeliveredAmount"]){
+    for(const level of ["wrapper","result","transaction"]){
+      const reply=raw("tesSUCCESS",{tx_json:{}});
+      const target={wrapper:reply,result:reply.result,transaction:reply.result.tx_json}[level];
+      target[field]=field==="TransactionResult"?"tecFAILED":"42";
+      assert.equal(parseValidatedTx(reply,HASH),null);
+    }
+  }
+});

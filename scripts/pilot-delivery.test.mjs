@@ -893,3 +893,20 @@ test("matching providers with conflicting balance currency leave payment control
   assert.equal(built.authorizationGranted,false);
   assert.deepEqual(space.check(input),built);
 });
+
+test("contradictory transaction metadata cannot support a payment receipt",async t=>{
+  for(const both of [false,true]){
+    const space=workspace(t),input=file([token]);
+    const fetchFn=async(url,init)=>{
+      const reply=await (await replay(url,init)).json();
+      if(reply.result?.meta && (both || url===options.servers[0].url))
+        reply.result.meta.validated=false;
+      return new Response(JSON.stringify(reply));
+    };
+    const built=await buildDelivery(space.folder,input,space.keys.privateKey,{...options,fetchFn});
+    const [row]=built.cases;
+    assert.deepEqual([row.outcome,row.controlStatus,row.evidenceDigest],["UNKNOWN","UNKNOWN",null]);
+    assert.equal(built.authorizationGranted,false);
+    assert.deepEqual(space.check(input),built);
+  }
+});
