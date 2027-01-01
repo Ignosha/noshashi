@@ -392,3 +392,9 @@ Metadata may omit validation and ledger identifiers. When present, validation mu
 The delivery, verification and registration commands require UTF-8 payment instructions with unique field names within each object. The verifier applies the same rule to the signed manifest and case files, including nested evidence. Escaped and literal spellings of the same name count as duplicates. A valid signature cannot resolve conflicting values.
 
 For programmatic use, call `parsePilotJson(readFileSync(path))` on the original file before passing instructions to the pilot functions. A previously parsed object cannot reveal discarded duplicate fields.
+
+### Gateway and provider JSON
+
+The local autopsy gateway and the AccountRoot and RippleState lookups import the byte parser from `scripts/pilot-verify.mjs`. Keep that file alongside the gateway scripts. The offline verifier still works alone.
+
+The gateway rejects ambiguous request JSON with HTTP 400 before any lookup. Each bounded provider response must also be valid UTF-8 with unique field names per object. Even identical replies from both providers cannot confirm an ambiguous observation. If retries yield no usable transaction pair, the batch reports UNKNOWN without a receipt. If only the control lookups fail, the transaction comparison remains available and controls stay UNKNOWN.

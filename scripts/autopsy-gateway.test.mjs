@@ -400,3 +400,17 @@ test("only meta may supply payment results and delivered quantities",()=>{
     }
   }
 });
+
+test("ambiguous request hashes are rejected before lookup", async t => {
+  let calls=0;
+  const server=createAutopsyGateway({apiKey:SECRET,lookup:async()=>{calls++;return {};}});
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const response=await fetch("http://127.0.0.1:"+server.address().port+"/v1/xrpl/transactions/autopsy",{
+    method:"POST",headers:{authorization:"Bearer "+SECRET,"content-type":"application/json"},
+    body:'{"network":"xrpl-mainnet","hash":"'+LEDGER_HASH+'","ha\\u0073h":"'+HASH+'"}'
+  });
+  assert.equal(response.status,400);
+  assert.deepEqual(await response.json(),{error:"INVALID_JSON"});
+  assert.equal(calls,0);
+});

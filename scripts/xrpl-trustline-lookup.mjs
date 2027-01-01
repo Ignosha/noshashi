@@ -2,6 +2,7 @@
  * Read-only RippleState ledger_entry lookup, pinned to a requested ledger hash.
  * Fixed upstreams, bounded response, no wallet access, no public endpoint.
  */
+import { parsePilotJson } from "./pilot-verify.mjs";
 import { TRUSTED_RPC, UPSTREAMS } from "./autopsy-gateway.mjs";
 import {corroboratePinnedTrustLine,normalizeIssuedCurrency,parsePinnedTrustLine,TRUSTLINE_CORROBORATED_SCHEMA} from "./xrpl-trustline-evidence.mjs";
 const ADDRESS=/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/;
@@ -39,7 +40,7 @@ export async function fetchPinnedTrustLine(server,request,fetchFn=fetch){
   if(size>MAX_BYTES)throw Error("UPSTREAM_RESPONSE_TOO_LARGE");
   chunks.push(Buffer.from(chunk));
  }
- return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+ return parsePilotJson(Buffer.concat(chunks));
 }
 export async function lookupPinnedTrustLine(request,{servers=UPSTREAMS,fetchFn=fetch}={}){
  const base={schema:TRUSTLINE_CORROBORATED_SCHEMA,

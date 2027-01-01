@@ -941,3 +941,29 @@ test("pilot JSON checks decoded keys within each object and rejects invalid UTF-
     /DUPLICATE_JSON_FIELD/);
   assert.throws(()=>parsePilotJson(Buffer.from([34,255,34])),/INVALID_JSON_ENCODING/);
 });
+
+for (const method of ["tx","account_info","ledger_entry"]) {
+  test("duplicate "+method+" fields cannot corroborate a signed delivery",async t=>{
+    for (const both of [false,true]) {
+      const space=workspace(t), input=file([token]), changed=new Set();
+      const fetchFn=async(url,init)=>{
+        const body=await (await replay(url,init)).text();
+        if (JSON.parse(init.body).method!==method || (!both && url!==options.servers[0].url))
+          return new Response(body);
+        const edited=method==="tx"
+          ? body.replace('"validated":true','"validated":false,"validated":true')
+          : body.replace('"Flags":','"Fl\\u0061gs":4294967295,"Flags":');
+        if (body!==edited) changed.add(url);
+        return new Response(edited);
+      };
+      const built=await buildDelivery(space.folder,input,space.keys.privateKey,{...options,fetchFn});
+      assert.equal(changed.size,both?2:1);
+      const [row]=built.cases;
+      assert.equal(row.outcome,method==="tx"?"UNKNOWN":"MATCH");
+      assert.equal(row.evidenceDigest===null,method==="tx");
+      assert.equal(row.controlStatus,"UNKNOWN");
+      assert.equal(built.authorizationGranted,false);
+      assert.deepEqual(space.check(input),built);
+    }
+  });
+}

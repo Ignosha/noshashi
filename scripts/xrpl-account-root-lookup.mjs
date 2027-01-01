@@ -2,6 +2,7 @@
  * Read-only pinned XRPL AccountRoot lookup across two fixed RPC providers.
  * Research only; no signing, account credentials or public HTTP endpoint.
  */
+import { parsePilotJson } from "./pilot-verify.mjs";
 import { TRUSTED_RPC, UPSTREAMS } from "./autopsy-gateway.mjs";
 import { ACCOUNT_ROOT_CORROBORATED_SCHEMA, corroboratePinnedAccountRoot, parsePinnedAccountRoot } from "./xrpl-account-root-evidence.mjs";
 const HEX64=/^[A-F0-9]{64}$/i;
@@ -35,7 +36,7 @@ export async function fetchPinnedAccountInfo(server,request,fetchFn=fetch){
     if(size>MAX_BYTES) throw new Error("UPSTREAM_RESPONSE_TOO_LARGE");
     chunks.push(Buffer.from(chunk));
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return parsePilotJson(Buffer.concat(chunks));
 }
 
 export async function lookupPinnedAccountRoot(request,{servers=UPSTREAMS,fetchFn=fetch}={}){

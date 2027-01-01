@@ -3,6 +3,7 @@
  * This is NOT an enterprise production service. Auth is a single local secret,
  * rates are per-process, and provider availability is not under our control.
  */
+import { parsePilotJson } from "./pilot-verify.mjs";
 import { consistentLedgerPayload, evidenceResult } from "./xrpl-rpc-result.mjs";
 import http from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -168,7 +169,7 @@ export async function fetchRpcTx(server, hash, fetchFn = fetch) {
     if (total > MAX_RPC_RESPONSE_BYTES) throw new Error("UPSTREAM_RESPONSE_TOO_LARGE");
     chunks.push(Buffer.from(chunk));
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return parsePilotJson(Buffer.concat(chunks));
 }
 
 /** Corroboration is two separate RPC provider reports, NOT a cryptographic ledger proof. */
@@ -256,7 +257,7 @@ function readRequestBody(req, timeoutMs) {
     };
     const onEnd = () => {
       cleanup();
-      resolve(Buffer.concat(chunks).toString("utf8"));
+      resolve(Buffer.concat(chunks));
     };
     const onError = (error) => fail(error);
     const timer = setTimeout(() => fail(new Error("BODY_TIMEOUT")), timeoutMs);
@@ -310,7 +311,7 @@ export function createAutopsyGateway({ apiKey, lookup = corroborateAutopsy, limi
     try {
       const body = await readRequestBody(req, bodyTimeoutMs);
       let payload;
-      try { payload = JSON.parse(body); }
+      try { payload = parsePilotJson(body); }
       catch { json(400, { error: "INVALID_JSON" }); return; }
       if (!validRequest(payload)) { json(400, { error: "INVALID_REQUEST" }); return; }
       const result = await lookup(payload.hash.toUpperCase());
