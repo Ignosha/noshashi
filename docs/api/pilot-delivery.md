@@ -374,3 +374,9 @@ The shared module checks consistency before a control attestation is signed or v
 When a provider includes Balance, its currency must match both limit currencies and the requested asset. Three-character codes are case-sensitive. Hexadecimal letter case is immaterial. A malformed or conflicting currency at either source leaves controls UNKNOWN even when both sources repeat the same error. A transaction can still MATCH the payment instructions. That result grants no authorization.
 
 The parser continues to accept flag-only observations with both limits and no Balance. It does not verify the balance amount or use the balance issuer to determine which party set a flag.
+
+### Case snapshots and claim confirmation
+
+The reviewer copies the caller-visible case before resolving permissions. If the original response changes during that lookup, the recorder returns HOLD before loading delivery files. It verifies the signed instruction against the copy and compares a fresh case read with that same copy before submitting the claim.
+
+Both recording paths require an actual returned row for each expected transaction. A matching row count with missing entries yields HOLD with CLAIMS_UNCONFIRMED. A write may already have committed. Reconcile the registry before retrying.

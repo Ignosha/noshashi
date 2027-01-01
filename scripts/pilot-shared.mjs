@@ -39,6 +39,8 @@ async function record({folder, instructions}, {pool, institution, pem, fingerpri
     if (verified && result?.rowCount === 0) return hold("REVIEW_UNVERIFIED");
     if (result?.command !== (verified ? "SELECT" : "INSERT") || result.rowCount !== hashes.length ||
         !Array.isArray(result.rows) || result.rows.length !== hashes.length ||
+        // Array methods skip holes. Require a returned row for every expected hash.
+        hashes.some((_, i) => !Object.hasOwn(result.rows, i)) ||
         result.rows.some(r => r.institution !== institution ||
           (verified && (r.organization_id !== review.snapshot.organization_id ||
             r.reviewer_id !== review.actor || r.exception_id !== review.snapshot.id ||
@@ -67,18 +69,18 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     if (level.error || level.data?.currentLevel !== "aal2") return denied;
     const {data:row, error} = await asCaller.schema("public")
       .rpc("pilot_review_case", {exception_id:exceptionId});
-    if (error || row?.id !== exceptionId || !uuid.test(row.organization_id) ||
+    if (error || row?.id !== exceptionId || typeof row.organization_id !== "string" || !uuid.test(row.organization_id) ||
         typeof row.requested_by !== "string" || !uuid.test(row.requested_by) ||
         row.requested_by === actor) return denied;
     const snapshot = structuredClone(row);
-    const requester = row.requested_by;
+    const requester = snapshot.requested_by;
     const resolve = () => resolveReviewer({actor, organizationId:snapshot.organization_id, exceptionId});
     // Pin authority before loading files, even if the resolver reuses a mutable object.
     const grant = {...await resolve()};
-    if (grant.canRecord !== true || grant.actor !== actor ||
-        grant.organizationId !== row.organization_id || grant.exceptionId !== exceptionId ||
+    if (!isDeepStrictEqual(snapshot, row) || grant.canRecord !== true || grant.actor !== actor ||
+        grant.organizationId !== snapshot.organization_id || grant.exceptionId !== exceptionId ||
         grant.requester !== requester) return denied;
-    const verified = reconcileCasePayment(row, grant.evidencePem, grant.instructionPem);
+    const verified = reconcileCasePayment(snapshot, grant.evidencePem, grant.instructionPem);
     if (!verified) return denied;
     const entry = await grant.loadDelivery();
     const recheck = async () => {

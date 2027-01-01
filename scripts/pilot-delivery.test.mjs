@@ -354,7 +354,8 @@ test("shared claims fail closed without confirmed rows", async t => {
   await buildDelivery(folder, instructions, keys.privateKey, options);
   const trust = {institution:"pilot_a", pem:pem(keys.publicKey), fingerprint:fingerprint(keys.publicKey)};
   const submit = query => recordShared({folder,instructions}, {...trust,pool:{query}});
-  for (const query of [async () => null, async () => {throw Error("offline");},
+  for (const query of [async () => ({command:"INSERT",rowCount:1,rows:new Array(1)}),
+    async () => null, async () => {throw Error("offline");},
     async () => ({command:"INSERT",rowCount:1,rows:[{institution:"pilot_b"}]})]) {
     assert.equal((await submit(query)).status, "HOLD");
   }
@@ -511,6 +512,26 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   assert.equal((await recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>reused})).reason,
     "REVIEW_UNVERIFIED");
   assert.equal(writes,0);
+  // An adapter may reuse the RPC response while reviewer permissions resolve.
+  // A transiently valid instruction must never stand in for the original case.
+  const valid = payment.instructionAttestation;
+  const wrongCase = proof("OTHER");
+  payment.instructionAttestation = wrongCase;
+  let loads = 0;
+  const swapped = await recordReviewedPayment(id,{asCaller,resolveReviewer:async()=>{
+    payment.instructionAttestation = valid;
+    return {...grant,loadDelivery:async()=>{
+      loads++;
+      payment.instructionAttestation = wrongCase;
+      return grant.loadDelivery();
+    }};
+  }});
+  payment.instructionAttestation = valid;
+  assert.equal(swapped.reason,"REVIEW_UNVERIFIED");
+  assert.equal(loads,0);
+  assert.equal(writes,0);
+  const sparse = await submit({pool:{query:async()=>({command:"SELECT",rowCount:1,rows:new Array(1)})}});
+  assert.equal(sparse.reason,"CLAIMS_UNCONFIRMED");
   const fields = {organization_id:id,reviewer_id:org,exception_id:actor,evidence_digest:"0".repeat(64)};
   for (const [field, mismatch] of Object.entries(fields)) {
     for (const value of [undefined,mismatch]) {
