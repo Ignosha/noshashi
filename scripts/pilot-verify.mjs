@@ -6,6 +6,7 @@
  *
  *   node pilot-verify.mjs DELIVERY_FOLDER INSTRUCTIONS.json PUBLIC_KEY.pem FINGERPRINT
  */
+import { isUtf8 } from "node:buffer";
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -41,6 +42,26 @@ const HEX64 = /^[0-9A-F]{64}$/;
 export const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 export const signedBytes = manifest => Buffer.concat([Buffer.from(MANIFEST_SCHEMA + "\n"), manifest]);
 export const caseFile = index => `${String(index + 1).padStart(4, "0")}.json`;
+
+// JSON.parse validates the grammar but keeps only the last duplicate field.
+// Scan the original tokens so every reader sees one value per decoded key.
+export function parsePilotJson(bytes) {
+  if (!isUtf8(bytes)) throw Error("INVALID_JSON_ENCODING");
+  const text = bytes.toString("utf8");
+  const value = JSON.parse(text);
+  const objects = [];
+  for (const [token] of text.matchAll(/[{}]|"(?:[^"\\]|\\.)*"(\s*:)?/g)) {
+    if (token === "{") objects.push(new Set());
+    else if (token === "}") objects.pop();
+    else if (token.endsWith(":")) {
+      const key = JSON.parse(token.slice(0,-1));
+      const keys = objects.at(-1);
+      if (keys.has(key)) throw Error("DUPLICATE_JSON_FIELD");
+      keys.add(key);
+    }
+  }
+  return value;
+}
 
 function fields(value, names) {
   return value !== null && typeof value === "object" && !Array.isArray(value) &&
@@ -230,7 +251,7 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
       Buffer.from(signature, "base64url").toString("base64url") + "\n" !== signature ||
       !verify(null, signedBytes(bytes), key, Buffer.from(signature, "base64url"))) throw Error("SIGNATURE_INVALID");
 
-  const manifest = JSON.parse(bytes.toString("utf8"));
+  const manifest = parsePilotJson(bytes);
   if (!fields(manifest, ["schema", "deliveryId", "createdAt", "keyId", "providers", "cases", "verdict", "authorizationGranted"]) ||
       manifest.schema !== MANIFEST_SCHEMA || manifest.keyId !== keyId || manifest.verdict !== "HOLD" ||
       manifest.authorizationGranted !== false || !/^[0-9a-f]{32}$/.test(manifest.deliveryId) ||
@@ -250,7 +271,7 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
     const listed = manifest.cases[index], raw = readRegular(join(folder, "cases", names[index]));
     if (!fields(listed, ["reference", "outcome", "sha256"]) || listed.sha256 !== sha256(raw))
       throw Error("CASE_FILE_CHANGED");
-    const record = JSON.parse(raw.toString("utf8"));
+    const record = parsePilotJson(raw);
     if (!fields(record, ["schema", "deliveryId", "instruction", "outcome", "reasonCodes", "receipt",
       "controlStatus", "controls", "verdict", "authorizationGranted"]) || record.schema !== CASE_SCHEMA ||
         record.deliveryId !== manifest.deliveryId || record.verdict !== "HOLD" ||
@@ -286,7 +307,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (args.length !== 4)
       throw Error("Usage: node pilot-verify.mjs DELIVERY_FOLDER INSTRUCTIONS.json PUBLIC_KEY.pem FINGERPRINT");
     const [folder, instructions, key, expected] = args;
-    const result = verifyDelivery(folder, JSON.parse(readFileSync(instructions, "utf8")), readFileSync(key, "utf8"), expected);
+    const result = verifyDelivery(folder, parsePilotJson(readFileSync(instructions)), readFileSync(key, "utf8"), expected);
     console.log(JSON.stringify(result, null, 2));
     console.log("\nThe signature, files and results check out against your instructions." +
       "\nThis does not approve any payment, and it does not query the ledger again.");

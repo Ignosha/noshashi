@@ -386,3 +386,9 @@ Both recording paths require an actual returned row for each expected transactio
 Only the transaction result's `meta` object can supply `TransactionResult`, `delivered_amount` or `DeliveredAmount`. The gateway rejects those fields on the wrapper, result itself or nested transaction. Requested payment amounts remain separate from delivered quantities.
 
 Metadata may omit validation and ledger identifiers. When present, validation must be true, ledger height and hash must agree with the validated result, and the transaction hash must match the request. An error or conflicting pin at either provider leaves the payment and its controls UNKNOWN. The signed batch reports that uncertainty without issuing a payment receipt.
+
+### Unambiguous JSON files
+
+The delivery, verification and registration commands require UTF-8 payment instructions with unique field names within each object. The verifier applies the same rule to the signed manifest and case files, including nested evidence. Escaped and literal spellings of the same name count as duplicates. A valid signature cannot resolve conflicting values.
+
+For programmatic use, call `parsePilotJson(readFileSync(path))` on the original file before passing instructions to the pilot functions. A previously parsed object cannot reveal discarded duplicate fields.

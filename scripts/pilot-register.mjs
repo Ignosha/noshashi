@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { closeSync, openSync, readFileSync, lstatSync } from "node:fs";
-import { verifyDelivery } from "./pilot-verify.mjs";
+import { parsePilotJson, verifyDelivery } from "./pilot-verify.mjs";
 
 function run([command, path, ...args]) {
   if (command === "init" && path && !args.length) {
@@ -20,7 +20,7 @@ function run([command, path, ...args]) {
   const checking = command === "check";
   if ((!checking && command !== "record") || !path || args.length !== 5) throw Error("INVALID_ARGUMENTS");
   const [id, folder, input, pem, fingerprint] = args;
-  const instructions = JSON.parse(readFileSync(input, "utf8"));
+  const instructions = parsePilotJson(readFileSync(input));
   const report = verifyDelivery(folder, instructions, readFileSync(pem, "utf8"), fingerprint);
   if (report.cases.some(c => !c.sourceRequired || c.outcome !== "MATCH" ||
       c.controlStatus === "UNKNOWN")) throw Error("REVIEW_REQUIRED");

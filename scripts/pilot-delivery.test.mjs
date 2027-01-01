@@ -910,3 +910,34 @@ test("contradictory transaction metadata cannot support a payment receipt",async
     assert.deepEqual(space.check(input),built);
   }
 });
+
+test("a valid signature cannot excuse duplicate manifest or nested case fields", async t => {
+  for (const editCase of [false,true]) {
+    const space = workspace(t), input = file([token]);
+    await buildDelivery(space.folder,input,space.keys.privateKey,options);
+    const manifestPath = join(space.folder,"manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath));
+    if (editCase) {
+      const path = join(space.folder,"cases","0001.json");
+      const changed = readFileSync(path,"utf8").replace('"issuerGlobalFreeze":',
+        String.raw`"issuerGlobal\u0046reeze":null,"issuerGlobalFreeze":`);
+      writeFileSync(path,changed);
+      manifest.cases[0].sha256 = sha256(changed);
+    }
+    const bytes = Buffer.from(editCase ? JSON.stringify(manifest) :
+      JSON.stringify(manifest).replace('"verdict":','"verdict":"GO","verdict":'));
+    writeFileSync(manifestPath,bytes);
+    writeFileSync(join(space.folder,"manifest.sig"),
+      sign(null,signedBytes(bytes),space.keys.privateKey).toString("base64url")+"\n");
+    assert.throws(()=>space.check(input),/DUPLICATE_JSON_FIELD/);
+  }
+});
+
+test("pilot JSON checks decoded keys within each object and rejects invalid UTF-8", async()=>{
+  const {parsePilotJson} = await import("./pilot-verify.mjs");
+  const valid = [{value:'"}:{"value":',child:{value:1}},{value:2}];
+  assert.deepEqual(parsePilotJson(Buffer.from(JSON.stringify(valid))),valid);
+  assert.throws(()=>parsePilotJson(Buffer.from('{"cases":[{"value":"1","val\\u0075e" : "2"}]}')),
+    /DUPLICATE_JSON_FIELD/);
+  assert.throws(()=>parsePilotJson(Buffer.from([34,255,34])),/INVALID_JSON_ENCODING/);
+});

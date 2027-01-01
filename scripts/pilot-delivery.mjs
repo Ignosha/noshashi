@@ -12,7 +12,7 @@ import { RIPPLE_RPC, UPSTREAMS, corroborateAutopsy } from "./autopsy-gateway.mjs
 import { createEvidenceReceipt } from "./evidence-receipt.mjs";
 import { matchesDelivery } from "./institutional-case-review.mjs";
 import { askPassphrase, decryptKey, refuseGitFolder } from "./pilot-key.mjs";
-import { CASE_SCHEMA, MANIFEST_SCHEMA, caseFile, decide, fingerprint, readInstructions, repeatedHashes, sha256, signedBytes, verifyDelivery } from "./pilot-verify.mjs";
+import { CASE_SCHEMA, MANIFEST_SCHEMA, caseFile, decide, fingerprint, readInstructions, repeatedHashes, sha256, signedBytes, parsePilotJson, verifyDelivery } from "./pilot-verify.mjs";
 import { lookupPinnedAccountRoot } from "./xrpl-account-root-lookup.mjs";
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
 import { lookupPinnedTrustLine } from "./xrpl-trustline-lookup.mjs";
@@ -93,7 +93,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!folder || extra || !Object.hasOwn(PROVIDERS, profile))
       throw Error("Usage: node scripts/pilot-delivery.mjs INSTRUCTIONS.json KEY_FOLDER NEW_DELIVERY_FOLDER [standard|ripple]");
     refuseGitFolder(folder);
-    const instructions = JSON.parse(readFileSync(input, "utf8"));
+    const instructions = parsePilotJson(readFileSync(input));
     readInstructions(instructions);
     const encrypted = JSON.parse(readFileSync(join(keyFolder, "signing-key.encrypted.json"), "utf8"));
     const key = decryptKey(encrypted, await askPassphrase("Passphrase: "));
