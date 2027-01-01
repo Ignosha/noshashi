@@ -402,3 +402,9 @@ The gateway rejects ambiguous request JSON with HTTP 400 before any lookup. Each
 ### Partial AccountRoot settings
 
 A pinned RippleState observation alone cannot establish complete controls. Destination DepositAuth and issuer AllowTrustLineClawback and RequireAuth must each be explicit booleans. Missing or malformed settings leave the lookup PARTIAL_CORROBORATED even when both providers observed the line. Case review retains freeze and unmet authorization warnings, stays on HOLD and does not attest partial controls. The pilot delivery reports UNKNOWN controls if no complete observation is available after retries. A payment comparison can still MATCH.
+
+### Provider checks before case review signing
+
+For an issued payment with a verified destination, the case reviewer checks complete controls against the transaction receipt even when no signing key is configured. The receipt must match the reviewed transaction and requested hash. Destination, issuer and RippleState observations must each identify the same two providers and ledger as the payment, with successful diagnostics from both providers. Provider order may differ.
+
+Missing diagnostics or conflicting evidence returns HOLD with CONTROL_EVIDENCE_UNAVAILABLE, no control summary and no control attestation. This does not change verification of older archived attestations. A receipt digest alone does not authenticate a provider.

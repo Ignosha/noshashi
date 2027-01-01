@@ -1,4 +1,6 @@
-import { attestControlEvidence } from "./evidence-receipt.mjs";
+import { isDeepStrictEqual } from "node:util";
+import { controlEvidencePayload } from "../supabase/functions/_shared/control-evidence-contract.mjs";
+import { attestControlEvidence, verifyEvidenceReceipt } from "./evidence-receipt.mjs";
 import { normalizeIssuedCurrency } from "./xrpl-trustline-evidence.mjs";
 import { reviewInstitutionalCase } from "./institutional-case-review.mjs";
 import { lookupPinnedPaymentControls } from "./xrpl-payment-controls.mjs";
@@ -76,6 +78,22 @@ export async function reviewCaseWithLedgerControls(input,options={}){
       reasonCodes:["CONTROL_EVIDENCE_UNAVAILABLE"]};
   if(controlEvidence.ledgerIndex!==caseReview.transaction.ledgerIndex)
     return {...base,caseReview,controls:controlEvidence,reasonCodes:["CONTROL_LEDGER_INDEX_CONFLICT"]};
+  // A transaction-bound review needs the same evidence with or without a signing key.
+  // Archive verification permits older records without diagnostics. Fresh reviews do not.
+  if(controlEvidence.status==="CORROBORATED"&&asset&&verifiedDestination===destination){
+    const unavailable={...base,caseReview,reasonCodes:["CONTROL_EVIDENCE_UNAVAILABLE"]};
+    try {
+      const {receipt,transaction}=caseReview;
+      if(!verifyEvidenceReceipt(receipt)||!isDeepStrictEqual(receipt.evidence,transaction)||
+         typeof input.hash!=="string"||transaction.hash!==input.hash.toUpperCase()||
+         !["destination","issuer","trustLine"].every(name=>
+           Array.isArray(controlEvidence.evidence?.[name]?.providerDiagnostics)))
+        return unavailable;
+      controlEvidencePayload(receipt,controlEvidence);
+    } catch {
+      return unavailable;
+    }
+  }
   // Complete evidence must include an explicit, internally consistent
   // authorization decision. Missing flags must never look like cleared controls.
   if(controlEvidence.status==="CORROBORATED"&&(

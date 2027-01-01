@@ -967,3 +967,48 @@ for (const method of ["tx","account_info","ledger_entry"]) {
     }
   });
 }
+
+test("issued payment review binds all three provider pairs before optional signing",async t=>{
+  const {reviewCaseWithLedgerControls}=await import("./case-ledger-controls.mjs");
+  const {createEvidenceReceipt,verifyControlEvidenceAttestation}=await import("./evidence-receipt.mjs");
+  const space=workspace(t);
+  await buildDelivery(space.folder,file([token]),space.keys.privateKey,options);
+  const {receipt,controls}=JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  const input={hash:token.hash,...token.asset,current:{destination:token.destination}};
+  const run=(observations,proof,attestationKey)=>reviewCaseWithLedgerControls(input,{
+    review:async()=>({transaction:receipt.evidence,receipt:proof}),
+    controls:async()=>observations,attestationKey
+  });
+  const reordered=structuredClone(controls);
+  reordered.evidence.issuer.evidenceSources.reverse();
+  reordered.evidence.trustLine.providerDiagnostics.reverse();
+  const valid=await run(reordered,receipt,space.keys.privateKey);
+  assert.ok(verifyControlEvidenceAttestation(receipt,reordered,valid.controlAttestation,space.keys.publicKey));
+  assert.equal((await run(controls,receipt)).controls.status,"CORROBORATED");
+  const refused=async(observations,proof)=>{
+    for(const key of [undefined,space.keys.privateKey]){
+      const result=await run(observations,proof,key);
+      assert.equal(result.verdict,"HOLD");
+      assert.equal(result.authorizationGranted,false);
+      assert.equal(result.controls,null);
+      assert.ok(!result.controlAttestation);
+      assert.deepEqual(result.reasonCodes,["CONTROL_EVIDENCE_UNAVAILABLE"]);
+    }
+  };
+  for(const subject of ["destination","issuer","trustLine"]){
+    for(const edit of [row=>{row.evidenceSources[0]="Other";},
+      row=>{row.providerDiagnostics[0].status="UNKNOWN";},
+      row=>{row.ledgerIndex++;}]){
+      const changed=structuredClone(controls);
+      edit(changed.evidence[subject]);
+      await refused(changed,receipt);
+    }
+  }
+  const missing=structuredClone(controls);
+  for(const row of Object.values(missing.evidence)) delete row.providerDiagnostics;
+  await refused(missing,receipt);
+  await refused(controls,null);
+  await refused(controls,createEvidenceReceipt({...receipt.evidence,hash:"F".repeat(64)}));
+  input.hash="E".repeat(64);
+  await refused(controls,receipt);
+});
