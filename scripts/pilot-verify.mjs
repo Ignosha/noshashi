@@ -225,6 +225,7 @@ function evidence(record) {
       (tx.paymentAsset === null && tx.deliveredAmount !== null &&
         (tx.deliveredAmount.unit !== "drops" || !validDrops(tx.deliveredAmount.value))) ||
       (tx.paymentAsset !== null && (!fields(tx.paymentAsset, ["issuer","currency"]) ||
+        typeof tx.paymentAsset.issuer !== "string" || !ADDRESS.test(tx.paymentAsset.issuer) ||
         !issuedCurrency(tx.paymentAsset.currency) || tx.deliveredAmount?.unit !== "issued" ||
         !validIssuedValue(tx.deliveredAmount.value))) ||
       tx.disposition !== (tx.resultCode === "tesSUCCESS" ? "SUCCESS" : "FAILED") ||
@@ -293,6 +294,8 @@ export function verifyDelivery(folder, instructions, publicKeyPem, expectedFinge
          !consistentControls(controls, tx)))) throw Error("INVALID_CONTROLS");
     return {reference:instruction.reference, evidenceDigest:record.receipt?.evidenceDigest ?? null,
       sourceRequired:instructions.schema === SOURCE_SCHEMA, ...expected, controlStatus:status,
+      trustLineAuthorized:controls?.trustLineAuthorized ?? null,
+      issuerAuthorizationConditionMet:controls?.issuerAuthorizationConditionMet ?? null,
       settingsOn:SETTINGS.filter(name => controls?.[name] === true), ledgerIndex:tx?.ledgerIndex ?? null};
   });
   const count = outcome => cases.filter(c => c.outcome === outcome).length;

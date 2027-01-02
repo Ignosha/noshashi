@@ -1098,3 +1098,46 @@ test("pending case review isolates request, review and control records",async t=
   assert.equal(result.controls.ledgerIndex,controls.ledgerIndex-1);
   assert.equal(result.caseReview.transaction.ledgerIndex,proof.transaction.ledgerIndex-1);
 });
+
+test("offline receipts reject malformed issued asset identities even when controls are unknown", async t => {
+  const {createEvidenceReceipt}=await import("./evidence-receipt.mjs");
+  const space=workspace(t), input=file([token]);
+  await buildDelivery(space.folder,input,space.keys.privateKey,options);
+  for (const issuer of ["not-an-account", null, [token.asset.issuer]]) {
+    resign(space,(row,manifest)=>{
+      const tx=row.receipt.evidence;
+      row.receipt=createEvidenceReceipt({...tx,paymentAsset:{...tx.paymentAsset,issuer}});
+      row.controlStatus="UNKNOWN";
+      row.controls=null;
+      row.outcome=manifest.cases[0].outcome="EXCEPTION";
+      row.reasonCodes=["ASSET_DIFFERS"];
+    });
+    assert.throws(()=>space.check(input),/INVALID_RECEIPT/);
+  }
+});
+
+test("offline summary distinguishes issuer requirements, line authorization and unknown evidence", async t => {
+  const space=workspace(t), input=file([token,xrp,absent]);
+  await buildDelivery(space.folder,input,space.keys.privateKey,options);
+  for (const required of [true,false]) for (const authorized of [true,false]) {
+    resign(space,({controls:c})=>{
+      c.issuerRequireAuth=c.evidence.issuer.requireAuth=required;
+      c.trustLineAuthorized=c.evidence.trustLine.trustLineAuthorized=authorized;
+      c.issuerAuthorizationConditionMet=!required || authorized;
+    });
+    const report=space.check(input);
+    assert.equal(report.authorizationGranted,false);
+    const [issued,native,missing]=report.cases;
+    assert.equal(issued.outcome,"MATCH");
+    assert.equal(issued.trustLineAuthorized,authorized);
+    assert.equal(issued.issuerAuthorizationConditionMet,!required || authorized);
+    for (const item of [native,missing]) {
+      assert.equal(item.trustLineAuthorized,null);
+      assert.equal(item.issuerAuthorizationConditionMet,null);
+    }
+  }
+  resign(space,row=>{row.controls=null;row.controlStatus="UNKNOWN";});
+  const [unknown]=space.check(input).cases;
+  assert.equal(unknown.trustLineAuthorized,null);
+  assert.equal(unknown.issuerAuthorizationConditionMet,null);
+});

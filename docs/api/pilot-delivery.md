@@ -59,6 +59,12 @@ Both must agree. The command runs the customer's check before it finishes.
 For tokens, `controlStatus` says whether the issuer, recipient and trust-line settings
 were also read at the payment's ledger. A `MATCH` compares the payment only. Read
 `settingsOn` for settings such as a freeze or clawback.
+The verifier checks the issuer address format on both the instruction and the receipt,
+even when controls are unavailable. This format check does not establish ownership.
+For corroborated controls, `trustLineAuthorized` reports the line flag and
+`issuerAuthorizationConditionMet` reports whether the issuer either does not require
+authorization or has authorized that line. Both fields are null for `UNKNOWN` and
+`NOT_APPLICABLE`. Neither field grants permission to move funds.
 
 ## 4. The customer's check
 
