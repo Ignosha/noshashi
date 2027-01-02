@@ -650,12 +650,14 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await owner.query("select hash from pilot_review.claims")).rowCount,0);
     await membership("compliance");
     // The database also checks the reader identity against the writer argument.
+    const beforeChangedReader=grants;
     const changedReader=await check(grant.loadDelivery,{query:async(sql,args)=>{
       const values=[...args];
       values[5]={...values[5],reviewer_id:id};
       return pool.query(sql,values);
     }});
     assert.equal(changedReader.reason,"REVIEW_UNVERIFIED");
+    assert.equal(grants-beforeChangedReader,2);
     assert.equal((await owner.query("select hash from pilot_review.claims")).rowCount,0);
     // A competing revocation cannot commit while a successful statement holds its locks.
     const client = await pool.connect();
@@ -691,7 +693,7 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
     await owner.query("delete from noshashi.organization_members where organization_id=$1",[org]);
     assert.equal((await check()).reason,"REVIEW_UNVERIFIED");
-    assert.equal(grants,17);
+    assert.equal(grants,19);
     console.log("MFA reviewed payment checks passed");
   }
   if (process.env.NOSHASHI_SCRATCH_CLAIMS === "1") {
