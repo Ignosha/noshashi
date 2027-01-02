@@ -207,7 +207,12 @@ across all its reviewers, with membership in pilot_recorder only. Supply the
 expected role name, trusted key, fingerprint and dedicated autocommit pool
 from trusted server configuration. Never accept a pool, file path, login or
 trust anchor from an untrusted request. Use a private, immutable input snapshot.
-A duplicate aborts the batch. Treat HOLD as unresolved, including a lost
+A duplicate aborts the batch. The adapter reports PAYMENT_ALREADY_RECORDED only
+when PostgreSQL identifies a unique violation on pilot_review.claims for
+claims_pkey or, in reviewed mode only, reviewed_payment_once. This identifies
+a conflict somewhere in the batch. It cannot confirm which rows were previously
+recorded. Other constraints or missing database error fields yield
+CLAIMS_UNCONFIRMED. Treat HOLD as unresolved, including a lost
 commit response. Reconcile before retrying. RECORDED never authorizes payment.
 
 On Linux with Node 24, pg 8.23.1 and PostgreSQL server tools available

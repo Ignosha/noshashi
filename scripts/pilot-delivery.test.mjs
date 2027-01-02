@@ -359,6 +359,18 @@ test("shared claims fail closed without confirmed rows", async t => {
     async () => ({command:"INSERT",rowCount:1,rows:[{institution:"pilot_b"}]})]) {
     assert.equal((await submit(query)).status, "HOLD");
   }
+  const duplicate={code:"23505",schema:"pilot_review",table:"claims",constraint:"claims_pkey"};
+  for (const [patch,reason] of [
+    [{},"PAYMENT_ALREADY_RECORDED"],
+    [{schema:"other"},"CLAIMS_UNCONFIRMED"],
+    [{table:"audit"},"CLAIMS_UNCONFIRMED"],
+    [{constraint:"reviewed_payment_once"},"CLAIMS_UNCONFIRMED"],
+    [{constraint:undefined},"CLAIMS_UNCONFIRMED"],
+    [{code:"40001"},"CLAIMS_UNCONFIRMED"],
+  ]) {
+    const conflict=await submit(async()=>{throw Object.assign(Error("conflict"),duplicate,patch);});
+    assert.deepEqual(conflict,{status:"HOLD",reason,authorizationGranted:false});
+  }
   const result = await submit(async (_, [[hash], delivery, key_id, institution]) =>
     ({command:"INSERT",rowCount:1,rows:[{hash,delivery,key_id,institution}]}));
   assert.deepEqual(result, {status:"RECORDED",count:1,authorizationGranted:false});
@@ -546,6 +558,14 @@ test("case review binds a second-factor reviewer and signed case to the shared c
   assert.equal(swapped.reason,"REVIEW_UNVERIFIED");
   assert.equal(loads,0);
   assert.equal(writes,0);
+  for (const constraint of ["claims_pkey","reviewed_payment_once","unrelated_unique",undefined]) {
+    const result=await submit({pool:{query:async()=>{
+      throw Object.assign(Error("conflict"),{code:"23505",schema:"pilot_review",table:"claims",constraint});
+    }}});
+    const known=["claims_pkey","reviewed_payment_once"].includes(constraint);
+    assert.deepEqual(result,{status:"HOLD",authorizationGranted:false,
+      reason:known?"PAYMENT_ALREADY_RECORDED":"CLAIMS_UNCONFIRMED"});
+  }
   const sparse = await submit({pool:{query:async()=>({command:"SELECT",rowCount:1,rows:new Array(1)})}});
   assert.equal(sparse.reason,"CLAIMS_UNCONFIRMED");
   const fields = {organization_id:id,reviewer_id:org,exception_id:actor,evidence_digest:"0".repeat(64)};
