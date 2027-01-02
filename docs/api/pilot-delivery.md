@@ -425,3 +425,12 @@ The Node case reviewer snapshots the request before review and passes a separate
 ### Reviewer identity across sessions
 
 The evaluation reader returns the database caller’s auth.uid() as reviewer_id. The host requires that ID to match the authenticated user before resolving permissions and checks the entire snapshot again before recording. The writer compares the snapshot with the locked compliance member’s ID and case. Missing or different reviewer IDs produce HOLD. Use matching reader, host and writer versions in a disposable environment. The writer still trusts the host to perform authentication and MFA checks. This does not establish hosted readiness.
+
+### Transaction type agreement
+
+For fresh lookups, each provider must supply a transaction type in the transaction
+object. The gateway requires an uppercase initial followed by letters or digits
+and compares the two names exactly, including for non-payments. Payment must use its exact capitalization. A missing,
+malformed or conflicting type leaves the payment UNKNOWN without a receipt.
+This checks naming and agreement only. It does not validate every transaction
+type against a registry or retroactively recheck archived deliveries.

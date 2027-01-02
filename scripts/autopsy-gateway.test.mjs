@@ -6,7 +6,8 @@ const HASH = "A".repeat(64);
 const LEDGER_HASH = "B".repeat(64);
 const SECRET = "local-developer-only-secret-key-with-32-chars";
 const raw = (code = "tesSUCCESS", overrides = {}) => ({
-  result: { hash: HASH, validated: true, ledger_index: 123456,
+  result: { ...(Object.hasOwn(overrides,"tx_json") ? {} : {TransactionType:"AccountSet"}),
+    hash: HASH, validated: true, ledger_index: 123456,
     ledger_hash: LEDGER_HASH, meta: { TransactionResult: code }, ...overrides },
 });
 const fakeResponse = value => ({
@@ -236,8 +237,8 @@ test("one contradictory RPC response prevents a verified transaction", async () 
     raw("tesSUCCESS", { error_code: 17 }),
     raw("tesSUCCESS", { status: "pending" }),
     { ...raw().result, result: null },
-    raw("tesSUCCESS", { tx_json: { hash: "C".repeat(64) } }),
-    raw("tesSUCCESS", { hash: null, tx_json: { hash: HASH } }),
+    raw("tesSUCCESS", { tx_json: { TransactionType:"AccountSet", hash: "C".repeat(64) } }),
+    raw("tesSUCCESS", { hash: null, tx_json: { TransactionType:"AccountSet", hash: HASH } }),
   ]) {
     let calls = 0;
     const report = await corroborateAutopsy(HASH, {
@@ -251,7 +252,7 @@ test("one contradictory RPC response prevents a verified transaction", async () 
 });
 
 test("matching transaction hashes may differ in hex case", () => {
-  const tx = raw("tesSUCCESS", { tx_json: { hash: HASH.toLowerCase() } });
+  const tx = raw("tesSUCCESS", { tx_json: { TransactionType:"AccountSet", hash: HASH.toLowerCase() } });
   assert.ok(parseValidatedTx(tx, HASH));
 });
 
@@ -291,7 +292,7 @@ test("successful Payment requires a recipient, exact delivery and matching optio
 });
 
 test("nested transaction evidence cannot contradict the validated ledger envelope",()=>{
-  const tx_json={hash:HASH,ledger_index:123456,ledger_hash:LEDGER_HASH.toLowerCase(),validated:true};
+  const tx_json={TransactionType:"AccountSet",hash:HASH,ledger_index:123456,ledger_hash:LEDGER_HASH.toLowerCase(),validated:true};
   const parse=body=>parseValidatedTx(raw("tesSUCCESS",{tx_json:body}),HASH);
   assert.ok(parse(tx_json));
   for(const body of [null,[],false,{...tx_json,ledger_index:123457},
@@ -393,7 +394,7 @@ test("transaction metadata must agree with the validated transaction and ledger"
 test("only meta may supply payment results and delivered quantities",()=>{
   for(const field of ["TransactionResult","delivered_amount","DeliveredAmount"]){
     for(const level of ["wrapper","result","transaction"]){
-      const reply=raw("tesSUCCESS",{tx_json:{}});
+      const reply=raw("tesSUCCESS",{tx_json:{TransactionType:"AccountSet"}});
       const target={wrapper:reply,result:reply.result,transaction:reply.result.tx_json}[level];
       target[field]=field==="TransactionResult"?"tecFAILED":"42";
       assert.equal(parseValidatedTx(reply,HASH),null);
@@ -413,4 +414,19 @@ test("ambiguous request hashes are rejected before lookup", async t => {
   assert.equal(response.status,400);
   assert.deepEqual(await response.json(),{error:"INVALID_JSON"});
   assert.equal(calls,0);
+});
+
+test("transaction type must be explicit and agree even for non-payments",async()=>{
+  const read=(left,right)=>corroborateAutopsy(HASH,{servers:twoServers,fetchFn:async url=>
+    fakeResponse(raw("tesSUCCESS",url===twoServers[0].url?
+      {TransactionType:left}:{tx_json:{TransactionType:right}}))});
+  for(const type of [undefined,null,42,["Payment"],""," Payment","payment","PAYMENT","PayMent","Payment "]) {
+    const report=await read(type,type);
+    assert.equal(report.status,"UNKNOWN");
+    assert.equal(report.validated,false);
+  }
+  const mixed=await read("OfferCreate","AccountSet");
+  assert.deepEqual(mixed.reasonCodes,["UPSTREAM_EVIDENCE_DISAGREEMENT"]);
+  assert.equal(mixed.status,"UNKNOWN");
+  assert.equal((await read("AccountSet","AccountSet")).status,"VERIFIED_FACT");
 });

@@ -1161,3 +1161,18 @@ test("offline summary distinguishes issuer requirements, line authorization and 
   assert.equal(unknown.trustLineAuthorized,null);
   assert.equal(unknown.issuerAuthorizationConditionMet,null);
 });
+
+test("missing transaction types cannot turn a payment into a non-payment exception",async t=>{
+  const space=workspace(t), input=file([token]);
+  const fetchFn=async(url,init)=>{
+    const body=await (await replay(url,init)).json();
+    delete body.result.tx_json.TransactionType;
+    return Response.json(body);
+  };
+  await buildDelivery(space.folder,input,space.keys.privateKey,{...options,fetchFn});
+  const [item]=space.check(input).cases;
+  assert.equal(item.outcome,"UNKNOWN");
+  assert.equal(item.controlStatus,"UNKNOWN");
+  assert.equal(item.evidenceDigest,null);
+  assert.deepEqual(item.reasonCodes,["LEDGER_EVIDENCE_UNAVAILABLE"]);
+});

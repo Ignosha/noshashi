@@ -97,6 +97,9 @@ export function parseValidatedTx(raw, expectedHash) {
   if (nested && !consistentLedgerPayload(data, tx)) return null;
   if (nested && ["TransactionType","Account","Destination","DestinationTag"].some(field =>
       Object.hasOwn(data,field) && (!Object.hasOwn(tx,field) || data[field] !== tx[field]))) return null;
+  // Do not infer a non-payment from an absent or malformed type.
+  if (typeof tx.TransactionType !== "string" || !/^[A-Z][A-Za-z0-9]*$/.test(tx.TransactionType)) return null;
+  if (tx.TransactionType.toLowerCase() === "payment" && tx.TransactionType !== "Payment") return null;
   const paymentSource = tx.TransactionType === "Payment" ? tx.Account : null;
   if (tx.TransactionType === "Payment" && (typeof paymentSource !== "string" ||
       !/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(paymentSource))) return null;
@@ -140,6 +143,7 @@ export function parseValidatedTx(raw, expectedHash) {
     }
   }
   return {
+    transactionType: tx.TransactionType,
     paymentSource, paymentDestinationTag,
     deliveredAmount,
     paymentAsset,
@@ -205,6 +209,7 @@ export async function corroborateAutopsy(hash, { servers = UPSTREAMS, fetchFn = 
   if (a.tx.ledgerIndex !== b.tx.ledgerIndex ||
       a.tx.ledgerHash !== b.tx.ledgerHash ||
       a.tx.resultCode !== b.tx.resultCode ||
+      a.tx.transactionType !== b.tx.transactionType ||
       a.tx.paymentSource !== b.tx.paymentSource ||
       a.tx.paymentDestinationTag !== b.tx.paymentDestinationTag ||
       a.tx.paymentDestination !== b.tx.paymentDestination ||
