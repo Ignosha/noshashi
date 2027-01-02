@@ -3,7 +3,7 @@ BEGIN;
 CREATE FUNCTION public.pilot_review_case(exception_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $body$
-  SELECT jsonb_build_object('id', e.id, 'organization_id', e.organization_id,
+  SELECT jsonb_build_object('reviewer_id', auth.uid(), 'id', e.id, 'organization_id', e.organization_id,
     'requested_by', e.requested_by, 'case_id', e.case_id,
     'receipt_digest', e.receipt_digest, 'subject', e.subject, 'evidence', e.evidence)
   FROM noshashi.policy_exceptions e

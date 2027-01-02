@@ -454,6 +454,22 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     assert.equal((await submit()).reason,"REVIEW_UNVERIFIED");
   }
   row.requested_by = grant.requester;
+  // The Auth client and PostgREST can each hold a valid but different session.
+  for (const reviewer of [undefined,null,id]) {
+    row.reviewer_id=reviewer;
+    assert.equal((await submit()).reason,"REVIEW_UNVERIFIED");
+    assert.equal(writes,0);
+  }
+  row.reviewer_id=actor;
+  let readsBeforeSwitch=0;
+  const switched=await recordReviewedPayment(id,{
+    asCaller:{...asCaller,schema:()=>({rpc:async()=>({
+      data:{...row,reviewer_id:++readsBeforeSwitch===1?actor:id}
+    })})},resolveReviewer:async()=>grant
+  });
+  assert.equal(readsBeforeSwitch,2);
+  assert.equal(switched.reason,"REVIEW_UNVERIFIED");
+  assert.equal(writes,0);
   level="aal1"; assert.equal((await submit()).status,"HOLD"); level="aal2";
   visible=false; assert.equal((await submit()).status,"HOLD"); visible=true;
   for (const patch of [{actor:id},{requester:actor},{canRecord:false},{organizationId:id},
@@ -633,6 +649,14 @@ test("case review binds a second-factor reviewer and signed case to the shared c
     await owner.query("update pilot_review.bindings set organization_id=$1",[org]);
     assert.equal((await owner.query("select hash from pilot_review.claims")).rowCount,0);
     await membership("compliance");
+    // The database also checks the reader identity against the writer argument.
+    const changedReader=await check(grant.loadDelivery,{query:async(sql,args)=>{
+      const values=[...args];
+      values[5]={...values[5],reviewer_id:id};
+      return pool.query(sql,values);
+    }});
+    assert.equal(changedReader.reason,"REVIEW_UNVERIFIED");
+    assert.equal((await owner.query("select hash from pilot_review.claims")).rowCount,0);
     // A competing revocation cannot commit while a successful statement holds its locks.
     const client = await pool.connect();
     const competitor = await owner.connect();

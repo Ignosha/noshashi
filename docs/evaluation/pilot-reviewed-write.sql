@@ -62,7 +62,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
       AND m.account_id=reviewer AND m.role='compliance'
       AND e.id=(snapshot->>'id')::uuid AND e.requested_by<>reviewer
       AND e.evidence #>> '{xrplPayment,transactionHash}' = payment
-      AND jsonb_build_object('id',e.id,'organization_id',e.organization_id,
+      AND jsonb_build_object('reviewer_id',m.account_id,'id',e.id,'organization_id',e.organization_id,
         'requested_by',e.requested_by,'case_id',e.case_id,'receipt_digest',e.receipt_digest,
         'subject',e.subject,'evidence',e.evidence) = snapshot
     FOR SHARE OF b,m,e

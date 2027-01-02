@@ -410,3 +410,7 @@ For an issued payment with a verified destination, the case reviewer checks comp
 Missing diagnostics or conflicting evidence returns HOLD with CONTROL_EVIDENCE_UNAVAILABLE, no control summary and no control attestation. This does not change verification of older archived attestations. A receipt digest alone does not authenticate a provider.
 
 The Node case reviewer snapshots the request before review and passes a separate copy to the review callback. It copies the returned transaction and receipt before starting ledger lookups, then copies the control observations before checking and returning them. Editing the original objects cannot correct a mismatched request or supply a missing receipt during lookup. An uncloneable request returns HOLD with CASE_REVIEW_UNAVAILABLE before either callback runs. Use plain data records and keep signing keys and database connections in the trusted options.
+
+### Reviewer identity across sessions
+
+The evaluation reader returns the database caller’s auth.uid() as reviewer_id. The host requires that ID to match the authenticated user before resolving permissions and checks the entire snapshot again before recording. The writer compares the snapshot with the locked compliance member’s ID and case. Missing or different reviewer IDs produce HOLD. Use matching reader, host and writer versions in a disposable environment. The writer still trusts the host to perform authentication and MFA checks. This does not establish hosted readiness.

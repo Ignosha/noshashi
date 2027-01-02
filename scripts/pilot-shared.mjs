@@ -69,7 +69,7 @@ export async function recordReviewedPayment(exceptionId, {asCaller, resolveRevie
     if (level.error || level.data?.currentLevel !== "aal2") return denied;
     const {data:row, error} = await asCaller.schema("public")
       .rpc("pilot_review_case", {exception_id:exceptionId});
-    if (error || row?.id !== exceptionId || typeof row.organization_id !== "string" || !uuid.test(row.organization_id) ||
+    if (error || row?.reviewer_id !== actor || row.id !== exceptionId || typeof row.organization_id !== "string" || !uuid.test(row.organization_id) ||
         typeof row.requested_by !== "string" || !uuid.test(row.requested_by) ||
         row.requested_by === actor) return denied;
     const snapshot = structuredClone(row);
