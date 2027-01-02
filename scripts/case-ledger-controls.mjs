@@ -15,14 +15,20 @@ export async function reviewCaseWithLedgerControls(input,options={}){
   const authenticate = Object.hasOwn(options,"instructionTrust");
   const dual = authenticate && options.instructionTrust != null &&
     ["maker","checker"].some(role => Object.hasOwn(options.instructionTrust,role));
+  const shared = authenticate && Object.hasOwn(options.instructionTrust ?? {},"pool");
   const singleUse = dual && Object.hasOwn(options.instructionTrust,"validity");
   const base={schema:"noshashi.case-ledger-controls.research.v0",
     verdict:"HOLD",authorizationGranted:false,controls:null,caseReview:null,
     reasonCodes:[],controlEvidenceAuthenticated:false};
   let caseReview;
-  try{caseReview=await review({hash:input?.hash,approved:input?.approved,current:input?.current,
-    ...(input && Object.hasOwn(input,"expectedPayment") ? {expectedPayment:input.expectedPayment} : {})}, {attestationKey,
-      ...(authenticate ? {instructionTrust:options.instructionTrust} : {})});}catch{
+  try{
+    // Keep the original binding separate from both caller and reviewer.
+    input=structuredClone(input);
+    const submitted=structuredClone({hash:input?.hash,approved:input?.approved,current:input?.current,
+      ...(input && Object.hasOwn(input,"expectedPayment") ? {expectedPayment:input.expectedPayment} : {})});
+    caseReview=structuredClone(await review(submitted, {attestationKey,
+      ...(authenticate ? {instructionTrust:options.instructionTrust} : {})}));
+  }catch{
     return {...base,reasonCodes:["CASE_REVIEW_UNAVAILABLE"]};
   }
   if(caseReview?.reasonCodes?.includes("INSTRUCTION_ATTESTATION_UNVERIFIED"))
@@ -48,7 +54,7 @@ export async function reviewCaseWithLedgerControls(input,options={}){
     caseReview.reasonCodes.filter(code=>blockingCaseCodes.has(code)):[];
   if(caseFailures.length)
     return {...base,caseReview,reasonCodes:[...new Set(caseFailures)]};
-  if (authenticate && ((Object.hasOwn(options.instructionTrust ?? {},"pool") &&
+  if (authenticate && ((shared &&
       caseReview.sharedClaimVerified !== true) || (singleUse && caseReview.singleUseVerified !== true) ||
       (dual && caseReview.dualInstructionVerified !== true) ||
       caseReview.instructionAuthenticated !== true ||
@@ -67,8 +73,8 @@ export async function reviewCaseWithLedgerControls(input,options={}){
   if(asset&&(asset.issuer!==issuer||!normalizeIssuedCurrency(asset.currency)||normalizeIssuedCurrency(asset.currency)!==normalizeIssuedCurrency(currency)))
     return {...base,caseReview,reasonCodes:["PAYMENT_ASSET_MISMATCH"]};
   let controlEvidence;
-  try{controlEvidence=await controls({issuer,destination,
-    ledgerHash:caseReview.transaction.ledgerHash,currency});}
+  try{controlEvidence=structuredClone(await controls({issuer,destination,
+    ledgerHash:caseReview.transaction.ledgerHash,currency}));}
   catch{return {...base,caseReview,reasonCodes:["CONTROL_LOOKUP_UNAVAILABLE"]};}
   if(!["PARTIAL_CORROBORATED","CORROBORATED"].includes(controlEvidence?.status)||
      controlEvidence.ledgerHash!==caseReview.transaction.ledgerHash||

@@ -1012,3 +1012,63 @@ test("issued payment review binds all three provider pairs before optional signi
   input.hash="E".repeat(64);
   await refused(controls,receipt);
 });
+
+test("pending case review isolates request, review and control records",async t=>{
+  const {reviewCaseWithLedgerControls}=await import("./case-ledger-controls.mjs");
+  const space=workspace(t);
+  await buildDelivery(space.folder,file([token]),space.keys.privateKey,options);
+  const {receipt,controls}=JSON.parse(readFileSync(join(space.folder,"cases","0001.json")));
+  const input={hash:token.hash,...token.asset,current:{destination:token.destination}};
+  const proof={transaction:receipt.evidence,receipt};
+  const run=(request,review,lookup)=>reviewCaseWithLedgerControls(request,{
+    review,controls:lookup,attestationKey:space.keys.privateKey
+  });
+  for(const field of ["issuer","destination","receipt","uncloneable"]){
+    await t.test(field,async()=>{
+      const request=structuredClone(input);
+      const report=structuredClone(proof);
+      if(field==="issuer") request.issuer=token.destination;
+      if(field==="destination") request.current.destination=token.asset.issuer;
+      if(field==="receipt") report.receipt=null;
+      if(field==="uncloneable") request.current.extra=()=>{};
+      let reviews=0,lookups=0;
+      const result=await run(request,async submitted=>{
+        reviews++;
+        request.issuer=token.asset.issuer;
+        submitted.current.destination=token.destination;
+        return report;
+      },async()=>{
+        lookups++;
+        report.receipt=receipt;
+        return controls;
+      });
+      assert.equal(result.verdict,"HOLD");
+      assert.equal(result.authorizationGranted,false);
+      assert.ok(!result.controlAttestation);
+      assert.equal(result.controls,null);
+      assert.equal(reviews,field==="uncloneable"?0:1);
+      assert.equal(lookups,field==="receipt"?1:0);
+      assert.deepEqual(result.reasonCodes,[{
+        issuer:"PAYMENT_ASSET_MISMATCH",destination:"PAYMENT_DESTINATION_MISMATCH",
+        receipt:"CONTROL_EVIDENCE_UNAVAILABLE",uncloneable:"CASE_REVIEW_UNAVAILABLE"
+      }[field]]);
+    });
+  }
+  const trust={pool:{}};
+  const missingClaim=await reviewCaseWithLedgerControls(input,{
+    instructionTrust:trust,
+    review:async()=>{
+      delete trust.pool;
+      return {...proof,instructionAuthenticated:true,paymentComparison:"MATCH"};
+    },
+    controls:async()=>controls
+  });
+  assert.deepEqual(missingClaim.reasonCodes,["INSTRUCTION_ATTESTATION_UNVERIFIED"]);
+  assert.equal(missingClaim.controls,null);
+  const result=await run(input,async()=>proof,async()=>controls);
+  assert.ok(result.controlAttestation);
+  controls.ledgerIndex++;
+  proof.transaction.ledgerIndex++;
+  assert.equal(result.controls.ledgerIndex,controls.ledgerIndex-1);
+  assert.equal(result.caseReview.transaction.ledgerIndex,proof.transaction.ledgerIndex-1);
+});
